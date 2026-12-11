@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AiClientService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -63,6 +64,43 @@ class SettingsController extends Controller
         }
 
         return redirect()->route('settings.index', ['tab' => 'ai'])->with('popup', 'Pengaturan AI Asisten disimpan!');
+    }
+
+    public function testAi(Request $request): JsonResponse
+    {
+        $provider = trim((string) $request->input('ai_provider', 'glm'));
+        $apiKey   = trim((string) $request->input('ai_api_key', ''));
+        $model    = trim((string) $request->input('ai_model', ''));
+        $baseUrl  = trim((string) $request->input('ai_base_url', ''));
+
+        if ($apiKey === '') {
+            return response()->json(['ok' => false, 'message' => 'AI API Key masih kosong.'], 422);
+        }
+
+        $start = microtime(true);
+        try {
+            $reply = AiClientService::chat(
+                $provider,
+                $apiKey,
+                $model,
+                $baseUrl,
+                'Reply briefly.',
+                'Balas dengan kata: KONEKSI OK',
+                20
+            );
+            $ms = (int) round((microtime(true) - $start) * 1000);
+            $preview = mb_substr(trim(preg_replace('/\s+/', ' ', $reply)), 0, 60);
+
+            return response()->json([
+                'ok'      => true,
+                'message' => strtoupper($provider) . " terhubung! ({$ms}ms) — " . ($preview ?: 'OK'),
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'ok'      => false,
+                'message' => $e->getMessage(),
+            ], 502);
+        }
     }
 
     public function saveInternal(Request $request): RedirectResponse

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AiClientService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -149,7 +150,7 @@ class MeetingAiController extends Controller
         $userPrompt = "Judul Meeting: " . trim((string) $request->input('title', 'Meeting')) . "\n\nTranskrip:\n" . $transcript;
 
         try {
-            $rawContent = $this->callAiProvider($provider, $apiKey, $model, $baseUrl, $systemPrompt, $userPrompt);
+            $rawContent = AiClientService::chat($provider, $apiKey, $model, $baseUrl, $systemPrompt, $userPrompt);
             $parsed = $this->parseAiJson($rawContent);
         } catch (\Throwable $e) {
             return response()->json(['ok' => false, 'message' => $e->getMessage()], 502);

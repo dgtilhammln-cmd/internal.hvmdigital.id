@@ -95,6 +95,7 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
         // Settings
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
         Route::post('/settings/ai', [SettingsController::class, 'saveAi'])->name('settings.ai.save');
+        Route::post('/settings/ai/test', [SettingsController::class, 'testAi'])->name('settings.ai.test');
         Route::post('/settings/internal', [SettingsController::class, 'saveInternal'])->name('settings.internal.save');
         Route::post('/settings/security', [SettingsController::class, 'saveSecurity'])->name('settings.security.save');
     });

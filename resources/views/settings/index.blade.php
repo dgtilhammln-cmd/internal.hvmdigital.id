@@ -39,21 +39,30 @@
 </div>
 
 @if($activeTab === 'ai')
+@php
+    $aiProviders = \App\Services\AiClientService::providers();
+@endphp
 <div class="s-card">
     <form method="POST" action="{{ route('settings.ai.save') }}" enctype="multipart/form-data">
         @csrf
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
             <div class="f-grp"><label>AI Provider</label>
-                <select name="ai_provider" class="f-inp">
-                    @foreach(['glm'=>'GLM (Zhipu AI)','openai'=>'OpenAI','gemini'=>'Google Gemini','anthropic'=>'Anthropic'] as $k=>$v)
-                        <option value="{{ $k }}" @selected(($aiSettings['ai_provider'] ?? 'glm') === $k)>{{ $v }}</option>
+                <select name="ai_provider" id="aiProviderSelect" class="f-inp" onchange="onAiProviderChange(this.value)">
+                    @foreach($aiProviders as $k => $meta)
+                        <option value="{{ $k }}" data-model="{{ $meta['model'] }}" data-url="{{ $meta['url'] }}" @selected(($aiSettings['ai_provider'] ?? 'glm') === $k)>{{ $meta['label'] }}</option>
                     @endforeach
                 </select>
             </div>
-            <div class="f-grp"><label>Model AI</label><input type="text" name="ai_model" class="f-inp" value="{{ $aiSettings['ai_model'] ?? 'glm-4-plus' }}" placeholder="glm-4-plus / glm-4-air"></div>
+            <div class="f-grp"><label>Model AI</label><input type="text" name="ai_model" id="aiModelInput" class="f-inp" value="{{ $aiSettings['ai_model'] ?? 'glm-4-plus' }}" placeholder="glm-4-plus / deepseek-chat"></div>
         </div>
-        <div class="f-grp"><label>AI API Key</label><input type="password" name="ai_api_key" class="f-inp" value="{{ $aiSettings['ai_api_key'] ?? '' }}" placeholder="API Key GLM / OpenAI / Gemini"></div>
-        <div class="f-grp"><label>Endpoint URL (Opsional)</label><input type="text" name="ai_base_url" class="f-inp" value="{{ $aiSettings['ai_base_url'] ?? '' }}" placeholder="Default GLM: open.bigmodel.cn (atau api.z.ai)"></div>
+        <div class="f-grp">
+            <label>AI API Key</label>
+            <div style="position:relative;">
+                <input type="password" name="ai_api_key" id="aiApiKeyInput" class="f-inp" style="padding-right:42px;" value="{{ $aiSettings['ai_api_key'] ?? '' }}" placeholder="Paste API Key di sini">
+                <button type="button" onclick="toggleSecretField('aiApiKeyInput', this)" aria-label="Show/Hide Key" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.9rem;padding:4px;"><i class="fa-regular fa-eye"></i></button>
+            </div>
+        </div>
+        <div class="f-grp"><label>Endpoint URL (Opsional / Custom)</label><input type="text" name="ai_base_url" id="aiBaseUrlInput" class="f-inp" value="{{ $aiSettings['ai_base_url'] ?? '' }}" placeholder="Kosongkan untuk default provider"></div>
 
         <div style="margin:12px 0;padding-top:12px;border-top:1px solid var(--border-subtle);display:grid;grid-template-columns:1fr 1fr;gap:10px;">
             <div class="f-grp"><label>Voice Transcript (STT)</label>
@@ -63,7 +72,13 @@
                     @endforeach
                 </select>
             </div>
-            <div class="f-grp"><label>Whisper API Key</label><input type="password" name="stt_api_key" class="f-inp" value="{{ $aiSettings['stt_api_key'] ?? '' }}" placeholder="Groq / OpenAI Key"></div>
+            <div class="f-grp">
+                <label>Whisper API Key</label>
+                <div style="position:relative;">
+                    <input type="password" name="stt_api_key" id="sttApiKeyInput" class="f-inp" style="padding-right:42px;" value="{{ $aiSettings['stt_api_key'] ?? '' }}" placeholder="Groq / OpenAI Key">
+                    <button type="button" onclick="toggleSecretField('sttApiKeyInput', this)" aria-label="Show/Hide Key" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.9rem;padding:4px;"><i class="fa-regular fa-eye"></i></button>
+                </div>
+            </div>
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
@@ -71,7 +86,15 @@
             <div class="f-grp"><label>Icon AI (Opsional)</label><input type="file" name="ai_icon" class="f-inp" accept="image/*"></div>
         </div>
         <div class="f-grp"><label>Fokus / Persona AI</label><textarea name="ai_persona" class="f-inp" rows="2" placeholder="Fokus ekstrak data bisnis, karakter PIC, & peluang closing">{{ $aiSettings['ai_persona'] ?? '' }}</textarea></div>
-        <button type="submit" class="btn-prim"><i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan AI</button>
+
+        <div id="aiTestResult" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:12px;font-size:0.78rem;font-weight:700;"></div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="submit" class="btn-prim"><i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan AI</button>
+            <button type="button" id="btnTestAi" onclick="testAiConnection()" style="padding:10px 16px;border-radius:12px;border:1px solid var(--border-subtle);background:var(--bg-elevated);color:var(--text-main);font-weight:700;font-size:0.82rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+                <i class="fa-solid fa-plug-circle-check"></i> Test Koneksi AI
+            </button>
+        </div>
     </form>
 </div>
 @elseif($activeTab === 'security')
@@ -164,6 +187,75 @@
 @push('scripts')
 <script>
 setTimeout(() => { const t = document.getElementById('toastMsg'); if(t) t.remove(); }, 3500);
+
+function toggleSecretField(inputId, btn) {
+    const inp = document.getElementById(inputId);
+    if (!inp) return;
+    const isHidden = inp.type === 'password';
+    inp.type = isHidden ? 'text' : 'password';
+    const ic = btn.querySelector('i');
+    if (ic) {
+        ic.classList.toggle('fa-eye', !isHidden);
+        ic.classList.toggle('fa-eye-slash', isHidden);
+    }
+}
+
+function onAiProviderChange(val) {
+    const sel = document.getElementById('aiProviderSelect');
+    const opt = sel ? sel.options[sel.selectedIndex] : null;
+    const modelInp = document.getElementById('aiModelInput');
+    const urlInp = document.getElementById('aiBaseUrlInput');
+    if (opt && modelInp) {
+        modelInp.placeholder = opt.dataset.model || 'Model ID';
+        modelInp.value = opt.dataset.model || '';
+    }
+    if (opt && urlInp) {
+        urlInp.placeholder = opt.dataset.url || 'Custom OpenAI-Compatible Endpoint URL';
+    }
+}
+
+async function testAiConnection() {
+    const btn = document.getElementById('btnTestAi');
+    const resBox = document.getElementById('aiTestResult');
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menguji...';
+    resBox.style.display = 'none';
+    try {
+        const res = await fetch(@json(route('settings.ai.test')), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
+            body: JSON.stringify({
+                ai_provider: document.getElementById('aiProviderSelect').value,
+                ai_model: document.getElementById('aiModelInput').value,
+                ai_api_key: document.getElementById('aiApiKeyInput').value,
+                ai_base_url: document.getElementById('aiBaseUrlInput').value
+            })
+        });
+        const d = await res.json();
+        resBox.style.display = 'block';
+        if (res.ok && d.ok) {
+            resBox.style.background = 'rgba(184,248,59,0.14)';
+            resBox.style.border = '1px solid rgba(184,248,59,0.35)';
+            resBox.style.color = '#b8f83b';
+            resBox.innerHTML = '<i class="fa-solid fa-circle-check"></i> ' + d.message;
+        } else {
+            resBox.style.background = 'rgba(248,113,113,0.14)';
+            resBox.style.border = '1px solid rgba(248,113,113,0.35)';
+            resBox.style.color = '#f87171';
+            resBox.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> ' + (d.message || 'Gagal terhubung');
+        }
+    } catch (e) {
+        resBox.style.display = 'block';
+        resBox.style.background = 'rgba(248,113,113,0.14)';
+        resBox.style.border = '1px solid rgba(248,113,113,0.35)';
+        resBox.style.color = '#f87171';
+        resBox.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> Koneksi ke server gagal.';
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-plug-circle-check"></i> Test Koneksi AI';
+    }
+}
 
 function switchSecMode(mode) {
     document.querySelectorAll('.sec-mode-opt').forEach(el => {
