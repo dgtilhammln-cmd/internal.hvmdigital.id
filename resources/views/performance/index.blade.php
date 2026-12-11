@@ -106,7 +106,7 @@ tfoot .sum-row td { padding:14px 18px; border-top:1px solid rgba(255,255,255,.07
     .preset-wrap { width:100%; justify-content:space-between; }
     .btn-preset { flex:1; text-align:center; }
 }
-@media(max-width:480px) { .stats-grid { grid-template-columns:1fr; } }
+@media(max-width:480px) { .stats-grid { grid-template-columns:repeat(2,1fr); gap:8px; } }
 @media print { .sidebar,.top-bar,.hl-actions,.submenu-tabs,.chart-toggle-group,.tbl-search,.toast,.ambient-glow{display:none!important;} .main-content{margin-left:0!important;width:100%!important;} }
 </style>
 @endpush
