@@ -1,0 +1,75 @@
+<?php
+
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ClientController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\NeracaController;
+use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\PerformanceController;
+use App\Http\Controllers\ProspectController;
+use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\TeamController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', [AuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Clients
+    Route::get('/clients', [ClientController::class, 'index'])->name('clients.index');
+    Route::get('/clients/{id}', [ClientController::class, 'show'])->name('clients.show');
+    Route::post('/clients', [ClientController::class, 'store'])->name('clients.store');
+    Route::put('/clients/{id}', [ClientController::class, 'update'])->name('clients.update');
+    Route::delete('/clients/{id}', [ClientController::class, 'destroy'])->name('clients.destroy');
+
+    // Prospects
+    Route::get('/prospects', [ProspectController::class, 'index'])->name('prospects.index');
+    Route::post('/prospects', [ProspectController::class, 'store'])->name('prospects.store');
+    Route::put('/prospects/{id}', [ProspectController::class, 'update'])->name('prospects.update');
+    Route::post('/prospects/{id}/sync', [ProspectController::class, 'syncToClient'])->name('prospects.sync');
+    Route::delete('/prospects/{id}', [ProspectController::class, 'destroy'])->name('prospects.destroy');
+
+    // Teams (viewable by all, edit/delete restricted to super_admin in controller)
+    Route::get('/teams', [TeamController::class, 'index'])->name('teams.index');
+    Route::post('/teams', [TeamController::class, 'store'])->name('teams.store');
+    Route::put('/teams/{id}', [TeamController::class, 'update'])->name('teams.update');
+    Route::delete('/teams/{id}', [TeamController::class, 'destroy'])->name('teams.destroy');
+
+    Route::middleware(['super_admin'])->group(function () {
+        // Payment & Expense
+        Route::get('/payment', [PaymentController::class, 'index'])->name('payment.index');
+        Route::post('/payment/income', [PaymentController::class, 'storeIncome'])->name('payment.income.store');
+        Route::post('/payment/income/update', [PaymentController::class, 'updateIncome'])->name('payment.income.update');
+        Route::get('/payment/income/delete', [PaymentController::class, 'destroyIncome'])->name('payment.income.destroy');
+        Route::post('/payment/expense', [PaymentController::class, 'storeExpense'])->name('payment.expense.store');
+        Route::post('/payment/expense/update', [PaymentController::class, 'updateExpense'])->name('payment.expense.update');
+        Route::get('/payment/expense/delete/{id}', [PaymentController::class, 'destroyExpense'])->name('payment.expense.destroy');
+        Route::get('/payment/export', [PaymentController::class, 'export'])->name('payment.export');
+
+        // Performance & Neraca
+        Route::get('/performance', [PerformanceController::class, 'index'])->name('performance.index');
+        Route::get('/performance/neraca', [NeracaController::class, 'index'])->name('performance.neraca');
+        Route::post('/performance/neraca/save', [NeracaController::class, 'save'])->name('performance.neraca.save');
+        Route::post('/performance/neraca/sync', [NeracaController::class, 'sync'])->name('performance.neraca.sync');
+        Route::get('/performance/neraca/delete/{id}', [NeracaController::class, 'destroy'])->name('performance.neraca.destroy');
+        Route::get('/performance/panduan', [NeracaController::class, 'panduan'])->name('performance.neraca.panduan');
+
+        // Invoice
+        Route::get('/invoice', [InvoiceController::class, 'index'])->name('invoice.index');
+        Route::post('/invoice', [InvoiceController::class, 'store'])->name('invoice.store');
+        Route::post('/invoice/{id}/status', [InvoiceController::class, 'updateStatus'])->name('invoice.status');
+        Route::delete('/invoice/{id}', [InvoiceController::class, 'destroy'])->name('invoice.destroy');
+        Route::get('/invoice/{id}/pdf', [InvoiceController::class, 'pdf'])->name('invoice.pdf');
+        Route::post('/invoice/bank', [InvoiceController::class, 'storeBank'])->name('invoice.bank.store');
+        Route::delete('/invoice/bank/{id}', [InvoiceController::class, 'destroyBank'])->name('invoice.bank.destroy');
+
+        // Settings
+        Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+        Route::post('/settings/ai', [SettingsController::class, 'saveAi'])->name('settings.ai.save');
+        Route::post('/settings/internal', [SettingsController::class, 'saveInternal'])->name('settings.internal.save');
+    });
+});

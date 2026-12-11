@@ -1,0 +1,698 @@
+@extends('layouts.app')
+
+@section('title', 'Finance — HVM Digital')
+
+@push('styles')
+<link rel="stylesheet" href="{{ asset('css/payment.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+@endpush
+
+@section('content')
+<div class="page-headline">
+    <div>
+        <h1>Finance Overview</h1>
+        <p>Track cashflow, allocations, mutations &amp; analytics.</p>
+    </div>
+    <div class="headline-actions">
+        <button class="btn-icon-outline" onclick="openModal('auditModal')">
+            <i class="fas fa-history"></i> Audit Trail
+        </button>
+    </div>
+</div>
+
+@if(session('popup_err'))
+    <div class="alert-error"><i class="fas fa-exclamation-circle"></i> {{ session('popup_err') }}</div>
+@endif
+
+<div class="stats-grid">
+    <div class="glass-card">
+        <i class="fas fa-arrow-up card-bg-icon icon-in"></i>
+        <div class="stat-label">Total Income</div>
+        <div class="stat-value val-in">Rp {{ number_format($totalIn / 1000000, 2) }} jt</div>
+        <div class="stat-sub">{{ $countIn }} transaksi</div>
+    </div>
+    <div class="glass-card">
+        <i class="fas fa-arrow-down card-bg-icon icon-out"></i>
+        <div class="stat-label">Total Expense</div>
+        <div class="stat-value val-out">Rp {{ number_format($totalOut / 1000000, 2) }} jt</div>
+        <div class="stat-sub">{{ $countOut }} transaksi</div>
+    </div>
+    <div class="glass-card {{ $realProfit < 0 ? 'card-negative' : '' }}">
+        <i class="fas fa-wallet card-bg-icon icon-net"></i>
+        <div class="stat-label">Net Profit</div>
+        <div class="stat-value {{ $realProfit < 0 ? 'val-out' : 'val-net' }}">Rp {{ number_format($realProfit / 1000000, 2) }} jt</div>
+        <div class="stat-sub">
+            <span class="profit-badge {{ $profitMargin >= 0 ? 'positive' : 'negative' }}">
+                <i class="fas fa-{{ $profitMargin >= 0 ? 'arrow-up' : 'arrow-down' }}"></i>
+                {{ abs($profitMargin) }}% margin
+            </span>
+        </div>
+    </div>
+</div>
+
+<div class="analytics-grid">
+    <div class="glass-card chart-card">
+        <div class="chart-header">
+            <div><div class="chart-title">Cashflow 7 Hari Terakhir</div><div class="chart-sub">Income vs Expense harian</div></div>
+            <div class="chart-legend">
+                <span class="leg-dot" style="background:var(--neon-sec)"></span><span>Income</span>&nbsp;
+                <span class="leg-dot" style="background:var(--neon-red)"></span><span>Expense</span>
+            </div>
+        </div>
+        <div class="chart-wrap"><canvas id="cashflowChart"></canvas></div>
+    </div>
+
+    <div class="glass-card">
+        <div class="chart-title" style="margin-bottom:15px">Top 5 Clients</div>
+        @if($topClients->isEmpty())
+            <div class="empty-state"><i class="fas fa-chart-bar"></i><p>Belum ada data</p></div>
+        @else
+            @php $mx = max(1, (float) $topClients->max('total')); @endphp
+            @foreach($topClients as $ci => $cl)
+                <div class="top-item">
+                    <div class="top-rank">{{ $ci + 1 }}</div>
+                    <div class="top-info">
+                        <div class="top-name">{{ $cl->company_name }}</div>
+                        <div class="progress-track"><div class="progress-fill" style="width:{{ round(((float)$cl->total / $mx) * 100) }}%"></div></div>
+                    </div>
+                    <div class="top-amount val-in">Rp {{ number_format((float)$cl->total / 1000000, 1) }}jt</div>
+                </div>
+            @endforeach
+        @endif
+    </div>
+
+    <div class="glass-card">
+        <div class="chart-title" style="margin-bottom:15px">Revenue per Layanan</div>
+        @if(empty($serviceBreakdown))
+            <div class="empty-state"><i class="fas fa-tags"></i><p>Belum ada data</p></div>
+        @else
+            @php
+                $sc  = ['var(--neon-sec)', 'var(--neon-main)', 'var(--neon-orange)', '#a29bfe', '#fd79a8'];
+                $mxs = max(1, (float) max(array_values($serviceBreakdown)));
+                $sci = 0;
+            @endphp
+            @foreach($serviceBreakdown as $sn => $sv)
+                @php $col = $sc[$sci % count($sc)]; $sci++; @endphp
+                <div class="top-item">
+                    <div class="svc-dot" style="background:{{ $col }}"></div>
+                    <div class="top-info">
+                        <div class="top-name">{{ $sn }}</div>
+                        <div class="progress-track"><div class="progress-fill" style="width:{{ round(((float)$sv / $mxs) * 100) }}%;background:{{ $col }}"></div></div>
+                    </div>
+                    <div class="top-amount" style="color:{{ $col }}">Rp {{ number_format((float)$sv / 1000000, 1) }}jt</div>
+                </div>
+            @endforeach
+        @endif
+    </div>
+
+    <div class="glass-card">
+        <div class="chart-title" style="margin-bottom:15px">Pengeluaran per Kategori</div>
+        @if(empty($expenseBreakdown))
+            <div class="empty-state"><i class="fas fa-receipt"></i><p>Belum ada data</p></div>
+        @else
+            @php
+                $ec  = ['var(--neon-red)', 'var(--neon-orange)', '#a29bfe', '#fd79a8', '#74b9ff'];
+                $mxe = max(1, (float) max(array_values($expenseBreakdown)));
+                $exi = 0;
+            @endphp
+            @foreach($expenseBreakdown as $en => $ev)
+                @php $col = $ec[$exi % count($ec)]; $exi++; @endphp
+                <div class="top-item">
+                    <div class="svc-dot" style="background:{{ $col }}"></div>
+                    <div class="top-info">
+                        <div class="top-name">{{ ucfirst($en) }}</div>
+                        <div class="progress-track"><div class="progress-fill" style="width:{{ round(((float)$ev / $mxe) * 100) }}%;background:{{ $col }}"></div></div>
+                    </div>
+                    <div class="top-amount val-out">Rp {{ number_format((float)$ev / 1000000, 1) }}jt</div>
+                </div>
+            @endforeach
+        @endif
+    </div>
+</div>
+
+<div class="action-container" style="display:flex; flex-direction:column; gap:20px; background:var(--card-bg); padding:20px; border-radius:16px; border:1px solid var(--card-border); margin-bottom:24px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; width:100%;">
+        <div class="tab-group" style="margin:0; display:flex; background:rgba(0,0,0,0.4); padding:4px; border-radius:12px; border:1px solid rgba(255,255,255,0.03);">
+            <button class="tab-btn {{ $view === 'income' ? 'active' : '' }}" onclick="window.location='{{ route('payment.index', ['view' => 'income', 'start' => $dateStart, 'end' => $dateEnd]) }}'" style="margin:0; border-radius:8px; padding:8px 24px;"><i class="fas fa-arrow-up"></i> Income</button>
+            <button class="tab-btn expense {{ $view === 'expense' ? 'active' : '' }}" onclick="window.location='{{ route('payment.index', ['view' => 'expense', 'start' => $dateStart, 'end' => $dateEnd]) }}'" style="margin:0; border-radius:8px; padding:8px 24px;"><i class="fas fa-arrow-down"></i> Expense</button>
+        </div>
+        <div style="display:flex; gap:12px; align-items:center;">
+            <button class="btn-grad blue" onclick="openModal('downloadModal')" style="padding:10px 20px; border-radius:10px; font-size:0.85rem;"><i class="fas fa-file-export"></i> Export</button>
+            @if($view === 'income')
+                <button class="btn-grad" onclick="openModal('incomeModal')" style="padding:10px 20px; border-radius:10px; font-size:0.85rem;"><i class="fas fa-plus-circle"></i> Add Income</button>
+            @else
+                <button class="btn-grad red" onclick="openModal('expenseModal')" style="padding:10px 20px; border-radius:10px; font-size:0.85rem;"><i class="fas fa-minus-circle"></i> Add Expense</button>
+            @endif
+        </div>
+    </div>
+
+    <div style="height:1px; background:rgba(255,255,255,0.04); width:100%;"></div>
+
+    <form method="GET" action="{{ route('payment.index') }}" id="filterForm" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; width:100%;">
+        <input type="hidden" name="view" value="{{ $view }}">
+        <div class="search-wrap" style="flex:2 1 220px; min-width:0; position:relative;">
+            <i class="fas fa-search" style="position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--text-muted);"></i>
+            <input type="text" name="q" class="form-input" placeholder="Cari client, layanan, atau ID..." value="{{ $search }}" autocomplete="off" style="padding:10px 14px 10px 38px; height:42px;">
+        </div>
+
+        <div class="form-input" style="display:flex; align-items:center; gap:6px; padding:4px 10px; height:42px; flex:1 1 240px; width:auto; min-width:0;">
+            <input type="date" name="start" style="background:transparent; border:none; color:inherit; outline:none; font-family:inherit; font-size:0.84rem; min-width:0; flex:1;" value="{{ $dateStart }}" onchange="this.form.submit()">
+            <span style="color:var(--text-muted);">&rarr;</span>
+            <input type="date" name="end" style="background:transparent; border:none; color:inherit; outline:none; font-family:inherit; font-size:0.84rem; min-width:0; flex:1;" value="{{ $dateEnd }}" onchange="this.form.submit()">
+        </div>
+
+        @if($view === 'income')
+            <select name="ptype" class="form-input" style="flex:1 1 140px; height:42px; padding:0 12px; width:auto;" onchange="this.form.submit()">
+                <option value="">Semua Tipe</option>
+                @foreach(['New Client' => 'New Client', 'Recurring' => 'Recurring', 'Down Payment' => 'DP', 'Pelunasan' => 'Pelunasan'] as $ptVal => $ptLbl)
+                    <option value="{{ $ptVal }}" @selected($filterPtype === $ptVal)>{{ $ptLbl }}</option>
+                @endforeach
+            </select>
+        @else
+            <select name="cat" class="form-input" style="flex:1 1 140px; height:42px; padding:0 12px; width:auto;" onchange="this.form.submit()">
+                <option value="">Semua Kategori</option>
+                @foreach(['aset'=>'Aset / Inventaris','operasional'=>'Operasional','fee'=>'Fee / Komisi','gaji'=>'Gaji / Honor','software'=>'Software','marketing'=>'Marketing','pajak'=>'Pajak','lainnya'=>'Lainnya'] as $cVal => $cLbl)
+                    <option value="{{ $cVal }}" @selected($filterCat === $cVal)>{{ $cLbl }}</option>
+                @endforeach
+            </select>
+        @endif
+
+        <input type="number" name="amin" class="form-input" style="flex:1 1 105px; height:42px; padding:0 12px; width:auto;" placeholder="Min Rp" value="{{ $filterMin }}" min="0">
+        <input type="number" name="amax" class="form-input" style="flex:1 1 105px; height:42px; padding:0 12px; width:auto;" placeholder="Max Rp" value="{{ $filterMax }}" min="0">
+
+        <div style="display:flex; gap:8px; flex:0 0 auto;">
+            <button type="submit" class="btn-act btn-act-primary" style="height:42px; padding:0 18px; border-radius:10px;"><i class="fas fa-filter"></i> Filter</button>
+            @if($search !== '' || $filterPtype !== '' || $filterCat !== '' || $filterMin !== '' || $filterMax !== '')
+                <a href="{{ route('payment.index', ['view' => $view, 'start' => $dateStart, 'end' => $dateEnd]) }}" class="btn-icon" style="height:42px; width:42px; border-radius:10px; color:var(--neon-red);" title="Reset Filter"><i class="fas fa-times"></i></a>
+            @endif
+        </div>
+    </form>
+
+    <div style="display:flex; gap:10px; align-items:center; font-size:0.75rem; color:var(--text-muted); padding-top:4px; flex-wrap:wrap;">
+        <i class="fas fa-bolt" style="color:var(--neon-orange);"></i> <span style="font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">Shortcut:</span>
+        @foreach(['today' => 'Hari Ini', 'week' => '7 Hari Terakhir', 'month' => 'Bulan Ini', 'year' => 'Tahun Ini'] as $rng => $lbl)
+            <a href="#" onclick="event.preventDefault();setDateRange('{{ $rng }}');" style="color:#aaa; text-decoration:none; padding:4px 10px; background:rgba(255,255,255,0.03); border-radius:6px; border:1px solid rgba(255,255,255,0.05);">{{ $lbl }}</a>
+        @endforeach
+    </div>
+</div>
+
+<div class="table-card">
+    <div class="table-responsive">
+        <table>
+            <thead>
+            @if($view === 'income')
+                <tr><th>Date</th><th>Trans ID</th><th>Client</th><th>Service</th><th>Type</th><th class="align-right">Amount</th><th class="align-center">Proof</th><th>Aksi</th></tr>
+            @else
+                <tr><th>Date</th><th>Kategori</th><th>Vendor</th><th>Detail</th><th class="align-right">Amount</th><th class="align-center">Proof</th><th>Aksi</th></tr>
+            @endif
+            </thead>
+            <tbody>
+            @forelse($rows as $rn => $row)
+                <tr class="fade-row" style="animation-delay:{{ ($rn + 1) * 0.03 }}s">
+                    @if($view === 'income')
+                        <td>{{ $row->payment_date ? date('d M Y', strtotime($row->payment_date)) : '-' }}</td>
+                        <td><span class="tx-id">{{ $row->payment_id }}</span></td>
+                        <td>
+                            <div class="client-name">{{ $row->company_name }}</div>
+                            @if(!empty($row->email))<div class="client-email">{{ $row->email }}</div>@endif
+                            @if(!empty($row->notes))<span class="row-note" title="{{ $row->notes }}"><i class="fas fa-sticky-note"></i></span>@endif
+                        </td>
+                        <td>
+                            @foreach(explode(', ', (string) $row->service_type) as $sv)
+                                @if(trim($sv) !== '')
+                                    <span class="badge service">{{ trim($sv) }}</span>
+                                @endif
+                            @endforeach
+                        </td>
+                        <td>
+                            @php
+                                $pt = (string) ($row->payment_type ?? '');
+                                $ptc = $pt === 'Recurring' ? 'badge-recurring' : ($pt === 'New Client' ? 'badge-new' : 'badge-addon');
+                            @endphp
+                            <span class="{{ $ptc }}">{{ $pt }}</span>
+                        </td>
+                        <td class="align-right val-in fw-bold">+ Rp {{ number_format((float) $row->amount) }}</td>
+                        <td class="align-center">
+                            @if(!empty($row->proof))
+                                <button class="btn-icon" onclick="viewProof('{{ asset('uploads/proofs/' . $row->proof) }}','{{ $row->payment_id }}')" title="Lihat"><i class="fas fa-{{ str_ends_with(strtolower($row->proof), '.pdf') ? 'file-pdf' : 'image' }}"></i></button>
+                            @else
+                                <span class="no-proof" title="Belum ada"><i class="fas fa-times-circle"></i></span>
+                            @endif
+                        </td>
+                        <td style="white-space:nowrap;">
+                            <button class="btn-icon" onclick='viewDetailIncome(@json($row))' title="View"><i class="fas fa-eye"></i></button>
+                            <button class="btn-icon" onclick='editIncome(@json($row))' title="Edit"><i class="fas fa-edit"></i></button>
+                            <button class="btn-icon btn-del" onclick="confirmDelete('{{ route('payment.income.destroy', ['id' => $row->payment_id]) }}','{{ addslashes((string)$row->company_name) }}','Rp {{ number_format((float)$row->amount) }}')" title="Hapus"><i class="fas fa-trash"></i></button>
+                        </td>
+                    @else
+                        <td>{{ $row->spending_date ? date('d M Y', strtotime($row->spending_date)) : '-' }}</td>
+                        <td><span class="badge exp">{{ ucfirst((string) $row->type) }}</span></td>
+                        <td><span class="vendor-name">{{ $row->vendor ?: '-' }}</span></td>
+                        <td>{{ $row->detail }}@if(!empty($row->notes))&nbsp;<span class="row-note" title="{{ $row->notes }}"><i class="fas fa-sticky-note"></i></span>@endif</td>
+                        <td class="align-right val-out fw-bold">- Rp {{ number_format((float) $row->amount) }}</td>
+                        <td class="align-center">
+                            @if(!empty($row->proof))
+                                <button class="btn-icon" onclick="viewProof('{{ asset('uploads/proofs/' . $row->proof) }}','#{{ $row->id }}')" title="Lihat"><i class="fas fa-{{ str_ends_with(strtolower($row->proof), '.pdf') ? 'file-pdf' : 'image' }}"></i></button>
+                            @else
+                                <span class="no-proof" title="Belum ada"><i class="fas fa-times-circle"></i></span>
+                            @endif
+                        </td>
+                        <td style="white-space:nowrap;">
+                            <button class="btn-icon" onclick='viewDetailExpense(@json($row))' title="View"><i class="fas fa-eye"></i></button>
+                            <button class="btn-icon" onclick='editExpense(@json($row))' title="Edit"><i class="fas fa-edit"></i></button>
+                            <button class="btn-icon btn-del" onclick="confirmDelete('{{ route('payment.expense.destroy', ['id' => $row->id]) }}','{{ addslashes((string)$row->detail) }}','Rp {{ number_format((float)$row->amount) }}')" title="Hapus"><i class="fas fa-trash"></i></button>
+                        </td>
+                    @endif
+                </tr>
+            @empty
+                <tr><td colspan="8"><div class="empty-state-table"><i class="fas fa-inbox"></i><p>Tidak ada data untuk periode ini</p></div></td></tr>
+            @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- MODAL: ADD INCOME -->
+<div class="modal-overlay" id="incomeModal">
+    <div class="modal-content">
+        <div class="modal-header"><h2 class="modal-title"><i class="fas fa-arrow-up" style="color:var(--neon-sec);margin-right:10px"></i>Input Payment</h2><button class="close-btn" onclick="closeModal('incomeModal')">&times;</button></div>
+        <form method="POST" action="{{ route('payment.income.store') }}" enctype="multipart/form-data">
+            @csrf
+            <div class="form-grid">
+                <div class="form-group"><label>Trans ID Preview</label><input type="text" id="trans_id_field" class="form-input" readonly style="color:var(--neon-main);font-weight:bold;"></div>
+                <div class="form-group"><label>Invoice No. (Opsional)</label><input type="text" name="invoice_no" class="form-input" placeholder="INV-2024-001"></div>
+                <div class="form-group full">
+                    <label>Client (Auto Fill)</label>
+                    <input list="clients_list" id="search_client" class="form-input" onchange="fillClientData()" oninput="onClientInput()" placeholder="Ketik nama perusahaan...">
+                    <datalist id="clients_list">
+                        @foreach($clientsData as $cd)
+                            <option value="{{ $cd->company_name }}" data-email="{{ $cd->email }}"></option>
+                        @endforeach
+                    </datalist>
+                </div>
+                <input type="hidden" name="email" id="field_email">
+                <input type="hidden" name="company_name" id="field_company">
+                <div class="form-group" id="wrap_mc" style="display:none;"><label>Nama Perusahaan (Manual)</label><input type="text" id="manual_company" class="form-input" placeholder="PT. Nama Baru" oninput="document.getElementById('field_company').value=this.value"></div>
+                <div class="form-group" id="wrap_me" style="display:none;"><label>Email (Manual)</label><input type="email" id="manual_email" class="form-input" placeholder="email@client.com" oninput="document.getElementById('field_email').value=this.value"></div>
+                <div class="form-group full">
+                    <label>Service (bisa pilih lebih dari satu)</label>
+                    <div class="service-options">
+                        @foreach(['SEO','Branding','Social Media','Web Dev','Content Creator','Google Ads','Meta Ads','Email Marketing'] as $idx => $svc)
+                            <input type="checkbox" name="service_type[]" value="{{ $svc }}" id="s{{ $idx+1 }}" class="service-check"><label for="s{{ $idx+1 }}" class="service-label">{{ $svc }}</label>
+                        @endforeach
+                    </div>
+                </div>
+                <div class="form-group"><label>Payment Type</label><select name="payment_type" class="form-input"><option value="New Client">New Client</option><option value="Recurring">Recurring</option><option value="Add-on">Add-on</option><option value="Project">Project Based</option><option value="Retainer">Retainer</option></select></div>
+                <div class="form-group"><label>Tanggal</label><input type="date" name="payment_date" class="form-input" id="input_date" value="{{ date('Y-m-d') }}" onchange="updateTransID()"></div>
+                <div class="form-group"><label>Nominal</label><input type="text" name="amount" class="form-input rupiah" required placeholder="Rp 0" autocomplete="off"></div>
+                <div class="form-group"><label>Bukti Transfer <span class="badge-webp">AUTO &rarr; WebP</span></label>
+                    <div class="file-upload-box"><input type="file" name="proof_file" accept="image/*,application/pdf" onchange="previewFile(this,'prevI','innerI')">
+                    <div class="upload-inner" id="innerI"><i class="fas fa-cloud-upload-alt"></i><span>Klik atau drag</span><small>JPG PNG WebP PDF</small></div>
+                    <img id="prevI" class="proof-preview" src="" style="display:none;"></div>
+                </div>
+                <div class="form-group full"><label>Catatan (Opsional)</label><textarea name="notes" class="form-input" rows="2" placeholder="Catatan internal..."></textarea></div>
+            </div>
+            <button type="submit" class="btn-grad btn-submit"><i class="fas fa-save"></i> Simpan Pemasukan</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: ADD EXPENSE -->
+<div class="modal-overlay" id="expenseModal">
+    <div class="modal-content">
+        <div class="modal-header"><h2 class="modal-title" style="color:var(--neon-red)"><i class="fas fa-arrow-down" style="margin-right:10px"></i>Tambah Pengeluaran</h2><button class="close-btn" onclick="closeModal('expenseModal')">&times;</button></div>
+        <form method="POST" action="{{ route('payment.expense.store') }}" enctype="multipart/form-data">
+            @csrf
+            <div class="form-grid">
+                <div class="form-group"><label>Kategori</label><select name="type" class="form-input"><option value="aset">Aset / Inventaris</option><option value="operasional">Operasional</option><option value="fee">Fee / Komisi</option><option value="gaji">Gaji / Honor</option><option value="software">Software / Subscription</option><option value="marketing">Marketing / Iklan</option><option value="pajak">Pajak / Retribusi</option><option value="lainnya">Lainnya</option></select></div>
+                <div class="form-group"><label>Tanggal</label><input type="date" name="spending_date" class="form-input" value="{{ date('Y-m-d') }}" required></div>
+                <div class="form-group"><label>Vendor (Opsional)</label><input type="text" name="vendor" class="form-input" placeholder="Nama vendor"></div>
+                <div class="form-group"><label>Nominal</label><input type="text" name="amount" class="form-input rupiah" required placeholder="Rp 0" autocomplete="off"></div>
+                <div class="form-group full"><label>Deskripsi</label><input type="text" name="detail" class="form-input" required placeholder="Contoh: Langganan Adobe CC..."></div>
+                <div class="form-group"><label>Bukti <span class="badge-webp">AUTO &rarr; WebP</span></label>
+                    <div class="file-upload-box"><input type="file" name="proof_file" accept="image/*,application/pdf" onchange="previewFile(this,'prevE','innerE')">
+                    <div class="upload-inner" id="innerE"><i class="fas fa-cloud-upload-alt"></i><span>Klik atau drag</span><small>JPG PNG WebP PDF</small></div>
+                    <img id="prevE" class="proof-preview" src="" style="display:none;"></div>
+                </div>
+                <div class="form-group"><label>Catatan</label><textarea name="notes" class="form-input" rows="3" placeholder="Catatan internal..."></textarea></div>
+            </div>
+            <button type="submit" class="btn-grad red btn-submit"><i class="fas fa-save"></i> Simpan Pengeluaran</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: VIEW DETAIL -->
+<div class="modal-overlay" id="detailModal">
+    <div class="modal-content" style="background:#0c0c0e; border:1px solid rgba(255,255,255,0.07); width:500px; max-width:95%; padding:30px; border-radius:20px; position:relative;">
+        <div class="modal-top-actions" style="position:absolute; top:20px; right:20px;">
+            <button class="btn-close-x" onclick="closeModal('detailModal')" style="background:none; border:none; color:#555; font-size:1.5rem; cursor:pointer;">&times;</button>
+        </div>
+        <h2 class="modal-title" style="color:#fff; margin-bottom:20px; font-size:1.3rem; font-weight:700;"><i class="fas fa-file-invoice-dollar" style="margin-right:8px; color:#888;"></i>Transaction Detail</h2>
+        <div id="detailContent"></div>
+    </div>
+</div>
+
+<!-- MODAL: EDIT INCOME -->
+<div class="modal-overlay" id="editIncomeModal">
+    <div class="modal-content">
+        <div class="modal-header"><h2 class="modal-title" style="color:var(--neon-main)"><i class="fas fa-edit" style="margin-right:10px"></i>Edit Pemasukan</h2><button class="close-btn" onclick="closeModal('editIncomeModal')">&times;</button></div>
+        <form method="POST" action="{{ route('payment.income.update') }}" enctype="multipart/form-data">
+            @csrf
+            <input type="hidden" name="payment_id" id="edit_in_id">
+            <div class="form-grid">
+                <div class="form-group"><label>Trans ID</label><input type="text" id="edit_in_txid" class="form-input" readonly style="background:rgba(255,255,255,0.02);color:#888;"></div>
+                <div class="form-group"><label>Tanggal Transaksi</label><input type="date" name="payment_date" id="edit_in_date" class="form-input" required></div>
+                <div class="form-group"><label>Client / Perusahaan</label><input type="text" name="company_name" id="edit_in_company" class="form-input" required></div>
+                <div class="form-group"><label>Email Client (Opsional)</label><input type="email" name="email" id="edit_in_email" class="form-input"></div>
+                <div class="form-group full"><label>Layanan (Service)</label>
+                    <div class="checkbox-group" style="display:flex;gap:10px;flex-wrap:wrap;">
+                        @foreach(['Web Development'=>'Web Development','Social Media Management'=>'Socmed Mgt','Digital Ads (Meta/Google)'=>'Digital Ads','Branding & Design'=>'Branding','SEO'=>'SEO','Lainnya'=>'Lainnya'] as $i => $lbl)
+                            <label class="check-label"><input type="checkbox" name="service_type[]" value="{{ $i }}" id="edit_svc_{{ $loop->iteration }}"> {{ $lbl }}</label>
+                        @endforeach
+                    </div>
+                </div>
+                <div class="form-group"><label>Tipe Pembayaran</label><select name="payment_type" id="edit_in_ptype" class="form-input"><option value="New Client">New Client</option><option value="Recurring">Recurring (Perpanjangan)</option><option value="Down Payment">Down Payment (DP)</option><option value="Pelunasan">Pelunasan</option></select></div>
+                <div class="form-group"><label>Nominal</label>
+                    <input type="text" id="edit_in_amount_display" class="form-input rupiah-display" data-raw="edit_in_amount_raw" required placeholder="Rp 0" autocomplete="off">
+                    <input type="hidden" name="amount" id="edit_in_amount_raw">
+                </div>
+                <div class="form-group"><label>Nomor Invoice (Opsional)</label><input type="text" name="invoice_no" id="edit_in_inv" class="form-input" placeholder="INV-202X-..."></div>
+                <div class="form-group"><label>Bukti Baru (Opsional)</label><input type="file" name="proof_file" class="form-input"></div>
+                <div class="form-group full"><label>Catatan</label><textarea name="notes" id="edit_in_notes" class="form-input" rows="3"></textarea></div>
+            </div>
+            <button type="submit" class="btn-grad blue btn-submit"><i class="fas fa-save"></i> Simpan Perubahan</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: EDIT EXPENSE -->
+<div class="modal-overlay" id="editExpenseModal">
+    <div class="modal-content">
+        <div class="modal-header"><h2 class="modal-title" style="color:var(--neon-red)"><i class="fas fa-edit" style="margin-right:10px"></i>Edit Pengeluaran</h2><button class="close-btn" onclick="closeModal('editExpenseModal')">&times;</button></div>
+        <form method="POST" action="{{ route('payment.expense.update') }}" enctype="multipart/form-data">
+            @csrf
+            <input type="hidden" name="spending_id" id="edit_ex_id">
+            <div class="form-grid">
+                <div class="form-group"><label>Kategori</label><select name="type" id="edit_ex_type" class="form-input"><option value="aset">Aset / Inventaris</option><option value="operasional">Operasional</option><option value="fee">Fee / Komisi</option><option value="gaji">Gaji / Honor</option><option value="software">Software / Subscription</option><option value="marketing">Marketing / Iklan</option><option value="pajak">Pajak / Retribusi</option><option value="lainnya">Lainnya</option></select></div>
+                <div class="form-group"><label>Tanggal</label><input type="date" name="spending_date" id="edit_ex_date" class="form-input" required></div>
+                <div class="form-group"><label>Vendor (Opsional)</label><input type="text" name="vendor" id="edit_ex_vendor" class="form-input"></div>
+                <div class="form-group"><label>Nominal</label>
+                    <input type="text" id="edit_ex_amount_display" class="form-input rupiah-display" data-raw="edit_ex_amount_raw" required placeholder="Rp 0" autocomplete="off">
+                    <input type="hidden" name="amount" id="edit_ex_amount_raw">
+                </div>
+                <div class="form-group full"><label>Deskripsi</label><input type="text" name="detail" id="edit_ex_detail" class="form-input" required></div>
+                <div class="form-group"><label>Bukti Baru (Opsional)</label><input type="file" name="proof_file" class="form-input"></div>
+                <div class="form-group full"><label>Catatan</label><textarea name="notes" id="edit_ex_notes" class="form-input" rows="3"></textarea></div>
+            </div>
+            <button type="submit" class="btn-grad red btn-submit"><i class="fas fa-save"></i> Simpan Perubahan</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: EXPORT -->
+<div class="modal-overlay" id="downloadModal">
+    <div class="modal-content" style="max-width:420px;">
+        <div class="modal-header"><h2 class="modal-title"><i class="fas fa-file-download" style="color:var(--neon-sec);margin-right:8px"></i>Export Laporan</h2><button class="close-btn" onclick="closeModal('downloadModal')">&times;</button></div>
+        <form method="GET" action="{{ route('payment.export') }}">
+            <div class="form-group"><label>Tipe Laporan</label><select name="type" class="form-input"><option value="income">Income (Pemasukan)</option><option value="expense">Expense (Pengeluaran)</option><option value="mutasi">Mutasi (Semua)</option></select></div>
+            <div class="form-group"><label>Tanggal Mulai</label><input type="date" name="d_start" class="form-input" value="{{ $dateStart }}"></div>
+            <div class="form-group"><label>Tanggal Akhir</label><input type="date" name="d_end" class="form-input" value="{{ $dateEnd }}"></div>
+            <div class="form-group"><label>Format Output</label>
+                <div class="format-picker">
+                    <label class="format-opt"><input type="radio" name="format" value="pdf" checked><div class="format-card"><i class="fas fa-file-pdf" style="color:var(--neon-red)"></i><span>PDF Premium</span><small>Siap cetak + tanda tangan</small></div></label>
+                    <label class="format-opt"><input type="radio" name="format" value="excel"><div class="format-card"><i class="fas fa-file-excel" style="color:var(--neon-main)"></i><span>Excel (.xls)</span><small>Analisis lebih lanjut</small></div></label>
+                </div>
+            </div>
+            <button type="submit" class="btn-grad blue btn-submit"><i class="fas fa-download"></i> Download</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: PROOF VIEWER -->
+<div class="modal-overlay" id="proofModal" onclick="closeModal('proofModal')">
+    <div class="proof-viewer" onclick="event.stopPropagation()">
+        <div class="proof-header"><span id="proofTitle">Bukti Transaksi</span><button class="close-btn" onclick="closeModal('proofModal')">&times;</button></div>
+        <div class="proof-body">
+            <img id="imgPreview" src="" alt="Bukti" style="max-width:100%;border-radius:10px;display:none;">
+            <iframe id="pdfPreview" src="" style="width:100%;height:65vh;border:none;border-radius:10px;display:none;"></iframe>
+        </div>
+        <div class="proof-footer"><a id="proofDl" href="#" download class="btn-grad blue" style="text-decoration:none;font-size:.8rem;"><i class="fas fa-download"></i> Download</a></div>
+    </div>
+</div>
+
+<!-- MODAL: DELETE -->
+<div class="modal-overlay" id="deleteModal">
+    <div class="modal-content" style="max-width:370px;">
+        <div class="delete-content">
+            <div class="del-icon-box"><i class="fas fa-trash-alt"></i></div>
+            <div class="del-title">Hapus Transaksi?</div>
+            <div class="del-desc" id="delDesc">Data ini akan dihapus permanen.</div>
+            <div class="del-actions"><button class="btn-del-cancel" onclick="closeModal('deleteModal')">Batal</button><a href="#" id="delBtn" class="btn-del-confirm">Ya, Hapus!</a></div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: AUDIT -->
+<div class="modal-overlay" id="auditModal">
+    <div class="modal-content" style="max-width:640px;">
+        <div class="modal-header"><h2 class="modal-title"><i class="fas fa-history" style="color:var(--neon-sec);margin-right:10px"></i>Audit Trail</h2><button class="close-btn" onclick="closeModal('auditModal')">&times;</button></div>
+        @if($auditRows->isEmpty())
+            <div class="empty-state" style="padding:40px;text-align:center;"><i class="fas fa-history" style="font-size:2.5rem;color:#222;display:block;margin-bottom:12px;"></i><p style="color:#555;">Belum ada aktivitas</p></div>
+        @else
+            <div class="audit-list">
+                @foreach($auditRows as $al)
+                    <div class="audit-item">
+                        <div class="audit-icon {{ $al->action }}"><i class="fas fa-{{ $al->action === 'DELETE' ? 'trash' : 'plus' }}" style="font-size:7px;color:{{ $al->action === 'DELETE' ? 'var(--neon-red)' : 'var(--neon-main)' }}"></i></div>
+                        <div class="audit-card">
+                            <div class="audit-header">
+                                <div><span class="audit-action-badge {{ strtolower($al->action) }}">{{ $al->action }}</span><span class="audit-table">{{ $al->table_name }}</span></div>
+                                <div class="audit-time">{{ date('d M Y, H:i', strtotime($al->created_at)) }}</div>
+                            </div>
+                            <div class="audit-desc">{{ $al->description }}</div>
+                            <div class="audit-meta">
+                                <span><i class="fas fa-user"></i> {{ $al->user_name }}</span>
+                                <span><i class="fas fa-network-wired"></i> {{ $al->ip }}</span>
+                                <span><i class="fas fa-key"></i> {{ $al->record_id }}</span>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+    </div>
+</div>
+
+<div id="popup" class="popup"><i class="fas fa-check-circle"></i><span id="popupMsg"></span></div>
+@endsection
+
+@push('scripts')
+<script>
+function openModal(id){ document.getElementById(id).classList.add('active'); if(id==='incomeModal') updateTransID(); }
+function closeModal(id){ document.getElementById(id).classList.remove('active'); }
+
+function setDateRange(range) {
+    var form = document.getElementById('filterForm');
+    if (!form) return;
+    var startEl = form.querySelector('[name="start"]');
+    var endEl = form.querySelector('[name="end"]');
+    var now = new Date();
+    var s, e = now.toISOString().slice(0,10);
+    if (range === 'today') { s = e; }
+    else if (range === 'week') { var w = new Date(now); w.setDate(now.getDate()-6); s = w.toISOString().slice(0,10); }
+    else if (range === 'month') {
+        s = now.getFullYear()+'-'+(String(now.getMonth()+1).padStart(2,'0'))+'-01';
+        e = new Date(now.getFullYear(), now.getMonth()+1, 0).toISOString().slice(0,10);
+    } else if (range === 'year') { s = now.getFullYear()+'-01-01'; e = now.getFullYear()+'-12-31'; }
+    startEl.value = s; endEl.value = e; form.submit();
+}
+
+function confirmDelete(url, name, amount){
+    document.getElementById('delDesc').innerHTML = 'Hapus <strong style="color:#fff">'+name+'</strong> senilai <strong style="color:var(--neon-red)">'+amount+'</strong>?<br><small style="color:#666">Tidak bisa dibatalkan.</small>';
+    document.getElementById('delBtn').href = url;
+    openModal('deleteModal');
+}
+
+function viewProof(src, title){
+    document.getElementById('proofTitle').textContent = title||'Bukti';
+    var img=document.getElementById('imgPreview'), pdf=document.getElementById('pdfPreview'), dl=document.getElementById('proofDl');
+    dl.href=src;
+    if(src.indexOf('.pdf')!==-1){ img.style.display='none'; pdf.style.display='block'; pdf.src=src; }
+    else { pdf.style.display='none'; img.style.display='block'; img.src=src; }
+    openModal('proofModal');
+}
+
+function updateTransID(){
+    var dv=document.getElementById('input_date').value;
+    if(!dv){ document.getElementById('trans_id_field').value='HVM/-/-/-'; return; }
+    var d=new Date(dv+'T00:00:00');
+    var r=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+    document.getElementById('trans_id_field').value='HVM/'+r[d.getMonth()]+'/'+d.getFullYear()+'/00X';
+}
+
+function viewDetailIncome(data) {
+    const container = document.getElementById('detailContent');
+    const dateNice = new Date(data.payment_date).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    let proofHtml = data.proof ? `<button class="btn-icon" onclick="viewProof('/uploads/proofs/${data.proof}','${data.payment_id}')" style="margin-left:10px; background:#111; padding:5px 10px; border-radius:5px;"><i class="fas fa-file"></i> Lihat Bukti</button>` : '';
+    container.innerHTML = `
+        <div class="detail-row" style="margin-bottom:18px; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:15px;"><span class="detail-label" style="font-size:0.65rem; color:#777; text-transform:uppercase; letter-spacing:2px; display:block; margin-bottom:6px; font-weight:700;">TRANS ID</span><div class="detail-val" style="font-size:1rem; color:#eaeaea; font-weight:600;">${data.payment_id} ${proofHtml}</div></div>
+        <div class="detail-row" style="margin-bottom:18px; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:15px;"><span class="detail-label" style="font-size:0.65rem; color:#777; text-transform:uppercase; letter-spacing:2px; display:block; margin-bottom:6px; font-weight:700;">WAKTU</span><div class="detail-val" style="font-size:1rem; color:#eaeaea; font-weight:600;">${dateNice}</div></div>
+        <div class="detail-row" style="margin-bottom:18px; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:15px;"><span class="detail-label" style="font-size:0.65rem; color:#777; text-transform:uppercase; letter-spacing:2px; display:block; margin-bottom:6px; font-weight:700;">CLIENT / PT</span><div class="detail-val" style="font-size:1rem; color:#eaeaea; font-weight:600;">${data.company_name}</div></div>
+        <div class="detail-row" style="margin-bottom:18px; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:15px;"><span class="detail-label" style="font-size:0.65rem; color:#777; text-transform:uppercase; letter-spacing:2px; display:block; margin-bottom:6px; font-weight:700;">SERVICE & TIPE</span><div class="detail-val" style="font-size:1rem; color:#eaeaea; font-weight:600;">${data.service_type} &bull; ${data.payment_type}</div></div>
+        <div class="detail-row" style="margin-bottom:18px; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:15px;"><span class="detail-label" style="font-size:0.65rem; color:#777; text-transform:uppercase; letter-spacing:2px; display:block; margin-bottom:6px; font-weight:700;">NOMINAL</span><div class="detail-val" style="font-size:1rem; color:#4efdc4; font-weight:600;">+ Rp ${parseInt(data.amount).toLocaleString('id-ID')}</div></div>
+        <div class="detail-row" style="border:none;"><span class="detail-label" style="font-size:0.65rem; color:#777; text-transform:uppercase; letter-spacing:2px; display:block; margin-bottom:6px; font-weight:700;">CATATAN</span><div class="detail-desc" style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05); padding:15px; border-radius:12px; color:#aaa; font-size:0.85rem; line-height:1.5;">${data.notes || '-'}</div></div>
+    `;
+    openModal('detailModal');
+}
+
+function viewDetailExpense(data) {
+    const container = document.getElementById('detailContent');
+    const dateNice = new Date(data.spending_date).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    let proofHtml = data.proof ? `<button class="btn-icon" onclick="viewProof('/uploads/proofs/${data.proof}','#${data.id}')" style="margin-left:10px; background:#111; padding:5px 10px; border-radius:5px;"><i class="fas fa-file"></i> Lihat Bukti</button>` : '';
+    container.innerHTML = `
+        <div class="detail-row" style="margin-bottom:18px; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:15px;"><span class="detail-label" style="font-size:0.65rem; color:#777; text-transform:uppercase; letter-spacing:2px; display:block; margin-bottom:6px; font-weight:700;">KATEGORI</span><div class="detail-val" style="font-size:1rem; color:#eaeaea; font-weight:600; text-transform:capitalize;">${data.type} ${proofHtml}</div></div>
+        <div class="detail-row" style="margin-bottom:18px; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:15px;"><span class="detail-label" style="font-size:0.65rem; color:#777; text-transform:uppercase; letter-spacing:2px; display:block; margin-bottom:6px; font-weight:700;">WAKTU</span><div class="detail-val" style="font-size:1rem; color:#eaeaea; font-weight:600;">${dateNice}</div></div>
+        <div class="detail-row" style="margin-bottom:18px; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:15px;"><span class="detail-label" style="font-size:0.65rem; color:#777; text-transform:uppercase; letter-spacing:2px; display:block; margin-bottom:6px; font-weight:700;">VENDOR & DETAIL</span><div class="detail-val" style="font-size:1rem; color:#eaeaea; font-weight:600;">${data.vendor || '-'} &bull; ${data.detail}</div></div>
+        <div class="detail-row" style="margin-bottom:18px; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:15px;"><span class="detail-label" style="font-size:0.65rem; color:#777; text-transform:uppercase; letter-spacing:2px; display:block; margin-bottom:6px; font-weight:700;">NOMINAL</span><div class="detail-val" style="font-size:1rem; color:#ff5a5a; font-weight:600;">- Rp ${parseInt(data.amount).toLocaleString('id-ID')}</div></div>
+        <div class="detail-row" style="border:none;"><span class="detail-label" style="font-size:0.65rem; color:#777; text-transform:uppercase; letter-spacing:2px; display:block; margin-bottom:6px; font-weight:700;">CATATAN</span><div class="detail-desc" style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05); padding:15px; border-radius:12px; color:#aaa; font-size:0.85rem; line-height:1.5;">${data.notes || '-'}</div></div>
+    `;
+    openModal('detailModal');
+}
+
+function editIncome(data) {
+    document.getElementById('edit_in_id').value = data.payment_id;
+    document.getElementById('edit_in_txid').value = data.payment_id;
+    document.getElementById('edit_in_date').value = data.payment_date;
+    document.getElementById('edit_in_company').value = data.company_name;
+    document.getElementById('edit_in_email').value = data.email || '';
+    document.getElementById('edit_in_ptype').value = data.payment_type;
+    var rawAmt = parseAmountFromDB(data.amount);
+    document.getElementById('edit_in_amount_raw').value = rawAmt;
+    document.getElementById('edit_in_amount_display').value = rawAmt !== '' ? 'Rp '+parseInt(rawAmt,10).toLocaleString('id-ID') : '';
+    document.getElementById('edit_in_inv').value = data.invoice_no || '';
+    document.getElementById('edit_in_notes').value = data.notes || '';
+    for(let i=1; i<=6; i++) document.getElementById('edit_svc_'+i).checked = false;
+    if(data.service_type) {
+        let svcs = data.service_type.split(', ');
+        for(let i=1; i<=6; i++) {
+            if(svcs.includes(document.getElementById('edit_svc_'+i).value)) {
+                document.getElementById('edit_svc_'+i).checked = true;
+            }
+        }
+    }
+    openModal('editIncomeModal');
+}
+
+function editExpense(data) {
+    document.getElementById('edit_ex_id').value = data.id;
+    document.getElementById('edit_ex_type').value = data.type;
+    document.getElementById('edit_ex_date').value = data.spending_date;
+    document.getElementById('edit_ex_vendor').value = data.vendor || '';
+    var rawAmtEx = parseAmountFromDB(data.amount);
+    document.getElementById('edit_ex_amount_raw').value = rawAmtEx;
+    document.getElementById('edit_ex_amount_display').value = rawAmtEx !== '' ? 'Rp '+parseInt(rawAmtEx,10).toLocaleString('id-ID') : '';
+    document.getElementById('edit_ex_detail').value = data.detail || '';
+    document.getElementById('edit_ex_notes').value = data.notes || '';
+    openModal('editExpenseModal');
+}
+
+function fillClientData(){
+    var val=document.getElementById('search_client').value.trim();
+    var opts=document.querySelectorAll('#clients_list option');
+    var found=false;
+    for(var i=0;i<opts.length;i++){
+        if(opts[i].value.trim()===val){
+            document.getElementById('field_company').value=val;
+            document.getElementById('field_email').value=opts[i].getAttribute('data-email')||'';
+            found=true; break;
+        }
+    }
+    if(!found && val.length>1){
+        document.getElementById('field_company').value=val;
+        document.getElementById('wrap_mc').style.display='block';
+        document.getElementById('wrap_me').style.display='block';
+        document.getElementById('manual_company').value=val;
+    } else if(found){
+        document.getElementById('wrap_mc').style.display='none';
+        document.getElementById('wrap_me').style.display='none';
+    }
+}
+function onClientInput(){
+    var val=document.getElementById('search_client').value.trim();
+    document.getElementById('field_company').value=val;
+    if(val.length===0){ document.getElementById('wrap_mc').style.display='none'; document.getElementById('wrap_me').style.display='none'; }
+}
+
+function parseAmountFromDB(v){
+    if(v === null || v === undefined || v === '') return '';
+    var s = String(v).trim();
+    if(/^-?\d+(\.\d+)?$/.test(s)) return String(Math.round(parseFloat(s)));
+    return s.replace(/,\d{1,2}$/, '').replace(/[^0-9]/g, '');
+}
+function parseRupiah(v){ return String(v || '').replace(/[^0-9]/g,''); }
+function formatRupiah(v){ var n=parseRupiah(v); if(!n) return ''; return 'Rp '+parseInt(n,10).toLocaleString('id-ID'); }
+function syncRupiahDisplay(el){
+    var raw = parseRupiah(el.value);
+    el.value = raw ? 'Rp '+parseInt(raw,10).toLocaleString('id-ID') : '';
+    var hiddenId = el.getAttribute('data-raw');
+    if(hiddenId && document.getElementById(hiddenId)) document.getElementById(hiddenId).value = raw;
+}
+document.addEventListener('input', function(e){ if(e.target && e.target.classList.contains('rupiah-display')) syncRupiahDisplay(e.target); });
+document.addEventListener('change', function(e){ if(e.target && e.target.classList.contains('rupiah-display')) syncRupiahDisplay(e.target); });
+document.addEventListener('submit', function(e){
+    var displays = e.target.querySelectorAll ? e.target.querySelectorAll('.rupiah-display') : [];
+    for(var i=0; i<displays.length; i++) syncRupiahDisplay(displays[i]);
+});
+var ri=document.querySelectorAll('.rupiah:not(.rupiah-display)');
+for(var x=0;x<ri.length;x++) ri[x].addEventListener('input',function(){ this.value=formatRupiah(this.value); });
+
+function previewFile(input, pid, iid){
+    var inner=document.getElementById(iid), prev=document.getElementById(pid);
+    if(input.files&&input.files[0]){
+        var f=input.files[0];
+        if(f.type.indexOf('image')!==-1){
+            var rd=new FileReader();
+            rd.onload=function(e){ prev.src=e.target.result; prev.style.display='block'; if(inner) inner.style.display='none'; };
+            rd.readAsDataURL(f);
+        } else {
+            if(inner) inner.innerHTML='<i class="fas fa-file-pdf" style="color:var(--neon-red)"></i><span>'+f.name+'</span><small>'+(f.size/1024/1024).toFixed(2)+' MB</small>';
+        }
+    }
+}
+
+var ce=document.getElementById('cashflowChart');
+var cashflowChartInstance = null;
+function renderCashflowChart(){
+    if(!ce) return;
+    var isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    var gridCol = isLight ? 'rgba(17,24,39,0.06)' : 'rgba(255,255,255,.04)';
+    var tickCol = isLight ? '#6b7280' : '#777';
+    if(cashflowChartInstance) cashflowChartInstance.destroy();
+    cashflowChartInstance = new Chart(ce,{
+        type:'bar',
+        data:{
+            labels:@json($chartLabels),
+            datasets:[
+                {label:'Income',data:@json($chartIncome),backgroundColor:isLight?'rgba(184,248,59,0.7)':'rgba(78,253,196,.18)',borderColor:isLight?'#65a30d':'#4efdc4',borderWidth:2,borderRadius:8},
+                {label:'Expense',data:@json($chartExpense),backgroundColor:isLight?'rgba(23,24,30,0.75)':'rgba(255,90,90,.18)',borderColor:isLight?'#17181e':'#ff5a5a',borderWidth:2,borderRadius:8}
+            ]
+        },
+        options:{
+            responsive:true,maintainAspectRatio:false,
+            plugins:{legend:{display:false},tooltip:{backgroundColor:'#17181e',titleColor:'#fff',bodyColor:'#d4d4d8',borderColor:'rgba(255,255,255,.08)',borderWidth:1,callbacks:{label:function(c){ return ' Rp '+c.parsed.y.toLocaleString('id-ID'); }}}},
+            scales:{
+                x:{grid:{color:gridCol},ticks:{color:tickCol,font:{size:10}}},
+                y:{grid:{color:gridCol},ticks:{color:tickCol,font:{size:10},callback:function(v){ return 'Rp '+(v/1000000).toFixed(1)+'jt'; }}}
+            }
+        }
+    });
+}
+renderCashflowChart();
+window.addEventListener('hvm:themechange', renderCashflowChart);
+
+@if(session('popup'))
+(function(){ var p=document.getElementById('popup'); document.getElementById('popupMsg').textContent=@json(session('popup')); p.classList.add('show'); setTimeout(function(){ p.classList.remove('show'); },4000); })();
+@endif
+
+updateTransID();
+</script>
+@endpush

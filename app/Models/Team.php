@@ -1,0 +1,22 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Team extends Model
+{
+    protected $table = 'teams';
+    protected $primaryKey = 'team_id';
+    public $incrementing = false;
+    protected $keyType = 'string';
+    public $timestamps = false;
+
+    protected $fillable = [
+        'team_id', 'name', 'position', 'phone', 'jobdesk', 'education',
+        'start_date', 'end_date', 'photo', 'id_card', 'email', 'password',
+        'role', 'status', 'whatsapp', 'domicile',
+    ];
+
+    protected $hidden = ['password'];
+}
