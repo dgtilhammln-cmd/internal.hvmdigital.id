@@ -191,25 +191,10 @@
         gap: 6px;
     }
 
-    #navSlidePill {
-        display: block;
-        position: absolute;
-        top: 0;
-        left: 0;
-        height: 48px;
-        border-radius: 999px;
-        background: #b8f83b;
-        box-shadow: 0 4px 16px rgba(184, 248, 59, 0.35);
-        z-index: 0;
-        pointer-events: none;
-        transition: left 0.38s cubic-bezier(0.22, 1, 0.36, 1), width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
     .nav-group { display: contents; }
 
     .nav-item {
         position: relative;
-        z-index: 1;
         text-decoration: none;
         width: 48px;
         height: 48px;
@@ -219,7 +204,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: padding 0.34s cubic-bezier(0.22, 1, 0.36, 1), color 0.22s ease, transform 0.16s ease, background 0.25s ease;
+        transition: background-color 0.26s ease, padding 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease;
         margin: 0;
         padding: 0;
         border: none;
@@ -246,10 +231,6 @@
         background: #b8f83b !important;
         color: #111318 !important;
         box-shadow: 0 4px 16px rgba(184, 248, 59, 0.35);
-    }
-    .nav-list.has-pill .nav-item.active {
-        background: transparent !important;
-        box-shadow: none !important;
     }
     .nav-item.active .nav-icon {
         color: #111318 !important;
@@ -283,7 +264,7 @@
 }
 
 @media (min-width: 769px) {
-    .mobile-only-nav, .mobile-menu-sheet, #navSlidePill { display: none !important; }
+    .mobile-only-nav, .mobile-menu-sheet { display: none !important; }
 }
 
 /* iOS Bottom Sheet Drawer for 5th "Menu" button */

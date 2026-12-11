@@ -36,7 +36,6 @@
     </div>
 
     <div class="nav-list" id="mobileNavList">
-        <span id="navSlidePill" aria-hidden="true"></span>
         <!-- 1. Overview / Home -->
         <a href="{{ route('dashboard') }}" class="nav-item {{ $isOverview ? 'active' : '' }}" title="Home">
             <i class="fa-solid fa-house nav-icon"></i>
@@ -171,57 +170,17 @@
 (function(){
     if (window.innerWidth > 768) return;
     const list = document.getElementById('mobileNavList');
-    const pill = document.getElementById('navSlidePill');
-    if (!list || !pill) return;
-    const activeEl = list.querySelector('.nav-item.active');
-
-    function placePill(el, animate) {
-        if (!el) return;
-        if (!animate) pill.style.transition = 'none';
-        pill.style.left = el.offsetLeft + 'px';
-        pill.style.width = el.offsetWidth + 'px';
-        if (!animate) {
-            pill.offsetWidth; // force reflow
-            pill.style.transition = '';
-        }
-    }
-
-    if (activeEl) {
-        list.classList.add('has-pill');
-        const prev = sessionStorage.getItem('hvm_nav_prev');
-        if (prev) {
-            try {
-                const p = JSON.parse(prev);
-                pill.style.transition = 'none';
-                pill.style.left = p.left + 'px';
-                pill.style.width = p.width + 'px';
-                pill.offsetWidth;
-                pill.style.transition = '';
-                requestAnimationFrame(() => placePill(activeEl, true));
-            } catch (e) { placePill(activeEl, false); }
-        } else {
-            placePill(activeEl, false);
-        }
-    }
-
+    if (!list) return;
     list.querySelectorAll('a.nav-item').forEach(a => {
         a.addEventListener('click', function(e) {
             if (this.classList.contains('active') || e.metaKey || e.ctrlKey) return;
             e.preventDefault();
             const href = this.getAttribute('href');
-            if (activeEl) {
-                sessionStorage.setItem('hvm_nav_prev', JSON.stringify({
-                    left: activeEl.offsetLeft,
-                    width: activeEl.offsetWidth
-                }));
-                activeEl.classList.remove('active');
-            }
+            list.querySelectorAll('.nav-item.active').forEach(el => el.classList.remove('active'));
             this.classList.add('active');
-            list.classList.add('has-pill');
-            placePill(this, true);
             const mc = document.querySelector('.main-content');
             if (mc) mc.classList.add('nav-leaving');
-            setTimeout(() => { window.location.href = href; }, 190);
+            setTimeout(() => { window.location.href = href; }, 140);
         });
     });
 })();
