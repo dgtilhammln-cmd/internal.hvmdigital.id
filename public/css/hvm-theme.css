@@ -494,4 +494,39 @@ html[data-theme="light"] .toast {
     .card-bg-icon, .stat-bg-icon {
         display: none !important;
     }
+
+    /* Compact, minimalist, proportional buttons & controls on mobile across all pages */
+    .btn-prim, .btn-sec, .btn-act, .btn-icon-outline, .btn-add-meet,
+    .btn-neon, .btn-submit, .btn-filter, .btn-export, .c-btn, .t-btn,
+    .sensor-btn, .dash-select {
+        padding: 7px 12px !important;
+        font-size: 0.74rem !important;
+        border-radius: 10px !important;
+        min-height: 34px !important;
+        gap: 5px !important;
+        line-height: 1.2 !important;
+    }
+    .dash-select {
+        padding-right: 24px !important;
+    }
+    .submenu-tabs, .p-tabs, .cal-nav, .hl-actions, .headline-actions {
+        gap: 6px !important;
+        flex-wrap: wrap !important;
+    }
+    .submenu-tab, .p-tab, .cal-btn, .preset-btn, .m-tab, .sw-btn, .chip-opt {
+        padding: 6px 10px !important;
+        font-size: 0.72rem !important;
+        border-radius: 9px !important;
+    }
+    .filter-bar, .date-filter-bar, .f-bar {
+        padding: 10px 12px !important;
+        gap: 8px !important;
+        border-radius: 14px !important;
+        margin-bottom: 14px !important;
+    }
+    .f-inp {
+        padding: 7px 10px !important;
+        min-height: 36px !important;
+        border-radius: 10px !important;
+    }
 }
