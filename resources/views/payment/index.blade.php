@@ -133,6 +133,41 @@
 <style>
 @media (max-width: 768px) {
     .analytics-grid { display: none !important; }
+    .stats-grid {
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 6px !important;
+        margin-bottom: 12px !important;
+    }
+    .stats-grid .glass-card {
+        padding: 10px 8px !important;
+        border-radius: 14px !important;
+        min-width: 0 !important;
+    }
+    .stats-grid .card-bg-icon { display: none !important; }
+    .stats-grid .stat-label {
+        font-size: 0.54rem !important;
+        letter-spacing: 0.3px !important;
+        margin-bottom: 3px !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .stats-grid .stat-value {
+        font-size: 0.86rem !important;
+        line-height: 1.15 !important;
+        margin-bottom: 3px !important;
+        white-space: nowrap;
+    }
+    .stats-grid .stat-sub {
+        font-size: 0.56rem !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .stats-grid .profit-badge {
+        font-size: 0.54rem !important;
+        padding: 2px 5px !important;
+    }
 }
 </style>
 <div class="action-container" style="display:flex; flex-direction:column; gap:10px; background:var(--card-bg); padding:12px 14px; border-radius:18px; border:1px solid var(--card-border); margin-bottom:18px;">

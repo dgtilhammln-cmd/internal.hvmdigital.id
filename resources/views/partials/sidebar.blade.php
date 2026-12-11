@@ -19,14 +19,10 @@
 <header class="mobile-app-bar">
     <div class="mab-brand">
         <img src="{{ asset('uploads/icon.png') }}" alt="HVM">
-        <div>
-            <div class="mab-title">{{ $pageTitle }}</div>
-            <div class="mab-sub">HVM Internal</div>
-        </div>
+        <div class="mab-title">{{ $pageTitle }}</div>
     </div>
     <button type="button" class="theme-toggle-btn" onclick="toggleTheme()" aria-label="Ganti Tema">
         <i class="fa-solid fa-sun theme-icon"></i>
-        <span class="theme-label">Light</span>
     </button>
 </header>
 
@@ -140,7 +136,7 @@
             <button type="button" class="nav-item desktop-theme-btn" onclick="toggleTheme()"
                 title="Ganti Mode Light / Dark"
                 style="background:transparent;border:none;cursor:pointer;text-align:left;width:calc(100% - 26px);">
-                <i class="fas fa-sun nav-icon theme-icon" style="color:var(--neon-orange);"></i>
+                <i class="fas fa-sun nav-icon theme-icon"></i>
                 <span class="nav-text theme-label">Light Mode</span>
             </button>
 

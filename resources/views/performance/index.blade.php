@@ -92,8 +92,13 @@ tfoot .sum-row td { padding:13px 16px; border-top:1px solid var(--divider); back
 @media(max-width:1400px) { .stats-grid { grid-template-columns:repeat(3,1fr); } }
 @media(max-width:1100px) { .chart-grid { grid-template-columns:1fr; } }
 @media(max-width:768px) {
+    .perf-head { margin-bottom:12px; }
     .perf-head > div:first-child { display:none !important; }
     .perf-head h1 { font-size:1.3rem; }
+    .hl-actions { width:100%; display:flex !important; flex-wrap:nowrap !important; gap:6px !important; }
+    .hl-actions .btn-pill-sec, .hl-actions .btn-pill-prim { flex:1; justify-content:center; padding:7px 8px; font-size:0.71rem; }
+    .hide-mob { display:none !important; }
+    .retention-card-mob-hide { display:none !important; }
     .stats-grid { grid-template-columns:repeat(2,1fr); gap:8px; }
     .stat-card { padding:12px; border-radius:16px; }
     .sc-val { font-size:1.05rem; }
@@ -113,7 +118,7 @@ tfoot .sum-row td { padding:13px 16px; border-top:1px solid var(--divider); back
         <p>Analisis keuangan &amp; metrik pertumbuhan periode {{ $monthNames[$startM] }} {{ $startY }} &ndash; {{ $monthNames[$endM] }} {{ $endY }}.</p>
     </div>
     <div class="hl-actions">
-        <button type="button" class="btn-pill-sec" onclick="document.getElementById('perfFilterModal').classList.add('active')"><i class="fa-solid fa-sliders"></i> Filter ({{ $monthNames[$startM] }} '{{ substr((string)$startY, -2) }} - {{ $monthNames[$endM] }} '{{ substr((string)$endY, -2) }})</button>
+        <button type="button" class="btn-pill-sec" onclick="document.getElementById('perfFilterModal').classList.add('active')"><i class="fa-solid fa-sliders"></i> Filter<span class="hide-mob"> ({{ $monthNames[$startM] }} '{{ substr((string)$startY, -2) }} - {{ $monthNames[$endM] }} '{{ substr((string)$endY, -2) }})</span></button>
         <a href="{{ route('performance.neraca') }}" class="btn-pill-sec"><i class="fa-solid fa-scale-balanced"></i> Neraca</a>
         <button type="button" class="btn-pill-sec" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
         <button type="button" class="btn-pill-prim" onclick="exportCSV()"><i class="fa-solid fa-file-csv"></i> Export</button>
@@ -227,7 +232,7 @@ tfoot .sum-row td { padding:13px 16px; border-top:1px solid var(--divider); back
         <div class="chart-canvas-wrap"><canvas id="perfChart"></canvas></div>
     </div>
 
-    <div class="ios-card">
+    <div class="ios-card retention-card-mob-hide">
         <div class="sec-label"><i class="fa-solid fa-heart-pulse"></i> CLIENT RETENTION</div>
         <div class="donut-outer">
             <canvas id="donutChart" width="150" height="150"></canvas>
