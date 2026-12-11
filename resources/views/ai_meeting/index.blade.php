@@ -305,7 +305,7 @@ async function startRecording() {
             return true;
         };
 
-        if (recMode === 'mic' && !hasWhisperKey && SpeechRec) {
+        if (recMode === 'mic' && SpeechRec) {
             if ('wakeLock' in navigator) {
                 try { wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {}
             }
@@ -351,26 +351,38 @@ async function startRecording() {
         }
 
         const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
-        mediaRecorder = mime ? new MediaRecorder(recordStream, { mimeType: mime, audioBitsPerSecond: 40000 }) : new MediaRecorder(recordStream);
+        const ext = mime.includes('mp4') ? 'mp4' : 'webm';
 
-        mediaRecorder.ondataavailable = async (e) => {
-            if (e.data && e.data.size > 1500) {
-                localAudioChunks.push(e.data);
-                if (hasWhisperKey) {
-                    await sendAudioChunk(e.data, mime.includes('mp4') ? 'mp4' : 'webm');
+        const startSegmentRecorder = () => {
+            let segChunks = [];
+            mediaRecorder = mime ? new MediaRecorder(recordStream, { mimeType: mime, audioBitsPerSecond: 40000 }) : new MediaRecorder(recordStream);
+            mediaRecorder.ondataavailable = (e) => {
+                if (e.data && e.data.size > 0) {
+                    segChunks.push(e.data);
+                    localAudioChunks.push(e.data);
                 }
-            }
+            };
+            mediaRecorder.onstop = async () => {
+                if (segChunks.length) {
+                    const segBlob = new Blob(segChunks, { type: mime || 'audio/webm' });
+                    if (hasWhisperKey && segBlob.size > 2000) {
+                        await sendAudioChunk(segBlob, ext);
+                    }
+                }
+                if (isRecording) {
+                    startSegmentRecorder();
+                } else if (localAudioChunks.length) {
+                    const fullBlob = new Blob(localAudioChunks, { type: mime || 'audio/webm' });
+                    const dl = document.getElementById('btnDlAudio');
+                    dl.href = URL.createObjectURL(fullBlob);
+                    dl.download = 'meeting-' + Date.now() + '.' + ext;
+                    dl.style.display = 'inline-flex';
+                }
+            };
+            mediaRecorder.start();
         };
-        mediaRecorder.onstop = () => {
-            if (localAudioChunks.length) {
-                const blob = new Blob(localAudioChunks, { type: mime || 'audio/webm' });
-                const dl = document.getElementById('btnDlAudio');
-                dl.href = URL.createObjectURL(blob);
-                dl.download = 'meeting-' + Date.now() + '.' + (mime.includes('mp4') ? 'mp4' : 'webm');
-                dl.style.display = 'inline-flex';
-            }
-        };
-        mediaRecorder.start(20000);
+
+        startSegmentRecorder();
 
         isRecording = true;
         secElapsed = 0;
@@ -384,6 +396,9 @@ async function startRecording() {
             const mm = String(Math.floor(secElapsed / 60)).padStart(2, '0');
             const ss = String(secElapsed % 60).padStart(2, '0');
             document.getElementById('recClock').textContent = mm + ':' + ss;
+            if (hasWhisperKey && secElapsed > 0 && secElapsed % 12 === 0 && mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+            }
         }, 1000);
     } catch (err) {
         showRecError('Izin mic / tab audio ditolak atau tidak tersedia: ' + err.message);
