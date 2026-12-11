@@ -1188,6 +1188,18 @@
                 font-size: 0.72rem;
             }
         }
+        .mob-teams-sec { display: none; margin-bottom: 16px; }
+        @media (max-width: 768px) {
+            .mob-teams-sec { display: block; }
+            .mob-teams-title { font-size: 0.96rem; font-weight: 600; color: var(--text); margin-bottom: 12px; padding-left: 2px; }
+            .mob-teams-row { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+            .mob-teams-row::-webkit-scrollbar { display: none; }
+            .mob-team-item { display: flex; flex-direction: column; align-items: center; gap: 7px; text-decoration: none; flex-shrink: 0; width: 60px; }
+            .mob-team-ava { width: 58px; height: 58px; border-radius: 50%; overflow: hidden; background: var(--pill-bg); border: 1px solid var(--card-border); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--text); font-size: 0.95rem; }
+            .mob-team-ava.add { background: rgba(184, 248, 59, 0.16); border-color: rgba(184, 248, 59, 0.28); color: var(--neon-main); font-size: 1.25rem; }
+            .mob-team-ava img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(100%) contrast(1.06); }
+            .mob-team-name { font-size: 0.72rem; font-weight: 500; color: var(--text-muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
+        }
     </style>
 @endpush
 
@@ -1327,6 +1339,30 @@
             {{ session('popup') }}
         </div>
     @endif
+
+    <!-- MOBILE ONLY: TEAMS QUICK STRIP -->
+    <div class="mob-teams-sec">
+        <div class="mob-teams-title">Teams</div>
+        <div class="mob-teams-row">
+            <a href="{{ route('teams.index') }}" class="mob-team-item">
+                <div class="mob-team-ava add"><i class="fa-solid fa-plus"></i></div>
+                <span class="mob-team-name">Add new</span>
+            </a>
+            @foreach($teamsList as $tm)
+                @php $firstName = explode(' ', trim((string) $tm->name))[0]; @endphp
+                <a href="{{ route('teams.index', ['q' => $tm->name]) }}" class="mob-team-item">
+                    <div class="mob-team-ava">
+                        @if(!empty($tm->photo))
+                            <img src="{{ asset('uploads/teams/' . $tm->photo) }}" alt="{{ $firstName }}" onerror="this.style.display='none';this.parentElement.textContent='{{ strtoupper(substr($firstName, 0, 2)) }}'">
+                        @else
+                            {{ strtoupper(substr($firstName, 0, 2)) }}
+                        @endif
+                    </div>
+                    <span class="mob-team-name">{{ $firstName }}</span>
+                </a>
+            @endforeach
+        </div>
+    </div>
 
     <!-- PLANNER DECK: KALENDER + PETA KUNJUNGAN + DOKUMENTASI MEETING -->
     <div class="planner-deck">
