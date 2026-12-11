@@ -178,6 +178,7 @@ let recMode = 'mic';
 let isRecording = false;
 let mediaRecorder = null;
 let speechRec = null;
+let liveFinalText = '';
 let activeStreams = [];
 let wakeLock = null;
 let secElapsed = 0;
@@ -226,6 +227,38 @@ function setRecMode(mode, btn) {
     showRecError('');
 }
 
+function buildCleanAudioStream(rawStreams) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const dest = audioCtx.createMediaStreamDestination();
+    const highpass = audioCtx.createBiquadFilter();
+    highpass.type = 'highpass';
+    highpass.frequency.value = 100;
+
+    const clarity = audioCtx.createBiquadFilter();
+    clarity.type = 'peaking';
+    clarity.frequency.value = 2800;
+    clarity.Q.value = 1.0;
+    clarity.gain.value = 4;
+
+    const comp = audioCtx.createDynamicsCompressor();
+    comp.threshold.value = -24;
+    comp.knee.value = 18;
+    comp.ratio.value = 4;
+    comp.attack.value = 0.005;
+    comp.release.value = 0.2;
+
+    highpass.connect(clarity);
+    clarity.connect(comp);
+    comp.connect(dest);
+
+    rawStreams.forEach(st => {
+        if (st.getAudioTracks().length) {
+            audioCtx.createMediaStreamSource(new MediaStream(st.getAudioTracks())).connect(highpass);
+        }
+    });
+    return dest.stream;
+}
+
 async function startRecording() {
     if (isRecording) return;
     showRecError('');
@@ -235,22 +268,25 @@ async function startRecording() {
             if ('wakeLock' in navigator) {
                 try { wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {}
             }
+            const ta = document.getElementById('st_transcript');
+            liveFinalText = ta.value ? ta.value.trimEnd() + ' ' : '';
+
             speechRec = new SpeechRec();
             speechRec.lang = 'id-ID';
             speechRec.continuous = true;
-            speechRec.interimResults = false;
+            speechRec.interimResults = true;
             speechRec.onresult = (ev) => {
-                let added = '';
+                let interim = '';
                 for (let i = ev.resultIndex; i < ev.results.length; i++) {
+                    const seg = ev.results[i][0].transcript;
                     if (ev.results[i].isFinal) {
-                        added += ev.results[i][0].transcript + ' ';
+                        liveFinalText += seg.trim() + ' ';
+                    } else {
+                        interim += seg;
                     }
                 }
-                if (added.trim()) {
-                    const ta = document.getElementById('st_transcript');
-                    ta.value = (ta.value ? ta.value.trimEnd() + ' ' : '') + added.trim();
-                    ta.scrollTop = ta.scrollHeight;
-                }
+                ta.value = (liveFinalText + interim).trimStart();
+                ta.scrollTop = ta.scrollHeight;
             };
             speechRec.onerror = (ev) => {
                 if (ev.error === 'not-allowed') {
@@ -268,7 +304,7 @@ async function startRecording() {
             isRecording = true;
             secElapsed = 0;
             document.getElementById('recDot').classList.add('live');
-            document.getElementById('recStatus').textContent = 'Live Transkrip (Gratis)...';
+            document.getElementById('recStatus').textContent = 'Live • Noise Reducer';
             document.getElementById('btnStartRec').style.display = 'none';
             document.getElementById('btnStopRec').style.display = 'inline-flex';
             timerInterval = setInterval(() => {
@@ -281,24 +317,17 @@ async function startRecording() {
         }
 
         activeStreams = [];
+        const audioConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
         let recordStream;
         if (recMode === 'meet_tab') {
             const tabStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
-            const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const micStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
             activeStreams.push(tabStream, micStream);
-            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            const dest = audioCtx.createMediaStreamDestination();
-            if (tabStream.getAudioTracks().length) {
-                audioCtx.createMediaStreamSource(new MediaStream(tabStream.getAudioTracks())).connect(dest);
-            }
-            if (micStream.getAudioTracks().length) {
-                audioCtx.createMediaStreamSource(micStream).connect(dest);
-            }
-            recordStream = dest.stream;
+            recordStream = buildCleanAudioStream([tabStream, micStream]);
         } else {
-            const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const micStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
             activeStreams.push(micStream);
-            recordStream = micStream;
+            recordStream = buildCleanAudioStream([micStream]);
         }
 
         if ('wakeLock' in navigator) {

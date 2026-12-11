@@ -70,6 +70,20 @@ class MeetingAiController extends Controller
         return view('ai_meeting.show', compact('insight'));
     }
 
+    public function exportPdf(int $id): View
+    {
+        $insight = DB::table('meeting_ai_insights as m')
+            ->leftJoin('clients as c', 'm.client_id', '=', 'c.client_id')
+            ->leftJoin('prospects as p', 'm.prospect_id', '=', 'p.id')
+            ->select('m.*', 'c.company_name as client_name', 'c.pic_name as client_pic', 'p.company_name as prospect_name', 'p.pic as prospect_pic')
+            ->where('m.id', $id)
+            ->first();
+
+        abort_if(!$insight, 404);
+
+        return view('ai_meeting.pdf', compact('insight'));
+    }
+
     public function transcribeChunk(Request $request): JsonResponse
     {
         if (!$request->hasFile('audio') || !$request->file('audio')->isValid()) {

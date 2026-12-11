@@ -111,8 +111,7 @@
 
 <div class="nt-actions">
     <button type="button" class="nt-act-btn" onclick="copyFullInsight()"><i class="fa-regular fa-copy"></i> Salin</button>
-    <button type="button" class="nt-act-btn" onclick="exportTxt()"><i class="fa-solid fa-download"></i> Export</button>
-    <button type="button" class="nt-act-btn" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
+    <a href="{{ route('ai.meeting.pdf', $insight->id) }}" target="_blank" class="nt-act-btn" style="text-decoration:none;"><i class="fa-solid fa-file-pdf" style="color:var(--neon-red);"></i> Export PDF</a>
     <button type="button" class="nt-act-btn prim" id="btnReanalyze" onclick="reanalyzeMeeting()"><i class="fa-solid fa-wand-magic-sparkles"></i> Analisa Ulang GLM</button>
 </div>
 
