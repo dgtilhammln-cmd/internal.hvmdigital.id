@@ -116,7 +116,7 @@
 </div>
 
 <div class="nt-tabs">
-    <button type="button" class="nt-tab active" onclick="switchNtTab('summary', this)"><i class="fa-regular fa-file-lines"></i> Summary &amp; Notulen</button>
+    <button type="button" class="nt-tab active" onclick="switchNtTab('summary', this)"><i class="fa-regular fa-file-lines"></i> Notulen Rapat</button>
     <button type="button" class="nt-tab" onclick="switchNtTab('character', this)"><i class="fa-solid fa-user-check"></i> Karakter PIC</button>
     <button type="button" class="nt-tab" onclick="switchNtTab('company', this)"><i class="fa-solid fa-building"></i> Perusahaan</button>
     <button type="button" class="nt-tab" onclick="switchNtTab('battlecard', this)"><i class="fa-solid fa-chess-knight"></i> Battlecard</button>
@@ -125,7 +125,7 @@
 
 <div class="nt-content-card">
     <div id="nt_summary" class="nt-pane active">
-        <div class="nt-sec-title"><i class="fa-solid fa-list-check" style="color:var(--lime-solid);"></i> Summary &amp; Action Items</div>
+        <div class="nt-sec-title"><i class="fa-solid fa-list-check" style="color:var(--lime-solid);"></i> Notulen Rapat Lengkap</div>
         <div class="nt-body-text" id="txt_notulen">{{ $insight->notulen ?: '-' }}</div>
     </div>
 
@@ -169,7 +169,7 @@ function buildPlainReport() {
     return [
         @json($insight->title),
         '====================================',
-        'SUMMARY & NOTULEN:\n' + document.getElementById('txt_notulen').textContent,
+        'NOTULEN RAPAT:\n' + document.getElementById('txt_notulen').textContent,
         '\nKARAKTER PIC:\n' + document.getElementById('txt_char').textContent,
         '\nANALISIS PERUSAHAAN:\n' + document.getElementById('txt_comp').textContent,
         '\nPITCHING BATTLECARD:\n' + document.getElementById('txt_battle').textContent,

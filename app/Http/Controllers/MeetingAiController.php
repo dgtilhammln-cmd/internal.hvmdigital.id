@@ -210,10 +210,11 @@ class MeetingAiController extends Controller
             ], 422);
         }
 
-        $systemPrompt = "Anda analis bisnis & sales B2B agensi digital (Web, SEO, Social Media, Ads). "
-            . "Ekstrak data dari transkrip meeting ke JSON valid TANPA markdown, TANPA basa-basi, pakai bullet point pendek & padat (Bahasa Indonesia). "
-            . ($persona !== '' ? "Fokus tambahan: {$persona}. " : '')
-            . 'Format JSON wajib: {"notulen":"- Ringkasan: ...\\n- Keputusan: ...\\n- Action Items: ...","character_analysis":"- Tipe Pengambil Keputusan: ...\\n- Gaya Komunikasi: ...\\n- Trigger & Pantangan: ...","company_analysis":"- Pain Points: ...\\n- Kesiapan Budget & Urgensi: ...\\n- Peluang Layanan HVM: ...","pitching_battlecard":"- 3 Argumen Utama: ...\\n- Antisipasi Keberatan: ...\\n- Next Step: ...","deal_score":75}';
+        $systemPrompt = "Anda analis bisnis & notulis rapat B2B agensi digital (Web, SEO, Social Media, Ads). "
+            . "Ekstrak data dari transkrip meeting menjadi JSON valid TANPA markdown codeblock, TANPA basa-basi (Bahasa Indonesia). "
+            . "PENTING: Untuk field 'notulen', JANGAN membuat ringkasan/summary singkat! Susun NOTULEN RAPAT LENGKAP, RAPIH, & TERSTRUKTUR (berbeda dari transkrip mentah: rapikan tata bahasa, kelompokkan per topik pembahasan, sertakan seluruh poin fakta, angka, argumen, keputusan, dan action items secara lengkap). "
+            . ($persona !== '' ? "Gaya/fokus tambahan: {$persona}. " : '')
+            . 'Format JSON wajib: {"notulen":"TOPIK PEMBAHASAN & POIN DETAIL:\\n1. [Topik 1]\\n   • [Poin lengkap]\\n   • [Poin lengkap]\\n\\nKEPUTUSAN & KESEPAKATAN:\\n• [Keputusan]\\n\\nACTION ITEMS:\\n• [Tugas] — PIC: [PIC] — Target: [Deadline]","character_analysis":"- Tipe Pengambil Keputusan: ...\\n- Gaya Komunikasi: ...\\n- Trigger & Pantangan: ...","company_analysis":"- Pain Points: ...\\n- Kesiapan Budget & Urgensi: ...\\n- Peluang Layanan HVM: ...","pitching_battlecard":"- 3 Argumen Utama: ...\\n- Antisipasi Keberatan: ...\\n- Next Step: ...","deal_score":75}';
 
         $userPrompt = "Judul Meeting: " . trim((string) $request->input('title', 'Meeting')) . "\n\nTranskrip:\n" . $transcript;
 

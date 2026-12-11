@@ -92,7 +92,7 @@
     </div>
 
     <div class="sec">
-        <div class="sec-title">Summary &amp; Notulen</div>
+        <div class="sec-title">Notulen Rapat Lengkap</div>
         <div class="sec-body">{{ $insight->notulen ?: '-' }}</div>
     </div>
 
