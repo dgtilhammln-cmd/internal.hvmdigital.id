@@ -173,9 +173,11 @@
 @push('scripts')
 <script>
 const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+const hasWhisperKey = @json((bool)($hasWhisperKey ?? false));
 let recMode = 'mic';
 let isRecording = false;
 let mediaRecorder = null;
+let speechRec = null;
 let activeStreams = [];
 let wakeLock = null;
 let secElapsed = 0;
@@ -228,6 +230,56 @@ async function startRecording() {
     if (isRecording) return;
     showRecError('');
     try {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (recMode === 'mic' && !hasWhisperKey && SpeechRec) {
+            if ('wakeLock' in navigator) {
+                try { wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {}
+            }
+            speechRec = new SpeechRec();
+            speechRec.lang = 'id-ID';
+            speechRec.continuous = true;
+            speechRec.interimResults = false;
+            speechRec.onresult = (ev) => {
+                let added = '';
+                for (let i = ev.resultIndex; i < ev.results.length; i++) {
+                    if (ev.results[i].isFinal) {
+                        added += ev.results[i][0].transcript + ' ';
+                    }
+                }
+                if (added.trim()) {
+                    const ta = document.getElementById('st_transcript');
+                    ta.value = (ta.value ? ta.value.trimEnd() + ' ' : '') + added.trim();
+                    ta.scrollTop = ta.scrollHeight;
+                }
+            };
+            speechRec.onerror = (ev) => {
+                if (ev.error === 'not-allowed') {
+                    showRecError('Izin mikrofon ditolak oleh browser.');
+                    stopRecording();
+                }
+            };
+            speechRec.onend = () => {
+                if (isRecording && speechRec) {
+                    try { speechRec.start(); } catch(e) {}
+                }
+            };
+            speechRec.start();
+
+            isRecording = true;
+            secElapsed = 0;
+            document.getElementById('recDot').classList.add('live');
+            document.getElementById('recStatus').textContent = 'Live Transkrip (Gratis)...';
+            document.getElementById('btnStartRec').style.display = 'none';
+            document.getElementById('btnStopRec').style.display = 'inline-flex';
+            timerInterval = setInterval(() => {
+                secElapsed++;
+                const mm = String(Math.floor(secElapsed / 60)).padStart(2, '0');
+                const ss = String(secElapsed % 60).padStart(2, '0');
+                document.getElementById('recClock').textContent = mm + ':' + ss;
+            }, 1000);
+            return;
+        }
+
         activeStreams = [];
         let recordStream;
         if (recMode === 'meet_tab') {
@@ -285,6 +337,10 @@ function stopRecording() {
     if (!isRecording) return;
     isRecording = false;
     clearInterval(timerInterval);
+    if (speechRec) {
+        try { speechRec.stop(); } catch(e) {}
+        speechRec = null;
+    }
     if (mediaRecorder && mediaRecorder.state !== 'inactive') {
         mediaRecorder.stop();
     }

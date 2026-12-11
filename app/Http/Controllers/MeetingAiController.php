@@ -45,13 +45,14 @@ class MeetingAiController extends Controller
 
         $aiSettings = DB::table('ai_settings')->pluck('setting_value', 'setting_key')->toArray();
         $hasAiKey = !empty($aiSettings['ai_api_key']);
-        $hasSttKey = !empty($aiSettings['stt_api_key'])
-            || (($aiSettings['stt_provider'] ?? '') === 'openai' && ($aiSettings['ai_provider'] ?? '') === 'openai' && $hasAiKey)
+        $hasWhisperKey = !empty($aiSettings['stt_api_key'])
+            || (($aiSettings['stt_provider'] ?? '') === 'openai' && ($aiSettings['ai_provider'] ?? '') === 'openai' && $hasAiKey);
+        $hasSttKey = $hasWhisperKey
             || (in_array($aiSettings['ai_provider'] ?? '', ['openrouter', 'gemini'], true) && $hasAiKey);
 
         return view('ai_meeting.index', compact(
             'insights', 'clients', 'prospects', 'clientId', 'prospectId', 'search',
-            'aiSettings', 'hasAiKey', 'hasSttKey'
+            'aiSettings', 'hasAiKey', 'hasSttKey', 'hasWhisperKey'
         ));
     }
 
@@ -253,8 +254,8 @@ class MeetingAiController extends Controller
                         })
                         ->sortBy(function ($m) {
                             $id = (string) ($m['id'] ?? '');
-                            if (str_contains($id, 'gemini') && str_contains($id, 'flash')) return 0;
-                            if (str_contains($id, ':free')) return 1;
+                            if (str_contains($id, ':free')) return 0;
+                            if (str_contains($id, 'gemini') && str_contains($id, 'flash')) return 1;
                             if (str_contains($id, 'gemini')) return 2;
                             if (str_contains($id, 'flash')) return 3;
                             return 4;
