@@ -57,8 +57,8 @@
         </div>
         <div class="f-grp">
             <label>AI API Key</label>
-            <div style="position:relative;">
-                <input type="password" name="ai_api_key" id="aiApiKeyInput" class="f-inp" style="padding-right:42px;" value="{{ $aiSettings['ai_api_key'] ?? '' }}" placeholder="Paste API Key di sini">
+            <div style="position:relative;width:100%;">
+                <input type="password" name="ai_api_key" id="aiApiKeyInput" class="f-inp" style="width:100%;padding-right:42px;" value="{{ $aiSettings['ai_api_key'] ?? '' }}" placeholder="Paste API Key di sini">
                 <button type="button" onclick="toggleSecretField('aiApiKeyInput', this)" aria-label="Show/Hide Key" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.9rem;padding:4px;"><i class="fa-regular fa-eye"></i></button>
             </div>
         </div>
@@ -67,15 +67,15 @@
         <div style="margin:12px 0;padding-top:12px;border-top:1px solid var(--border-subtle);display:grid;grid-template-columns:1fr 1fr;gap:10px;">
             <div class="f-grp"><label>Voice Transcript (STT)</label>
                 <select name="stt_provider" class="f-inp">
-                    @foreach(['groq'=>'Groq Whisper (Cepat)','openai'=>'OpenAI Whisper'] as $k=>$v)
+                    @foreach(['groq'=>'Groq Whisper / Auto OpenRouter','openai'=>'OpenAI Whisper'] as $k=>$v)
                         <option value="{{ $k }}" @selected(($aiSettings['stt_provider'] ?? 'groq') === $k)>{{ $v }}</option>
                     @endforeach
                 </select>
             </div>
             <div class="f-grp">
-                <label>Whisper API Key</label>
-                <div style="position:relative;">
-                    <input type="password" name="stt_api_key" id="sttApiKeyInput" class="f-inp" style="padding-right:42px;" value="{{ $aiSettings['stt_api_key'] ?? '' }}" placeholder="Groq / OpenAI Key">
+                <label>Whisper API Key (Opsional jika pakai OpenRouter)</label>
+                <div style="position:relative;width:100%;">
+                    <input type="password" name="stt_api_key" id="sttApiKeyInput" class="f-inp" style="width:100%;padding-right:42px;" value="{{ $aiSettings['stt_api_key'] ?? '' }}" placeholder="Kosongkan jika pakai OpenRouter">
                     <button type="button" onclick="toggleSecretField('sttApiKeyInput', this)" aria-label="Show/Hide Key" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.9rem;padding:4px;"><i class="fa-regular fa-eye"></i></button>
                 </div>
             </div>

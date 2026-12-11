@@ -45,7 +45,8 @@ class MeetingAiController extends Controller
         $aiSettings = DB::table('ai_settings')->pluck('setting_value', 'setting_key')->toArray();
         $hasAiKey = !empty($aiSettings['ai_api_key']);
         $hasSttKey = !empty($aiSettings['stt_api_key'])
-            || (($aiSettings['stt_provider'] ?? '') === 'openai' && ($aiSettings['ai_provider'] ?? '') === 'openai' && $hasAiKey);
+            || (($aiSettings['stt_provider'] ?? '') === 'openai' && ($aiSettings['ai_provider'] ?? '') === 'openai' && $hasAiKey)
+            || (in_array($aiSettings['ai_provider'] ?? '', ['openrouter', 'gemini'], true) && $hasAiKey);
 
         return view('ai_meeting.index', compact(
             'insights', 'clients', 'prospects', 'clientId', 'prospectId', 'search',
@@ -76,9 +77,52 @@ class MeetingAiController extends Controller
         $aiSettings = DB::table('ai_settings')->pluck('setting_value', 'setting_key')->toArray();
         $sttProvider = $aiSettings['stt_provider'] ?? 'groq';
         $sttKey = trim((string) ($aiSettings['stt_api_key'] ?? ''));
+        $aiProvider = $aiSettings['ai_provider'] ?? 'glm';
+        $aiKey = trim((string) ($aiSettings['ai_api_key'] ?? ''));
 
-        if ($sttKey === '' && $sttProvider === 'openai' && ($aiSettings['ai_provider'] ?? '') === 'openai') {
-            $sttKey = trim((string) ($aiSettings['ai_api_key'] ?? ''));
+        if ($sttKey === '' && $sttProvider === 'openai' && $aiProvider === 'openai') {
+            $sttKey = $aiKey;
+        }
+
+        $file = $request->file('audio');
+        $ext = strtolower($file->getClientOriginalExtension() ?: 'webm');
+
+        // Fallback: Only OpenRouter (no Whisper key needed) using Gemini Flash audio via OpenRouter
+        if ($sttKey === '' && $aiProvider === 'openrouter' && $aiKey !== '') {
+            try {
+                $b64 = base64_encode((string) file_get_contents($file->getRealPath()));
+                $fmt = in_array($ext, ['mp3', 'wav', 'ogg', 'flac', 'aac', 'm4a', 'webm'], true) ? $ext : 'webm';
+                if ($fmt === 'm4a') $fmt = 'mp4';
+
+                $res = Http::timeout(45)
+                    ->withHeaders([
+                        'HTTP-Referer' => config('app.url', 'https://internal.hvmdigital.id'),
+                        'X-Title'      => 'HVM Digital Internal',
+                    ])
+                    ->withToken($aiKey)
+                    ->post('https://openrouter.ai/api/v1/chat/completions', [
+                        'model'    => 'google/gemini-2.0-flash-001',
+                        'messages' => [[
+                            'role'    => 'user',
+                            'content' => [
+                                ['type' => 'text', 'text' => 'Transkrip audio ini ke teks Bahasa Indonesia secara akurat tanpa komentar tambahan. Jika hening/tidak ada suara, balas kosong.'],
+                                ['type' => 'input_audio', 'input_audio' => ['data' => $b64, 'format' => $fmt]],
+                            ],
+                        ]],
+                    ]);
+
+                if (!$res->successful()) {
+                    return response()->json([
+                        'ok'      => false,
+                        'message' => 'OpenRouter Audio (' . $res->status() . '): ' . ($res->json('error.message') ?? 'Gagal transkrip'),
+                    ], 502);
+                }
+
+                $text = trim((string) data_get($res->json(), 'choices.0.message.content', ''));
+                return response()->json(['ok' => true, 'text' => $text]);
+            } catch (\Throwable $e) {
+                return response()->json(['ok' => false, 'message' => 'OpenRouter Audio gagal: ' . $e->getMessage()], 500);
+            }
         }
 
         if ($sttKey === '') {
@@ -88,8 +132,6 @@ class MeetingAiController extends Controller
             ], 422);
         }
 
-        $file = $request->file('audio');
-        $ext = strtolower($file->getClientOriginalExtension() ?: 'webm');
         $filename = 'chunk_' . time() . '.' . $ext;
 
         $endpoint = $sttProvider === 'openai'
