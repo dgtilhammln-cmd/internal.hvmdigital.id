@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\AiClientService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\View\View;
@@ -87,15 +88,17 @@ class MeetingAiController extends Controller
         $file = $request->file('audio');
         $ext = strtolower($file->getClientOriginalExtension() ?: 'webm');
 
-        // Fallback: Only OpenRouter (no Whisper key needed) using active audio-capable models
+        // Fallback: Only OpenRouter (no Whisper key needed) using live audio-capable OpenRouter models
         if ($sttKey === '' && $aiProvider === 'openrouter' && $aiKey !== '') {
             try {
                 $b64 = base64_encode((string) file_get_contents($file->getRealPath()));
                 $fmt = in_array($ext, ['mp3', 'wav', 'ogg', 'flac', 'aac', 'm4a', 'webm'], true) ? $ext : 'webm';
                 if ($fmt === 'm4a') $fmt = 'mp4';
 
-                $lastErr = 'Gagal transkrip audio.';
-                foreach (['google/gemini-2.5-flash', 'openai/gpt-4o-audio-preview'] as $audioModel) {
+                $audioModels = $this->resolveOpenRouterAudioModels();
+                $lastErr = 'Tidak ada model audio OpenRouter yang merespons.';
+
+                foreach (array_slice($audioModels, 0, 4) as $audioModel) {
                     $res = Http::timeout(45)
                         ->withHeaders([
                             'HTTP-Referer' => config('app.url', 'https://internal.hvmdigital.id'),
@@ -117,7 +120,7 @@ class MeetingAiController extends Controller
                         $text = trim((string) data_get($res->json(), 'choices.0.message.content', ''));
                         return response()->json(['ok' => true, 'text' => $text]);
                     }
-                    $lastErr = 'OpenRouter Audio (' . $res->status() . '): ' . ($res->json('error.message') ?? 'Model tidak tersedia');
+                    $lastErr = 'OpenRouter (' . $audioModel . '): ' . ($res->json('error.message') ?? 'HTTP ' . $res->status());
                 }
 
                 return response()->json(['ok' => false, 'message' => $lastErr], 502);
@@ -231,6 +234,45 @@ class MeetingAiController extends Controller
     {
         DB::table('meeting_ai_insights')->where('id', $id)->delete();
         return response()->json(['ok' => true]);
+    }
+
+    private function resolveOpenRouterAudioModels(): array
+    {
+        return Cache::remember('openrouter_audio_models_v1', now()->addHours(6), function () {
+            try {
+                $res = Http::timeout(10)->get('https://openrouter.ai/api/v1/models');
+                if ($res->successful()) {
+                    $list = collect($res->json('data', []))
+                        ->filter(function ($m) {
+                            $id = (string) ($m['id'] ?? '');
+                            $mods = $m['architecture']['input_modalities'] ?? [];
+                            return is_array($mods)
+                                && in_array('audio', $mods, true)
+                                && !str_contains($id, ':batch')
+                                && !str_starts_with($id, '~');
+                        })
+                        ->sortBy(function ($m) {
+                            $id = (string) ($m['id'] ?? '');
+                            if (str_contains($id, 'gemini') && str_contains($id, 'flash')) return 0;
+                            if (str_contains($id, ':free')) return 1;
+                            if (str_contains($id, 'gemini')) return 2;
+                            if (str_contains($id, 'flash')) return 3;
+                            return 4;
+                        })
+                        ->pluck('id')
+                        ->values()
+                        ->all();
+
+                    if (!empty($list)) {
+                        return $list;
+                    }
+                }
+            } catch (\Throwable $e) {
+                // Fallback below
+            }
+
+            return ['google/gemini-4-neon', 'xiaomi/mimo-v2.6-flash', 'meta/muse-ember-1.1:free'];
+        });
     }
 
     private function callAiProvider(string $provider, string $apiKey, string $model, string $baseUrl, string $system, string $user): string

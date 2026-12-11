@@ -47,7 +47,7 @@
 .rec-status-txt { font-size:0.74rem; font-weight:600; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
 .rec-err-banner { display:none; padding:9px 12px; border-radius:12px; background:rgba(248,113,113,0.14); border:1px solid rgba(248,113,113,0.3); color:#fca5a5; font-size:0.74rem; line-height:1.4; }
-.tx-large { min-height:42dvh; font-size:0.92rem !important; line-height:1.65; resize:vertical; }
+.tx-large { height:36dvh; min-height:220px; flex-shrink:0; font-size:0.92rem !important; line-height:1.65; resize:vertical; }
 
 @media (max-width:1024px) { .ai-grid { grid-template-columns:repeat(2,1fr); } }
 @media (max-width:768px) {
