@@ -4,275 +4,418 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <title>HVM Digital - Internal Access</title>
+    <meta name="theme-color" content="#060709" id="loginThemeMeta">
+    <title>Masuk — HVM Digital Internal</title>
+    <link rel="shortcut icon" href="{{ asset('uploads/icon.png') }}" type="image/x-icon">
     <script>
         (function(){
             var t = localStorage.getItem('hvm_theme') || 'dark';
             document.documentElement.setAttribute('data-theme', t);
         })();
     </script>
-    <link rel="shortcut icon" href="{{ asset('uploads/icon.png') }}" type="image/x-icon">
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css" rel="stylesheet">
     <style>
         :root {
-            --bg-color: #050505;
-            --neon-1: #a1ff5a;
-            --neon-2: #4efdc4;
-            --glass-border: rgba(255, 255, 255, 0.07);
-            --text-white: #ffffff;
-            --text-muted: #8b8b93;
-            --gradient-main: linear-gradient(135deg, var(--neon-1), var(--neon-2));
+            --bg-outer: #050608;
+            --bg-card: #08090c;
+            --glow-top: rgba(184, 248, 59, 0.22);
+            --text-main: #ffffff;
+            --text-sub: #9ca3af;
+            --pill-input: #1b1c21;
+            --pill-border: rgba(255, 255, 255, 0.07);
+            --lime: #c6f832;
+            --lime-ink: #111318;
+            --divider: rgba(255, 255, 255, 0.1);
         }
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Montserrat', sans-serif; }
+        html[data-theme="light"] {
+            --bg-outer: #eef1f5;
+            --bg-card: #ffffff;
+            --glow-top: rgba(184, 248, 59, 0.35);
+            --text-main: #111318;
+            --text-sub: #6b7280;
+            --pill-input: #f3f5f8;
+            --pill-border: rgba(17, 24, 39, 0.08);
+            --lime: #b8f83b;
+            --lime-ink: #111318;
+            --divider: rgba(17, 24, 39, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body {
-            background-color: var(--bg-color);
-            background-image:
-                radial-gradient(ellipse 55% 50% at 5% 50%, rgba(161,255,90,0.06) 0%, transparent 70%),
-                radial-gradient(ellipse 45% 55% at 95% 50%, rgba(78,253,196,0.05) 0%, transparent 70%);
-            color: var(--text-white);
-            height: 100vh;
-            height: 100dvh;
-            overflow: hidden;
+            font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-outer);
+            color: var(--text-main);
+            min-height: 100vh;
+            min-height: 100dvh;
             display: flex;
             align-items: center;
             justify-content: center;
-            width: 100vw;
+            padding: 20px;
+            transition: background-color 0.25s ease, color 0.25s ease;
         }
-        .split-wrapper {
-            display: flex;
-            width: 88%;
-            max-width: 980px;
-            height: 580px;
-            border-radius: 28px;
-            overflow: hidden;
-            box-shadow:
-                0 0 0 1px rgba(161,255,90,0.10),
-                0 40px 100px rgba(0,0,0,0.75),
-                0 0 60px rgba(161,255,90,0.03);
-            animation: popIn 0.75s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-        .left-panel {
-            flex: 1.1;
-            background:
-                radial-gradient(ellipse 90% 60% at 15% 15%, rgba(161,255,90,0.11) 0%, transparent 55%),
-                radial-gradient(ellipse 70% 70% at 85% 85%, rgba(78,253,196,0.09) 0%, transparent 55%),
-                linear-gradient(155deg, #0c160c 0%, #080e08 45%, #050505 100%);
+
+        .login-shell {
+            width: 100%;
+            max-width: 420px;
+            background: var(--bg-card);
+            background-image: radial-gradient(ellipse 85% 45% at 15% 0%, var(--glow-top) 0%, transparent 65%);
+            border: 1px solid var(--pill-border);
+            border-radius: 34px;
+            padding: 28px 26px 32px;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
             display: flex;
             flex-direction: column;
-            justify-content: space-between;
-            padding: 42px 38px;
             position: relative;
             overflow: hidden;
-            border-right: 1px solid rgba(161,255,90,0.07);
         }
-        .left-top, .left-bottom { position: relative; z-index: 1; }
-        .left-logo { height: 36px; width: auto; object-fit: contain; margin-bottom: 28px; display: block; }
-        .badge-pill {
-            background: rgba(161,255,90,0.08);
-            border: 1px solid rgba(161,255,90,0.22);
-            padding: 6px 16px;
-            border-radius: 50px;
-            font-size: 0.68rem;
-            color: var(--neon-1);
-            display: inline-flex; align-items: center; gap: 7px;
-            letter-spacing: 1.5px; text-transform: uppercase;
-            margin-bottom: 22px;
+        html[data-theme="light"] .login-shell {
+            box-shadow: 0 24px 60px rgba(17, 24, 39, 0.08);
         }
-        .accent-line { width: 44px; height: 3px; background: var(--gradient-main); border-radius: 2px; margin-bottom: 20px; }
-        .left-title { font-size: 2.1rem; font-weight: 800; line-height: 1.18; color: #fff; margin-bottom: 14px; }
-        .left-title span {
-            display: block;
-            background: var(--gradient-main);
-            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-            filter: drop-shadow(0 0 14px rgba(161,255,90,0.35));
+
+        .top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 36px;
         }
-        .left-desc { font-size: 0.82rem; color: var(--text-muted); line-height: 1.7; max-width: 258px; }
-        .left-bottom { display: flex; flex-direction: column; gap: 10px; }
-        .info-card {
-            background: rgba(161,255,90,0.04);
-            border: 1px solid rgba(161,255,90,0.09);
-            border-radius: 14px; padding: 13px 16px;
-            display: flex; align-items: center; gap: 14px;
-            transition: background 0.3s, border-color 0.3s;
+        .brand-mark {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
         }
-        .info-card:first-child { border-left: 2px solid var(--neon-1); }
-        .info-card:last-child  { border-left: 2px solid var(--neon-2); }
-        .info-card i {
-            font-size: 1.2rem;
-            background: var(--gradient-main);
-            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-            width: 20px; text-align: center;
+        .brand-mark img {
+            width: 32px;
+            height: 32px;
+            object-fit: contain;
+            border-radius: 9px;
         }
-        .info-card h4 { font-size: 0.82rem; font-weight: 700; color: #d4ffd4; margin: 0; }
-        .info-card p  { font-size: 0.62rem; color: #5b8c5b; margin: 0; text-transform: uppercase; letter-spacing: 1px; }
-        .right-panel {
+        .brand-mark span {
+            font-size: 0.86rem;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            color: var(--text-main);
+        }
+        .theme-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--pill-input);
+            border: 1px solid var(--pill-border);
+            color: var(--text-main);
+            padding: 7px 13px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .theme-pill i { color: var(--lime); }
+        html[data-theme="light"] .theme-pill i { color: #111318; }
+
+        .hero-text {
+            margin-bottom: 28px;
+        }
+        .hero-text h1 {
+            font-size: 1.75rem;
+            font-weight: 800;
+            line-height: 1.2;
+            color: var(--text-main);
+            margin-bottom: 6px;
+            letter-spacing: -0.3px;
+        }
+        .hero-text p {
+            font-size: 0.84rem;
+            color: var(--text-sub);
+            font-weight: 500;
+            line-height: 1.45;
+        }
+
+        .error-alert {
+            background: rgba(255, 77, 77, 0.12);
+            border: 1px solid rgba(255, 77, 77, 0.32);
+            color: #ff6b6b;
+            padding: 11px 16px;
+            border-radius: 16px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .pill-field {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--pill-input);
+            border: 1px solid var(--pill-border);
+            border-radius: 999px;
+            height: 54px;
+            padding: 0 18px;
+            margin-bottom: 14px;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .pill-field:focus-within {
+            border-color: var(--lime);
+            box-shadow: 0 0 0 3px rgba(198, 248, 50, 0.14);
+        }
+        .pill-ico {
+            color: var(--lime);
+            font-size: 0.98rem;
+            width: 20px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        html[data-theme="light"] .pill-ico {
+            color: #65a30d;
+        }
+        .pill-input {
             flex: 1;
-            background: #070707;
-            display: flex; flex-direction: column; justify-content: center;
-            padding: 50px 44px;
+            min-width: 0;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text-main);
+            font-size: 16px;
+            font-weight: 500;
+            font-family: inherit;
+        }
+        .pill-input::placeholder {
+            color: var(--text-sub);
+            opacity: 0.75;
+            font-size: 0.88rem;
+        }
+        /* Override Chrome white autofill box */
+        .pill-input:-webkit-autofill,
+        .pill-input:-webkit-autofill:hover,
+        .pill-input:-webkit-autofill:focus {
+            -webkit-box-shadow: 0 0 0 1000px var(--pill-input) inset !important;
+            -webkit-text-fill-color: var(--text-main) !important;
+            caret-color: var(--text-main);
+            transition: background-color 9999s ease-out 0s;
+        }
+
+        .eye-btn {
+            background: none;
+            border: none;
+            color: var(--text-sub);
+            font-size: 0.92rem;
+            cursor: pointer;
+            padding: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 6px 6px 24px;
+            font-size: 0.78rem;
+            color: var(--text-sub);
+        }
+        .remember-lbl {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            cursor: pointer;
+            font-weight: 600;
+            user-select: none;
+        }
+        .remember-lbl input {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 6px;
+            border: 1.5px solid var(--text-sub);
+            background: transparent;
+            cursor: pointer;
             position: relative;
         }
-        .right-panel::before {
+        .remember-lbl input:checked {
+            background: var(--lime);
+            border-color: var(--lime);
+        }
+        .remember-lbl input:checked::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 11px;
+            font-weight: 900;
+            color: var(--lime-ink);
+        }
+
+        .btn-login-pill {
+            width: 100%;
+            height: 54px;
+            border-radius: 999px;
+            border: none;
+            background: var(--lime);
+            color: var(--lime-ink);
+            font-size: 0.95rem;
+            font-weight: 800;
+            font-family: inherit;
+            cursor: pointer;
+            box-shadow: 0 8px 26px rgba(198, 248, 50, 0.28);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .btn-login-pill:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 12px 32px rgba(198, 248, 50, 0.38);
+        }
+        .btn-login-pill:active {
+            transform: scale(0.99);
+        }
+
+        .or-divider {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin: 26px 0 18px;
+            color: var(--text-sub);
+            font-size: 0.74rem;
+            font-weight: 600;
+        }
+        .or-divider::before,
+        .or-divider::after {
             content: '';
-            position: absolute; top: 0; left: 50%;
-            transform: translateX(-50%);
-            width: 55%; height: 2px;
-            background: var(--gradient-main);
-            box-shadow: 0 0 20px rgba(161,255,90,0.7), 0 0 50px rgba(78,253,196,0.35);
-            border-radius: 0 0 8px 8px;
+            flex: 1;
+            height: 1px;
+            background: var(--divider);
         }
-        .right-logo { height: 30px; width: auto; object-fit: contain; margin-bottom: 24px; display: block; }
-        .login-title    { font-size: 1.65rem; font-weight: 800; color: #fff; margin-bottom: 5px; }
-        .login-subtitle { font-size: 0.78rem; color: #666; margin-bottom: 28px; }
-        .error-msg {
-            background: rgba(255,69,96,0.08); border: 1px solid rgba(255,69,96,0.35);
-            color: #ff4560; padding: 11px 14px; border-radius: 10px;
-            margin-bottom: 18px; font-size: 0.82rem; font-weight: 600;
-            display: flex; align-items: center; gap: 9px;
+
+        .bottom-note {
+            text-align: center;
+            font-size: 0.74rem;
+            color: var(--text-sub);
+            font-weight: 500;
         }
-        .input-group { margin-bottom: 16px; }
-        .input-group label {
-            display: block; color: #666;
-            font-size: 0.7rem; font-weight: 700;
-            margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.8px;
+        .bottom-note strong {
+            color: var(--lime);
+            font-weight: 700;
         }
-        .glass-input {
-            width: 100%; padding: 13px 15px;
-            background: rgba(255,255,255,0.03);
-            border: 1px solid rgba(255,255,255,0.08);
-            border-radius: 11px; color: #fff; outline: none;
-            font-size: 0.92rem; transition: border-color 0.25s, background 0.25s, box-shadow 0.25s;
+        html[data-theme="light"] .bottom-note strong {
+            color: #4d7c0f;
         }
-        .glass-input::placeholder { color: #3a3a3a; }
-        .glass-input:focus {
-            border-color: rgba(161,255,90,0.45);
-            background: rgba(161,255,90,0.04);
-            box-shadow: 0 0 0 3px rgba(161,255,90,0.06);
-        }
-        .btn-submit {
-            width: 100%; padding: 14px;
-            background: var(--gradient-main);
-            color: #040804; border: none; border-radius: 11px;
-            font-weight: 800; font-size: 0.9rem; cursor: pointer;
-            margin-top: 6px; transition: transform 0.25s, box-shadow 0.25s;
-            letter-spacing: 0.8px; text-transform: uppercase;
-            box-shadow: 0 4px 28px rgba(161,255,90,0.28);
-            display: flex; align-items: center; justify-content: center; gap: 10px;
-        }
-        .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 10px 38px rgba(78,253,196,0.38); }
-        .footer-text { margin-top: 22px; color: #555; font-size: 0.68rem; text-align: center; }
-        .login-theme-btn {
-            position: absolute; top: 18px; right: 18px;
-            background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
-            color: #ddd; border-radius: 50px; padding: 7px 12px; font-size: 0.72rem; font-weight: 700;
-            cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-        }
-        html[data-theme="light"] body { background: #f3f5f8; color: #111318; }
-        html[data-theme="light"] .split-wrapper { box-shadow: 0 24px 70px rgba(17,24,39,0.08); border: 1px solid rgba(17,24,39,0.06); }
-        html[data-theme="light"] .left-panel { background: linear-gradient(155deg, #f7fce9 0%, #eef7db 100%); border-right-color: rgba(17,24,39,0.06); }
-        html[data-theme="light"] .left-title { color: #111318; }
-        html[data-theme="light"] .left-title span { background: linear-gradient(135deg, #4d7c0f, #0d9488); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: none; }
-        html[data-theme="light"] .left-logo, html[data-theme="light"] .right-logo { filter: invert(1) contrast(1.2); }
-        html[data-theme="light"] .badge-pill { background: #b8f83b; color: #111318; border-color: transparent; }
-        html[data-theme="light"] .info-card { background: #ffffff; border-color: rgba(17,24,39,0.06); }
-        html[data-theme="light"] .info-card h4 { color: #111318; }
-        html[data-theme="light"] .info-card p { color: #6b7280; }
-        html[data-theme="light"] .right-panel { background: #ffffff; }
-        html[data-theme="light"] .login-title { color: #111318; }
-        html[data-theme="light"] .login-subtitle, html[data-theme="light"] .input-group label { color: #6b7280; }
-        html[data-theme="light"] .glass-input { background: #f4f6f9; border-color: rgba(17,24,39,0.1); color: #111318; font-size: 16px; }
-        html[data-theme="light"] .btn-submit { background: #17181e; color: #ffffff; box-shadow: 0 8px 24px rgba(23,24,30,0.2); }
-        html[data-theme="light"] .login-theme-btn { background: #f1f3f6; border-color: rgba(17,24,39,0.1); color: #111318; }
-        @keyframes popIn {
-            from { opacity: 0; transform: scale(0.93) translateY(28px); }
-            to   { opacity: 1; transform: scale(1) translateY(0); }
-        }
-        @media (max-width: 768px) {
-            body { align-items: stretch; justify-content: stretch; }
-            .split-wrapper { flex-direction: column; width: 100%; height: 100dvh; border-radius: 0; box-shadow: none; }
-            .left-panel  { flex: none; padding: 28px 22px 22px; }
-            .left-logo   { height: 28px; margin-bottom: 14px; }
-            .badge-pill  { display: none; }
-            .accent-line { margin-bottom: 10px; }
-            .left-title  { font-size: 1.45rem; margin-bottom: 8px; }
-            .left-desc   { font-size: 0.78rem; max-width: 100%; }
-            .left-bottom { flex-direction: row; gap: 8px; margin-top: 14px; }
-            .info-card   { flex: 1; padding: 10px 12px; gap: 8px; }
-            .right-panel { flex: 1; padding: 28px 22px; }
-            .right-panel::before { display: none; }
-            .right-logo  { display: none; }
-            .login-title { font-size: 1.35rem; }
+
+        @media (max-width: 520px) {
+            body {
+                padding: 0;
+                background: var(--bg-card);
+                align-items: stretch;
+            }
+            .login-shell {
+                max-width: 100%;
+                min-height: 100dvh;
+                border-radius: 0;
+                border: none;
+                box-shadow: none !important;
+                padding: calc(20px + env(safe-area-inset-top, 0px)) 22px calc(28px + env(safe-area-inset-bottom, 0px));
+                justify-content: center;
+            }
+            .top-row {
+                position: absolute;
+                top: calc(18px + env(safe-area-inset-top, 0px));
+                left: 22px;
+                right: 22px;
+                margin-bottom: 0;
+            }
         }
     </style>
 </head>
 <body>
-    <div class="split-wrapper">
-        <div class="left-panel">
-            <div class="left-top">
-                <img src="{{ asset('uploads/logohvm.png') }}" alt="HVM Logo" class="left-logo">
-                <div class="badge-pill"><i class="fas fa-layer-group"></i> Laravel 13 Engine</div>
-                <div class="accent-line"></div>
-                <h1 class="left-title">Pusat Data &amp; <span>Operasional Digital.</span></h1>
-                <p class="left-desc">Ekosistem terpusat untuk otomasi data, kolaborasi tim, dan pemantauan performa keuangan secara real-time.</p>
+    <div class="login-shell">
+        <div class="top-row">
+            <div class="brand-mark">
+                <img src="{{ asset('uploads/icon.png') }}" alt="HVM">
+                <span>HVM Digital</span>
             </div>
-            <div class="left-bottom">
-                <div class="info-card">
-                    <i class="fas fa-shield-alt"></i>
-                    <div><h4>AMAN</h4><p>CSRF &amp; Session Guard</p></div>
-                </div>
-                <div class="info-card">
-                    <i class="fas fa-bolt"></i>
-                    <div><h4>CEPAT</h4><p>Laravel 13 Optimized</p></div>
-                </div>
-            </div>
+            <button type="button" class="theme-pill" onclick="toggleLoginTheme()">
+                <i class="fa-solid fa-sun" id="ltIcon"></i>
+                <span id="ltLabel">Light</span>
+            </button>
         </div>
 
-        <div class="right-panel">
-            <button type="button" class="login-theme-btn" onclick="toggleLoginTheme()">
-                <i class="fas fa-sun" id="ltIcon"></i><span id="ltLabel">Light</span>
-            </button>
-            <img src="{{ asset('uploads/logohvm.png') }}" alt="Logo" class="right-logo">
-            <h2 class="login-title">Masuk ke Sistem</h2>
-            <p class="login-subtitle">Masukkan kredensial akun Anda untuk melanjutkan</p>
+        <div class="hero-text">
+            <h1>Welcome Back!</h1>
+            <p>Masuk untuk mengelola operasional &amp; finansial HVM Digital.</p>
+        </div>
 
-            @if(session('login_error'))
-                <div class="error-msg">
-                    <i class="fas fa-exclamation-triangle"></i> {{ session('login_error') }}
-                </div>
-            @endif
-            @if($errors->any())
-                <div class="error-msg">
-                    <i class="fas fa-exclamation-triangle"></i> {{ $errors->first() }}
-                </div>
-            @endif
+        @if(session('login_error'))
+            <div class="error-alert">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>{{ session('login_error') }}</span>
+            </div>
+        @endif
+        @if($errors->any())
+            <div class="error-alert">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>{{ $errors->first() }}</span>
+            </div>
+        @endif
 
-            <form method="POST" action="{{ route('login.post') }}">
-                @csrf
-                <div class="input-group">
-                    <label>Email atau Nama Pengguna</label>
-                    <input type="text" name="username" class="glass-input" value="{{ old('username') }}" placeholder="Masukkan email atau username" required autocomplete="username">
-                </div>
-                <div class="input-group">
-                    <label>Kata Sandi</label>
-                    <input type="password" name="password" class="glass-input" placeholder="••••••••" required autocomplete="current-password">
-                </div>
-                <button type="submit" class="btn-submit">
-                    Masuk ke Dashboard <i class="fas fa-arrow-right"></i>
+        <form method="POST" action="{{ route('login.post') }}">
+            @csrf
+            <div class="pill-field">
+                <i class="fa-solid fa-envelope pill-ico"></i>
+                <input type="text" name="username" class="pill-input" value="{{ old('username') }}" placeholder="Your Email or Username" required autocomplete="username">
+            </div>
+
+            <div class="pill-field">
+                <i class="fa-solid fa-key pill-ico"></i>
+                <input type="password" name="password" id="passInput" class="pill-input" placeholder="Your Password" required autocomplete="current-password">
+                <button type="button" class="eye-btn" onclick="togglePass()" aria-label="Lihat Password">
+                    <i class="fa-regular fa-eye" id="passEye"></i>
                 </button>
-            </form>
+            </div>
 
-            <p class="footer-text">Dilindungi oleh HVM Secure Gateway &copy; {{ date('Y') }}</p>
+            <div class="meta-row">
+                <label class="remember-lbl">
+                    <input type="checkbox" name="remember" checked>
+                    <span>Remember Me</span>
+                </label>
+                <span>Internal Portal</span>
+            </div>
+
+            <button type="submit" class="btn-login-pill">Login</button>
+        </form>
+
+        <div class="or-divider">HVM Secure Gateway</div>
+
+        <div class="bottom-note">
+            Ekosistem Internal &bull; <strong>Laravel 13 Engine</strong> &copy; {{ date('Y') }}
         </div>
     </div>
+
     <script>
-        function syncLT(){
+        function togglePass() {
+            var inp = document.getElementById('passInput');
+            var eye = document.getElementById('passEye');
+            if (inp.type === 'password') {
+                inp.type = 'text';
+                eye.className = 'fa-regular fa-eye-slash';
+            } else {
+                inp.type = 'password';
+                eye.className = 'fa-regular fa-eye';
+            }
+        }
+        function syncLT() {
             var t = document.documentElement.getAttribute('data-theme') || 'dark';
             var l = t === 'light';
-            document.getElementById('ltIcon').className = 'fas ' + (l ? 'fa-moon' : 'fa-sun');
+            document.getElementById('ltIcon').className = 'fa-solid ' + (l ? 'fa-moon' : 'fa-sun');
             document.getElementById('ltLabel').textContent = l ? 'Dark' : 'Light';
+            var m = document.getElementById('loginThemeMeta');
+            if (m) m.setAttribute('content', l ? '#ffffff' : '#060709');
         }
-        function toggleLoginTheme(){
+        function toggleLoginTheme() {
             var t = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
             document.documentElement.setAttribute('data-theme', t);
             localStorage.setItem('hvm_theme', t);

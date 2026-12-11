@@ -1,43 +1,42 @@
 @extends('layouts.app')
 
-@section('title', 'Dashboard Overview — HVM Digital')
+@section('title', 'HVM Dashboard')
 
 @push('styles')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
-.ov-header {
+.dash-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 14px;
+    padding-bottom: 16px;
     margin-bottom: 20px;
+    border-bottom: 1px solid var(--divider);
     flex-wrap: wrap;
 }
-.ov-title h1 {
+.dash-header h1 {
     font-size: 1.55rem;
-    font-weight: 900;
-    line-height: 1.2;
+    font-weight: 800;
     color: var(--text);
 }
-.ov-title p {
+.dash-header p {
     font-size: 0.8rem;
     color: var(--text-muted);
     margin-top: 3px;
 }
-
-.ov-controls {
+.dash-controls {
     display: flex;
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
 }
-.ov-select {
+.dash-select {
     background: var(--card-bg);
     border: 1px solid var(--card-border);
     color: var(--text);
-    border-radius: 999px;
-    padding: 8px 30px 8px 14px;
-    font-size: 0.78rem;
+    border-radius: 12px;
+    padding: 8px 28px 8px 12px;
+    font-size: 0.8rem;
     font-weight: 700;
     font-family: inherit;
     outline: none;
@@ -46,254 +45,293 @@
     appearance: none;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
-    background-position: right 12px center;
-    box-shadow: var(--card-shadow);
+    background-position: right 10px center;
 }
-.ov-select option { background: var(--card-solid); color: var(--text); }
-
-.ov-sensor-btn {
+.dash-select option { background: var(--card-solid); color: var(--text); }
+.sensor-btn {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     background: var(--card-bg);
     border: 1px solid var(--card-border);
     color: var(--text-muted);
-    border-radius: 999px;
-    padding: 8px 14px;
-    font-size: 0.75rem;
+    border-radius: 12px;
+    padding: 8px 13px;
+    font-size: 0.76rem;
     font-weight: 700;
     cursor: pointer;
     font-family: inherit;
-    box-shadow: var(--card-shadow);
 }
-.ov-sensor-btn.active {
-    background: rgba(255, 90, 90, 0.12);
+.sensor-btn.active {
+    background: rgba(255, 90, 90, 0.14);
     border-color: rgba(255, 90, 90, 0.35);
     color: var(--neon-red);
 }
-body.sensor-on .sensor-val {
-    filter: blur(7px);
-    user-select: none;
-}
+body.sensor-on .sensor-val { filter: blur(7px); user-select: none; }
 
-/* Bento Grids */
-.bento-top {
+/* 3-Card Top Deck (Restored Previous Layout, Proportional) */
+.targets-deck {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 16px;
-    margin-bottom: 16px;
+    margin-bottom: 18px;
 }
-.bento-mid {
-    display: grid;
-    grid-template-columns: 1.45fr 1fr;
-    gap: 16px;
-    margin-bottom: 16px;
-}
-.bento-bot {
-    display: grid;
-    grid-template-columns: 1fr 1.25fr;
-    gap: 16px;
-}
-
-.b-card {
+.target-premium-card {
     background: var(--card-bg);
     border: 1px solid var(--card-border);
-    border-radius: 22px;
+    border-radius: 20px;
     padding: 20px;
     box-shadow: var(--card-shadow);
     display: flex;
     flex-direction: column;
     min-width: 0;
+    position: relative;
 }
-
-/* Highlight Lime Card (like Image 2 "Keep it up!") */
-.b-card-lime {
-    background: #b8f83b !important;
-    border-color: transparent !important;
-    color: #111318 !important;
-    box-shadow: 0 12px 32px rgba(184, 248, 59, 0.25) !important;
-}
-.b-card-lime .b-muted { color: #364912 !important; }
-.b-card-lime .b-pill-dark {
-    background: #17181e;
-    color: #ffffff;
-    border-radius: 999px;
-    padding: 5px 12px;
-    font-size: 0.68rem;
-    font-weight: 800;
-}
-
-.b-head {
+.tp-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     margin-bottom: 14px;
 }
-.b-head-left {
-    display: flex;
+.tp-label {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+.tp-badge {
+    display: inline-flex;
     align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.66rem;
+    font-weight: 800;
+    background: var(--pill-bg);
+    border: 1px solid var(--card-border);
+    color: var(--text);
+    white-space: nowrap;
+}
+.tp-badge.warn { color: var(--neon-orange); border-color: rgba(255, 159, 67, 0.3); }
+.tp-badge.info { color: #60a5fa; border-color: rgba(96, 165, 250, 0.3); }
+.tp-badge.good { background: var(--lime-solid); color: var(--lime-ink); border-color: transparent; }
+
+.tp-amount-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+.tp-achieved {
+    font-size: 1.75rem;
+    font-weight: 900;
+    color: var(--text);
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+.tp-separator {
+    font-size: 1.1rem;
+    color: var(--text-dim);
+}
+.tp-goal {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+.tp-unit {
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-left: 2px;
+    color: var(--text-muted);
+}
+
+/* 3-Level Track (Restored) */
+.tp-track-wrap {
+    margin: 4px 0 18px;
+}
+.tp-track {
+    position: relative;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    overflow: visible;
+}
+.tp-zone {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    opacity: 0.16;
+}
+.zone-red    { background: #ff5a5a; border-radius: 999px 0 0 999px; }
+.zone-yellow { background: #ff9f43; }
+.zone-green  { background: #a1ff5a; border-radius: 0 999px 999px 0; }
+.tp-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #a1ff5a, #4efdc4);
+    transition: width 0.6s ease;
+}
+.tp-thumb {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 3px solid #a1ff5a;
+    box-shadow: 0 0 10px rgba(161, 255, 90, 0.5);
+    transition: left 0.6s ease;
+}
+.tp-milestones {
+    position: relative;
+    height: 30px;
+    margin-top: 8px;
+}
+.tp-milestone {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+.tp-milestone[style*="left:0%"] { transform: translateX(0); align-items: flex-start; }
+.tp-milestone[style*="left:100%"] { transform: translateX(-100%); align-items: flex-end; }
+.ms-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    margin-bottom: 3px;
+}
+.ms-dot.ms-done { background: #a1ff5a; box-shadow: 0 0 6px #a1ff5a; }
+.ms-label {
+    font-size: 0.64rem;
+    font-weight: 800;
+    color: var(--text-muted);
+    display: block;
+    line-height: 1.1;
+}
+.ms-tag {
+    font-size: 0.55rem;
+    color: var(--text-dim);
+    display: block;
+    white-space: nowrap;
+}
+
+.tp-footer {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--divider);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+.tp-stat-label {
+    display: block;
+    font-size: 0.6rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    letter-spacing: 0.5px;
+}
+.tp-stat-val {
+    display: block;
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: var(--text);
+    margin-top: 2px;
+}
+.tp-msg {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: var(--pill-bg);
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+/* Middle Deal Split */
+.deal-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin: 10px 0 18px;
+}
+.deal-big {
+    font-size: 1.75rem;
+    font-weight: 900;
+    color: var(--text);
+    line-height: 1.1;
+}
+.deal-sub {
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-top: 5px;
+}
+
+/* Bottom Grid: Meeting Terdekat + Layanan + Transaksi */
+.dash-bottom-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+.panel-box {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 18px;
+    box-shadow: var(--card-shadow);
+    display: flex;
+    flex-direction: column;
     gap: 10px;
     min-width: 0;
 }
-.b-ico {
-    width: 38px;
-    height: 38px;
-    border-radius: 13px;
-    background: var(--lime-solid);
-    color: var(--lime-ink);
+.panel-head {
     display: flex;
+    justify-content: space-between;
     align-items: center;
-    justify-content: center;
-    font-size: 0.92rem;
-    flex-shrink: 0;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--divider);
 }
-.b-label {
-    font-size: 0.68rem;
+.panel-title {
+    font-size: 0.72rem;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 1px;
     color: var(--text-muted);
-}
-.b-badge {
-    font-size: 0.65rem;
-    font-weight: 800;
-    padding: 5px 11px;
-    border-radius: 999px;
-    white-space: nowrap;
-}
-.b-badge.warn { background: rgba(255, 159, 67, 0.14); color: var(--neon-orange); }
-.b-badge.info { background: rgba(59, 130, 246, 0.14); color: #3b82f6; }
-.b-badge.good { background: var(--lime-solid); color: var(--lime-ink); }
-
-.b-big {
-    font-size: 1.5rem;
-    font-weight: 900;
-    color: var(--text);
-    line-height: 1.15;
-    font-variant-numeric: tabular-nums;
-}
-.b-sub {
-    font-size: 0.76rem;
-    color: var(--text-muted);
-    margin-top: 4px;
-    font-weight: 600;
-}
-
-.prog-track {
-    width: 100%;
-    height: 7px;
-    border-radius: 999px;
-    background: var(--pill-bg);
-    overflow: hidden;
-    margin: 14px 0 8px;
-}
-.prog-fill {
-    height: 100%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #a1ff5a, #4efdc4);
-    transition: width 0.5s ease;
-}
-html[data-theme="light"] .prog-fill {
-    background: #17181e;
-}
-
-.prog-meta {
     display: flex;
-    justify-content: space-between;
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: var(--text-muted);
-}
-
-.mini-stats-2 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-top: auto;
-    padding-top: 12px;
-}
-.mini-box {
-    background: var(--pill-bg);
-    border: 1px solid var(--card-border);
-    border-radius: 14px;
-    padding: 11px 12px;
-}
-.mini-box .mb-v {
-    font-size: 1.05rem;
-    font-weight: 800;
-    color: var(--text);
-    font-variant-numeric: tabular-nums;
-}
-.mini-box .mb-l {
-    font-size: 0.65rem;
-    font-weight: 700;
-    color: var(--text-muted);
-    margin-top: 2px;
-}
-
-.ov-chart-wrap {
-    height: 210px;
-    position: relative;
-    width: 100%;
-}
-
-.quick-actions-row {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-top: 14px;
-}
-.qa-btn {
-    display: inline-flex;
     align-items: center;
     gap: 7px;
-    background: #17181e;
-    color: #fff;
-    padding: 9px 14px;
-    border-radius: 999px;
-    font-size: 0.74rem;
-    font-weight: 700;
-    text-decoration: none;
 }
-.qa-btn.outline {
-    background: rgba(17, 24, 39, 0.08);
-    color: #111318;
-}
-
-.list-row {
+.panel-row {
     display: flex;
-    align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 14px;
-    background: var(--pill-bg);
-    margin-bottom: 8px;
-}
-.list-row:last-child { margin-bottom: 0; }
-.lr-left {
-    display: flex;
     align-items: center;
     gap: 10px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    background: var(--pill-bg);
+}
+.pr-main {
     min-width: 0;
     flex: 1;
 }
-.lr-ico {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
-    background: var(--card-bg);
-    border: 1px solid var(--card-border);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.78rem;
-    color: var(--neon-main);
-    flex-shrink: 0;
-}
-html[data-theme="light"] .lr-ico { color: #111318; }
-.lr-title {
+.pr-title {
     font-size: 0.8rem;
     font-weight: 700;
     color: var(--text);
@@ -301,11 +339,11 @@ html[data-theme="light"] .lr-ico { color: #111318; }
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.lr-sub {
-    font-size: 0.68rem;
+.pr-sub {
+    font-size: 0.67rem;
     color: var(--text-muted);
 }
-.lr-pill {
+.pr-pill {
     background: var(--lime-solid);
     color: var(--lime-ink);
     padding: 4px 10px;
@@ -316,43 +354,40 @@ html[data-theme="light"] .lr-ico { color: #111318; }
     flex-shrink: 0;
 }
 
-@media (max-width: 1180px) {
-    .bento-top { grid-template-columns: 1fr 1fr; }
-    .bento-mid, .bento-bot { grid-template-columns: 1fr; }
+@media (max-width: 1200px) {
+    .targets-deck, .dash-bottom-grid { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 768px) {
-    .ov-title h1 { font-size: 1.3rem; }
-    .ov-controls { width: 100%; }
-    .ov-select { flex: 1; }
-    .bento-top { grid-template-columns: 1fr; gap: 12px; }
-    .bento-mid, .bento-bot { gap: 12px; }
-    .b-card { padding: 16px; border-radius: 20px; }
-    .b-big { font-size: 1.32rem; }
-    .ov-chart-wrap { height: 185px; }
+    .dash-header h1 { font-size: 1.32rem; }
+    .dash-controls { width: 100%; }
+    .dash-select { flex: 1; }
+    .targets-deck, .dash-bottom-grid { grid-template-columns: 1fr; gap: 12px; }
+    .target-premium-card, .panel-box { padding: 16px; }
+    .tp-achieved, .deal-big { font-size: 1.5rem; }
 }
 </style>
 @endpush
 
 @section('content')
-<div class="ov-header">
-    <div class="ov-title">
-        <h1>Halo, {{ $userName }}</h1>
-        <p>Ringkasan performa &amp; aktivitas HVM Digital &mdash; {{ $monthLabel }} {{ $selectedYear }}</p>
+<div class="dash-header">
+    <div>
+        <h1>Dashboard Overview</h1>
+        <p>Periode: {{ $monthLabel }} {{ $selectedYear }} &bull; Halo, {{ $userName }}</p>
     </div>
 
-    <form method="GET" action="{{ route('dashboard') }}" class="ov-controls">
-        <select name="m" class="ov-select" onchange="this.form.submit()">
+    <form method="GET" action="{{ route('dashboard') }}" class="dash-controls">
+        <select name="m" class="dash-select" onchange="this.form.submit()">
             @foreach($monthNames as $mk => $ml)
                 <option value="{{ $mk }}" @selected($mk === $selectedMonth)>{{ $ml }}</option>
             @endforeach
         </select>
-        <select name="y" class="ov-select" onchange="this.form.submit()">
+        <select name="y" class="dash-select" onchange="this.form.submit()">
             @for($y = (int) date('Y') + 1; $y >= 2024; $y--)
                 <option value="{{ $y }}" @selected($y === $selectedYear)>{{ $y }}</option>
             @endfor
         </select>
         @if($isSuper)
-            <button type="button" class="ov-sensor-btn" id="sensorBtn" onclick="toggleSensor()">
+            <button type="button" class="sensor-btn" id="sensorBtn" onclick="toggleSensor()">
                 <i class="fa-solid fa-eye-slash"></i>
                 <span id="sensorLbl">Sensor</span>
             </button>
@@ -360,179 +395,165 @@ html[data-theme="light"] .lr-ico { color: #111318; }
     </form>
 </div>
 
-<!-- ROW 1: 3 PROPORTIONAL BENTO KPI CARDS -->
-<div class="bento-top">
-    <!-- 1. Monthly Target -->
-    <div class="b-card">
-        <div class="b-head">
-            <div class="b-head-left">
-                <div class="b-ico"><i class="fa-solid fa-bullseye"></i></div>
-                <div class="b-label">Monthly Target</div>
+<!-- TOP DECK: 3 RESTORED TARGET CARDS -->
+<div class="targets-deck">
+    <!-- CARD 1: MONTHLY TARGET -->
+    <div class="target-premium-card">
+        <div class="tp-header">
+            <div class="tp-label">MONTHLY TARGET</div>
+            <div class="tp-badge {{ $levelTone }}">
+                <i class="fa-solid fa-{{ $levelTone === 'good' ? 'circle-check' : ($levelTone === 'info' ? 'chart-line' : 'arrow-down') }}"></i>
+                <span>{{ $levelLabel }}</span>
             </div>
-            <span class="b-badge {{ $levelTone }}">{{ $levelLabel }}</span>
         </div>
-        <div class="b-big sensor-val">
-            {{ $isSuper ? 'Rp ' . number_format($achieved / 1000000, 1, ',', '.') . ' jt' : 'Restricted' }}
+
+        <div class="tp-amount-row">
+            <div class="tp-achieved sensor-val">
+                {{ $isSuper ? 'Rp ' . number_format($achieved / 1000000, 1) : '•••' }}<span class="tp-unit">jt</span>
+            </div>
+            <div class="tp-separator">/</div>
+            <div class="tp-goal">Rp {{ number_format($monthlyTarget / 1000000, 0) }}<span class="tp-unit">jt</span></div>
         </div>
-        <div class="b-sub">Target: Rp {{ number_format($monthlyTarget / 1000000, 0) }} jt &bull; {{ $targetPct }}%</div>
-        <div class="prog-track">
-            <div class="prog-fill" style="width:{{ $targetPct }}%"></div>
+
+        <div class="tp-track-wrap">
+            <div class="tp-track">
+                <div class="tp-zone zone-red" style="width:25%;left:0"></div>
+                <div class="tp-zone zone-yellow" style="width:25%;left:25%"></div>
+                <div class="tp-zone zone-green" style="width:50%;left:50%"></div>
+                <div class="tp-fill" style="width:{{ $targetPct }}%"></div>
+                <div class="tp-thumb" style="left:{{ $targetPct }}%"></div>
+            </div>
+            <div class="tp-milestones">
+                <div class="tp-milestone" style="left:0%"><div class="ms-dot"></div><span class="ms-label">0</span></div>
+                <div class="tp-milestone" style="left:25%"><div class="ms-dot {{ $achieved >= 10000000 ? 'ms-done' : '' }}"></div><span class="ms-label">10jt</span><span class="ms-tag">Target 1</span></div>
+                <div class="tp-milestone" style="left:50%"><div class="ms-dot {{ $achieved >= 20000000 ? 'ms-done' : '' }}"></div><span class="ms-label">20jt</span><span class="ms-tag">Target 2</span></div>
+                <div class="tp-milestone" style="left:100%"><div class="ms-dot {{ $achieved >= 40000000 ? 'ms-done' : '' }}"></div><span class="ms-label">40jt</span><span class="ms-tag">Reached</span></div>
+            </div>
         </div>
-        <div class="prog-meta">
-            <span>Gap: <span class="sensor-val">{{ $isSuper ? 'Rp ' . number_format($targetGap / 1000000, 1, ',', '.') . ' jt' : '•••' }}</span></span>
-            <span>{{ $monthLabel }}</span>
+
+        <div class="tp-footer">
+            <div><span class="tp-stat-label">Progress</span><span class="tp-stat-val">{{ number_format($targetPct, 1) }}%</span></div>
+            <span class="tp-msg">{{ $achieved >= 40000000 ? 'Target Reached!' : ($achieved >= 10000000 ? 'On Track' : 'Butuh Usaha Lebih') }}</span>
+            <div style="text-align:right;"><span class="tp-stat-label">Gap Target</span><span class="tp-stat-val sensor-val">{{ $isSuper ? ($targetGap > 0 ? 'Rp ' . number_format($targetGap / 1000000, 1) . 'jt' : 'DONE!') : '•••' }}</span></div>
         </div>
     </div>
 
-    <!-- 2. Client Deal & Conversion -->
-    <div class="b-card">
-        <div class="b-head">
-            <div class="b-head-left">
-                <div class="b-ico"><i class="fa-solid fa-handshake"></i></div>
-                <div class="b-label">Client Deal</div>
-            </div>
-            <span class="b-badge good">+{{ $dealsCount }} Deal</span>
+    <!-- CARD 2: CLIENT DEAL -->
+    <div class="target-premium-card">
+        <div class="tp-header">
+            <div class="tp-label">CLIENT DEAL</div>
+            <div class="tp-badge"><i class="fa-solid fa-user-check"></i><span>{{ $dealsCount }} CLIENT +</span></div>
         </div>
-        <div class="b-big">{{ $dealsCount }} <span style="font-size:0.85rem;font-weight:700;color:var(--text-muted)">Client Baru</span></div>
-        <div class="b-sub">Rate konversi meeting ke deal</div>
-        <div class="mini-stats-2">
-            <div class="mini-box">
-                <div class="mb-v">{{ $conversionRate }}%</div>
-                <div class="mb-l">Konversi</div>
+
+        <div class="deal-row">
+            <div>
+                <div class="deal-big">{{ $dealsCount }} <span class="tp-unit">Client +</span></div>
+                <div class="deal-sub">Total Client Deal</div>
             </div>
-            <div class="mini-box">
-                <div class="mb-v sensor-val">{{ $isSuper ? 'Rp ' . number_format($expenseMonth / 1000000, 1, ',', '.') . 'jt' : '•••' }}</div>
-                <div class="mb-l">Expense Bln Ini</div>
+            <div style="text-align:right;">
+                <div class="deal-big sensor-val" style="font-size:1.45rem;">{{ $isSuper ? 'Rp ' . number_format($achieved / 1000000, 1) : '•••' }}<span class="tp-unit">jt</span></div>
+                <div class="deal-sub">Nominal Deal</div>
             </div>
+        </div>
+
+        <div class="tp-footer">
+            <div><span class="tp-stat-label">Rate Konversi</span><span class="tp-stat-val">{{ number_format($conversionRate, 1) }}%</span></div>
+            <span class="tp-msg"><i class="fa-solid fa-handshake"></i> {{ $dealsCount }} Deal / {{ $meetingsDone }} Meet</span>
+            <div style="text-align:right;"><span class="tp-stat-label">Periode</span><span class="tp-stat-val">{{ strtoupper($monthLabel) }}</span></div>
         </div>
     </div>
 
-    <!-- 3. Meeting & Active Clients -->
-    <div class="b-card">
-        <div class="b-head">
-            <div class="b-head-left">
-                <div class="b-ico"><i class="fa-solid fa-calendar-check"></i></div>
-                <div class="b-label">Meeting Target</div>
+    <!-- CARD 3: MEETING TARGET -->
+    <div class="target-premium-card">
+        <div class="tp-header">
+            <div class="tp-label">MEETING TARGET</div>
+            <div class="tp-badge good"><i class="fa-solid fa-calendar-check"></i><span>SINKRON</span></div>
+        </div>
+
+        <div class="tp-amount-row">
+            <div class="tp-achieved">{{ $meetingsDone }}<span class="tp-unit">meet</span></div>
+            <div class="tp-separator">/</div>
+            <div class="tp-goal">{{ $meetingTarget }}<span class="tp-unit">meet</span></div>
+        </div>
+
+        <div class="tp-track-wrap">
+            <div class="tp-track">
+                <div class="tp-zone zone-red" style="width:33.3%;left:0"></div>
+                <div class="tp-zone zone-yellow" style="width:33.3%;left:33.3%"></div>
+                <div class="tp-zone zone-green" style="width:33.4%;left:66.6%"></div>
+                <div class="tp-fill" style="width:{{ $meetingPct }}%"></div>
+                <div class="tp-thumb" style="left:{{ $meetingPct }}%"></div>
             </div>
-            <span class="b-badge info">{{ $meetingsDone }} / {{ $meetingTarget }}</span>
+            <div class="tp-milestones">
+                <div class="tp-milestone" style="left:0%"><div class="ms-dot"></div><span class="ms-label">0</span></div>
+                <div class="tp-milestone" style="left:33.3%"><div class="ms-dot {{ $meetingsDone >= 4 ? 'ms-done' : '' }}"></div><span class="ms-label">4</span><span class="ms-tag">Target 1</span></div>
+                <div class="tp-milestone" style="left:66.6%"><div class="ms-dot {{ $meetingsDone >= 8 ? 'ms-done' : '' }}"></div><span class="ms-label">8</span><span class="ms-tag">Target 2</span></div>
+                <div class="tp-milestone" style="left:100%"><div class="ms-dot {{ $meetingsDone >= 12 ? 'ms-done' : '' }}"></div><span class="ms-label">12</span><span class="ms-tag">Reached</span></div>
+            </div>
         </div>
-        <div class="b-big">{{ $meetingPct }}% <span style="font-size:0.85rem;font-weight:700;color:var(--text-muted)">Tercapai</span></div>
-        <div class="b-sub">Total {{ $activeClientsTotal }} klien aktif berjalan</div>
-        <div class="prog-track">
-            <div class="prog-fill" style="width:{{ $meetingPct }}%"></div>
-        </div>
-        <div class="prog-meta">
-            <span>{{ $meetingsDone }} Meeting</span>
-            <span>Target {{ $meetingTarget }}</span>
+
+        <div class="tp-footer">
+            <div><span class="tp-stat-label">Progress</span><span class="tp-stat-val">{{ number_format($meetingPct, 1) }}%</span></div>
+            <span class="tp-msg">{{ $activeClientsTotal }} Active Clients</span>
+            <div style="text-align:right;"><span class="tp-stat-label">Target</span><span class="tp-stat-val">{{ $meetingTarget }} Meet</span></div>
         </div>
     </div>
 </div>
 
-<!-- ROW 2: PROGRESS CHART + LIME HIGHLIGHT CARD -->
-<div class="bento-mid">
-    <div class="b-card">
-        <div class="b-head">
-            <div class="b-head-left">
-                <div class="b-ico"><i class="fa-solid fa-chart-line"></i></div>
-                <div>
-                    <div class="b-label">Progress Cashflow 7 Hari</div>
-                    <div class="b-sub" style="margin-top:1px;">Pergerakan pemasukan vs pengeluaran</div>
-                </div>
-            </div>
-            @if($isSuper)
-                <a href="{{ route('performance.index') }}" class="b-badge good" style="text-decoration:none;">Detail <i class="fa-solid fa-arrow-right"></i></a>
-            @endif
+<!-- BOTTOM PANELS -->
+<div class="dash-bottom-grid">
+    <!-- 1. Meeting Terdekat -->
+    <div class="panel-box">
+        <div class="panel-head">
+            <div class="panel-title"><i class="fa-solid fa-calendar-day"></i> Meeting Terdekat</div>
+            <span class="pr-pill">14 Hari</span>
         </div>
-        <div class="ov-chart-wrap"><canvas id="ovChart"></canvas></div>
-    </div>
-
-    <div class="b-card b-card-lime">
-        <div class="b-head">
-            <div>
-                <div style="font-size:1.15rem;font-weight:900;">Status Operasional</div>
-                <div class="b-muted" style="font-size:0.76rem;font-weight:600;margin-top:2px;">{{ $levelMsg }}</div>
-            </div>
-            <span class="b-pill-dark">{{ $monthLabel }}</span>
-        </div>
-
-        <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px;" class="b-muted">
-            Meeting Terdekat (14 Hari)
-        </div>
-
         @forelse($upcomingMeetings as $mt)
-            <div style="background:rgba(255,255,255,0.65);border-radius:12px;padding:9px 12px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <div style="min-width:0;">
-                    <div style="font-size:0.78rem;font-weight:800;color:#111318;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $mt->title ?: ($mt->target_name ?? 'Meeting') }}</div>
-                    <div style="font-size:0.66rem;color:#364912;font-weight:600;">{{ date('d M', strtotime($mt->event_date)) }} &bull; {{ substr((string) ($mt->time_start ?? '00:00'), 0, 5) }} &bull; {{ $mt->meeting_mode ?? 'Online' }}</div>
+            <div class="panel-row">
+                <div class="pr-main">
+                    <div class="pr-title">{{ $mt->title ?: ($mt->target_name ?? 'Meeting') }}</div>
+                    <div class="pr-sub">{{ date('d M Y', strtotime($mt->event_date)) }} &bull; {{ substr((string) ($mt->time_start ?? '00:00'), 0, 5) }} &bull; {{ $mt->meeting_mode ?? 'Online' }}</div>
                 </div>
             </div>
         @empty
-            <div style="background:rgba(255,255,255,0.5);border-radius:12px;padding:12px;font-size:0.76rem;font-weight:600;color:#364912;">
-                Tidak ada jadwal meeting dalam 14 hari ke depan.
-            </div>
+            <div style="font-size:0.8rem;color:var(--text-muted);padding:16px 6px;text-align:center;">Tidak ada meeting dalam 14 hari ke depan.</div>
         @endforelse
-
-        @if($isSuper)
-            <div class="quick-actions-row">
-                <a href="{{ route('payment.index') }}" class="qa-btn"><i class="fa-solid fa-plus"></i> Input Payment</a>
-                <a href="{{ route('performance.neraca') }}" class="qa-btn outline"><i class="fa-solid fa-scale-balanced"></i> Cek Neraca</a>
-            </div>
-        @endif
     </div>
-</div>
 
-<!-- ROW 3: LAYANAN AKTIF + TRANSAKSI TERBARU -->
-<div class="bento-bot">
-    <div class="b-card">
-        <div class="b-head">
-            <div class="b-head-left">
-                <div class="b-ico"><i class="fa-solid fa-layer-group"></i></div>
-                <div>
-                    <div class="b-label">Layanan Klien Aktif</div>
-                    <div class="b-sub" style="margin-top:1px;">Distribusi kontrak berjalan</div>
-                </div>
-            </div>
+    <!-- 2. Layanan Aktif -->
+    <div class="panel-box">
+        <div class="panel-head">
+            <div class="panel-title"><i class="fa-solid fa-layer-group"></i> Layanan Klien Aktif</div>
+            <a href="{{ route('clients.index') }}" class="pr-pill" style="text-decoration:none;">Clients</a>
         </div>
         @foreach($services as $svc)
-            <div class="list-row">
-                <div class="lr-left">
-                    <div class="lr-ico"><i class="fa-solid {{ $svc['icon'] }}"></i></div>
-                    <div>
-                        <div class="lr-title">{{ $svc['label'] }}</div>
-                        <div class="lr-sub">Kontrak aktif</div>
-                    </div>
+            <div class="panel-row">
+                <div class="pr-main">
+                    <div class="pr-title"><i class="fa-solid {{ $svc['icon'] }}" style="margin-right:6px;color:var(--neon-main);"></i>{{ $svc['label'] }}</div>
                 </div>
-                <span class="lr-pill">{{ $svc['count'] }} Klien</span>
+                <span class="pr-pill">{{ $svc['count'] }} Klien</span>
             </div>
         @endforeach
     </div>
 
-    <div class="b-card">
-        <div class="b-head">
-            <div class="b-head-left">
-                <div class="b-ico"><i class="fa-solid fa-wallet"></i></div>
-                <div>
-                    <div class="b-label">Pemasukan Terbaru</div>
-                    <div class="b-sub" style="margin-top:1px;">5 transaksi terakhir tercatat</div>
-                </div>
-            </div>
+    <!-- 3. Pemasukan Terbaru -->
+    <div class="panel-box">
+        <div class="panel-head">
+            <div class="panel-title"><i class="fa-solid fa-wallet"></i> Pemasukan Terbaru</div>
             @if($isSuper)
-                <a href="{{ route('payment.index') }}" class="b-badge good" style="text-decoration:none;">Semua</a>
+                <a href="{{ route('payment.index') }}" class="pr-pill" style="text-decoration:none;">Semua</a>
             @endif
         </div>
         @forelse($recentPayments as $rp)
-            <div class="list-row">
-                <div class="lr-left">
-                    <div class="lr-ico"><i class="fa-solid fa-arrow-down-left" style="transform:rotate(180deg)"></i></div>
-                    <div style="min-width:0;">
-                        <div class="lr-title">{{ $rp->company_name ?: '-' }}</div>
-                        <div class="lr-sub">{{ $rp->payment_date ? date('d M Y', strtotime($rp->payment_date)) : '-' }} &bull; {{ $rp->payment_type ?: 'Payment' }}</div>
-                    </div>
+            <div class="panel-row">
+                <div class="pr-main">
+                    <div class="pr-title">{{ $rp->company_name ?: '-' }}</div>
+                    <div class="pr-sub">{{ $rp->payment_date ? date('d M Y', strtotime($rp->payment_date)) : '-' }} &bull; {{ $rp->payment_type ?: 'Payment' }}</div>
                 </div>
-                <span class="lr-pill sensor-val">{{ $isSuper ? '+ Rp ' . number_format((float) $rp->amount, 0, ',', '.') : '•••••' }}</span>
+                <span class="pr-pill sensor-val">{{ $isSuper ? '+ Rp ' . number_format((float) $rp->amount, 0, ',', '.') : '•••••' }}</span>
             </div>
         @empty
-            <div style="font-size:0.8rem;color:var(--text-muted);padding:16px;text-align:center;">Belum ada transaksi tercatat.</div>
+            <div style="font-size:0.8rem;color:var(--text-muted);padding:16px 6px;text-align:center;">Belum ada transaksi.</div>
         @endforelse
     </div>
 </div>
@@ -548,70 +569,5 @@ function toggleSensor() {
     if (btn) btn.classList.toggle('active', on);
     if (lbl) lbl.textContent = on ? 'Sensor: ON' : 'Sensor';
 }
-
-let ovChartInst = null;
-function renderOvChart() {
-    const cv = document.getElementById('ovChart');
-    if (!cv) return;
-    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-    const gridCol = isLight ? 'rgba(17,24,39,0.06)' : 'rgba(255,255,255,0.04)';
-    const tickCol = isLight ? '#6b7280' : '#777';
-    if (ovChartInst) ovChartInst.destroy();
-    ovChartInst = new Chart(cv.getContext('2d'), {
-        type: 'line',
-        data: {
-            labels: @json($trendLabels),
-            datasets: [
-                {
-                    label: 'Income',
-                    data: @json($trendIn),
-                    borderColor: isLight ? '#65a30d' : '#a1ff5a',
-                    backgroundColor: isLight ? 'rgba(184,248,59,0.22)' : 'rgba(161,255,90,0.12)',
-                    borderWidth: 2.5,
-                    tension: 0.42,
-                    fill: true,
-                    pointRadius: 3,
-                    pointBackgroundColor: isLight ? '#17181e' : '#a1ff5a'
-                },
-                {
-                    label: 'Expense',
-                    data: @json($trendOut),
-                    borderColor: isLight ? '#dc2626' : '#ff5a5a',
-                    borderWidth: 2,
-                    tension: 0.42,
-                    fill: false,
-                    pointRadius: 2
-                }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { display: false },
-                tooltip: {
-                    backgroundColor: '#17181e',
-                    titleColor: '#fff',
-                    bodyColor: '#d4d4d8',
-                    padding: 10,
-                    cornerRadius: 10
-                }
-            },
-            scales: {
-                x: { grid: { display: false }, ticks: { color: tickCol, font: { size: 10 } } },
-                y: {
-                    grid: { color: gridCol },
-                    ticks: {
-                        color: tickCol,
-                        font: { size: 10 },
-                        callback: v => v >= 1e6 ? (v / 1e6).toFixed(1) + 'jt' : v
-                    }
-                }
-            }
-        }
-    });
-}
-renderOvChart();
-window.addEventListener('hvm:themechange', renderOvChart);
 </script>
 @endpush
