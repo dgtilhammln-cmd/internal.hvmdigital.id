@@ -43,7 +43,8 @@
     .logo-full { display: none; max-width: 148px; max-height: 30px; width: auto; height: auto; object-fit: contain; }
     .sidebar:hover .logo-min { display: none; }
     .sidebar:hover .logo-full { display: block; }
-    html[data-theme="light"] .logo-full { filter: invert(1) contrast(1.2); }
+    html[data-theme="light"] .logo-min,
+    html[data-theme="light"] .logo-full { filter: brightness(0); }
 
     .nav-list {
         list-style: none;

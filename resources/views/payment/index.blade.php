@@ -507,7 +507,7 @@ function setDateRange(range) {
 }
 
 function confirmDelete(url, name, amount){
-    document.getElementById('delDesc').innerHTML = 'Hapus <strong style="color:#fff">'+name+'</strong> senilai <strong style="color:var(--neon-red)">'+amount+'</strong>?<br><small style="color:#666">Tidak bisa dibatalkan.</small>';
+    document.getElementById('delDesc').innerHTML = 'Hapus <strong style="color:var(--text)">'+name+'</strong> senilai <strong style="color:var(--neon-red)">'+amount+'</strong>?<br><small style="color:var(--text-muted)">Tidak bisa dibatalkan.</small>';
     document.getElementById('delBtn').href = url;
     openModal('deleteModal');
 }

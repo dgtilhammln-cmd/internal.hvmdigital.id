@@ -88,6 +88,13 @@ body {
     font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
     min-height: 100vh;
     min-height: 100dvh;
+}
+
+h1, h2, h3, .mod-head h1, .dash-header h1, .page-headline h1 {
+    font-family: 'Montserrat', sans-serif !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.3px;
+}
     overflow-x: hidden;
     transition: background-color 0.25s ease, color 0.25s ease;
 }
