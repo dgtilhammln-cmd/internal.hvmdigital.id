@@ -25,6 +25,8 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
     Route::post('/clients', [ClientController::class, 'store'])->name('clients.store');
     Route::put('/clients/{id}', [ClientController::class, 'update'])->name('clients.update');
     Route::delete('/clients/{id}', [ClientController::class, 'destroy'])->name('clients.destroy');
+    Route::post('/clients/{id}/legal-docs', [ClientController::class, 'addLegalDoc'])->name('clients.legal.add');
+    Route::delete('/clients/{id}/legal-docs/{docId}', [ClientController::class, 'deleteLegalDoc'])->name('clients.legal.delete');
 
     // Prospects
     Route::get('/prospects', [ProspectController::class, 'index'])->name('prospects.index');
@@ -35,7 +37,9 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
 
     // Teams (viewable by all, edit/delete restricted to super_admin in controller)
     Route::get('/teams', [TeamController::class, 'index'])->name('teams.index');
+    Route::get('/teams/meetings', [TeamController::class, 'meetings'])->name('teams.meetings');
     Route::post('/teams', [TeamController::class, 'store'])->name('teams.store');
+    Route::post('/teams/broadcast', [TeamController::class, 'broadcast'])->name('teams.broadcast');
     Route::put('/teams/{id}', [TeamController::class, 'update'])->name('teams.update');
     Route::delete('/teams/{id}', [TeamController::class, 'destroy'])->name('teams.destroy');
 
@@ -60,8 +64,10 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
 
         // Invoice
         Route::get('/invoice', [InvoiceController::class, 'index'])->name('invoice.index');
+        Route::get('/invoice/export', [InvoiceController::class, 'export'])->name('invoice.export');
         Route::post('/invoice', [InvoiceController::class, 'store'])->name('invoice.store');
         Route::post('/invoice/{id}/status', [InvoiceController::class, 'updateStatus'])->name('invoice.status');
+        Route::post('/invoice/{id}/duplicate', [InvoiceController::class, 'duplicate'])->name('invoice.duplicate');
         Route::delete('/invoice/{id}', [InvoiceController::class, 'destroy'])->name('invoice.destroy');
         Route::get('/invoice/{id}/pdf', [InvoiceController::class, 'pdf'])->name('invoice.pdf');
         Route::post('/invoice/bank', [InvoiceController::class, 'storeBank'])->name('invoice.bank.store');

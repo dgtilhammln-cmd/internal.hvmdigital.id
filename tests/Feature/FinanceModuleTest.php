@@ -29,7 +29,7 @@ class FinanceModuleTest extends TestCase
 
     public function test_login_page_and_auth_redirect(): void
     {
-        $this->get('/')->assertStatus(200)->assertSee('Masuk ke Sistem');
+        $this->get('/')->assertStatus(200)->assertSee('Welcome Back!');
         $this->get('/dashboard/payment')->assertRedirect('/');
     }
 
@@ -45,7 +45,7 @@ class FinanceModuleTest extends TestCase
     {
         $session = ['admin' => 'Ilham Maulana', 'role' => 'super_admin', 'team_id' => '0001'];
 
-        $this->withSession($session)->get('/dashboard')->assertStatus(200)->assertSee('Monthly Target');
+        $this->withSession($session)->get('/dashboard')->assertStatus(200)->assertSee('MONTHLY TARGET');
         $this->withSession($session)->get('/dashboard/clients')->assertStatus(200)->assertSee('Clients');
         $this->withSession($session)->get('/dashboard/prospects')->assertStatus(200)->assertSee('Prospects');
         $this->withSession($session)->get('/dashboard/invoice')->assertStatus(200)->assertSee('Invoice');

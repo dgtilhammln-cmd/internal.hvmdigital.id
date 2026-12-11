@@ -59,7 +59,7 @@ class InvoiceController extends Controller
             $subtotal += ((int) ($it['qty'] ?? 1)) * ((int) ($it['price'] ?? 0));
         }
 
-        $ppn       = (int) $request->input('ppn', 0);
+        $ppn       = (float) $request->input('ppn', 0);
         $ppnBearer = (string) $request->input('ppn_bearer', 'client');
         $pph       = (float) $request->input('pph', 0);
         $pphBearer = (string) $request->input('pph_bearer', 'hvm');
@@ -122,6 +122,48 @@ class InvoiceController extends Controller
         $invoice = Invoice::findOrFail($id);
         $items   = json_decode((string) ($invoice->items_json ?? '[]'), true) ?: [];
         return view('invoice.pdf', compact('invoice', 'items'));
+    }
+
+    public function duplicate(Request $request, string $id): RedirectResponse
+    {
+        $src  = Invoice::findOrFail($id);
+        $mode = (string) $request->input('mode', 'copy');
+
+        $newId  = 'inv_' . substr(md5(uniqid('', true)), 0, 12);
+        $newNo  = $this->generateNextNo(date('Y-m-d'));
+        $clone  = $src->replicate();
+        $clone->id       = $newId;
+        $clone->inv_no   = $newNo;
+        $clone->inv_date = date('Y-m-d');
+        $clone->due_date = date('Y-m-d', strtotime('+14 days'));
+
+        if ($mode === 'pelunasan') {
+            $clone->parent_id = $src->id;
+            $clone->pay_type  = 'Pelunasan';
+            $clone->status    = 'Pelunasan';
+        } else {
+            $clone->parent_id = null;
+            $clone->status    = 'Pending';
+        }
+        $clone->save();
+
+        return redirect()->route('invoice.index')->with('popup', "Invoice $newNo berhasil dibuat!");
+    }
+
+    public function export(): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $rows = Invoice::orderByDesc('inv_date')->get();
+        return response()->streamDownload(function () use ($rows) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['No. Invoice', 'Klien', 'Layanan', 'Tanggal', 'Jatuh Tempo', 'Subtotal', 'PPN %', 'PPh %', 'Total', 'Jenis Bayar', 'Status']);
+            foreach ($rows as $r) {
+                fputcsv($out, [
+                    $r->inv_no, $r->client_name, $r->service_label, $r->inv_date,
+                    $r->due_date, $r->subtotal, $r->ppn, $r->pph, $r->total, $r->pay_type, $r->status,
+                ]);
+            }
+            fclose($out);
+        }, 'invoices_' . date('Ymd') . '.csv');
     }
 
     public function storeBank(Request $request): RedirectResponse
