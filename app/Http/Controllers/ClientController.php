@@ -26,8 +26,7 @@ class ClientController extends Controller
                 $sub->where('company_name', 'like', "%$search%")
                     ->orWhere('pic_name', 'like', "%$search%")
                     ->orWhere('city', 'like', "%$search%")
-                    ->orWhere('client_id', 'like', "%$search%")
-                    ->orWhere('contract_type', 'like', "%$search%");
+                    ->orWhere('client_id', 'like', "%$search%");
             });
         }
         if ($status !== '') {
@@ -36,30 +35,17 @@ class ClientController extends Controller
 
         $clients = $q->orderByDesc('created_at')->get();
 
-        $totalClients     = Client::count();
-        $activeClients    = Client::where('status', 'Active')->count();
-        $expiringSoon     = Client::where('status', 'Active')
+        $totalClients  = Client::count();
+        $activeClients = Client::where('status', 'Active')->count();
+        $expiringSoon  = Client::where('status', 'Active')
             ->whereNotNull('contract_end')
             ->whereBetween('contract_end', [date('Y-m-d'), date('Y-m-d', strtotime('+30 days'))])
             ->count();
         $suspendedClients = Client::where('status', '!=', 'Active')->count();
 
-        $maxId  = Client::selectRaw('MAX(CAST(client_id AS UNSIGNED)) AS m')->value('m');
-        $autoId = str_pad(((int) $maxId) + 1, 4, '0', STR_PAD_LEFT);
-
-        $prospectOpts = [];
-        if (Schema::hasTable('prospects')) {
-            $prospectOpts = DB::table('prospects')
-                ->where('status', 'Deal')
-                ->orderByDesc('id')
-                ->get(['id', 'company_name', 'pic', 'jabatan', 'wa', 'alamat', 'domain'])
-                ->toArray();
-        }
-
         return view('clients.index', compact(
             'clients', 'search', 'status', 'isSuper',
-            'totalClients', 'activeClients', 'expiringSoon', 'suspendedClients',
-            'autoId', 'prospectOpts'
+            'totalClients', 'activeClients', 'expiringSoon', 'suspendedClients'
         ));
     }
 
@@ -68,11 +54,9 @@ class ClientController extends Controller
         $isSuper = $request->session()->get('role') === 'super_admin';
         $client  = Client::findOrFail($id);
 
-        $history     = [];
-        $totalAll    = 0.0;
-        $periodTotal = 0.0;
-        $breakdown   = [];
-        $invoices    = [];
+        $history = [];
+        $totalAll = 0.0;
+        $invoices = [];
 
         if ($isSuper) {
             $payments = Payment::where(function ($q) use ($client) {
@@ -82,25 +66,15 @@ class ClientController extends Controller
                 if (!empty($client->company_name)) {
                     $q->orWhere('company_name', $client->company_name);
                 }
-            })->orderByDesc('payment_date')->limit(30)->get();
-
-            $cStart = $client->contract_start ?: null;
-            $cEnd   = $client->contract_end ?: null;
+            })->orderByDesc('payment_date')->limit(20)->get();
 
             foreach ($payments as $p) {
-                $amt = (float) $p->amount;
-                $totalAll += $amt;
-                if ($cStart && $cEnd && $p->payment_date >= $cStart && $p->payment_date <= $cEnd) {
-                    $periodTotal += $amt;
-                }
-                $svc = $p->service_type ?: 'General';
-                $breakdown[$svc] = ($breakdown[$svc] ?? 0.0) + $amt;
-
+                $totalAll += (float) $p->amount;
                 $history[] = [
                     'date'    => $p->payment_date ? date('d M Y', strtotime($p->payment_date)) : '-',
-                    'amount'  => number_format($amt, 0, ',', '.'),
+                    'amount'  => number_format((float) $p->amount, 0, ',', '.'),
                     'desc'    => $p->payment_id ? '#' . $p->payment_id : 'Manual',
-                    'service' => $svc,
+                    'service' => $p->service_type ?: 'General',
                     'type'    => $p->payment_type ?: 'Payment',
                 ];
             }
@@ -119,11 +93,11 @@ class ClientController extends Controller
         if (Schema::hasTable('events')) {
             $evCols = Schema::getColumnListing('events');
             $sel = array_values(array_intersect(['id', 'title', 'event_date', 'time_start', 'meeting_mode', 'location'], $evCols));
-            if (in_array('target_id', $evCols, true) && !empty($sel)) {
+            if (in_array('target_id', $evCols, true)) {
                 $meetings = DB::table('events')
                     ->where('target_id', $id)
                     ->orderByDesc('event_date')
-                    ->limit(15)
+                    ->limit(10)
                     ->get($sel)
                     ->toArray();
             }
@@ -133,13 +107,11 @@ class ClientController extends Controller
             'data'             => $client,
             'history'          => $history,
             'total_all'        => $totalAll,
-            'period_total'     => $periodTotal,
-            'breakdown'        => $breakdown,
             'invoices'         => $invoices,
             'meetings'         => $meetings,
             'legal_docs'       => json_decode((string) ($client->legal_docs ?? '[]'), true) ?: [],
             'services_data'    => json_decode((string) ($client->services_data ?? '[]'), true) ?: [],
-            'credentials_data' => json_decode((string) ($client->credentials_data ?? '{}'), true) ?: [],
+            'credentials_data' => json_decode((string) ($client->credentials_data ?? '[]'), true) ?: [],
         ]);
     }
 
@@ -148,215 +120,86 @@ class ClientController extends Controller
         $maxId = Client::selectRaw('MAX(CAST(client_id AS UNSIGNED)) AS m')->value('m');
         $newId = str_pad(((int) $maxId) + 1, 4, '0', STR_PAD_LEFT);
 
-        $payload = $this->buildClientPayload($request, $newId);
-        $payload['client_id'] = $newId;
-
-        $logoPath = $this->handleLogoUpload($request, $newId);
-        if ($logoPath !== null) {
-            $payload['logo_path'] = $logoPath;
+        $logoPath = null;
+        if ($request->hasFile('logo') && $request->file('logo')->isValid()) {
+            $dir = public_path('uploads/client_logos');
+            if (!is_dir($dir)) @mkdir($dir, 0755, true);
+            $ext = strtolower($request->file('logo')->getClientOriginalExtension());
+            $fn  = 'logo_' . $newId . '_' . time() . '.' . $ext;
+            $request->file('logo')->move($dir, $fn);
+            $logoPath = '/uploads/client_logos/' . $fn;
         }
 
-        Client::create($payload);
+        Client::create([
+            'client_id'      => $newId,
+            'company_name'   => trim((string) $request->input('company_name')),
+            'email'          => trim((string) $request->input('email', '')),
+            'city'           => trim((string) $request->input('city', '')),
+            'address'        => trim((string) $request->input('address', '')),
+            'sector'         => trim((string) $request->input('sector', '')),
+            'contract_start' => $request->input('contract_start') ?: null,
+            'contract_end'   => $request->input('contract_end') ?: null,
+            'contract_type'  => trim((string) $request->input('contract_type', '')),
+            'service_type'   => trim((string) $request->input('contract_type', '')),
+            'pic_name'       => trim((string) $request->input('pic_name', '')),
+            'pic_position'   => trim((string) $request->input('pic_position', '')),
+            'whatsapp'       => trim((string) $request->input('whatsapp', '')),
+            'phone'          => trim((string) $request->input('phone', '')),
+            'link_website'   => trim((string) $request->input('link_website', '')),
+            'link_drive'     => trim((string) $request->input('link_drive', '')),
+            'link_planner'   => trim((string) $request->input('link_planner', '')),
+            'link_design'    => trim((string) $request->input('link_design', '')),
+            'status'         => $request->input('status', 'Active'),
+            'notes'          => trim((string) $request->input('notes', '')),
+            'logo_path'      => $logoPath,
+        ]);
 
         return redirect()->route('clients.index')->with('popup', 'Client baru berhasil ditambahkan!');
     }
 
     public function update(Request $request, string $id): RedirectResponse
     {
-        $client  = Client::findOrFail($id);
-        $payload = $this->buildClientPayload($request, $id);
+        $client = Client::findOrFail($id);
 
-        $logoPath = $this->handleLogoUpload($request, $id, $client->logo_path);
-        if ($logoPath !== null) {
-            $payload['logo_path'] = $logoPath;
+        $data = [
+            'company_name'   => trim((string) $request->input('company_name')),
+            'email'          => trim((string) $request->input('email', '')),
+            'city'           => trim((string) $request->input('city', '')),
+            'address'        => trim((string) $request->input('address', '')),
+            'sector'         => trim((string) $request->input('sector', '')),
+            'contract_start' => $request->input('contract_start') ?: null,
+            'contract_end'   => $request->input('contract_end') ?: null,
+            'contract_type'  => trim((string) $request->input('contract_type', '')),
+            'service_type'   => trim((string) $request->input('contract_type', '')),
+            'pic_name'       => trim((string) $request->input('pic_name', '')),
+            'pic_position'   => trim((string) $request->input('pic_position', '')),
+            'whatsapp'       => trim((string) $request->input('whatsapp', '')),
+            'phone'          => trim((string) $request->input('phone', '')),
+            'link_website'   => trim((string) $request->input('link_website', '')),
+            'link_drive'     => trim((string) $request->input('link_drive', '')),
+            'link_planner'   => trim((string) $request->input('link_planner', '')),
+            'link_design'    => trim((string) $request->input('link_design', '')),
+            'status'         => $request->input('status', 'Active'),
+            'notes'          => trim((string) $request->input('notes', '')),
+        ];
+
+        if ($request->hasFile('logo') && $request->file('logo')->isValid()) {
+            $dir = public_path('uploads/client_logos');
+            if (!is_dir($dir)) @mkdir($dir, 0755, true);
+            $ext = strtolower($request->file('logo')->getClientOriginalExtension());
+            $fn  = 'logo_' . $id . '_' . time() . '.' . $ext;
+            $request->file('logo')->move($dir, $fn);
+            $data['logo_path'] = '/uploads/client_logos/' . $fn;
         }
 
-        $client->update($payload);
+        $client->update($data);
 
         return redirect()->route('clients.index')->with('popup', 'Data client berhasil diperbarui!');
     }
 
     public function destroy(string $id): RedirectResponse
     {
-        $client = Client::find($id);
-        if ($client && !empty($client->logo_path)) {
-            $fp = public_path(ltrim($client->logo_path, '/'));
-            if (is_file($fp)) {
-                @unlink($fp);
-            }
-        }
         Client::where('client_id', $id)->delete();
         return redirect()->route('clients.index')->with('popup', 'Client berhasil dihapus.');
-    }
-
-    public function addLegalDoc(Request $request, string $id): JsonResponse
-    {
-        $client = Client::findOrFail($id);
-        $docs   = json_decode((string) ($client->legal_docs ?? '[]'), true);
-        if (!is_array($docs)) $docs = [];
-
-        $dtype = trim((string) $request->input('doc_type', 'Other'));
-        $dname = trim((string) $request->input('doc_name', ''));
-        $dlink = trim((string) $request->input('doc_link', ''));
-
-        $doc = [
-            'id'   => uniqid('doc_'),
-            'type' => $dtype ?: 'Other',
-            'name' => $dname ?: ($dtype . ' ' . date('d/m/Y')),
-            'date' => date('Y-m-d'),
-            'link' => '',
-            'file' => '',
-        ];
-
-        if ($request->hasFile('doc_file') && $request->file('doc_file')->isValid()) {
-            $file = $request->file('doc_file');
-            $ext  = strtolower($file->getClientOriginalExtension());
-            $allowed = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'jpg', 'jpeg', 'png', 'zip'];
-            if (!in_array($ext, $allowed, true)) {
-                return response()->json(['ok' => false, 'msg' => 'Format file tidak didukung!'], 422);
-            }
-            if ($file->getSize() > 10 * 1024 * 1024) {
-                return response()->json(['ok' => false, 'msg' => 'Max ukuran file 10MB!'], 422);
-            }
-            $dir = public_path('uploads/client_docs');
-            if (!is_dir($dir)) @mkdir($dir, 0755, true);
-            $fn = 'doc_' . $id . '_' . uniqid() . '.' . $ext;
-            $file->move($dir, $fn);
-            $doc['file'] = '/uploads/client_docs/' . $fn;
-            if ($dname === '') {
-                $doc['name'] = $file->getClientOriginalName();
-            }
-        } elseif ($dlink !== '') {
-            if (!preg_match('~^(?:f|ht)tps?://~i', $dlink)) {
-                $dlink = 'https://' . $dlink;
-            }
-            $doc['link'] = $dlink;
-        } else {
-            return response()->json(['ok' => false, 'msg' => 'Upload file atau masukkan link!'], 422);
-        }
-
-        $docs[] = $doc;
-        $client->update(['legal_docs' => json_encode($docs, JSON_UNESCAPED_UNICODE)]);
-
-        return response()->json(['ok' => true, 'doc' => $doc]);
-    }
-
-    public function deleteLegalDoc(string $id, string $docId): JsonResponse
-    {
-        $client = Client::findOrFail($id);
-        $docs   = json_decode((string) ($client->legal_docs ?? '[]'), true);
-        if (!is_array($docs)) $docs = [];
-
-        foreach ($docs as $i => $d) {
-            if (($d['id'] ?? '') === $docId) {
-                if (!empty($d['file'])) {
-                    $fp = public_path(ltrim($d['file'], '/'));
-                    if (is_file($fp)) @unlink($fp);
-                }
-                array_splice($docs, $i, 1);
-                break;
-            }
-        }
-
-        $client->update(['legal_docs' => json_encode(array_values($docs), JSON_UNESCAPED_UNICODE)]);
-        return response()->json(['ok' => true]);
-    }
-
-    private function buildClientPayload(Request $request, string $id): array
-    {
-        $svcTypes = $request->input('svc_type', []);
-        $svcArr   = [];
-        $svcNames = [];
-
-        if (is_array($svcTypes)) {
-            $svcStarts   = $request->input('svc_start', []);
-            $svcEnds     = $request->input('svc_end', []);
-            $svcStatuses = $request->input('svc_status', []);
-            $svcPrices   = $request->input('svc_price', []);
-            $svcKeywords = $request->input('svc_keywords', []);
-            $svcNotes    = $request->input('svc_notes', []);
-
-            foreach ($svcTypes as $i => $t) {
-                $t = trim((string) $t);
-                if ($t === '') continue;
-                $svcArr[] = [
-                    'id'       => uniqid('svc_'),
-                    'type'     => $t,
-                    'start'    => (string) ($svcStarts[$i] ?? ''),
-                    'end'      => (string) ($svcEnds[$i] ?? ''),
-                    'status'   => (string) ($svcStatuses[$i] ?? 'Active'),
-                    'price'    => (string) ($svcPrices[$i] ?? ''),
-                    'keywords' => (string) ($svcKeywords[$i] ?? ''),
-                    'notes'    => (string) ($svcNotes[$i] ?? ''),
-                ];
-                if (!in_array($t, $svcNames, true)) {
-                    $svcNames[] = $t;
-                }
-            }
-        }
-
-        $startDates = array_filter(array_column($svcArr, 'start'));
-        $endDates   = array_filter(array_column($svcArr, 'end'));
-
-        $contractType  = !empty($svcNames) ? implode(', ', $svcNames) : trim((string) $request->input('contract_type', ''));
-        $contractStart = !empty($startDates) ? min($startDates) : ($request->input('contract_start') ?: null);
-        $contractEnd   = !empty($endDates) ? max($endDates) : ($request->input('contract_end') ?: null);
-
-        $vault = [
-            'domain_registrar' => trim((string) $request->input('vault_domain', '')),
-            'domain_expiry'    => trim((string) $request->input('vault_expiry', '')),
-            'server_ip'        => trim((string) $request->input('vault_server', '')),
-            'cpanel_login'     => trim((string) $request->input('vault_cpanel', '')),
-            'wp_login'         => trim((string) $request->input('vault_wp', '')),
-        ];
-
-        return [
-            'company_name'     => trim((string) $request->input('company_name')),
-            'email'            => trim((string) $request->input('email', '')),
-            'city'             => trim((string) $request->input('city', '')),
-            'address'          => trim((string) $request->input('address', '')),
-            'sector'           => trim((string) $request->input('sector', '')),
-            'contract_start'   => $contractStart,
-            'contract_end'     => $contractEnd,
-            'contract_type'    => $contractType,
-            'service_type'     => $contractType,
-            'pic_name'         => trim((string) $request->input('pic_name', '')),
-            'pic_position'     => trim((string) $request->input('pic_position', '')),
-            'whatsapp'         => trim((string) $request->input('whatsapp', '')),
-            'phone'            => trim((string) $request->input('phone', '')),
-            'link_website'     => trim((string) $request->input('link_website', '')),
-            'link_social'      => trim((string) $request->input('link_social', '')),
-            'link_drive'       => trim((string) $request->input('link_drive', '')),
-            'link_planner'     => trim((string) $request->input('link_planner', '')),
-            'link_design'      => trim((string) $request->input('link_design', '')),
-            'link_artikel'     => trim((string) $request->input('link_artikel', '')),
-            'link_thumbnail'   => trim((string) $request->input('link_thumbnail', '')),
-            'link_other'       => trim((string) $request->input('link_other', '')),
-            'cred_instagram'   => trim((string) $request->input('cred_instagram', '')),
-            'cred_tiktok'      => trim((string) $request->input('cred_tiktok', '')),
-            'cred_youtube'     => trim((string) $request->input('cred_youtube', '')),
-            'status'           => $request->input('status', 'Active'),
-            'notes'            => trim((string) $request->input('notes', '')),
-            'services_data'    => json_encode($svcArr, JSON_UNESCAPED_UNICODE),
-            'credentials_data' => json_encode($vault, JSON_UNESCAPED_UNICODE),
-        ];
-    }
-
-    private function handleLogoUpload(Request $request, string $id, ?string $oldPath = null): ?string
-    {
-        $file = $request->file('logo') ?? $request->file('logo_file');
-        if (!$file || !$file->isValid()) {
-            return null;
-        }
-        $dir = public_path('uploads/client_logos');
-        if (!is_dir($dir)) @mkdir($dir, 0755, true);
-        if ($oldPath) {
-            $oldFp = public_path(ltrim($oldPath, '/'));
-            if (is_file($oldFp)) @unlink($oldFp);
-        }
-        $ext = strtolower($file->getClientOriginalExtension());
-        $fn  = 'logo_' . $id . '_' . time() . '.' . $ext;
-        $file->move($dir, $fn);
-        return '/uploads/client_logos/' . $fn;
     }
 }

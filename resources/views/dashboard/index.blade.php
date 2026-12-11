@@ -3,6 +3,7 @@
 @section('title', 'HVM Dashboard')
 
 @push('styles')
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>
 .dash-header {
     display: flex;
@@ -68,6 +69,215 @@
     color: var(--neon-red);
 }
 body.sensor-on .sensor-val { filter: blur(7px); user-select: none; }
+
+/* PLANNER DECK: KALENDER + PETA + DOKUMENTASI */
+.planner-deck {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 22px;
+    padding: 18px;
+    box-shadow: var(--card-shadow);
+    margin-bottom: 18px;
+}
+.planner-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--divider);
+}
+.p-tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--pill-bg);
+    padding: 4px;
+    border-radius: 12px;
+    flex-wrap: wrap;
+}
+.p-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 9px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+}
+.p-tab.active {
+    background: var(--lime-solid);
+    color: var(--lime-ink);
+    font-weight: 800;
+}
+.p-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.split-bar {
+    display: flex;
+    gap: 4px;
+    background: var(--pill-bg);
+    padding: 4px;
+    border-radius: 10px;
+}
+.split-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    padding: 5px 10px;
+    border-radius: 7px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+}
+.split-btn.active {
+    background: var(--card-solid);
+    color: var(--text);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+}
+.btn-add-meet {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--lime-solid);
+    color: var(--lime-ink);
+    border: none;
+    border-radius: 999px;
+    padding: 8px 15px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+}
+.panels-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    align-items: stretch;
+}
+.panels-grid.split-2 { grid-template-columns: 1fr 1fr; }
+.panels-grid.split-3 { grid-template-columns: 1.15fr 1fr 1fr; }
+.p-panel {
+    background: var(--pill-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 18px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.p-subbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+.cal-title {
+    font-size: 0.96rem;
+    font-weight: 900;
+    color: var(--text);
+    text-transform: uppercase;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.cal-nav {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.cal-btn {
+    border: 1px solid var(--card-border);
+    background: var(--card-bg);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+}
+.cal-btn.active {
+    background: var(--lime-solid);
+    color: var(--lime-ink);
+    border-color: var(--lime-solid);
+}
+.cal-legend {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+}
+.leg-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+.cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+}
+.cal-dow {
+    text-align: center;
+    font-size: 0.62rem;
+    font-weight: 800;
+    color: var(--text-muted);
+    padding: 4px 0;
+    text-transform: uppercase;
+}
+.cal-cell {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    min-height: 58px;
+    padding: 6px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: border-color 0.15s;
+}
+.cal-cell:hover { border-color: var(--lime-solid); }
+.cal-cell.today { border-color: var(--lime-solid); box-shadow: inset 0 0 0 1px var(--lime-solid); }
+.cal-cell.other { opacity: 0.35; }
+.cal-day-num { font-size: 0.74rem; font-weight: 800; color: var(--text); }
+.cal-dots { display: flex; gap: 3px; flex-wrap: wrap; margin-top: 4px; }
+.c-dot { width: 6px; height: 6px; border-radius: 50%; }
+.c-dot.meet { background: #a1ff5a; }
+.c-dot.hol { background: #ff5a5a; }
+.c-dot.exp { background: #ffb900; }
+.map-box { width: 100%; height: 340px; border-radius: 12px; overflow: hidden; border: 1px solid var(--card-border); }
+.gal-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; max-height: 340px; overflow-y: auto; }
+.gal-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 10px; font-size: 0.76rem; }
+.gal-img { width: 100%; height: 110px; object-fit: cover; border-radius: 8px; margin-bottom: 6px; }
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.78); backdrop-filter:blur(6px); z-index:10000; display:none; align-items:center; justify-content:center; padding:16px; }
+.modal-overlay.active { display:flex; }
+.modal-box { background:var(--card-solid); border:1px solid var(--card-border); border-radius:22px; width:100%; max-width:620px; max-height:92vh; overflow-y:auto; padding:24px; }
+.m-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--divider); }
+.f-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.f-grp { display:flex; flex-direction:column; gap:5px; margin-bottom:10px; }
+.f-grp.full { grid-column:span 2; }
+.f-grp label { font-size:0.65rem; font-weight:800; text-transform:uppercase; color:var(--text-muted); }
+.f-inp { background:var(--input-bg); border:1px solid var(--input-border); border-radius:12px; padding:9px 12px; color:var(--text); font-size:0.84rem; font-family:inherit; outline:none; width:100%; }
+.chip-row { display:flex; gap:6px; flex-wrap:wrap; }
+.chip-opt { padding:6px 12px; border-radius:999px; border:1px solid var(--card-border); background:var(--pill-bg); color:var(--text-muted); font-size:0.74rem; font-weight:700; cursor:pointer; }
+.chip-opt.active { background:var(--lime-solid); color:var(--lime-ink); border-color:var(--lime-solid); }
+.toast-msg { position:fixed; top:20px; right:20px; z-index:100001; background:#17181e; color:#fff; padding:12px 18px; border-radius:14px; font-size:0.82rem; font-weight:700; display:flex; align-items:center; gap:8px; }
+@media(max-width:1100px) { .panels-grid.split-2, .panels-grid.split-3 { grid-template-columns: 1fr; } }
+@media(max-width:768px) { .f-grid { grid-template-columns: 1fr; } .f-grp.full { grid-column: span 1; } .gal-grid { grid-template-columns: 1fr; } .split-bar { display:none; } }
 
 /* 3-Card Top Deck (Restored Previous Layout, Proportional) */
 .targets-deck {
@@ -500,6 +710,76 @@ body.sensor-on .sensor-val { filter: blur(7px); user-select: none; }
     </div>
 </div>
 
+@if(session('popup'))
+    <div class="toast-msg" id="toastMsg"><i class="fa-solid fa-circle-check" style="color:#b8f83b"></i> {{ session('popup') }}</div>
+@endif
+
+<!-- PLANNER DECK: KALENDER + PETA KUNJUNGAN + DOKUMENTASI MEETING -->
+<div class="planner-deck">
+    <div class="planner-top">
+        <div class="p-tabs">
+            <button type="button" class="p-tab active" id="tabBtnCalendar" onclick="switchPlannerTab('calendar')"><i class="fa-solid fa-calendar-days"></i> Kalender</button>
+            <button type="button" class="p-tab" id="tabBtnMap" onclick="switchPlannerTab('map')"><i class="fa-solid fa-map-location-dot"></i> Peta Kunjungan</button>
+            <button type="button" class="p-tab" id="tabBtnGallery" onclick="switchPlannerTab('gallery')"><i class="fa-solid fa-images"></i> Dokumentasi Meeting</button>
+        </div>
+        <div class="p-controls">
+            <div class="split-bar">
+                <button type="button" class="split-btn active" id="btnSplit1" onclick="setSplitLayout(1)">Full</button>
+                <button type="button" class="split-btn" id="btnSplit2" onclick="setSplitLayout(2)">Split 2</button>
+                <button type="button" class="split-btn" id="btnSplit3" onclick="setSplitLayout(3)">Split 3</button>
+            </div>
+            <button type="button" class="btn-add-meet" onclick="openEventModal()"><i class="fa-solid fa-plus"></i> Buat Meeting</button>
+        </div>
+    </div>
+
+    <div class="panels-grid" id="panelsGrid">
+        <!-- PANEL 1: KALENDER -->
+        <div class="p-panel" id="panelCalendar">
+            <div class="p-subbar">
+                <label style="position:relative;">
+                    <span class="cal-title" id="calTitle">{{ strtoupper($monthLabel) }} {{ $selectedYear }} <i class="fa-solid fa-chevron-down" style="font-size:0.7rem;"></i></span>
+                    <input type="month" id="monthPicker" value="{{ $selectedYear }}-{{ $selectedMonth }}" onchange="jumpToMonth(this.value)" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
+                </label>
+                <div class="cal-nav">
+                    <button type="button" class="cal-btn" onclick="goToday()">TODAY</button>
+                    <button type="button" class="cal-btn" onclick="navCal(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+                    <button type="button" class="cal-btn" onclick="navCal(1)"><i class="fa-solid fa-chevron-right"></i></button>
+                    <button type="button" class="cal-btn active" id="modeMonth" onclick="setCalMode('month', this)">Month</button>
+                    <button type="button" class="cal-btn" id="modeWeek" onclick="setCalMode('week', this)">Week</button>
+                    <button type="button" class="cal-btn" id="modeDay" onclick="setCalMode('day', this)">Day</button>
+                </div>
+            </div>
+            <div class="cal-legend">
+                <span><span class="leg-dot" style="background:#a1ff5a;"></span>Meeting</span>
+                <span><span class="leg-dot" style="background:#ff5a5a;"></span>Libur Hari Besar</span>
+                <span><span class="leg-dot" style="background:#ffb900;"></span>Masa Berakhir / Expired</span>
+            </div>
+            <div id="calendarViewport"></div>
+        </div>
+
+        <!-- PANEL 2: PETA KUNJUNGAN -->
+        <div class="p-panel" id="panelMap" style="display:none;">
+            <div class="p-subbar">
+                <strong style="font-size:0.86rem;color:var(--text);"><i class="fa-solid fa-map-location-dot" style="margin-right:6px;"></i>Peta Kunjungan ({{ $monthLabel }} {{ $selectedYear }})</strong>
+                <div style="display:flex;gap:6px;">
+                    <button type="button" class="cal-btn" id="btnMapTheme" onclick="toggleMapTheme()"><i class="fa-solid fa-moon"></i> Dark Map</button>
+                    <button type="button" class="cal-btn active" onclick="loadMapMeetings()"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                </div>
+            </div>
+            <div id="meetingMap" class="map-box"></div>
+        </div>
+
+        <!-- PANEL 3: DOKUMENTASI MEETING -->
+        <div class="p-panel" id="panelGallery" style="display:none;">
+            <div class="p-subbar">
+                <strong style="font-size:0.86rem;color:var(--text);"><i class="fa-solid fa-images" style="margin-right:6px;"></i>Dokumentasi Meeting ({{ $monthLabel }} {{ $selectedYear }})</strong>
+                <button type="button" class="cal-btn active" onclick="loadGalleryVisits()"><i class="fa-solid fa-rotate"></i> Refresh</button>
+            </div>
+            <div id="galleryGrid" class="gal-grid"></div>
+        </div>
+    </div>
+</div>
+
 <!-- BOTTOM PANELS -->
 <div class="dash-bottom-grid">
     <!-- 1. Meeting Terdekat -->
@@ -557,10 +837,109 @@ body.sensor-on .sensor-val { filter: blur(7px); user-select: none; }
         @endforelse
     </div>
 </div>
+<!-- MODAL BUAT MEETING -->
+<div class="modal-overlay" id="eventModal" onclick="if(event.target===this) this.classList.remove('active')">
+    <div class="modal-box">
+        <div class="m-head">
+            <h3><i class="fa-solid fa-calendar-plus" style="color:var(--lime-solid);margin-right:8px;"></i>Buat Meeting</h3>
+            <button type="button" onclick="document.getElementById('eventModal').classList.remove('active')" style="background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer;">&times;</button>
+        </div>
+        <form method="POST" action="{{ route('dashboard.events.store') }}" enctype="multipart/form-data">
+            @csrf
+            <div class="f-grp">
+                <label>Jenis Meeting</label>
+                <div class="chip-row">
+                    @foreach(['Prospek','Maintenance','After Sales','Internal','Presentasi'] as $idx => $mt)
+                        <label style="cursor:pointer;">
+                            <input type="radio" name="meeting_type" value="{{ $mt }}" {{ $idx === 0 ? 'checked' : '' }} style="display:none;" onchange="this.closest('.chip-row').querySelectorAll('.chip-opt').forEach(c=>c.classList.remove('active'));this.nextElementSibling.classList.add('active')">
+                            <span class="chip-opt {{ $idx === 0 ? 'active' : '' }}">{{ $mt }}</span>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
+            <div class="f-grp">
+                <label>Mode Meeting</label>
+                <div class="chip-row">
+                    <label style="cursor:pointer;">
+                        <input type="radio" name="meeting_mode" value="Online" checked style="display:none;" onchange="this.closest('.chip-row').querySelectorAll('.chip-opt').forEach(c=>c.classList.remove('active'));this.nextElementSibling.classList.add('active')">
+                        <span class="chip-opt active"><i class="fa-solid fa-video"></i> Online</span>
+                    </label>
+                    <label style="cursor:pointer;">
+                        <input type="radio" name="meeting_mode" value="Offline" style="display:none;" onchange="this.closest('.chip-row').querySelectorAll('.chip-opt').forEach(c=>c.classList.remove('active'));this.nextElementSibling.classList.add('active')">
+                        <span class="chip-opt"><i class="fa-solid fa-location-dot"></i> Offline</span>
+                    </label>
+                </div>
+            </div>
+            <div class="f-grp">
+                <label>Perusahaan</label>
+                <div class="chip-row" style="margin-bottom:6px;">
+                    <button type="button" class="chip-opt active" id="mTargetClient" onclick="switchMeetTarget('Client')">Clients</button>
+                    <button type="button" class="chip-opt" id="mTargetProspect" onclick="switchMeetTarget('Prospect')">Prospects</button>
+                </div>
+                <input type="hidden" name="target_type" id="m_target_type" value="Client">
+                <input type="hidden" name="target_id" id="m_target_id" value="">
+                <select name="target_name" id="m_company_sel" class="f-inp" onchange="onMeetCompanyChange(this)">
+                    <option value="">-- Pilih Perusahaan --</option>
+                </select>
+            </div>
+            <div class="f-grid">
+                <div class="f-grp"><label>Tanggal *</label><input type="date" name="event_date" id="m_event_date" class="f-inp" required></div>
+                <div class="f-grp"><label>Jam</label><input type="time" name="time_start" class="f-inp" value="10:00"></div>
+                <div class="f-grp"><label>Nama Lokasi / Link Meet</label><input type="text" name="location" class="f-inp" placeholder="Graha Pena Surabaya / Google Meet"></div>
+                <div class="f-grp"><label>Koordinat (Opsional)</label><input type="text" name="coords" class="f-inp" placeholder="-7.3164, 112.7342"></div>
+            </div>
+            <div class="f-grp">
+                <label>Tim yang Hadir</label>
+                <div class="chip-row">
+                    @foreach($teamsList as $tm)
+                        <label style="cursor:pointer;">
+                            <input type="checkbox" name="teams_involved[]" value="{{ $tm->name }}" style="display:none;" onchange="this.nextElementSibling.classList.toggle('active', this.checked)">
+                            <span class="chip-opt">{{ $tm->name }}</span>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
+            <div class="f-grp">
+                <label>Foto Dokumentasi Meeting (Opsional)</label>
+                <input type="file" name="event_photos[]" accept="image/*" multiple class="f-inp">
+            </div>
+            <button type="submit" class="btn-add-meet" style="width:100%;justify-content:center;padding:12px;margin-top:6px;"><i class="fa-solid fa-check"></i> Simpan Meeting</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL DETAIL HARIAN / MEETING -->
+<div class="modal-overlay" id="detailModal" onclick="if(event.target===this) this.classList.remove('active')">
+    <div class="modal-box">
+        <div class="m-head">
+            <h3 id="detailTitle">Detail Jadwal</h3>
+            <button type="button" onclick="document.getElementById('detailModal').classList.remove('active')" style="background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer;">&times;</button>
+        </div>
+        <div id="detailBody"></div>
+    </div>
+</div>
+
 @endsection
 
 @push('scripts')
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
+const calEvents = @json($calendarEvents);
+const expClients = @json($expiringClients);
+const mClients = @json($clientsList);
+const mProspects = @json($prospectsList);
+const csrfToken = '{{ csrf_token() }}';
+const selMonth = {{ (int) $selectedMonth }};
+const selYear = {{ (int) $selectedYear }};
+
+let curCalDate = new Date(selYear, selMonth - 1, 1);
+let curCalMode = 'month';
+let curSplit = 1;
+let curTab = 'calendar';
+let leafletMap = null;
+let mapDark = document.documentElement.getAttribute('data-theme') !== 'light';
+let tileLayer = null;
+
 function toggleSensor() {
     document.body.classList.toggle('sensor-on');
     const on = document.body.classList.contains('sensor-on');
@@ -569,5 +948,265 @@ function toggleSensor() {
     if (btn) btn.classList.toggle('active', on);
     if (lbl) lbl.textContent = on ? 'Sensor: ON' : 'Sensor';
 }
+
+function switchPlannerTab(tab) {
+    curTab = tab;
+    document.getElementById('tabBtnCalendar').classList.toggle('active', tab === 'calendar');
+    document.getElementById('tabBtnMap').classList.toggle('active', tab === 'map');
+    document.getElementById('tabBtnGallery').classList.toggle('active', tab === 'gallery');
+    if (curSplit === 1) {
+        document.getElementById('panelCalendar').style.display = tab === 'calendar' ? 'flex' : 'none';
+        document.getElementById('panelMap').style.display = tab === 'map' ? 'flex' : 'none';
+        document.getElementById('panelGallery').style.display = tab === 'gallery' ? 'flex' : 'none';
+    }
+    if (tab === 'map' || curSplit >= 2) setTimeout(loadMapMeetings, 80);
+    if (tab === 'gallery' || curSplit === 3) loadGalleryVisits();
+}
+
+function setSplitLayout(mode) {
+    curSplit = mode;
+    document.getElementById('btnSplit1').classList.toggle('active', mode === 1);
+    document.getElementById('btnSplit2').classList.toggle('active', mode === 2);
+    document.getElementById('btnSplit3').classList.toggle('active', mode === 3);
+    const grid = document.getElementById('panelsGrid');
+    grid.classList.remove('split-2', 'split-3');
+    if (mode === 1) {
+        switchPlannerTab(curTab);
+    } else if (mode === 2) {
+        grid.classList.add('split-2');
+        document.getElementById('panelCalendar').style.display = 'flex';
+        document.getElementById('panelMap').style.display = 'flex';
+        document.getElementById('panelGallery').style.display = 'none';
+        setTimeout(loadMapMeetings, 100);
+    } else {
+        grid.classList.add('split-3');
+        document.getElementById('panelCalendar').style.display = 'flex';
+        document.getElementById('panelMap').style.display = 'flex';
+        document.getElementById('panelGallery').style.display = 'flex';
+        setTimeout(loadMapMeetings, 100);
+        loadGalleryVisits();
+    }
+}
+
+const idMonths = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+function fmtDate(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function jumpToMonth(val) {
+    if (!val) return;
+    const [y, m] = val.split('-');
+    curCalDate = new Date(parseInt(y), parseInt(m) - 1, 1);
+    renderCalendar();
+}
+function goToday() { curCalDate = new Date(); renderCalendar(); }
+function navCal(dir) {
+    if (curCalMode === 'month') curCalDate.setMonth(curCalDate.getMonth() + dir);
+    else if (curCalMode === 'week') curCalDate.setDate(curCalDate.getDate() + dir * 7);
+    else curCalDate.setDate(curCalDate.getDate() + dir);
+    renderCalendar();
+}
+function setCalMode(m, btn) {
+    curCalMode = m;
+    document.querySelectorAll('#modeMonth,#modeWeek,#modeDay').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderCalendar();
+}
+
+function renderCalendar() {
+    const vp = document.getElementById('calendarViewport');
+    const y = curCalDate.getFullYear();
+    const m = curCalDate.getMonth();
+    document.getElementById('calTitle').innerHTML = `${idMonths[m].toUpperCase()} ${y} <i class="fa-solid fa-chevron-down" style="font-size:0.7rem;"></i>`;
+    const todayStr = fmtDate(new Date());
+
+    const getDots = (ds) => {
+        const evs = calEvents.filter(e => e.event_date === ds);
+        const exps = expClients.filter(c => c.contract_end === ds);
+        let html = '';
+        evs.forEach(e => html += `<span class="c-dot ${e.color === 'red' ? 'hol' : 'meet'}" title="${e.title}"></span>`);
+        exps.forEach(c => html += `<span class="c-dot exp" title="Expired: ${c.company_name}"></span>`);
+        return html;
+    };
+
+    if (curCalMode === 'day') {
+        const ds = fmtDate(curCalDate);
+        const evs = calEvents.filter(e => e.event_date === ds);
+        const exps = expClients.filter(c => c.contract_end === ds);
+        vp.innerHTML = `<div style="padding:8px 0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <strong>${ds}</strong>
+                <button type="button" class="btn-add-meet" onclick="openEventModal('${ds}')">+ Tambah di Tanggal Ini</button>
+            </div>
+            ${evs.map(e => `<div class="gal-card" style="margin-bottom:8px;"><strong>${e.title}</strong><div style="color:var(--text-muted);">${(e.time_start||'').substring(0,5)} • ${e.meeting_mode||''} ${e.location||''}</div></div>`).join('') || '<div style="color:var(--text-muted);font-size:0.8rem;">Tidak ada meeting.</div>'}
+            ${exps.map(c => `<div class="gal-card" style="border-left:3px solid #ffb900;margin-top:6px;">Kontrak Berakhir: <strong>${c.company_name}</strong></div>`).join('')}
+        </div>`;
+        return;
+    }
+
+    const dows = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+    let html = '<div class="cal-grid">' + dows.map(d => `<div class="cal-dow">${d}</div>`).join('');
+
+    if (curCalMode === 'week') {
+        const start = new Date(curCalDate);
+        start.setDate(start.getDate() - start.getDay());
+        for (let i = 0; i < 7; i++) {
+            const d = new Date(start); d.setDate(start.getDate() + i);
+            const ds = fmtDate(d);
+            html += `<div class="cal-cell ${ds === todayStr ? 'today' : ''}" onclick="openDayDetail('${ds}')"><span class="cal-day-num">${d.getDate()}</span><div class="cal-dots">${getDots(ds)}</div></div>`;
+        }
+        vp.innerHTML = html + '</div>';
+        return;
+    }
+
+    const firstDay = new Date(y, m, 1).getDay();
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+    for (let i = 0; i < firstDay; i++) html += `<div class="cal-cell other"></div>`;
+    for (let day = 1; day <= daysInMonth; day++) {
+        const ds = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        html += `<div class="cal-cell ${ds === todayStr ? 'today' : ''}" onclick="openDayDetail('${ds}')"><span class="cal-day-num">${day}</span><div class="cal-dots">${getDots(ds)}</div></div>`;
+    }
+    vp.innerHTML = html + '</div>';
+}
+
+function openDayDetail(ds) {
+    const evs = calEvents.filter(e => e.event_date === ds);
+    const exps = expClients.filter(c => c.contract_end === ds);
+    document.getElementById('detailTitle').textContent = 'Jadwal Tanggal ' + ds;
+    let html = `<div style="margin-bottom:12px;display:flex;justify-content:flex-end;"><button type="button" class="btn-add-meet" onclick="document.getElementById('detailModal').classList.remove('active');openEventModal('${ds}')"><i class="fa-solid fa-plus"></i> Buat Meeting</button></div>`;
+    if (evs.length) {
+        html += evs.map(e => `
+            <div class="gal-card" style="margin-bottom:10px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <strong style="font-size:0.88rem;">${e.title}</strong>
+                    <form method="POST" action="/dashboard/events/${e.id}" onsubmit="return confirm('Hapus meeting ini?')">
+                        <input type="hidden" name="_token" value="${csrfToken}">
+                        <input type="hidden" name="_method" value="DELETE">
+                        <button type="submit" class="cal-btn" style="color:var(--neon-red);">Hapus</button>
+                    </form>
+                </div>
+                <div style="color:var(--text-muted);margin:4px 0 8px;">${(e.time_start||'').substring(0,5)} • ${e.meeting_mode||'Online'} ${e.location ? '• ' + e.location : ''}</div>
+                <textarea id="log_${e.id}" class="f-inp" rows="2" placeholder="Catatan / Log hasil meeting...">${e.log_hasil || ''}</textarea>
+                <button type="button" class="cal-btn active" style="margin-top:6px;" onclick="saveMeetingLog(${e.id})">Simpan Log Hasil</button>
+            </div>
+        `).join('');
+    }
+    if (exps.length) {
+        html += exps.map(c => `<div class="gal-card" style="border-left:4px solid #ffb900;margin-bottom:8px;">Kontrak Berakhir: <strong>${c.company_name}</strong></div>`).join('');
+    }
+    if (!evs.length && !exps.length) {
+        html += '<div style="text-align:center;color:var(--text-muted);padding:18px;">Belum ada jadwal pada tanggal ini.</div>';
+    }
+    document.getElementById('detailBody').innerHTML = html;
+    document.getElementById('detailModal').classList.add('active');
+}
+
+function saveMeetingLog(id) {
+    const val = document.getElementById('log_' + id).value;
+    fetch('/dashboard/events/log', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+        body: JSON.stringify({ event_id: id, log_hasil: val })
+    }).then(r => r.json()).then(res => {
+        if (res.ok) alert('Log hasil meeting disimpan!');
+    });
+}
+
+function applyMapTiles() {
+    if (!leafletMap) return;
+    if (tileLayer) leafletMap.removeLayer(tileLayer);
+    const url = mapDark
+        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+        : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+    tileLayer = L.tileLayer(url, { maxZoom: 19 }).addTo(leafletMap);
+    document.getElementById('btnMapTheme').innerHTML = mapDark ? '<i class="fa-solid fa-moon"></i> Dark Map' : '<i class="fa-solid fa-sun"></i> Light Map';
+}
+
+function toggleMapTheme() {
+    mapDark = !mapDark;
+    applyMapTiles();
+}
+
+function loadMapMeetings() {
+    if (!leafletMap) {
+        leafletMap = L.map('meetingMap').setView([-7.2575, 112.7521], 11);
+        applyMapTiles();
+    } else {
+        leafletMap.invalidateSize();
+    }
+    fetch(`/dashboard/events/map?m=${selMonth}&y=${selYear}`)
+        .then(r => r.json())
+        .then(rows => {
+            leafletMap.eachLayer(l => { if (l instanceof L.Marker) leafletMap.removeLayer(l); });
+            const bounds = [];
+            rows.forEach(ev => {
+                if (ev.lat && ev.lng) {
+                    const mk = L.marker([ev.lat, ev.lng]).addTo(leafletMap)
+                        .bindPopup(`<strong>${ev.title}</strong><br>${ev.event_date} • ${ev.location || ''}`);
+                    bounds.push([ev.lat, ev.lng]);
+                } else if (ev.location) {
+                    fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(ev.location)}`)
+                        .then(r => r.json())
+                        .then(geo => {
+                            if (geo && geo[0]) {
+                                const lat = parseFloat(geo[0].lat), lng = parseFloat(geo[0].lon);
+                                L.marker([lat, lng]).addTo(leafletMap).bindPopup(`<strong>${ev.title}</strong><br>${ev.event_date} • ${ev.location}`);
+                                fetch('/dashboard/events/coords', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                                    body: JSON.stringify({ event_id: ev.id, lat, lng })
+                                });
+                            }
+                        }).catch(() => {});
+                }
+            });
+            if (bounds.length) leafletMap.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
+        });
+}
+
+function loadGalleryVisits() {
+    const grid = document.getElementById('galleryGrid');
+    grid.innerHTML = '<div style="grid-column:1/-1;color:var(--text-muted);font-size:0.8rem;">Memuat dokumentasi...</div>';
+    fetch(`/dashboard/events/map?m=${selMonth}&y=${selYear}&gallery=1`)
+        .then(r => r.json())
+        .then(rows => {
+            if (!rows.length) {
+                grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:30px;">Belum ada data meeting pada periode ini.</div>';
+                return;
+            }
+            grid.innerHTML = rows.map(ev => {
+                let imgs = [];
+                try { imgs = JSON.parse(ev.photos || '[]'); } catch (e) {}
+                return `<div class="gal-card">
+                    ${imgs.length ? `<img src="${imgs[0]}" class="gal-img" alt="doc">` : ''}
+                    <strong style="color:var(--text);">${ev.title}</strong>
+                    <div style="color:var(--text-muted);font-size:0.72rem;margin-top:2px;">${ev.event_date} • ${ev.meeting_mode || ''} ${ev.location || ''}</div>
+                    ${ev.log_hasil ? `<div style="margin-top:6px;color:var(--text);">${ev.log_hasil}</div>` : ''}
+                </div>`;
+            }).join('');
+        });
+}
+
+function switchMeetTarget(type) {
+    document.getElementById('mTargetClient').classList.toggle('active', type === 'Client');
+    document.getElementById('mTargetProspect').classList.toggle('active', type === 'Prospect');
+    document.getElementById('m_target_type').value = type;
+    const sel = document.getElementById('m_company_sel');
+    const arr = type === 'Client' ? mClients : mProspects;
+    sel.innerHTML = `<option value="">-- Pilih ${type} --</option>` + arr.map(x => `<option value="${x.company_name}" data-id="${type === 'Client' ? x.client_id : x.id}">${x.company_name}</option>`).join('');
+}
+
+function onMeetCompanyChange(sel) {
+    const opt = sel.options[sel.selectedIndex];
+    document.getElementById('m_target_id').value = opt ? (opt.getAttribute('data-id') || '') : '';
+}
+
+function openEventModal(dateStr = '') {
+    document.getElementById('m_event_date').value = dateStr || fmtDate(new Date());
+    switchMeetTarget('Client');
+    document.getElementById('eventModal').classList.add('active');
+}
+
+renderCalendar();
+setTimeout(() => { const t = document.getElementById('toastMsg'); if (t) t.style.display = 'none'; }, 3200);
 </script>
 @endpush

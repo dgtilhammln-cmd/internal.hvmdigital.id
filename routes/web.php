@@ -18,6 +18,11 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/events/map', [DashboardController::class, 'mapMeetings'])->name('dashboard.events.map');
+    Route::post('/events', [DashboardController::class, 'storeEvent'])->name('dashboard.events.store');
+    Route::post('/events/log', [DashboardController::class, 'updateEventLog'])->name('dashboard.events.log');
+    Route::post('/events/coords', [DashboardController::class, 'updateEventCoords'])->name('dashboard.events.coords');
+    Route::delete('/events/{id}', [DashboardController::class, 'destroyEvent'])->name('dashboard.events.destroy');
 
     // Clients
     Route::get('/clients', [ClientController::class, 'index'])->name('clients.index');

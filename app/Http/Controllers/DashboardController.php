@@ -4,8 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Client;
 use App\Models\Payment;
+use App\Models\Prospect;
 use App\Models\Spending;
+use App\Models\Team;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -72,9 +76,11 @@ class DashboardController extends Controller
         }
         $dealsCount = max($newClients, $prospectDeals);
 
-        // Meetings
-        $meetingsDone = 0;
+        // Meetings & Calendar Events
+        $meetingsDone     = 0;
         $upcomingMeetings = collect();
+        $calendarEvents   = [];
+
         if (Schema::hasTable('events')) {
             $meetingsDone = DB::table('events')
                 ->whereYear('event_date', $selectedYear)
@@ -94,7 +100,25 @@ class DashboardController extends Controller
                 ->orderBy('time_start')
                 ->limit(4)
                 ->get($select);
+
+            $calendarEvents = DB::table('events')
+                ->orderBy('event_date')
+                ->orderBy('time_start')
+                ->get()
+                ->toArray();
         }
+
+        $expiringClients = Client::whereNotNull('contract_end')
+            ->get(['client_id', 'company_name', 'contract_end'])
+            ->toArray();
+
+        $clientsList   = Client::orderBy('company_name')->get(['client_id', 'company_name']);
+        $prospectsList = Schema::hasTable('prospects')
+            ? Prospect::orderBy('company_name')->get(['id', 'company_name'])
+            : collect();
+        $teamsList     = Schema::hasTable('teams')
+            ? Team::orderBy('name')->get(['team_id', 'name', 'photo'])
+            : collect();
 
         $meetingTarget  = 12;
         $meetingPct     = min(100, round(($meetingsDone / $meetingTarget) * 100, 1));
@@ -110,7 +134,7 @@ class DashboardController extends Controller
         ];
 
         // 7-day trend for mini Bento progress chart
-        $endDay   = Carbon::createFromDate($selectedYear, (int) $selectedMonth, 1)->endOfMonth();
+        $endDay = Carbon::createFromDate($selectedYear, (int) $selectedMonth, 1)->endOfMonth();
         if ($endDay->isFuture()) {
             $endDay = Carbon::today();
         }
@@ -135,7 +159,6 @@ class DashboardController extends Controller
             $trendOut[]    = (float) ($dailyOut[$ds] ?? 0);
         }
 
-        // Recent 5 transactions
         $recentPayments = Payment::orderByDesc('payment_date')->limit(5)->get();
 
         return view('dashboard.index', compact(
@@ -144,7 +167,131 @@ class DashboardController extends Controller
             'levelLabel', 'levelTone', 'levelMsg',
             'dealsCount', 'newClients', 'meetingsDone', 'meetingTarget', 'meetingPct', 'conversionRate',
             'upcomingMeetings', 'activeClientsTotal', 'services',
-            'trendLabels', 'trendIn', 'trendOut', 'recentPayments'
+            'trendLabels', 'trendIn', 'trendOut', 'recentPayments',
+            'calendarEvents', 'expiringClients', 'clientsList', 'prospectsList', 'teamsList'
         ));
+    }
+
+    public function mapMeetings(Request $request): JsonResponse
+    {
+        if (!Schema::hasTable('events')) {
+            return response()->json([]);
+        }
+
+        $m = (int) $request->query('m', date('m'));
+        $y = (int) $request->query('y', date('Y'));
+        $isGallery = $request->query('gallery') === '1';
+
+        $q = DB::table('events')
+            ->whereYear('event_date', $y)
+            ->whereMonth('event_date', $m);
+
+        if (!$isGallery) {
+            $q->whereNotNull('location')->whereRaw("TRIM(location) != ''");
+        }
+
+        $rows = $q->orderByDesc('event_date')
+            ->orderByDesc('time_start')
+            ->get(['id', 'title', 'target_name', 'location', 'lat', 'lng', 'coords_raw', 'event_date', 'time_start', 'meeting_type', 'meeting_mode', 'log_hasil', 'photos', 'teams_involved']);
+
+        return response()->json($rows);
+    }
+
+    public function storeEvent(Request $request): RedirectResponse
+    {
+        $meetType   = trim((string) $request->input('meeting_type', ''));
+        $meetMode   = trim((string) $request->input('meeting_mode', 'Online'));
+        $targetType = trim((string) $request->input('target_type', ''));
+        $targetName = trim((string) $request->input('target_name', ''));
+        $targetId   = (int) $request->input('target_id', 0);
+        $title      = trim((string) $request->input('event_title', ''));
+
+        if ($meetType !== '' && $targetName !== '') {
+            $title = "Meeting $meetType $targetName";
+        } elseif ($title === '') {
+            $title = $targetName !== '' ? "Meeting $targetName" : 'Meeting HVM';
+        }
+
+        $location  = trim((string) $request->input('location', ''));
+        $coordsRaw = trim((string) $request->input('coords', ''));
+        $lat = null;
+        $lng = null;
+        if ($coordsRaw !== '') {
+            $parts = explode(',', $coordsRaw);
+            if (count($parts) >= 2 && is_numeric(trim($parts[0])) && is_numeric(trim($parts[1]))) {
+                $lat = (float) trim($parts[0]);
+                $lng = (float) trim($parts[1]);
+            }
+        }
+
+        $teamsRaw = $request->input('teams_involved', []);
+        $teamsStr = is_array($teamsRaw) ? implode(',', $teamsRaw) : '';
+
+        $photos = [];
+        if ($request->hasFile('event_photos')) {
+            $dir = public_path('uploads/visits');
+            if (!is_dir($dir)) @mkdir($dir, 0755, true);
+            foreach ($request->file('event_photos') as $file) {
+                if ($file && $file->isValid()) {
+                    $ext = strtolower($file->getClientOriginalExtension());
+                    $fn  = 'visit_' . time() . '_' . rand(100, 999) . '.' . $ext;
+                    $file->move($dir, $fn);
+                    $photos[] = '/uploads/visits/' . $fn;
+                }
+            }
+        }
+
+        $detail = "[$meetMode] $title" . ($location !== '' ? " | Lokasi: $location" : '');
+
+        DB::table('events')->insert([
+            'title'          => $title,
+            'detail'         => $detail,
+            'event_date'     => $request->input('event_date') ?: date('Y-m-d'),
+            'time_start'     => $request->input('time_start') ?: '09:00',
+            'color'          => $request->input('event_color', 'green'),
+            'meeting_type'   => $meetType ?: null,
+            'meeting_mode'   => $meetMode,
+            'target_type'    => $targetType ?: null,
+            'target_name'    => $targetName ?: null,
+            'target_id'      => $targetId ?: null,
+            'location'       => $location ?: null,
+            'lat'            => $lat,
+            'lng'            => $lng,
+            'coords_raw'     => $coordsRaw ?: null,
+            'photos'         => !empty($photos) ? json_encode($photos) : null,
+            'teams_involved' => $teamsStr ?: null,
+        ]);
+
+        return redirect()->route('dashboard')->with('popup', 'Meeting berhasil ditambahkan!');
+    }
+
+    public function updateEventLog(Request $request): JsonResponse
+    {
+        $id  = (int) $request->input('event_id', 0);
+        $log = trim((string) $request->input('log_hasil', ''));
+        if ($id > 0 && Schema::hasTable('events')) {
+            DB::table('events')->where('id', $id)->update(['log_hasil' => $log]);
+            return response()->json(['ok' => true]);
+        }
+        return response()->json(['ok' => false], 400);
+    }
+
+    public function updateEventCoords(Request $request): JsonResponse
+    {
+        $id  = (int) $request->input('event_id', 0);
+        $lat = (float) $request->input('lat', 0);
+        $lng = (float) $request->input('lng', 0);
+        if ($id > 0 && ($lat != 0 || $lng != 0) && Schema::hasTable('events')) {
+            DB::table('events')->where('id', $id)->update(['lat' => $lat, 'lng' => $lng]);
+        }
+        return response()->json(['ok' => true]);
+    }
+
+    public function destroyEvent(int $id): RedirectResponse
+    {
+        if (Schema::hasTable('events')) {
+            DB::table('events')->where('id', $id)->delete();
+        }
+        return redirect()->route('dashboard')->with('popup', 'Meeting berhasil dihapus.');
     }
 }
