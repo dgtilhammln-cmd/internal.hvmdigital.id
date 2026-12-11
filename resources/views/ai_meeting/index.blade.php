@@ -26,10 +26,10 @@
 .ai-btn.del { flex:0 0 38px; color:var(--neon-red); }
 
 /* FULL-PAGE SPACIOUS STUDIO */
-.studio-panel { display:none; flex-direction:column; gap:12px; }
+.studio-panel { display:none; flex-direction:column; gap:12px; min-height:calc(100dvh - 56px); }
 .studio-panel.active { display:flex; }
-.studio-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
-.studio-card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:20px; padding:14px 16px; box-shadow:var(--card-shadow); display:flex; flex-direction:column; gap:12px; }
+.studio-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-shrink:0; }
+.studio-card { flex:1; background:var(--card-bg); border:1px solid var(--card-border); border-radius:20px; padding:16px 18px; box-shadow:var(--card-shadow); display:flex; flex-direction:column; gap:12px; min-height:0; }
 
 .f-inp { background:var(--input-bg); border:1px solid var(--input-border); border-radius:12px; padding:10px 12px; color:var(--text); font-size:0.84rem; font-family:inherit; outline:none; width:100%; }
 .f-inp:focus { border-color:var(--lime-solid); }
@@ -47,12 +47,15 @@
 .rec-status-txt { font-size:0.74rem; font-weight:600; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
 .rec-err-banner { display:none; padding:9px 12px; border-radius:12px; background:rgba(248,113,113,0.14); border:1px solid rgba(248,113,113,0.3); color:#fca5a5; font-size:0.74rem; line-height:1.4; }
-.tx-large { height:36dvh; min-height:220px; flex-shrink:0; font-size:0.92rem !important; line-height:1.65; resize:vertical; }
+.tx-wrap { flex:1; display:flex; flex-direction:column; min-height:260px; }
+.tx-large { flex:1; height:100%; min-height:260px; font-size:0.92rem !important; line-height:1.65; resize:none; }
 
 @media (max-width:1024px) { .ai-grid { grid-template-columns:repeat(2,1fr); } }
 @media (max-width:768px) {
     .ai-grid { grid-template-columns:1fr; gap:10px; }
     .studio-meta-grid { grid-template-columns:1fr !important; }
+    .studio-panel { min-height:calc(100dvh - 155px); }
+    .tx-wrap, .tx-large { min-height:220px; }
 }
 </style>
 @endpush
@@ -163,7 +166,7 @@
 
         <div id="recErrBanner" class="rec-err-banner"></div>
 
-        <div>
+        <div class="tx-wrap">
             <label class="f-lbl">Transkrip Suara (Live &amp; Bisa Diedit)</label>
             <textarea id="st_transcript" class="f-inp tx-large" placeholder="Transkrip suara otomatis muncul di sini saat rekaman berjalan..."></textarea>
         </div>
