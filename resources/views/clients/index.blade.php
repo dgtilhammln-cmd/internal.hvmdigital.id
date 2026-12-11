@@ -186,6 +186,14 @@
                 <span class="st-pill {{ $c->status === 'Active' ? 'st-active' : 'st-other' }}">{{ $c->status ?: 'Active' }}</span>
             </div>
 
+            <div class="c-meta">
+                @if(!empty($c->city))<span class="c-chip"><i class="fa-solid fa-location-dot"></i> {{ $c->city }}</span>@endif
+                @if(!empty($c->sector))<span class="c-chip"><i class="fa-solid fa-briefcase"></i> {{ $c->sector }}</span>@endif
+                @if(!empty($c->pic_team))<span class="c-chip"><i class="fa-solid fa-user-tie"></i> {{ $c->pic_team }}</span>@endif
+                @if($hasExp)<span class="c-chip"><i class="fa-regular fa-calendar"></i> {{ date('d M Y', strtotime($c->contract_end)) }}</span>@endif
+                @if(!empty($c->service_type))<span class="c-chip">{{ $c->service_type }}</span>@endif
+            </div>
+
             <div class="c-social">
                 @if($waClean)<a href="https://wa.me/{{ $waClean }}" target="_blank" class="s-ico" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>@endif
                 @if($c->email)<a href="mailto:{{ $c->email }}" class="s-ico" title="Email"><i class="fa-solid fa-envelope"></i></a>@endif
@@ -546,22 +554,6 @@ function openClientModal(mode = 'add', id = null) {
             form.action = '/dashboard/clients/' + d.client_id;
             document.getElementById('cmMethod').value = 'PUT';
 
-                    const map = {
-                        cm_id: d.client_id, cm_status: d.status || 'Active', cm_company: d.company_name,
-                        cm_sector: d.sector, cm_city: d.city, cm_address: d.address, cm_pic: d.pic_name,
-                        cm_pos: d.pic_position, cm_wa: d.whatsapp, cm_phone: d.phone, cm_email: d.email,
-                        cm_ctype: d.contract_type, cm_start: d.contract_start, cm_end: d.contract_end,
-                        cm_planner: d.link_planner, cm_design: d.link_design, cm_web: d.link_website,
-                        cm_social: d.link_social, cm_drive: d.link_drive, cm_artikel: d.link_artikel,
-                        cm_thumbnail: d.link_thumbnail, cm_other: d.link_other,
-                        cm_ig: d.cred_instagram, cm_tt: d.cred_tiktok, cm_yt: d.cred_youtube, cm_notes: d.notes,
-                        v_domain: v.domain_registrar, v_expiry: v.domain_expiry, v_server: v.server_ip,
-                        v_cpanel: v.cpanel_login, v_wp: v.wp_login
-                    };
-                    Object.entries(map).forEach(([elId, val]) => {
-                        const el = document.getElementById(elId);
-                        if (el) el.value = val || '';
-                    });
                     const map = {
                         cm_id: d.client_id, cm_status: d.status || 'Active', cm_company: d.company_name,
                         cm_sector: d.sector, cm_city: d.city, cm_address: d.address, cm_pic: d.pic_name,
