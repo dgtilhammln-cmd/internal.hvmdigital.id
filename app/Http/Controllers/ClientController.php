@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Models\Team;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,12 +20,14 @@ class ClientController extends Controller
         $isSuper = $request->session()->get('role') === 'super_admin';
         $search  = trim((string) $request->query('q', ''));
         $status  = trim((string) $request->query('status', ''));
+        $picFilter = trim((string) $request->query('pic', ''));
 
         $q = Client::query();
         if ($search !== '') {
             $q->where(function ($sub) use ($search) {
                 $sub->where('company_name', 'like', "%$search%")
                     ->orWhere('pic_name', 'like', "%$search%")
+                    ->orWhere('pic_team', 'like', "%$search%")
                     ->orWhere('city', 'like', "%$search%")
                     ->orWhere('client_id', 'like', "%$search%")
                     ->orWhere('contract_type', 'like', "%$search%");
@@ -32,6 +35,9 @@ class ClientController extends Controller
         }
         if ($status !== '') {
             $q->where('status', $status);
+        }
+        if ($picFilter !== '') {
+            $q->where('pic_team', $picFilter);
         }
 
         $clients = $q->orderByDesc('created_at')->get();
@@ -57,10 +63,14 @@ class ClientController extends Controller
                 ->toArray();
         }
 
+        $teams = Schema::hasTable('teams')
+            ? Team::orderBy('name')->get(['team_id', 'name', 'position'])
+            : collect();
+
         return view('clients.index', compact(
-            'clients', 'search', 'status', 'isSuper',
+            'clients', 'search', 'status', 'picFilter', 'isSuper',
             'totalClients', 'activeClients', 'expiringSoon', 'suspendedClients',
-            'autoId', 'prospectOpts'
+            'autoId', 'prospectOpts', 'teams'
         ));
     }
 
@@ -323,6 +333,7 @@ class ClientController extends Controller
             'service_type'     => $contractType,
             'pic_name'         => trim((string) $request->input('pic_name', '')),
             'pic_position'     => trim((string) $request->input('pic_position', '')),
+            'pic_team'         => trim((string) $request->input('pic_team', '')) ?: null,
             'whatsapp'         => trim((string) $request->input('whatsapp', '')),
             'phone'            => trim((string) $request->input('phone', '')),
             'link_website'     => trim((string) $request->input('link_website', '')),

@@ -106,6 +106,12 @@
             <option value="{{ $st }}" @selected($status === $st)>{{ $st }}</option>
         @endforeach
     </select>
+    <select name="pic" class="f-inp" onchange="this.form.submit()">
+        <option value="">Semua PIC Tim</option>
+        @foreach($teams as $tm)
+            <option value="{{ $tm->name }}" @selected($picFilter === $tm->name)>PIC: {{ $tm->name }}</option>
+        @endforeach
+    </select>
     <button type="submit" class="btn-prim" style="padding:9px 16px;">Filter</button>
 </form>
 
@@ -137,6 +143,7 @@
             </div>
 
             <div class="c-meta">
+                @if(!empty($c->pic_team))<span class="c-chip" style="background:rgba(184,248,59,0.16);color:var(--neon-main);font-weight:800;"><i class="fa-solid fa-user-tie"></i> {{ $c->pic_team }}</span>@endif
                 @if($c->sector)<span class="c-chip">{{ $c->sector }}</span>@endif
                 @if($c->contract_type)
                     @foreach(explode(',', $c->contract_type) as $srv)
@@ -233,6 +240,14 @@
                         <div class="f-grp full"><label>Address</label><input type="text" name="address" id="cm_address" class="f-inp"></div>
                         <div class="f-grp"><label>PIC Name</label><input type="text" name="pic_name" id="cm_pic" class="f-inp"></div>
                         <div class="f-grp"><label>PIC Position</label><input type="text" name="pic_position" id="cm_pos" class="f-inp"></div>
+                        <div class="f-grp full"><label><i class="fa-solid fa-user-tie"></i> PIC Internal (Dari Teams)</label>
+                            <select name="pic_team" id="cm_pic_team" class="f-inp">
+                                <option value="">-- Pilih PIC Tim --</option>
+                                @foreach($teams as $tm)
+                                    <option value="{{ $tm->name }}">{{ $tm->name }}{{ $tm->position ? ' (' . $tm->position . ')' : '' }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                         <div class="f-grp"><label>WhatsApp</label><input type="text" name="whatsapp" id="cm_wa" class="f-inp"></div>
                         <div class="f-grp"><label>Phone</label><input type="text" name="phone" id="cm_phone" class="f-inp"></div>
                         <div class="f-grp"><label>Email</label><input type="email" name="email" id="cm_email" class="f-inp"></div>
@@ -488,7 +503,7 @@ function openClientModal(mode = 'add', id = null) {
             const map = {
                 cm_id: d.client_id, cm_status: d.status || 'Active', cm_company: d.company_name,
                 cm_sector: d.sector, cm_city: d.city, cm_address: d.address, cm_pic: d.pic_name,
-                cm_pos: d.pic_position, cm_wa: d.whatsapp, cm_phone: d.phone, cm_email: d.email,
+                cm_pos: d.pic_position, cm_pic_team: d.pic_team, cm_wa: d.whatsapp, cm_phone: d.phone, cm_email: d.email,
                 cm_ctype: d.contract_type, cm_start: d.contract_start, cm_end: d.contract_end,
                 cm_planner: d.link_planner, cm_design: d.link_design, cm_web: d.link_website,
                 cm_social: d.link_social, cm_drive: d.link_drive, cm_artikel: d.link_artikel,

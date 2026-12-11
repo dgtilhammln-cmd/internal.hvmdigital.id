@@ -353,6 +353,9 @@
         .map-box.dark-tiles .leaflet-tile-pane {
             filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
         }
+        .leaflet-control-attribution {
+            display: none !important;
+        }
 
         .gal-grid {
             display: grid;
@@ -1381,7 +1384,7 @@
             <div class="p-panel" id="panelMap" style="display:none;">
                 <div class="p-subbar">
                     <strong style="font-size:0.86rem;color:var(--text);"><i class="fa-solid fa-map-location-dot"
-                            style="margin-right:6px;"></i>Peta Kunjungan ({{ $monthLabel }} {{ $selectedYear }})</strong>
+                            style="margin-right:6px;"></i>Peta Kunjungan (<span id="mapPeriodLabel">{{ $monthLabel }} {{ $selectedYear }}</span>)</strong>
                     <div style="display:flex;gap:6px;">
                         <button type="button" class="cal-btn" id="btnMapTheme" onclick="toggleMapTheme()"><i
                                 class="fa-solid fa-moon"></i> Dark Map</button>
@@ -1396,8 +1399,7 @@
             <div class="p-panel" id="panelGallery" style="display:none;">
                 <div class="p-subbar">
                     <strong style="font-size:0.86rem;color:var(--text);"><i class="fa-solid fa-images"
-                            style="margin-right:6px;"></i>Dokumentasi Meeting ({{ $monthLabel }}
-                        {{ $selectedYear }})</strong>
+                            style="margin-right:6px;"></i>Dokumentasi Meeting (<span id="galleryPeriodLabel">{{ $monthLabel }} {{ $selectedYear }}</span>)</strong>
                     <button type="button" class="cal-btn active" onclick="loadGalleryVisits()"><i
                             class="fa-solid fa-rotate"></i> Refresh</button>
                 </div>
@@ -1661,11 +1663,28 @@
             renderCalendar();
         }
 
+        function syncSidePanelsToCal() {
+            const y = curCalDate.getFullYear();
+            const m = curCalDate.getMonth();
+            const lbl = `${idMonths[m]} ${y}`;
+            const mp = document.getElementById('mapPeriodLabel');
+            const gp = document.getElementById('galleryPeriodLabel');
+            const pk = document.getElementById('monthPicker');
+            if (mp) mp.textContent = lbl;
+            if (gp) gp.textContent = lbl;
+            if (pk) pk.value = `${y}-${String(m + 1).padStart(2, '0')}`;
+            const pMap = document.getElementById('panelMap');
+            const pGal = document.getElementById('panelGallery');
+            if (pMap && pMap.style.display !== 'none') loadMapMeetings();
+            if (pGal && pGal.style.display !== 'none') loadGalleryVisits();
+        }
+
         function renderCalendar() {
             const vp = document.getElementById('calendarViewport');
             const y = curCalDate.getFullYear();
             const m = curCalDate.getMonth();
             document.getElementById('calTitle').innerHTML = `${idMonths[m].toUpperCase()} ${y} <i class="fa-solid fa-chevron-down" style="font-size:0.7rem;"></i>`;
+            syncSidePanelsToCal();
             const todayStr = fmtDate(new Date());
 
             const getDots = (ds) => {
@@ -1780,12 +1799,14 @@
 
         function loadMapMeetings() {
             if (!leafletMap) {
-                leafletMap = L.map('meetingMap').setView([-7.2575, 112.7521], 11);
+                leafletMap = L.map('meetingMap', { attributionControl: false }).setView([-7.2575, 112.7521], 11);
                 applyMapTiles();
             } else {
                 leafletMap.invalidateSize();
             }
-            fetch(`/dashboard/events/map?m=${selMonth}&y=${selYear}`)
+            const calM = curCalDate.getMonth() + 1;
+            const calY = curCalDate.getFullYear();
+            fetch(`/dashboard/events/map?m=${calM}&y=${calY}`)
                 .then(r => r.json())
                 .then(rows => {
                     leafletMap.eachLayer(l => { if (l instanceof L.Marker) leafletMap.removeLayer(l); });
@@ -1818,7 +1839,9 @@
         function loadGalleryVisits() {
             const grid = document.getElementById('galleryGrid');
             grid.innerHTML = '<div style="grid-column:1/-1;color:var(--text-muted);font-size:0.8rem;">Memuat dokumentasi...</div>';
-            fetch(`/dashboard/events/map?m=${selMonth}&y=${selYear}&gallery=1`)
+            const calM = curCalDate.getMonth() + 1;
+            const calY = curCalDate.getFullYear();
+            fetch(`/dashboard/events/map?m=${calM}&y=${calY}&gallery=1`)
                 .then(r => r.json())
                 .then(rows => {
                     if (!rows.length) {
