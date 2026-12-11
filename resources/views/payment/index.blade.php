@@ -132,67 +132,96 @@
 
 <div class="action-container" style="display:flex; flex-direction:column; gap:20px; background:var(--card-bg); padding:20px; border-radius:16px; border:1px solid var(--card-border); margin-bottom:24px;">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; width:100%;">
-        <div class="tab-group" style="margin:0; display:flex; background:rgba(0,0,0,0.4); padding:4px; border-radius:12px; border:1px solid rgba(255,255,255,0.03);">
-            <button class="tab-btn {{ $view === 'income' ? 'active' : '' }}" onclick="window.location='{{ route('payment.index', ['view' => 'income', 'start' => $dateStart, 'end' => $dateEnd]) }}'" style="margin:0; border-radius:8px; padding:8px 24px;"><i class="fas fa-arrow-up"></i> Income</button>
-            <button class="tab-btn expense {{ $view === 'expense' ? 'active' : '' }}" onclick="window.location='{{ route('payment.index', ['view' => 'expense', 'start' => $dateStart, 'end' => $dateEnd]) }}'" style="margin:0; border-radius:8px; padding:8px 24px;"><i class="fas fa-arrow-down"></i> Expense</button>
+        <div class="tab-group" style="margin:0; display:flex; background:var(--pill-bg); padding:3px; border-radius:11px; border:1px solid var(--card-border);">
+            <button class="tab-btn {{ $view === 'income' ? 'active' : '' }}" onclick="window.location='{{ route('payment.index', ['view' => 'income', 'start' => $dateStart, 'end' => $dateEnd]) }}'" style="margin:0; border-radius:8px; padding:6px 13px; font-size:0.75rem;"><i class="fas fa-arrow-up"></i> Income</button>
+            <button class="tab-btn expense {{ $view === 'expense' ? 'active' : '' }}" onclick="window.location='{{ route('payment.index', ['view' => 'expense', 'start' => $dateStart, 'end' => $dateEnd]) }}'" style="margin:0; border-radius:8px; padding:6px 13px; font-size:0.75rem;"><i class="fas fa-arrow-down"></i> Expense</button>
         </div>
-        <div style="display:flex; gap:12px; align-items:center;">
-            <button class="btn-grad blue" onclick="openModal('downloadModal')" style="padding:10px 20px; border-radius:10px; font-size:0.85rem;"><i class="fas fa-file-export"></i> Export</button>
+        <div style="display:flex; gap:7px; align-items:center;">
+            <button class="btn-grad blue" onclick="openModal('downloadModal')" style="padding:7px 12px; border-radius:10px; font-size:0.74rem;"><i class="fas fa-file-export"></i> Export</button>
             @if($view === 'income')
-                <button class="btn-grad" onclick="openModal('incomeModal')" style="padding:10px 20px; border-radius:10px; font-size:0.85rem;"><i class="fas fa-plus-circle"></i> Add Income</button>
+                <button class="btn-grad" onclick="openModal('incomeModal')" style="padding:7px 12px; border-radius:10px; font-size:0.74rem;"><i class="fas fa-plus"></i> Income</button>
             @else
-                <button class="btn-grad red" onclick="openModal('expenseModal')" style="padding:10px 20px; border-radius:10px; font-size:0.85rem;"><i class="fas fa-minus-circle"></i> Add Expense</button>
+                <button class="btn-grad red" onclick="openModal('expenseModal')" style="padding:7px 12px; border-radius:10px; font-size:0.74rem;"><i class="fas fa-plus"></i> Expense</button>
             @endif
         </div>
     </div>
 
-    <div style="height:1px; background:rgba(255,255,255,0.04); width:100%;"></div>
-
-    <form method="GET" action="{{ route('payment.index') }}" id="filterForm" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; width:100%;">
+    <form method="GET" action="{{ route('payment.index') }}" style="display:flex; gap:8px; align-items:center; width:100%;">
         <input type="hidden" name="view" value="{{ $view }}">
-        <div class="search-wrap" style="flex:2 1 220px; min-width:0; position:relative;">
-            <i class="fas fa-search" style="position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--text-muted);"></i>
-            <input type="text" name="q" class="form-input" placeholder="Cari client, layanan, atau ID..." value="{{ $search }}" autocomplete="off" style="padding:10px 14px 10px 38px; height:42px;">
+        <input type="hidden" name="start" value="{{ $dateStart }}">
+        <input type="hidden" name="end" value="{{ $dateEnd }}">
+        <input type="hidden" name="ptype" value="{{ $filterPtype }}">
+        <input type="hidden" name="cat" value="{{ $filterCat }}">
+        <input type="hidden" name="amin" value="{{ $filterMin }}">
+        <input type="hidden" name="amax" value="{{ $filterMax }}">
+        <div class="search-wrap" style="flex:1; min-width:0; position:relative;">
+            <i class="fas fa-search" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:0.78rem;"></i>
+            <input type="text" name="q" class="form-input" placeholder="Cari client, layanan, ID..." value="{{ $search }}" autocomplete="off" style="padding:7px 12px 7px 32px; height:36px; font-size:0.8rem; border-radius:10px;">
         </div>
-
-        <div class="form-input" style="display:flex; align-items:center; gap:6px; padding:4px 10px; height:42px; flex:1 1 240px; width:auto; min-width:0;">
-            <input type="date" name="start" style="background:transparent; border:none; color:inherit; outline:none; font-family:inherit; font-size:0.84rem; min-width:0; flex:1;" value="{{ $dateStart }}" onchange="this.form.submit()">
-            <span style="color:var(--text-muted);">&rarr;</span>
-            <input type="date" name="end" style="background:transparent; border:none; color:inherit; outline:none; font-family:inherit; font-size:0.84rem; min-width:0; flex:1;" value="{{ $dateEnd }}" onchange="this.form.submit()">
-        </div>
-
-        @if($view === 'income')
-            <select name="ptype" class="form-input" style="flex:1 1 140px; height:42px; padding:0 12px; width:auto;" onchange="this.form.submit()">
-                <option value="">Semua Tipe</option>
-                @foreach(['New Client' => 'New Client', 'Recurring' => 'Recurring', 'Down Payment' => 'DP', 'Pelunasan' => 'Pelunasan'] as $ptVal => $ptLbl)
-                    <option value="{{ $ptVal }}" @selected($filterPtype === $ptVal)>{{ $ptLbl }}</option>
-                @endforeach
-            </select>
-        @else
-            <select name="cat" class="form-input" style="flex:1 1 140px; height:42px; padding:0 12px; width:auto;" onchange="this.form.submit()">
-                <option value="">Semua Kategori</option>
-                @foreach(['aset'=>'Aset / Inventaris','operasional'=>'Operasional','fee'=>'Fee / Komisi','gaji'=>'Gaji / Honor','software'=>'Software','marketing'=>'Marketing','pajak'=>'Pajak','lainnya'=>'Lainnya'] as $cVal => $cLbl)
-                    <option value="{{ $cVal }}" @selected($filterCat === $cVal)>{{ $cLbl }}</option>
-                @endforeach
-            </select>
-        @endif
-
-        <input type="number" name="amin" class="form-input" style="flex:1 1 105px; height:42px; padding:0 12px; width:auto;" placeholder="Min Rp" value="{{ $filterMin }}" min="0">
-        <input type="number" name="amax" class="form-input" style="flex:1 1 105px; height:42px; padding:0 12px; width:auto;" placeholder="Max Rp" value="{{ $filterMax }}" min="0">
-
-        <div style="display:flex; gap:8px; flex:0 0 auto;">
-            <button type="submit" class="btn-act btn-act-primary" style="height:42px; padding:0 18px; border-radius:10px;"><i class="fas fa-filter"></i> Filter</button>
-            @if($search !== '' || $filterPtype !== '' || $filterCat !== '' || $filterMin !== '' || $filterMax !== '')
-                <a href="{{ route('payment.index', ['view' => $view, 'start' => $dateStart, 'end' => $dateEnd]) }}" class="btn-icon" style="height:42px; width:42px; border-radius:10px; color:var(--neon-red);" title="Reset Filter"><i class="fas fa-times"></i></a>
-            @endif
-        </div>
+        <button type="button" class="btn-icon-outline" onclick="openModal('payFilterModal')" style="height:36px; padding:0 12px; border-radius:10px; font-size:0.74rem; white-space:nowrap; flex-shrink:0; {{ ($filterPtype !== '' || $filterCat !== '' || $filterMin !== '' || $filterMax !== '') ? 'border-color:var(--lime-solid);color:var(--neon-main);' : '' }}">
+            <i class="fas fa-sliders-h"></i> Filter
+        </button>
     </form>
+</div>
 
-    <div style="display:flex; gap:10px; align-items:center; font-size:0.75rem; color:var(--text-muted); padding-top:4px; flex-wrap:wrap;">
-        <i class="fas fa-bolt" style="color:var(--neon-orange);"></i> <span style="font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">Shortcut:</span>
-        @foreach(['today' => 'Hari Ini', 'week' => '7 Hari Terakhir', 'month' => 'Bulan Ini', 'year' => 'Tahun Ini'] as $rng => $lbl)
-            <a href="#" onclick="event.preventDefault();setDateRange('{{ $rng }}');" style="color:#aaa; text-decoration:none; padding:4px 10px; background:rgba(255,255,255,0.03); border-radius:6px; border:1px solid rgba(255,255,255,0.05);">{{ $lbl }}</a>
-        @endforeach
+<!-- MODAL FILTER PAYMENT -->
+<div class="modal-overlay" id="payFilterModal" onclick="if(event.target===this) closeModal('payFilterModal')">
+    <div class="modal-content" style="max-width:440px;">
+        <div class="modal-header">
+            <h3 style="font-size:1rem;">Filter {{ $view === 'income' ? 'Income' : 'Expense' }}</h3>
+            <button type="button" class="close-modal" onclick="closeModal('payFilterModal')">&times;</button>
+        </div>
+        <form method="GET" action="{{ route('payment.index') }}" id="filterForm">
+            <input type="hidden" name="view" value="{{ $view }}">
+            <input type="hidden" name="q" value="{{ $search }}">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+                <div class="form-group" style="margin:0;">
+                    <label>Dari</label>
+                    <input type="date" name="start" class="form-input" value="{{ $dateStart }}">
+                </div>
+                <div class="form-group" style="margin:0;">
+                    <label>Sampai</label>
+                    <input type="date" name="end" class="form-input" value="{{ $dateEnd }}">
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom:12px;">
+                <label>{{ $view === 'income' ? 'Tipe Pembayaran' : 'Kategori' }}</label>
+                @if($view === 'income')
+                    <select name="ptype" class="form-input">
+                        <option value="">Semua Tipe</option>
+                        @foreach(['New Client' => 'New Client', 'Recurring' => 'Recurring', 'Down Payment' => 'DP', 'Pelunasan' => 'Pelunasan'] as $ptVal => $ptLbl)
+                            <option value="{{ $ptVal }}" @selected($filterPtype === $ptVal)>{{ $ptLbl }}</option>
+                        @endforeach
+                    </select>
+                @else
+                    <select name="cat" class="form-input">
+                        <option value="">Semua Kategori</option>
+                        @foreach(['aset'=>'Aset / Inventaris','operasional'=>'Operasional','fee'=>'Fee / Komisi','gaji'=>'Gaji / Honor','software'=>'Software','marketing'=>'Marketing','pajak'=>'Pajak','lainnya'=>'Lainnya'] as $cVal => $cLbl)
+                            <option value="{{ $cVal }}" @selected($filterCat === $cVal)>{{ $cLbl }}</option>
+                        @endforeach
+                    </select>
+                @endif
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+                <div class="form-group" style="margin:0;">
+                    <label>Min Nominal (Rp)</label>
+                    <input type="number" name="amin" class="form-input" placeholder="0" value="{{ $filterMin }}" min="0">
+                </div>
+                <div class="form-group" style="margin:0;">
+                    <label>Max Nominal (Rp)</label>
+                    <input type="number" name="amax" class="form-input" placeholder="0" value="{{ $filterMax }}" min="0">
+                </div>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px;">
+                @foreach(['today' => 'Hari Ini', 'week' => '7 Hari', 'month' => 'Bulan Ini', 'year' => 'Tahun Ini'] as $rng => $lbl)
+                    <button type="button" class="btn-icon-outline" style="padding:5px 10px; font-size:0.72rem;" onclick="setDateRange('{{ $rng }}')">{{ $lbl }}</button>
+                @endforeach
+            </div>
+            <div style="display:flex; gap:8px;">
+                <a href="{{ route('payment.index', ['view' => $view]) }}" class="btn-icon-outline" style="flex:1; justify-content:center; text-decoration:none;">Reset</a>
+                <button type="submit" class="btn-act btn-act-primary" style="flex:2; justify-content:center; padding:9px 14px;">Terapkan Filter</button>
+            </div>
+        </form>
     </div>
 </div>
 
