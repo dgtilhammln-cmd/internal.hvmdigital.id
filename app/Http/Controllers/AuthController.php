@@ -7,6 +7,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -29,6 +31,14 @@ class AuthController extends Controller
 
         $input = trim($request->input('username'));
         $pass  = $request->input('password');
+        $throttleKey = Str::lower($input) . '|' . $request->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+            return back()
+                ->withInput(['username' => $input])
+                ->with('login_error', "Terlalu banyak percobaan login. Silakan coba lagi dalam {$seconds} detik.");
+        }
 
         $team = Team::query()
             ->where('email', $input)
@@ -37,6 +47,7 @@ class AuthController extends Controller
 
         if ($team) {
             if ($team->password && Hash::check($pass, $team->password)) {
+                RateLimiter::clear($throttleKey);
                 $request->session()->regenerate();
                 $request->session()->put([
                     'admin'   => $team->name,
@@ -46,6 +57,8 @@ class AuthController extends Controller
 
                 return redirect()->route('dashboard');
             }
+
+            RateLimiter::hit($throttleKey, 60);
 
             return back()
                 ->withInput(['username' => $input])
@@ -60,6 +73,7 @@ class AuthController extends Controller
                 : hash_equals((string) $adminUser->password, (string) $pass);
 
             if ($valid) {
+                RateLimiter::clear($throttleKey);
                 $request->session()->regenerate();
                 $request->session()->put([
                     'admin'   => $adminUser->username,
@@ -70,10 +84,16 @@ class AuthController extends Controller
                 return redirect()->route('dashboard');
             }
 
+            RateLimiter::hit($throttleKey, 60);
+
+            RateLimiter::hit($throttleKey, 60);
+
             return back()
                 ->withInput(['username' => $input])
                 ->with('login_error', 'Password yang Anda masukkan salah!');
         }
+
+        RateLimiter::hit($throttleKey, 60);
 
         return back()
             ->withInput(['username' => $input])
