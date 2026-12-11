@@ -130,23 +130,23 @@
     </div>
 </div>
 
-<div class="action-container" style="display:flex; flex-direction:column; gap:20px; background:var(--card-bg); padding:20px; border-radius:16px; border:1px solid var(--card-border); margin-bottom:24px;">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; width:100%;">
-        <div class="tab-group" style="margin:0; display:flex; background:var(--pill-bg); padding:3px; border-radius:11px; border:1px solid var(--card-border);">
-            <button class="tab-btn {{ $view === 'income' ? 'active' : '' }}" onclick="window.location='{{ route('payment.index', ['view' => 'income', 'start' => $dateStart, 'end' => $dateEnd]) }}'" style="margin:0; border-radius:8px; padding:6px 13px; font-size:0.75rem;"><i class="fas fa-arrow-up"></i> Income</button>
-            <button class="tab-btn expense {{ $view === 'expense' ? 'active' : '' }}" onclick="window.location='{{ route('payment.index', ['view' => 'expense', 'start' => $dateStart, 'end' => $dateEnd]) }}'" style="margin:0; border-radius:8px; padding:6px 13px; font-size:0.75rem;"><i class="fas fa-arrow-down"></i> Expense</button>
+<style>
+@media (max-width: 768px) {
+    .analytics-grid { display: none !important; }
+}
+</style>
+<div class="action-container" style="display:flex; flex-direction:column; gap:10px; background:var(--card-bg); padding:12px 14px; border-radius:18px; border:1px solid var(--card-border); margin-bottom:18px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:nowrap; gap:8px; width:100%;">
+        <div class="tab-group" style="margin:0; flex:1; min-width:0; display:flex; background:var(--pill-bg); padding:3px; border-radius:12px; border:1px solid var(--card-border);">
+            <button class="tab-btn {{ $view === 'income' ? 'active' : '' }}" onclick="window.location='{{ route('payment.index', ['view' => 'income', 'start' => $dateStart, 'end' => $dateEnd]) }}'" style="margin:0; flex:1; justify-content:center; border-radius:9px; padding:7px 10px; font-size:0.74rem; white-space:nowrap;"><i class="fas fa-arrow-up"></i> Income</button>
+            <button class="tab-btn expense {{ $view === 'expense' ? 'active' : '' }}" onclick="window.location='{{ route('payment.index', ['view' => 'expense', 'start' => $dateStart, 'end' => $dateEnd]) }}'" style="margin:0; flex:1; justify-content:center; border-radius:9px; padding:7px 10px; font-size:0.74rem; white-space:nowrap;"><i class="fas fa-arrow-down"></i> Expense</button>
         </div>
-        <div style="display:flex; gap:7px; align-items:center;">
-            <button class="btn-grad blue" onclick="openModal('downloadModal')" style="padding:7px 12px; border-radius:10px; font-size:0.74rem;"><i class="fas fa-file-export"></i> Export</button>
-            @if($view === 'income')
-                <button class="btn-grad" onclick="openModal('incomeModal')" style="padding:7px 12px; border-radius:10px; font-size:0.74rem;"><i class="fas fa-plus"></i> Income</button>
-            @else
-                <button class="btn-grad red" onclick="openModal('expenseModal')" style="padding:7px 12px; border-radius:10px; font-size:0.74rem;"><i class="fas fa-plus"></i> Expense</button>
-            @endif
-        </div>
+        <button type="button" class="btn-grad" onclick="openModal('inputChoiceModal')" style="padding:8px 13px; border-radius:12px; font-size:0.74rem; white-space:nowrap; flex-shrink:0; height:36px; display:inline-flex; align-items:center; gap:5px;">
+            <i class="fas fa-plus"></i> Input
+        </button>
     </div>
 
-    <form method="GET" action="{{ route('payment.index') }}" style="display:flex; gap:8px; align-items:center; width:100%;">
+    <form method="GET" action="{{ route('payment.index') }}" style="display:flex; gap:6px; align-items:center; width:100%;">
         <input type="hidden" name="view" value="{{ $view }}">
         <input type="hidden" name="start" value="{{ $dateStart }}">
         <input type="hidden" name="end" value="{{ $dateEnd }}">
@@ -155,13 +155,36 @@
         <input type="hidden" name="amin" value="{{ $filterMin }}">
         <input type="hidden" name="amax" value="{{ $filterMax }}">
         <div class="search-wrap" style="flex:1; min-width:0; position:relative;">
-            <i class="fas fa-search" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:0.78rem;"></i>
-            <input type="text" name="q" class="form-input" placeholder="Cari client, layanan, ID..." value="{{ $search }}" autocomplete="off" style="padding:7px 12px 7px 32px; height:36px; font-size:0.8rem; border-radius:10px;">
+            <i class="fas fa-search" style="position:absolute; left:11px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:0.76rem;"></i>
+            <input type="text" name="q" class="form-input" placeholder="Cari client, layanan, ID..." value="{{ $search }}" autocomplete="off" style="padding:7px 10px 7px 30px; height:36px; font-size:0.78rem; border-radius:11px;">
         </div>
-        <button type="button" class="btn-icon-outline" onclick="openModal('payFilterModal')" style="height:36px; padding:0 12px; border-radius:10px; font-size:0.74rem; white-space:nowrap; flex-shrink:0; {{ ($filterPtype !== '' || $filterCat !== '' || $filterMin !== '' || $filterMax !== '') ? 'border-color:var(--lime-solid);color:var(--neon-main);' : '' }}">
+        <button type="button" class="btn-icon-outline" onclick="openModal('payFilterModal')" style="height:36px; padding:0 11px; border-radius:11px; font-size:0.73rem; white-space:nowrap; flex-shrink:0; {{ ($filterPtype !== '' || $filterCat !== '' || $filterMin !== '' || $filterMax !== '') ? 'border-color:var(--lime-solid);color:var(--neon-main);' : '' }}">
             <i class="fas fa-sliders-h"></i> Filter
         </button>
+        <button type="button" class="btn-icon-outline" onclick="openModal('downloadModal')" style="height:36px; padding:0 11px; border-radius:11px; font-size:0.73rem; white-space:nowrap; flex-shrink:0;">
+            <i class="fas fa-file-export"></i> Export
+        </button>
     </form>
+</div>
+
+<!-- MODAL PILIH INPUT BARU (INCOME / EXPENSE) -->
+<div class="modal-overlay" id="inputChoiceModal" onclick="if(event.target===this) closeModal('inputChoiceModal')">
+    <div class="modal-content" style="max-width:360px;">
+        <div class="modal-header">
+            <h3 style="font-size:0.98rem;">Tambah Transaksi Baru</h3>
+            <button type="button" class="close-modal" onclick="closeModal('inputChoiceModal')">&times;</button>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; padding-top:4px;">
+            <button type="button" class="btn-grad" onclick="closeModal('inputChoiceModal'); openModal('incomeModal')" style="padding:14px 10px; border-radius:14px; font-size:0.8rem; justify-content:center; display:flex; flex-direction:column; align-items:center; gap:6px;">
+                <i class="fas fa-arrow-up" style="font-size:1.05rem;"></i>
+                <span>+ Income</span>
+            </button>
+            <button type="button" class="btn-grad red" onclick="closeModal('inputChoiceModal'); openModal('expenseModal')" style="padding:14px 10px; border-radius:14px; font-size:0.8rem; justify-content:center; display:flex; flex-direction:column; align-items:center; gap:6px;">
+                <i class="fas fa-arrow-down" style="font-size:1.05rem;"></i>
+                <span>+ Expense</span>
+            </button>
+        </div>
+    </div>
 </div>
 
 <!-- MODAL FILTER PAYMENT -->

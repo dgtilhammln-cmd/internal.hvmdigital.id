@@ -92,6 +92,7 @@ tfoot .sum-row td { padding:13px 16px; border-top:1px solid var(--divider); back
 @media(max-width:1400px) { .stats-grid { grid-template-columns:repeat(3,1fr); } }
 @media(max-width:1100px) { .chart-grid { grid-template-columns:1fr; } }
 @media(max-width:768px) {
+    .perf-head > div:first-child { display:none !important; }
     .perf-head h1 { font-size:1.3rem; }
     .stats-grid { grid-template-columns:repeat(2,1fr); gap:8px; }
     .stat-card { padding:12px; border-radius:16px; }
