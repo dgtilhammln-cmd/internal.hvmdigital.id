@@ -10,16 +10,21 @@
 .btn-prim { display:inline-flex; align-items:center; gap:8px; background:var(--lime-solid); color:var(--lime-ink); border:none; border-radius:999px; padding:10px 18px; font-size:0.8rem; font-weight:800; cursor:pointer; font-family:inherit; text-decoration:none; }
 .btn-prim:hover { opacity:0.92; }
 
-.kpi-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:18px; }
-.kpi-box { background:var(--card-bg); border:1px solid var(--card-border); border-radius:20px; padding:16px 18px; box-shadow:var(--card-shadow); display:flex; align-items:center; gap:12px; }
-.kpi-ico { width:40px; height:40px; border-radius:13px; background:var(--lime-solid); color:var(--lime-ink); display:flex; align-items:center; justify-content:center; font-size:0.95rem; flex-shrink:0; }
-.kpi-val { font-size:1.3rem; font-weight:900; color:var(--text); line-height:1.1; }
-.kpi-lbl { font-size:0.68rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px; margin-top:2px; }
+.kpi-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px; }
+.kpi-box { background:var(--card-bg); border:1px solid var(--card-border); border-radius:16px; padding:12px 14px; box-shadow:var(--card-shadow); display:flex; align-items:center; gap:10px; }
+.kpi-ico { width:34px; height:34px; border-radius:10px; background:var(--lime-solid); color:var(--lime-ink); display:flex; align-items:center; justify-content:center; font-size:0.85rem; flex-shrink:0; }
+.kpi-val { font-size:1.15rem; font-weight:800; color:var(--text); line-height:1.1; }
+.kpi-lbl { font-size:0.62rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-top:2px; }
 
-.filter-bar { background:var(--card-bg); border:1px solid var(--card-border); border-radius:20px; padding:14px 16px; box-shadow:var(--card-shadow); display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:18px; }
+.ios-top-bar { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+.ios-search-wrap { flex:1; position:relative; min-width:0; }
+.ios-search-wrap i { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:0.8rem; pointer-events:none; }
+.ios-search { width:100%; background:var(--card-bg); border:1px solid var(--card-border); border-radius:12px; padding:9px 12px 9px 33px; color:var(--text); font-size:0.82rem; font-family:inherit; outline:none; }
+.ios-search:focus { border-color:var(--lime-solid); }
+.ios-btn-sec { display:inline-flex; align-items:center; gap:5px; background:var(--card-bg); border:1px solid var(--card-border); color:var(--text); border-radius:12px; padding:9px 12px; font-size:0.76rem; font-weight:700; cursor:pointer; font-family:inherit; white-space:nowrap; flex-shrink:0; }
+.ios-btn-sec.has-filter { border-color:var(--lime-solid); color:var(--neon-main); }
 .f-inp { background:var(--input-bg); border:1px solid var(--input-border); border-radius:12px; padding:9px 13px; color:var(--text); font-size:0.84rem; font-family:inherit; outline:none; width:100%; }
 .f-inp:focus { border-color:var(--lime-solid); }
-.filter-bar .f-inp { width:auto; }
 
 .client-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
 .c-card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:22px; padding:18px; box-shadow:var(--card-shadow); display:flex; flex-direction:column; gap:11px; min-width:0; }
@@ -68,9 +73,14 @@
 .hist-item { display:flex; justify-content:space-between; align-items:center; gap:10px; background:var(--pill-bg); border:1px solid var(--card-border); border-radius:12px; padding:10px 14px; margin-bottom:8px; font-size:0.82rem; }
 .toast-msg { position:fixed; top:20px; right:20px; z-index:100001; background:#17181e; color:#fff; padding:12px 18px; border-radius:14px; font-size:0.82rem; font-weight:700; display:flex; align-items:center; gap:8px; box-shadow:0 10px 30px rgba(0,0,0,0.35); }
 
-@media(max-width:1180px) { .client-grid { grid-template-columns:repeat(2,1fr); } .kpi-4 { grid-template-columns:repeat(2,1fr); } }
+@media(max-width:1180px) { .client-grid { grid-template-columns:repeat(2,1fr); } }
 @media(max-width:768px) {
     .client-grid { grid-template-columns:1fr; }
+    .kpi-4 { grid-template-columns:repeat(4, 1fr) !important; gap:6px !important; margin-bottom:12px !important; }
+    .kpi-4 .kpi-box { flex-direction:column; align-items:center; text-align:center; padding:9px 4px !important; border-radius:14px !important; gap:2px !important; }
+    .kpi-4 .kpi-ico { display:none !important; }
+    .kpi-4 .kpi-val { font-size:1rem !important; }
+    .kpi-4 .kpi-lbl { font-size:0.55rem !important; letter-spacing:0.2px; }
     .f-grid, .svc-row { grid-template-columns:1fr; }
     .f-grp.full, .svc-row .full { grid-column:span 1; }
     .modal-box { max-height:96vh; border-radius:18px; }
@@ -84,32 +94,70 @@
         <h1>Clients Database</h1>
         <p>Manage partnership, contracts, service lifecycle, vault &amp; payment history.</p>
     </div>
-    <button type="button" class="btn-prim" onclick="openClientModal()"><i class="fa-solid fa-plus"></i> New Client</button>
 </div>
 
 @if(session('popup'))
     <div class="toast-msg" id="toastMsg"><i class="fa-solid fa-circle-check" style="color:#b8f83b"></i> {{ session('popup') }}</div>
 @endif
 
+<!-- iOS Compact Top Search + Filter + Add Bar -->
+<form method="GET" action="{{ route('clients.index') }}" class="ios-top-bar">
+    <div class="ios-search-wrap">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" name="q" class="ios-search" placeholder="Cari client, PIC, kota..." value="{{ $search }}">
+    </div>
+    <button type="button" class="ios-btn-sec {{ ($status !== '' || $picFilter !== '') ? 'has-filter' : '' }}" onclick="document.getElementById('clientFilterModal').classList.add('active')">
+        <i class="fa-solid fa-sliders"></i> Filter
+    </button>
+    <button type="button" class="btn-prim" style="padding:9px 13px;border-radius:12px;" onclick="openClientModal()">
+        <i class="fa-solid fa-plus"></i> Client
+    </button>
+</form>
+
+<!-- Compact 4-Col Horizontal KPI Strip -->
 <div class="kpi-4">
-    <div class="kpi-box"><div class="kpi-ico"><i class="fa-solid fa-users"></i></div><div><div class="kpi-val">{{ $totalClients }}</div><div class="kpi-lbl">Total Clients</div></div></div>
+    <div class="kpi-box"><div class="kpi-ico"><i class="fa-solid fa-users"></i></div><div><div class="kpi-val">{{ $totalClients }}</div><div class="kpi-lbl">Total</div></div></div>
     <div class="kpi-box"><div class="kpi-ico"><i class="fa-solid fa-circle-check"></i></div><div><div class="kpi-val">{{ $activeClients }}</div><div class="kpi-lbl">Active</div></div></div>
-    <div class="kpi-box"><div class="kpi-ico"><i class="fa-solid fa-hourglass-half"></i></div><div><div class="kpi-val">{{ $expiringSoon }}</div><div class="kpi-lbl">Expiring &le;30d</div></div></div>
-    <div class="kpi-box"><div class="kpi-ico"><i class="fa-solid fa-pause"></i></div><div><div class="kpi-val">{{ $suspendedClients }}</div><div class="kpi-lbl">Non-Active</div></div></div>
+    <div class="kpi-box"><div class="kpi-ico"><i class="fa-solid fa-hourglass-half"></i></div><div><div class="kpi-val">{{ $expiringSoon }}</div><div class="kpi-lbl">Exp &le;30d</div></div></div>
+    <div class="kpi-box"><div class="kpi-ico"><i class="fa-solid fa-pause"></i></div><div><div class="kpi-val">{{ $suspendedClients }}</div><div class="kpi-lbl">Off</div></div></div>
 </div>
 
-<form method="GET" action="{{ route('clients.index') }}" class="filter-bar">
-    <input type="text" name="q" class="f-inp" style="flex:1 1 200px;" placeholder="Cari ID / perusahaan / PIC / kota..." value="{{ $search }}">
-    <select name="status" class="f-inp" onchange="this.form.submit()">
-        <option value="">Semua Status</option>
-        @foreach(['Active', 'Inactive', 'Suspended', 'Expired'] as $st)
-            <option value="{{ $st }}"
-            @selected($status === $st)
-        >{{ $st }}</option>@endforeach </select><select name="pic" class="f-inp" onchange="this.form.submit()"><option value="">Semua PIC Tim</option>
-        @foreach($teams as $tm)
-            <option value="{{ $tm->name }}"
-            @selected($picFilter === $tm->name)
-            >PIC:
+<!-- MODAL FILTER CLIENTS -->
+<div class="modal-overlay" id="clientFilterModal" onclick="if(event.target===this) closeModal('clientFilterModal')">
+    <div class="modal-box" style="max-width:420px;">
+        <div class="m-head">
+            <h3>Filter Clients</h3>
+            <button type="button" onclick="closeModal('clientFilterModal')" style="background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer;">&times;</button>
+        </div>
+        <div class="m-body">
+            <form method="GET" action="{{ route('clients.index') }}">
+                <input type="hidden" name="q" value="{{ $search }}">
+                <div class="f-grp" style="margin-bottom:12px;">
+                    <label>Status Klien</label>
+                    <select name="status" class="f-inp">
+                        <option value="">Semua Status</option>
+                        @foreach(['Active', 'Inactive', 'Suspended', 'Expired'] as $st)
+                            <option value="{{ $st }}" @selected($status === $st)>{{ $st }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="f-grp" style="margin-bottom:16px;">
+                    <label>PIC Internal (Teams)</label>
+                    <select name="pic" class="f-inp">
+                        <option value="">Semua PIC Tim</option>
+                        @foreach($teams as $tm)
+                            <option value="{{ $tm->name }}" @selected($picFilter === $tm->name)>{{ $tm->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div style="display:flex;gap:8px;">
+                    <a href="{{ route('clients.index') }}" class="c-btn" style="flex:1;">Reset</a>
+                    <button type="submit" class="btn-prim" style="flex:2;justify-content:center;">Terapkan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
 <div class="client-grid">
     @forelse($clients as $c)
