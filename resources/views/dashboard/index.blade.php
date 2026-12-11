@@ -879,6 +879,16 @@
             border-color: rgba(17, 24, 39, 0.09);
             color: #1f2937;
         }
+        .panel-head .panel-title i {
+            color: var(--lime-solid);
+        }
+        .panel-head .pr-pill,
+        html[data-theme="light"] .panel-head .pr-pill {
+            background: var(--lime-solid);
+            border-color: transparent;
+            color: var(--lime-ink);
+            font-weight: 800;
+        }
 
         @media (max-width: 1200px) {
 
