@@ -34,11 +34,14 @@ class SettingsController extends Controller
     public function saveAi(Request $request): RedirectResponse
     {
         $fields = [
-            'ai_provider' => (string) $request->input('ai_provider', 'openai'),
-            'ai_api_key'  => (string) $request->input('ai_api_key', ''),
-            'ai_model'    => (string) $request->input('ai_model', 'gpt-4o'),
-            'ai_name'     => (string) $request->input('ai_name', 'Asisten HVM'),
-            'ai_persona'  => (string) $request->input('ai_persona', ''),
+            'ai_provider'  => (string) $request->input('ai_provider', 'glm'),
+            'ai_api_key'   => (string) $request->input('ai_api_key', ''),
+            'ai_model'     => (string) $request->input('ai_model', 'glm-4-plus'),
+            'ai_base_url'  => (string) $request->input('ai_base_url', ''),
+            'stt_provider' => (string) $request->input('stt_provider', 'groq'),
+            'stt_api_key'  => (string) $request->input('stt_api_key', ''),
+            'ai_name'      => (string) $request->input('ai_name', 'Asisten HVM'),
+            'ai_persona'   => (string) $request->input('ai_persona', ''),
         ];
 
         if ($request->hasFile('ai_icon') && $request->file('ai_icon')->isValid()) {

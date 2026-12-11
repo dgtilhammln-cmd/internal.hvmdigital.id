@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\MeetingAiController;
 use App\Http\Controllers\NeracaController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PerformanceController;
@@ -29,6 +30,12 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
     Route::post('/lock/verify', [SettingsController::class, 'verifyLock'])->middleware('throttle:20,1')->name('lock.verify');
     Route::post('/lock/engage', [SettingsController::class, 'engageLock'])->name('lock.engage');
     Route::get('/notifications/latest', [SettingsController::class, 'latestNotifications'])->name('notifications.latest');
+
+    // AI Meeting Intelligence
+    Route::get('/ai-meeting', [MeetingAiController::class, 'index'])->name('ai.meeting.index');
+    Route::post('/ai-meeting/transcribe', [MeetingAiController::class, 'transcribeChunk'])->name('ai.meeting.transcribe');
+    Route::post('/ai-meeting/analyze', [MeetingAiController::class, 'analyze'])->name('ai.meeting.analyze');
+    Route::delete('/ai-meeting/{id}', [MeetingAiController::class, 'destroy'])->name('ai.meeting.destroy');
 
     // Clients
     Route::get('/clients', [ClientController::class, 'index'])->name('clients.index');

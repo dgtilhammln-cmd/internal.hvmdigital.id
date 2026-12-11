@@ -42,18 +42,35 @@
 <div class="s-card">
     <form method="POST" action="{{ route('settings.ai.save') }}" enctype="multipart/form-data">
         @csrf
-        <div class="f-grp"><label>Provider</label>
-            <select name="ai_provider" class="f-inp">
-                @foreach(['openai'=>'OpenAI','gemini'=>'Google Gemini','anthropic'=>'Anthropic'] as $k=>$v)
-                    <option value="{{ $k }}" @selected(($aiSettings['ai_provider'] ?? 'openai') === $k)>{{ $v }}</option>
-                @endforeach
-            </select>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="f-grp"><label>AI Provider</label>
+                <select name="ai_provider" class="f-inp">
+                    @foreach(['glm'=>'GLM (Zhipu AI)','openai'=>'OpenAI','gemini'=>'Google Gemini','anthropic'=>'Anthropic'] as $k=>$v)
+                        <option value="{{ $k }}" @selected(($aiSettings['ai_provider'] ?? 'glm') === $k)>{{ $v }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="f-grp"><label>Model AI</label><input type="text" name="ai_model" class="f-inp" value="{{ $aiSettings['ai_model'] ?? 'glm-4-plus' }}" placeholder="glm-4-plus / glm-4-air"></div>
         </div>
-        <div class="f-grp"><label>Model</label><input type="text" name="ai_model" class="f-inp" value="{{ $aiSettings['ai_model'] ?? 'gpt-4o' }}"></div>
-        <div class="f-grp"><label>API Key</label><input type="password" name="ai_api_key" class="f-inp" value="{{ $aiSettings['ai_api_key'] ?? '' }}"></div>
-        <div class="f-grp"><label>Nama AI</label><input type="text" name="ai_name" class="f-inp" value="{{ $aiSettings['ai_name'] ?? 'Asisten HVM' }}"></div>
-        <div class="f-grp"><label>Persona / Instruksi</label><textarea name="ai_persona" class="f-inp" rows="4">{{ $aiSettings['ai_persona'] ?? '' }}</textarea></div>
-        <div class="f-grp"><label>Icon AI (Opsional)</label><input type="file" name="ai_icon" class="f-inp" accept="image/*"></div>
+        <div class="f-grp"><label>AI API Key</label><input type="password" name="ai_api_key" class="f-inp" value="{{ $aiSettings['ai_api_key'] ?? '' }}" placeholder="API Key GLM / OpenAI / Gemini"></div>
+        <div class="f-grp"><label>Endpoint URL (Opsional)</label><input type="text" name="ai_base_url" class="f-inp" value="{{ $aiSettings['ai_base_url'] ?? '' }}" placeholder="Default GLM: open.bigmodel.cn (atau api.z.ai)"></div>
+
+        <div style="margin:12px 0;padding-top:12px;border-top:1px solid var(--border-subtle);display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="f-grp"><label>Voice Transcript (STT)</label>
+                <select name="stt_provider" class="f-inp">
+                    @foreach(['groq'=>'Groq Whisper (Cepat)','openai'=>'OpenAI Whisper'] as $k=>$v)
+                        <option value="{{ $k }}" @selected(($aiSettings['stt_provider'] ?? 'groq') === $k)>{{ $v }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="f-grp"><label>Whisper API Key</label><input type="password" name="stt_api_key" class="f-inp" value="{{ $aiSettings['stt_api_key'] ?? '' }}" placeholder="Groq / OpenAI Key"></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="f-grp"><label>Nama AI</label><input type="text" name="ai_name" class="f-inp" value="{{ $aiSettings['ai_name'] ?? 'Asisten HVM' }}"></div>
+            <div class="f-grp"><label>Icon AI (Opsional)</label><input type="file" name="ai_icon" class="f-inp" accept="image/*"></div>
+        </div>
+        <div class="f-grp"><label>Fokus / Persona AI</label><textarea name="ai_persona" class="f-inp" rows="2" placeholder="Fokus ekstrak data bisnis, karakter PIC, & peluang closing">{{ $aiSettings['ai_persona'] ?? '' }}</textarea></div>
         <button type="submit" class="btn-prim"><i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan AI</button>
     </form>
 </div>

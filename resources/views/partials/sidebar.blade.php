@@ -10,8 +10,9 @@
     $isInvoice = request()->routeIs('invoice.*');
     $isTeams = request()->routeIs('teams.*');
     $isSettings = request()->routeIs('settings.*');
-    $isMoreMobile = $isNeraca || $isProspects || $isInvoice || $isTeams || $isSettings;
-    $pageTitle = $isOverview ? 'Overview' : ($isNeraca ? 'Neraca Keuangan' : ($isPerfOverview ? 'Performance' : ($isClients ? 'Clients' : ($isProspects ? 'Prospects' : ($isInvoice ? 'Invoice' : ($isTeams ? 'Teams' : ($isSettings ? 'Settings' : 'Finance Payment')))))));
+    $isAiMeeting = request()->routeIs('ai.meeting.*');
+    $isMoreMobile = $isNeraca || $isProspects || $isInvoice || $isTeams || $isSettings || $isAiMeeting;
+    $pageTitle = $isOverview ? 'Overview' : ($isNeraca ? 'Neraca Keuangan' : ($isPerfOverview ? 'Performance' : ($isClients ? 'Clients' : ($isProspects ? 'Prospects' : ($isInvoice ? 'Invoice' : ($isTeams ? 'Teams' : ($isSettings ? 'Settings' : ($isAiMeeting ? 'AI Meeting' : 'Finance Payment'))))))));
 @endphp
 
 <!-- iOS Sticky Frosted Mobile Header -->
@@ -114,6 +115,12 @@
             <span class="nav-text">Teams</span>
         </a>
 
+        <a href="{{ route('ai.meeting.index') }}" class="nav-item desktop-only-nav {{ $isAiMeeting ? 'active' : '' }}"
+            title="AI Meeting">
+            <i class="fa-solid fa-microphone-lines nav-icon"></i>
+            <span class="nav-text">AI Meeting</span>
+        </a>
+
         @if($isSuper)
             <a href="{{ route('settings.index') }}" class="nav-item desktop-only-nav {{ $isSettings ? 'active' : '' }}"
                 title="Settings">
@@ -169,6 +176,8 @@
             @endif
             <a href="{{ route('prospects.index') }}" class="mms-tile"><i
                     class="fa-solid fa-binoculars"></i><span>Prospects</span></a>
+            <a href="{{ route('ai.meeting.index') }}" class="mms-tile"><i
+                    class="fa-solid fa-microphone-lines"></i><span>AI Meeting</span></a>
             @if($isSuper)
                 <a href="{{ route('invoice.index') }}" class="mms-tile"><i
                         class="fa-solid fa-file-invoice"></i><span>Invoice</span></a>
