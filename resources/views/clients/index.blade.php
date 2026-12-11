@@ -99,7 +99,7 @@
 </div>
 
 <form method="GET" action="{{ route('clients.index') }}" class="filter-bar">
-    <input type="text" name="q" class="f-inp" style="flex:1 1 220px;" placeholder="Cari ID / perusahaan / PIC / kota / layanan..." value="{{ $search }}">
+    <input type="text" name="q" class="f-inp" style="flex:1 1 200px;" placeholder="Cari ID / perusahaan / PIC / kota..." value="{{ $search }}">
     <select name="status" class="f-inp" onchange="this.form.submit()">
         <option value="">Semua Status</option>
         @foreach(['Active', 'Inactive', 'Suspended', 'Expired'] as $st)
