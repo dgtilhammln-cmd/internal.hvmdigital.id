@@ -107,6 +107,8 @@ tfoot .sum-row td { padding:14px 18px; border-top:1px solid rgba(255,255,255,.07
     .btn-preset { flex:1; text-align:center; }
 }
 @media(max-width:480px) { .stats-grid { grid-template-columns:repeat(2,1fr); gap:8px; } }
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.75); backdrop-filter:blur(6px); z-index:10000; display:none; align-items:center; justify-content:center; padding:16px; }
+.modal-overlay.active { display:flex; }
 @media print { .sidebar,.top-bar,.hl-actions,.submenu-tabs,.chart-toggle-group,.tbl-search,.toast,.ambient-glow{display:none!important;} .main-content{margin-left:0!important;width:100%!important;} }
 </style>
 @endpush
@@ -117,62 +119,59 @@ tfoot .sum-row td { padding:14px 18px; border-top:1px solid rgba(255,255,255,.07
         <h1>Performance <span class="grad-text">Report</span></h1>
         <p>Analisis keuangan &amp; metrik pertumbuhan untuk periode yang dipilih.</p>
     </div>
-    <div class="hl-actions">
+    <div class="hl-actions" style="flex-wrap:nowrap;overflow-x:auto;">
+        <button type="button" class="btn-act" onclick="document.getElementById('perfFilterModal').classList.add('active')"><i class="fa-solid fa-sliders"></i> Filter ({{ $monthNames[$startM] }} '{{ substr((string)$startY, -2) }} - {{ $monthNames[$endM] }} '{{ substr((string)$endY, -2) }})</button>
         <button class="btn-act" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
-        <button class="btn-act btn-act-primary" onclick="exportCSV()"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
+        <button class="btn-act btn-act-primary" onclick="exportCSV()"><i class="fa-solid fa-file-csv"></i> Export</button>
     </div>
 </div>
 
-<div class="submenu-tabs">
-    <a href="{{ route('performance.index') }}" class="submenu-tab active">
-        <i class="fa-solid fa-chart-pie"></i> Laba Rugi &amp; Growth
-    </a>
-    <a href="{{ route('performance.neraca') }}" class="submenu-tab">
-        <i class="fa-solid fa-scale-balanced"></i> Neraca Keuangan (Balance Sheet)
-    </a>
-</div>
-
-<div class="top-bar">
-    <form method="GET" action="{{ route('performance.index') }}" class="filter-glass" id="filterForm">
-        <div class="filter-group">
-            <label class="filter-label"><i class="fa-solid fa-hourglass-start"></i> DARI</label>
-            <div class="filter-selects">
-                <select name="start_m" class="filter-select">
-                    @for($i=1;$i<=12;$i++) @php $v = sprintf('%02d', $i); @endphp
-                        <option value="{{ $v }}" @selected($v === $startM)>{{ $monthNames[$v] }}</option>
-                    @endfor
-                </select>
-                <select name="start_y" class="filter-select">
-                    @for($y=2024;$y<=2030;$y++)
-                        <option value="{{ $y }}" @selected($y === $startY)>{{ $y }}</option>
-                    @endfor
-                </select>
-            </div>
+<!-- MODAL FILTER PERIODE PERFORMANCE -->
+<div class="modal-overlay" id="perfFilterModal" onclick="if(event.target===this) this.classList.remove('active')">
+    <div class="modal-box" style="background:var(--card-solid);border:1px solid var(--card-border);border-radius:22px;width:100%;max-width:460px;padding:22px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--divider);">
+            <h3 style="font-size:1rem;color:var(--text);">Filter Periode</h3>
+            <button type="button" onclick="document.getElementById('perfFilterModal').classList.remove('active')" style="background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer;">&times;</button>
         </div>
-        <div class="filter-arrow-icon"><i class="fa-solid fa-arrow-right-long"></i></div>
-        <div class="filter-group">
-            <label class="filter-label"><i class="fa-solid fa-hourglass-end"></i> SAMPAI</label>
-            <div class="filter-selects">
-                <select name="end_m" class="filter-select">
-                    @for($i=1;$i<=12;$i++) @php $v = sprintf('%02d', $i); @endphp
-                        <option value="{{ $v }}" @selected($v === $endM)>{{ $monthNames[$v] }}</option>
-                    @endfor
-                </select>
-                <select name="end_y" class="filter-select">
-                    @for($y=2024;$y<=2030;$y++)
-                        <option value="{{ $y }}" @selected($y === $endY)>{{ $y }}</option>
-                    @endfor
-                </select>
+        <form method="GET" action="{{ route('performance.index') }}" id="filterForm">
+            <div style="margin-bottom:12px;">
+                <label class="filter-label" style="display:block;margin-bottom:5px;"><i class="fa-solid fa-hourglass-start"></i> DARI</label>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                    <select name="start_m" class="filter-select" style="width:100%;">
+                        @for($i=1;$i<=12;$i++) @php $v = sprintf('%02d', $i); @endphp
+                            <option value="{{ $v }}" @selected($v === $startM)>{{ $monthNames[$v] }}</option>
+                        @endfor
+                    </select>
+                    <select name="start_y" class="filter-select" style="width:100%;">
+                        @for($y=2024;$y<=2030;$y++)
+                            <option value="{{ $y }}" @selected($y === $startY)>{{ $y }}</option>
+                        @endfor
+                    </select>
+                </div>
             </div>
-        </div>
-        <button type="submit" class="btn-filter"><i class="fa-solid fa-rotate"></i> UPDATE VIEW</button>
-    </form>
-    <div class="preset-wrap">
-        <span class="preset-label"><i class="fa-solid fa-clock-rotate-left"></i></span>
-        <button type="button" class="btn-preset" onclick="setPreset(3)">3M</button>
-        <button type="button" class="btn-preset" onclick="setPreset(6)">6M</button>
-        <button type="button" class="btn-preset" onclick="setPreset(12)">1Y</button>
-        <button type="button" class="btn-preset" onclick="setPreset(0)">ALL</button>
+            <div style="margin-bottom:14px;">
+                <label class="filter-label" style="display:block;margin-bottom:5px;"><i class="fa-solid fa-hourglass-end"></i> SAMPAI</label>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                    <select name="end_m" class="filter-select" style="width:100%;">
+                        @for($i=1;$i<=12;$i++) @php $v = sprintf('%02d', $i); @endphp
+                            <option value="{{ $v }}" @selected($v === $endM)>{{ $monthNames[$v] }}</option>
+                        @endfor
+                    </select>
+                    <select name="end_y" class="filter-select" style="width:100%;">
+                        @for($y=2024;$y<=2030;$y++)
+                            <option value="{{ $y }}" @selected($y === $endY)>{{ $y }}</option>
+                        @endfor
+                    </select>
+                </div>
+            </div>
+            <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;">
+                <button type="button" class="btn-preset" onclick="setPreset(3)">3M</button>
+                <button type="button" class="btn-preset" onclick="setPreset(6)">6M</button>
+                <button type="button" class="btn-preset" onclick="setPreset(12)">1Y</button>
+                <button type="button" class="btn-preset" onclick="setPreset(0)">ALL</button>
+            </div>
+            <button type="submit" class="btn-filter" style="width:100%;justify-content:center;"><i class="fa-solid fa-rotate"></i> Terapkan Filter</button>
+        </form>
     </div>
 </div>
 

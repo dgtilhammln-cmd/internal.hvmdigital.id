@@ -1817,9 +1817,13 @@
                     leafletMap.eachLayer(l => { if (l instanceof L.Marker) leafletMap.removeLayer(l); });
                     const bounds = [];
                     rows.forEach(ev => {
+                        const popupHtml = `<div style="color:#111;font-family:Montserrat,sans-serif;min-width:170px;">
+                            <div style="font-weight:800;font-size:0.82rem;margin-bottom:3px;">${ev.title || 'Meeting'}</div>
+                            <div style="font-size:0.72rem;color:#555;margin-bottom:8px;">${ev.event_date}${ev.location ? ' • ' + ev.location : ''}</div>
+                            <button type="button" onclick="openDayDetail('${ev.event_date}')" style="background:#b8f83b;color:#111;border:none;border-radius:8px;padding:5px 10px;font-size:0.7rem;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-pen"></i> Detail / Edit</button>
+                        </div>`;
                         if (ev.lat && ev.lng) {
-                            const mk = L.marker([ev.lat, ev.lng]).addTo(leafletMap)
-                                .bindPopup(`<strong>${ev.title}</strong><br>${ev.event_date} • ${ev.location || ''}`);
+                            const mk = L.marker([ev.lat, ev.lng]).addTo(leafletMap).bindPopup(popupHtml);
                             bounds.push([ev.lat, ev.lng]);
                         } else if (ev.location) {
                             fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(ev.location)}`)
@@ -1827,7 +1831,7 @@
                                 .then(geo => {
                                     if (geo && geo[0]) {
                                         const lat = parseFloat(geo[0].lat), lng = parseFloat(geo[0].lon);
-                                        L.marker([lat, lng]).addTo(leafletMap).bindPopup(`<strong>${ev.title}</strong><br>${ev.event_date} • ${ev.location}`);
+                                        L.marker([lat, lng]).addTo(leafletMap).bindPopup(popupHtml);
                                         fetch('/dashboard/events/coords', {
                                             method: 'POST',
                                             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
