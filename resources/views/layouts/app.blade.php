@@ -27,9 +27,6 @@
     @stack('styles')
 </head>
 <body>
-    <div class="ambient-glow glow-1"></div>
-    <div class="ambient-glow glow-2"></div>
-
     <div class="dashboard-wrapper">
         @include('partials.sidebar')
         <main class="main-content">
