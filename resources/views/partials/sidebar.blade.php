@@ -10,7 +10,7 @@
     $isInvoice      = request()->routeIs('invoice.*');
     $isTeams        = request()->routeIs('teams.*');
     $isSettings     = request()->routeIs('settings.*');
-    $isMoreMobile   = $isClients || $isProspects || $isInvoice || $isTeams || $isSettings;
+    $isMoreMobile   = $isNeraca || $isProspects || $isInvoice || $isTeams || $isSettings;
     $pageTitle      = $isOverview ? 'Overview' : ($isNeraca ? 'Neraca Keuangan' : ($isPerfOverview ? 'Performance' : ($isClients ? 'Clients' : ($isProspects ? 'Prospects' : ($isInvoice ? 'Invoice' : ($isTeams ? 'Teams' : ($isSettings ? 'Settings' : 'Finance Payment')))))));
 @endphp
 
@@ -64,8 +64,9 @@
         @endif
 
         <!-- 2. Mobile Performance -->
-        <a href="{{ $isSuper ? route('performance.index') : route('clients.index') }}" class="nav-item mobile-only-nav {{ ($isSuper ? $isPerfOverview : $isClients) ? 'active' : '' }}" title="{{ $isSuper ? 'Performance' : 'Clients' }}">
-            <i class="fa-solid {{ $isSuper ? 'fa-chart-pie' : 'fa-users' }} nav-icon"></i>
+        <a href="{{ $isSuper ? route('performance.index') : route('teams.index') }}" class="nav-item mobile-only-nav {{ ($isSuper ? $isPerfOverview : $isTeams) ? 'active' : '' }}" title="{{ $isSuper ? 'Performance' : 'Teams' }}">
+            <i class="fa-solid {{ $isSuper ? 'fa-chart-pie' : 'fa-user-friends' }} nav-icon"></i>
+            <span class="nav-text">{{ $isSuper ? 'Performance' : 'Teams' }}</span>
         </a>
 
         <!-- Desktop: Clients & Prospects -->
@@ -84,9 +85,10 @@
             <span class="nav-text">{{ $isSuper ? 'Payment' : 'Prospects' }}</span>
         </a>
 
-        <!-- 4. Mobile Neraca / Teams -->
-        <a href="{{ $isSuper ? route('performance.neraca') : route('teams.index') }}" class="nav-item mobile-only-nav {{ ($isSuper ? $isNeraca : $isTeams) ? 'active' : '' }}" title="{{ $isSuper ? 'Neraca' : 'Teams' }}">
-            <i class="fa-solid {{ $isSuper ? 'fa-scale-balanced' : 'fa-user-friends' }} nav-icon"></i>
+        <!-- 4. Mobile Clients -->
+        <a href="{{ route('clients.index') }}" class="nav-item mobile-only-nav {{ $isClients ? 'active' : '' }}" title="Clients">
+            <i class="fa-solid fa-users nav-icon"></i>
+            <span class="nav-text">Clients</span>
         </a>
 
         <!-- Desktop: Invoice, Teams, Settings -->
@@ -112,6 +114,7 @@
         <!-- 5. Mobile More / Menu Sheet Trigger -->
         <button type="button" class="nav-item mobile-only-nav {{ $isMoreMobile ? 'active' : '' }}" onclick="openMobileMenu()" title="Menu">
             <i class="fa-solid fa-grip nav-icon"></i>
+            <span class="nav-text">Menu</span>
         </button>
 
         <div class="sidebar-footer">
@@ -144,7 +147,9 @@
         </div>
 
         <div class="mms-grid">
-            <a href="{{ route('clients.index') }}" class="mms-tile"><i class="fa-solid fa-users"></i><span>Clients</span></a>
+            @if($isSuper)
+                <a href="{{ route('performance.neraca') }}" class="mms-tile"><i class="fa-solid fa-scale-balanced"></i><span>Neraca</span></a>
+            @endif
             <a href="{{ route('prospects.index') }}" class="mms-tile"><i class="fa-solid fa-binoculars"></i><span>Prospects</span></a>
             @if($isSuper)
                 <a href="{{ route('invoice.index') }}" class="mms-tile"><i class="fa-solid fa-file-invoice"></i><span>Invoice</span></a>

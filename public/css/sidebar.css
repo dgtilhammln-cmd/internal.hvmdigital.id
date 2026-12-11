@@ -218,15 +218,24 @@
         display: none !important;
     }
 
-    /* Active Item: Wide Electric Lime Pill like Image 2 */
+    /* Active Item: Wide Electric Lime Pill with Icon + Label like Image 1 */
     .nav-item.active {
-        width: 76px;
+        width: auto !important;
+        padding: 0 15px !important;
+        gap: 7px;
         background: #b8f83b !important;
         color: #111318 !important;
         box-shadow: 0 4px 16px rgba(184, 248, 59, 0.35);
     }
     .nav-item.active .nav-icon {
         color: #111318 !important;
+    }
+    .nav-item.active .nav-text {
+        display: inline-block !important;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #111318 !important;
+        white-space: nowrap;
     }
 
     .mobile-only-nav { display: flex !important; }
