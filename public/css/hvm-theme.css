@@ -453,7 +453,38 @@ html[data-theme="light"] .toast {
         max-width: 100% !important;
         max-height: 88dvh !important;
         border-radius: 26px 26px 0 0 !important;
-        padding: 22px 18px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+        padding: 16px 16px calc(22px + env(safe-area-inset-bottom, 0px)) !important;
+        position: relative;
+        animation: iosSheetIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .modal-content::before, .modal-box::before {
+        content: '';
+        display: block;
+        width: 38px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--text-dim);
+        opacity: 0.45;
+        margin: 0 auto 12px;
+    }
+    @keyframes iosSheetIn {
+        from { transform: translateY(28px); opacity: 0.6; }
+        to   { transform: translateY(0); opacity: 1; }
+    }
+    input[type="file"].f-inp {
+        padding: 5px 8px !important;
+        font-size: 0.76rem !important;
+    }
+    input[type="file"].f-inp::file-selector-button {
+        background: var(--lime-solid);
+        color: var(--lime-ink);
+        border: none;
+        border-radius: 8px;
+        padding: 5px 10px;
+        font-weight: 700;
+        font-size: 0.72rem;
+        margin-right: 8px;
+        cursor: pointer;
     }
 
     /* Hide duplicate big page headline on mobile (already in mobile topbar) */

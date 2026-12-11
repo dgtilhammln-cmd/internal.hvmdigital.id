@@ -31,13 +31,17 @@
 .f-grp { display:flex; flex-direction:column; gap:5px; }
 .f-grp.full { grid-column:span 2; }
 .f-grp label { font-size:0.65rem; font-weight:800; text-transform:uppercase; color:var(--text-muted); }
-.d-row { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid var(--divider); font-size:0.83rem; }
-.d-lbl { color:var(--text-muted); font-weight:600; }
-.d-val { color:var(--text); font-weight:700; text-align:right; }
+.d-group { background:var(--pill-bg); border:1px solid var(--card-border); border-radius:16px; padding:4px 14px; margin-bottom:14px; }
+.d-row { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:9px 0; border-bottom:1px solid var(--divider); font-size:0.81rem; }
+.d-row:last-child { border-bottom:none; }
+.d-row.col { flex-direction:column; gap:4px; }
+.d-lbl { color:var(--text-muted); font-weight:600; flex-shrink:0; }
+.d-val { color:var(--text); font-weight:700; text-align:right; word-break:break-word; }
+.d-row.col .d-val { text-align:left; font-weight:500; line-height:1.5; color:var(--text-soft); }
 .m-item { background:var(--pill-bg); border:1px solid var(--card-border); border-radius:12px; padding:10px 12px; margin-bottom:8px; font-size:0.8rem; }
 .toast-msg { position:fixed; top:20px; right:20px; z-index:100001; background:#17181e; color:#fff; padding:12px 18px; border-radius:14px; font-size:0.82rem; font-weight:700; display:flex; align-items:center; gap:8px; box-shadow:0 10px 30px rgba(0,0,0,0.35); }
 @media(max-width:1100px) { .t-grid { grid-template-columns:repeat(2,1fr); } }
-@media(max-width:768px) { .t-grid { grid-template-columns:1fr; } .f-grid { grid-template-columns:1fr; } .f-grp.full { grid-column:span 1; } }
+@media(max-width:768px) { .t-grid { grid-template-columns:1fr; } .f-grid { grid-template-columns:1fr 1fr; gap:9px; } .f-grp.full { grid-column:span 2; } }
 </style>
 @endpush
 
@@ -249,13 +253,15 @@ function viewDetail(t) {
                 <div style="font-size:0.8rem;color:var(--text-muted);">${t.position || '-'} &bull; ${String(t.role || '').toUpperCase()}</div>
             </div>
         </div>
-        <div class="d-row"><span class="d-lbl">Email</span><span class="d-val">${t.email || '-'}</span></div>
-        <div class="d-row"><span class="d-lbl">WhatsApp</span><span class="d-val">${t.whatsapp || '-'}</span></div>
-        <div class="d-row"><span class="d-lbl">No. Telepon</span><span class="d-val">${t.phone || '-'}</span></div>
-        <div class="d-row"><span class="d-lbl">Domisili</span><span class="d-val">${t.domicile || '-'}</span></div>
-        <div class="d-row"><span class="d-lbl">Pendidikan</span><span class="d-val">${t.education || '-'}</span></div>
-        <div class="d-row"><span class="d-lbl">Periode Kerja</span><span class="d-val">${t.start_date || '-'} s/d ${t.end_date || 'Sekarang'}</span></div>
-        <div class="d-row"><span class="d-lbl">Jobdesk</span><span class="d-val" style="max-width:65%;">${t.jobdesk || '-'}</span></div>
+        <div class="d-group">
+            <div class="d-row"><span class="d-lbl">Email</span><span class="d-val">${t.email || '-'}</span></div>
+            <div class="d-row"><span class="d-lbl">WhatsApp</span><span class="d-val">${t.whatsapp || '-'}</span></div>
+            <div class="d-row"><span class="d-lbl">No. Telepon</span><span class="d-val">${t.phone || '-'}</span></div>
+            <div class="d-row"><span class="d-lbl">Domisili</span><span class="d-val">${t.domicile || '-'}</span></div>
+            <div class="d-row"><span class="d-lbl">Pendidikan</span><span class="d-val">${t.education || '-'}</span></div>
+            <div class="d-row"><span class="d-lbl">Periode Kerja</span><span class="d-val">${t.start_date || '-'} s/d ${t.end_date || 'Sekarang'}</span></div>
+            <div class="d-row col"><span class="d-lbl">Jobdesk</span><span class="d-val">${t.jobdesk || '-'}</span></div>
+        </div>
         ${t.id_card ? `<div style="margin-top:12px;"><button type="button" class="btn-sec" onclick="viewIdCard('/uploads/teams/${t.id_card}')"><i class="fa-solid fa-address-card"></i> Lihat ID Card</button></div>` : ''}
         <div style="margin-top:16px;font-size:0.72rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;">Riwayat Meeting</div>
         <div id="teamMeetingsBox" style="margin-top:8px;font-size:0.8rem;color:var(--text-muted);">Memuat...</div>
