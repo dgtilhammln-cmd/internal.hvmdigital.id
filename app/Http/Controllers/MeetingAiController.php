@@ -87,39 +87,40 @@ class MeetingAiController extends Controller
         $file = $request->file('audio');
         $ext = strtolower($file->getClientOriginalExtension() ?: 'webm');
 
-        // Fallback: Only OpenRouter (no Whisper key needed) using Gemini Flash audio via OpenRouter
+        // Fallback: Only OpenRouter (no Whisper key needed) using active audio-capable models
         if ($sttKey === '' && $aiProvider === 'openrouter' && $aiKey !== '') {
             try {
                 $b64 = base64_encode((string) file_get_contents($file->getRealPath()));
                 $fmt = in_array($ext, ['mp3', 'wav', 'ogg', 'flac', 'aac', 'm4a', 'webm'], true) ? $ext : 'webm';
                 if ($fmt === 'm4a') $fmt = 'mp4';
 
-                $res = Http::timeout(45)
-                    ->withHeaders([
-                        'HTTP-Referer' => config('app.url', 'https://internal.hvmdigital.id'),
-                        'X-Title'      => 'HVM Digital Internal',
-                    ])
-                    ->withToken($aiKey)
-                    ->post('https://openrouter.ai/api/v1/chat/completions', [
-                        'model'    => 'google/gemini-2.0-flash-001',
-                        'messages' => [[
-                            'role'    => 'user',
-                            'content' => [
-                                ['type' => 'text', 'text' => 'Transkrip audio ini ke teks Bahasa Indonesia secara akurat tanpa komentar tambahan. Jika hening/tidak ada suara, balas kosong.'],
-                                ['type' => 'input_audio', 'input_audio' => ['data' => $b64, 'format' => $fmt]],
-                            ],
-                        ]],
-                    ]);
+                $lastErr = 'Gagal transkrip audio.';
+                foreach (['google/gemini-2.5-flash', 'openai/gpt-4o-audio-preview'] as $audioModel) {
+                    $res = Http::timeout(45)
+                        ->withHeaders([
+                            'HTTP-Referer' => config('app.url', 'https://internal.hvmdigital.id'),
+                            'X-Title'      => 'HVM Digital Internal',
+                        ])
+                        ->withToken($aiKey)
+                        ->post('https://openrouter.ai/api/v1/chat/completions', [
+                            'model'    => $audioModel,
+                            'messages' => [[
+                                'role'    => 'user',
+                                'content' => [
+                                    ['type' => 'text', 'text' => 'Transkrip audio ini ke teks Bahasa Indonesia secara akurat tanpa komentar tambahan. Jika hening/tidak ada suara, balas kosong.'],
+                                    ['type' => 'input_audio', 'input_audio' => ['data' => $b64, 'format' => $fmt]],
+                                ],
+                            ]],
+                        ]);
 
-                if (!$res->successful()) {
-                    return response()->json([
-                        'ok'      => false,
-                        'message' => 'OpenRouter Audio (' . $res->status() . '): ' . ($res->json('error.message') ?? 'Gagal transkrip'),
-                    ], 502);
+                    if ($res->successful()) {
+                        $text = trim((string) data_get($res->json(), 'choices.0.message.content', ''));
+                        return response()->json(['ok' => true, 'text' => $text]);
+                    }
+                    $lastErr = 'OpenRouter Audio (' . $res->status() . '): ' . ($res->json('error.message') ?? 'Model tidak tersedia');
                 }
 
-                $text = trim((string) data_get($res->json(), 'choices.0.message.content', ''));
-                return response()->json(['ok' => true, 'text' => $text]);
+                return response()->json(['ok' => false, 'message' => $lastErr], 502);
             } catch (\Throwable $e) {
                 return response()->json(['ok' => false, 'message' => 'OpenRouter Audio gagal: ' . $e->getMessage()], 500);
             }
