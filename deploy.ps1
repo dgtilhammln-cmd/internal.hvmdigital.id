@@ -1,4 +1,4 @@
-# deploy.ps1 — HVM Digital Laravel 13 Deploy Script
+﻿# deploy.ps1 — HVM Digital Laravel 13 Deploy Script
 # Jalankan: .\deploy.ps1
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -28,10 +28,10 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host "[4/4] Deploy & Optimize di Hostinger via SSH..." -ForegroundColor Yellow
-$remoteCmd = "cd domains/internal.hvmdigital.id/public_html && git fetch origin && git reset --hard origin/master && composer install --no-dev --optimize-autoloader --no-interaction && php artisan migrate --force && php artisan optimize"
+$remoteCmd = 'cd domains/internal.hvmdigital.id/public_html && git fetch origin && git reset --hard origin/master && PHP_BIN=$(command -v php83 || command -v php84 || ls /opt/alt/php83/usr/bin/php /opt/alt/php84/usr/bin/php 2>/dev/null | head -n1 || command -v php) && COMP_BIN=$(command -v composer) && $PHP_BIN $COMP_BIN install --no-dev --optimize-autoloader --no-interaction && $PHP_BIN artisan migrate --force && $PHP_BIN artisan optimize'
 ssh -p 65002 u664715641@46.202.186.86 $remoteCmd
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "[ERROR] Deploy ke Hostinger gagal. Cek password/SSH key." -ForegroundColor Red
+    Write-Host "[ERROR] Deploy ke Hostinger gagal. Cek output error di atas (pastikan PHP >= 8.3 aktif di hPanel)." -ForegroundColor Red
     Read-Host "Tekan Enter untuk keluar"
     exit 1
 }
