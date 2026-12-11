@@ -700,6 +700,7 @@ body.sensor-on .sensor-val { filter: blur(7px); user-select: none; }
 .hw-tile i { font-size: 1.25rem; color: var(--neon-main); }
 .hw-tile span { font-size: 0.78rem; font-weight: 600; color: var(--text-soft); }
 @media (max-width: 768px) {
+    .mobile-app-bar { display: none !important; }
     .hero-wallet { padding: 18px 16px; border-radius: 22px; }
     .hw-shortcuts { gap: 8px; }
     .hw-tile { padding: 13px 6px; border-radius: 15px; gap: 7px; }
@@ -730,6 +731,9 @@ body.sensor-on .sensor-val { filter: blur(7px); user-select: none; }
             </div>
         </div>
         <div class="hw-icons">
+            <button type="button" class="hw-ico-btn" onclick="toggleTheme()" title="Ganti Tema Light / Dark">
+                <i class="fa-solid fa-sun theme-icon"></i>
+            </button>
             <button type="button" class="hw-ico-btn" onclick="document.getElementById('periodModal').classList.add('active')" title="Filter Periode &amp; Sensor">
                 <i class="fa-solid fa-sliders"></i>
             </button>
@@ -741,9 +745,9 @@ body.sensor-on .sensor-val { filter: blur(7px); user-select: none; }
 
     <div class="hw-bal-head">
         <span class="hw-bal-lbl">Total Revenue ({{ $monthLabel }} {{ $selectedYear }})</span>
-        <span class="hw-pct-pill {{ $revDiffPct >= 0 ? 'up' : 'down' }}">
-            <i class="fa-solid {{ $revDiffPct >= 0 ? 'fa-caret-up' : 'fa-caret-down' }}"></i>
-            {{ $revDiffPct >= 0 ? '+' : '' }}{{ number_format($revDiffPct, 2) }}%
+        <span class="hw-pct-pill up">
+            <i class="fa-solid fa-location-dot"></i>
+            {{ $meetingsDone }}/{{ $meetingTarget }} Visit
         </span>
     </div>
 
@@ -824,111 +828,6 @@ body.sensor-on .sensor-val { filter: blur(7px); user-select: none; }
         @empty
             <div style="text-align:center;color:var(--text-muted);padding:20px;">Belum ada notifikasi.</div>
         @endforelse
-    </div>
-</div>
-
-<!-- TOP DECK: 3 RESTORED TARGET CARDS -->
-<div class="targets-deck">
-    <!-- CARD 1: MONTHLY TARGET -->
-    <div class="target-premium-card">
-        <div class="tp-header">
-            <div class="tp-label">MONTHLY TARGET</div>
-            <div class="tp-badge {{ $levelTone }}">
-                <i class="fa-solid fa-{{ $levelTone === 'good' ? 'circle-check' : ($levelTone === 'info' ? 'chart-line' : 'arrow-down') }}"></i>
-                <span>{{ $levelLabel }}</span>
-            </div>
-        </div>
-
-        <div class="tp-amount-row">
-            <div class="tp-achieved sensor-val">
-                {{ $isSuper ? 'Rp ' . number_format($achieved / 1000000, 1) : '•••' }}<span class="tp-unit">jt</span>
-            </div>
-            <div class="tp-separator">/</div>
-            <div class="tp-goal">Rp {{ number_format($monthlyTarget / 1000000, 0) }}<span class="tp-unit">jt</span></div>
-        </div>
-
-        <div class="tp-track-wrap">
-            <div class="tp-track">
-                <div class="tp-zone zone-red" style="width:25%;left:0"></div>
-                <div class="tp-zone zone-yellow" style="width:25%;left:25%"></div>
-                <div class="tp-zone zone-green" style="width:50%;left:50%"></div>
-                <div class="tp-fill" style="width:{{ $targetPct }}%"></div>
-                <div class="tp-thumb" style="left:{{ $targetPct }}%"></div>
-            </div>
-            <div class="tp-milestones">
-                <div class="tp-milestone" style="left:0%"><div class="ms-dot"></div><span class="ms-label">0</span></div>
-                <div class="tp-milestone" style="left:25%"><div class="ms-dot {{ $achieved >= 10000000 ? 'ms-done' : '' }}"></div><span class="ms-label">10jt</span><span class="ms-tag">Target 1</span></div>
-                <div class="tp-milestone" style="left:50%"><div class="ms-dot {{ $achieved >= 20000000 ? 'ms-done' : '' }}"></div><span class="ms-label">20jt</span><span class="ms-tag">Target 2</span></div>
-                <div class="tp-milestone" style="left:100%"><div class="ms-dot {{ $achieved >= 40000000 ? 'ms-done' : '' }}"></div><span class="ms-label">40jt</span><span class="ms-tag">Reached</span></div>
-            </div>
-        </div>
-
-        <div class="tp-footer">
-            <div><span class="tp-stat-label">Progress</span><span class="tp-stat-val">{{ number_format($targetPct, 1) }}%</span></div>
-            <span class="tp-msg">{{ $achieved >= 40000000 ? 'Target Reached!' : ($achieved >= 10000000 ? 'On Track' : 'Butuh Usaha Lebih') }}</span>
-            <div style="text-align:right;"><span class="tp-stat-label">Gap Target</span><span class="tp-stat-val sensor-val">{{ $isSuper ? ($targetGap > 0 ? 'Rp ' . number_format($targetGap / 1000000, 1) . 'jt' : 'DONE!') : '•••' }}</span></div>
-        </div>
-    </div>
-
-    <!-- CARD 2: CLIENT DEAL -->
-    <div class="target-premium-card">
-        <div class="tp-header">
-            <div class="tp-label">CLIENT DEAL</div>
-            <div class="tp-badge"><i class="fa-solid fa-user-check"></i><span>{{ $dealsCount }} CLIENT +</span></div>
-        </div>
-
-        <div class="deal-row">
-            <div>
-                <div class="deal-big">{{ $dealsCount }} <span class="tp-unit">Client +</span></div>
-                <div class="deal-sub">Total Client Deal</div>
-            </div>
-            <div style="text-align:right;">
-                <div class="deal-big sensor-val" style="font-size:1.45rem;">{{ $isSuper ? 'Rp ' . number_format($achieved / 1000000, 1) : '•••' }}<span class="tp-unit">jt</span></div>
-                <div class="deal-sub">Nominal Deal</div>
-            </div>
-        </div>
-
-        <div class="tp-footer">
-            <div><span class="tp-stat-label">Rate Konversi</span><span class="tp-stat-val">{{ number_format($conversionRate, 1) }}%</span></div>
-            <span class="tp-msg"><i class="fa-solid fa-handshake"></i> {{ $dealsCount }} Deal / {{ $meetingsDone }} Meet</span>
-            <div style="text-align:right;"><span class="tp-stat-label">Periode</span><span class="tp-stat-val">{{ strtoupper($monthLabel) }}</span></div>
-        </div>
-    </div>
-
-    <!-- CARD 3: MEETING TARGET -->
-    <div class="target-premium-card">
-        <div class="tp-header">
-            <div class="tp-label">MEETING TARGET</div>
-            <div class="tp-badge good"><i class="fa-solid fa-calendar-check"></i><span>SINKRON</span></div>
-        </div>
-
-        <div class="tp-amount-row">
-            <div class="tp-achieved">{{ $meetingsDone }}<span class="tp-unit">meet</span></div>
-            <div class="tp-separator">/</div>
-            <div class="tp-goal">{{ $meetingTarget }}<span class="tp-unit">meet</span></div>
-        </div>
-
-        <div class="tp-track-wrap">
-            <div class="tp-track">
-                <div class="tp-zone zone-red" style="width:33.3%;left:0"></div>
-                <div class="tp-zone zone-yellow" style="width:33.3%;left:33.3%"></div>
-                <div class="tp-zone zone-green" style="width:33.4%;left:66.6%"></div>
-                <div class="tp-fill" style="width:{{ $meetingPct }}%"></div>
-                <div class="tp-thumb" style="left:{{ $meetingPct }}%"></div>
-            </div>
-            <div class="tp-milestones">
-                <div class="tp-milestone" style="left:0%"><div class="ms-dot"></div><span class="ms-label">0</span></div>
-                <div class="tp-milestone" style="left:33.3%"><div class="ms-dot {{ $meetingsDone >= 4 ? 'ms-done' : '' }}"></div><span class="ms-label">4</span><span class="ms-tag">Target 1</span></div>
-                <div class="tp-milestone" style="left:66.6%"><div class="ms-dot {{ $meetingsDone >= 8 ? 'ms-done' : '' }}"></div><span class="ms-label">8</span><span class="ms-tag">Target 2</span></div>
-                <div class="tp-milestone" style="left:100%"><div class="ms-dot {{ $meetingsDone >= 12 ? 'ms-done' : '' }}"></div><span class="ms-label">12</span><span class="ms-tag">Reached</span></div>
-            </div>
-        </div>
-
-        <div class="tp-footer">
-            <div><span class="tp-stat-label">Progress</span><span class="tp-stat-val">{{ number_format($meetingPct, 1) }}%</span></div>
-            <span class="tp-msg">{{ $activeClientsTotal }} Active Clients</span>
-            <div style="text-align:right;"><span class="tp-stat-label">Target</span><span class="tp-stat-val">{{ $meetingTarget }} Meet</span></div>
-        </div>
     </div>
 </div>
 

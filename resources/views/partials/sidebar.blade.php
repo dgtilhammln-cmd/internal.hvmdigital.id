@@ -36,10 +36,10 @@
     </div>
 
     <div class="nav-list">
-        <!-- 1. Overview -->
-        <a href="{{ route('dashboard') }}" class="nav-item {{ $isOverview ? 'active' : '' }}" title="Overview">
+        <!-- 1. Overview / Home -->
+        <a href="{{ route('dashboard') }}" class="nav-item {{ $isOverview ? 'active' : '' }}" title="Home">
             <i class="fa-solid fa-house nav-icon"></i>
-            <span class="nav-text">Overview</span>
+            <span class="nav-text">Home</span>
         </a>
 
         <!-- 2. Desktop Performance + Submenu -->
