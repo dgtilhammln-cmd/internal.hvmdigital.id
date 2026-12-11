@@ -135,7 +135,14 @@ class MeetingAiController extends Controller
                         $text = trim((string) data_get($res->json(), 'choices.0.message.content', ''));
                         return response()->json(['ok' => true, 'text' => $text]);
                     }
-                    $lastErr = 'OpenRouter (' . $audioModel . '): ' . ($res->json('error.message') ?? 'HTTP ' . $res->status());
+                    $errTxt = (string) ($res->json('error.message') ?? ('HTTP ' . $res->status()));
+                    if ($res->status() === 402 || str_contains(strtolower($errTxt), 'balance for audio')) {
+                        return response()->json([
+                            'ok'      => false,
+                            'message' => 'OpenRouter mewajibkan saldo minimal $0.50 untuk fitur Upload Audio / Google Meet Audio. Solusi GRATIS: buat API Key gratis di console.groq.com lalu masukkan ke Settings → Whisper API Key.',
+                        ], 402);
+                    }
+                    $lastErr = 'OpenRouter (' . $audioModel . '): ' . $errTxt;
                 }
 
                 return response()->json(['ok' => false, 'message' => $lastErr], 502);
