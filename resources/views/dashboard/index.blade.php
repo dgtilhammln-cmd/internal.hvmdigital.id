@@ -2188,7 +2188,20 @@
 
             const nb = document.getElementById('pwNextBadge');
             if (nb && slot.next) {
-                nb.textContent = hitNow ? '• Masuk ' + hitNow : '• ' + slot.next.key + ' ' + String(slot.next.t).substring(0, 5);
+                if (hitNow) {
+                    nb.textContent = '• Masuk ' + hitNow;
+                } else {
+                    const [nh, nm] = String(slot.next.t || '00:00').substring(0, 5).split(':').map(Number);
+                    const target = new Date(now);
+                    target.setHours(nh, nm, 0, 0);
+                    if (target <= now) target.setDate(target.getDate() + 1);
+                    const diffSec = Math.max(0, Math.floor((target - now) / 1000));
+                    const hh = String(Math.floor(diffSec / 3600)).padStart(2, '0');
+                    const mm = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
+                    const ss = String(diffSec % 60).padStart(2, '0');
+                    nb.style.fontVariantNumeric = 'tabular-nums';
+                    nb.textContent = '• Menuju ' + slot.next.key + ' ' + hh + ':' + mm + ':' + ss;
+                }
             }
         }
 
@@ -2230,7 +2243,7 @@
             } else {
                 loadLocationWeatherPrayer(-7.2575, 112.7521);
             }
-            setInterval(updatePrayerHighlight, 15000);
+            setInterval(updatePrayerHighlight, 1000);
         })();
     </script>
 @endpush
