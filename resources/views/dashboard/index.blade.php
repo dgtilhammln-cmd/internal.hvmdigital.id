@@ -273,8 +273,8 @@ body.sensor-on .sensor-val { filter: blur(7px); user-select: none; }
 .f-grp.full { grid-column:span 2; }
 .f-grp label { font-size:0.65rem; font-weight:800; text-transform:uppercase; color:var(--text-muted); }
 .f-inp { background:var(--input-bg); border:1px solid var(--input-border); border-radius:12px; padding:9px 12px; color:var(--text); font-size:0.84rem; font-family:inherit; outline:none; width:100%; }
-.chip-row { display:flex; gap:6px; flex-wrap:wrap; }
-.chip-opt { padding:6px 12px; border-radius:999px; border:1px solid var(--card-border); background:var(--pill-bg); color:var(--text-muted); font-size:0.74rem; font-weight:700; cursor:pointer; }
+.chip-row { display:flex; gap:8px 6px; flex-wrap:wrap; }
+.chip-opt { display:inline-flex; align-items:center; gap:5px; padding:6px 11px; border-radius:999px; border:1px solid var(--card-border); background:var(--pill-bg); color:var(--text-muted); font-size:0.74rem; font-weight:700; cursor:pointer; line-height:1.2; }
 .chip-opt.active { background:var(--lime-solid); color:var(--lime-ink); border-color:var(--lime-solid); }
 .toast-msg { position:fixed; top:20px; right:20px; z-index:100001; background:#17181e; color:#fff; padding:12px 18px; border-radius:14px; font-size:0.82rem; font-weight:700; display:flex; align-items:center; gap:8px; }
 @media(max-width:1100px) { .panels-grid.split-2, .panels-grid.split-3 { grid-template-columns: 1fr; } }

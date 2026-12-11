@@ -508,36 +508,68 @@ html[data-theme="light"] .toast {
 
     /* Compact, minimalist, proportional buttons & controls on mobile across all pages */
     .btn-prim, .btn-sec, .btn-act, .btn-icon-outline, .btn-add-meet,
-    .btn-neon, .btn-submit, .btn-filter, .btn-export, .c-btn, .t-btn,
-    .sensor-btn, .dash-select {
-        padding: 7px 12px !important;
-        font-size: 0.74rem !important;
+    .btn-neon, .btn-submit, .btn-filter, .btn-export, .btn-add-in,
+    .btn-add-out, .btn-update, .btn-apply, .btn-reset, .c-btn, .t-btn,
+    .sensor-btn, .dash-select, .view-tab, .shortcut-btn, .quick-btn {
+        padding: 6px 11px !important;
+        font-size: 0.73rem !important;
         border-radius: 10px !important;
-        min-height: 34px !important;
+        min-height: 32px !important;
+        height: auto !important;
         gap: 5px !important;
         line-height: 1.2 !important;
+    }
+    .btn-update, .btn-apply {
+        padding: 8px 14px !important;
+        min-height: 36px !important;
     }
     .dash-select {
         padding-right: 24px !important;
     }
-    .submenu-tabs, .p-tabs, .cal-nav, .hl-actions, .headline-actions {
+    .submenu-tabs, .p-tabs, .cal-nav, .hl-actions, .headline-actions,
+    .toolbar-actions, .view-tabs {
         gap: 6px !important;
         flex-wrap: wrap !important;
     }
+    .submenu-tabs {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        scrollbar-width: none;
+    }
+    .submenu-tabs::-webkit-scrollbar { display: none; }
+    .submenu-tab {
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
+    }
     .submenu-tab, .p-tab, .cal-btn, .preset-btn, .m-tab, .sw-btn, .chip-opt {
         padding: 6px 10px !important;
-        font-size: 0.72rem !important;
+        font-size: 0.71rem !important;
         border-radius: 9px !important;
+        line-height: 1.2 !important;
     }
-    .filter-bar, .date-filter-bar, .f-bar {
+    .chip-row {
+        row-gap: 8px !important;
+        column-gap: 6px !important;
+    }
+    .filter-bar, .date-filter-bar, .f-bar, .filter-card, .controls-card {
         padding: 10px 12px !important;
         gap: 8px !important;
         border-radius: 14px !important;
         margin-bottom: 14px !important;
     }
-    .f-inp {
+    .f-inp, .filter-input, .filter-select {
         padding: 7px 10px !important;
         min-height: 36px !important;
         border-radius: 10px !important;
     }
+    .shortcut-row, .shortcuts-wrap, .quick-filters {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        gap: 6px !important;
+        scrollbar-width: none;
+    }
+    .shortcut-row::-webkit-scrollbar,
+    .shortcuts-wrap::-webkit-scrollbar,
+    .quick-filters::-webkit-scrollbar { display: none; }
 }
