@@ -5,54 +5,86 @@
 @push('styles')
 <style>
 .mod-head { display:flex; justify-content:space-between; align-items:center; gap:14px; margin-bottom:20px; flex-wrap:wrap; }
-.mod-head h1 { font-size:1.6rem; font-weight:900; color:var(--text); }
+.mod-head h1 { font-size:1.6rem; font-weight:700; color:var(--text); letter-spacing:-0.3px; }
 .mod-head p { font-size:0.8rem; color:var(--text-muted); margin-top:3px; }
 .btn-prim { display:inline-flex; align-items:center; gap:8px; background:var(--lime-solid); color:var(--lime-ink); border:none; border-radius:999px; padding:10px 18px; font-size:0.8rem; font-weight:800; cursor:pointer; font-family:inherit; text-decoration:none; }
+.btn-prim:hover { opacity:0.92; }
+
 .kpi-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:18px; }
 .kpi-box { background:var(--card-bg); border:1px solid var(--card-border); border-radius:20px; padding:16px 18px; box-shadow:var(--card-shadow); display:flex; align-items:center; gap:12px; }
 .kpi-ico { width:40px; height:40px; border-radius:13px; background:var(--lime-solid); color:var(--lime-ink); display:flex; align-items:center; justify-content:center; font-size:0.95rem; flex-shrink:0; }
 .kpi-val { font-size:1.3rem; font-weight:900; color:var(--text); line-height:1.1; }
 .kpi-lbl { font-size:0.68rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px; margin-top:2px; }
+
 .filter-bar { background:var(--card-bg); border:1px solid var(--card-border); border-radius:20px; padding:14px 16px; box-shadow:var(--card-shadow); display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:18px; }
-.f-inp { background:var(--input-bg); border:1px solid var(--input-border); border-radius:12px; padding:9px 14px; color:var(--text); font-size:0.84rem; font-family:inherit; outline:none; }
+.f-inp { background:var(--input-bg); border:1px solid var(--input-border); border-radius:12px; padding:9px 13px; color:var(--text); font-size:0.84rem; font-family:inherit; outline:none; width:100%; }
+.f-inp:focus { border-color:var(--lime-solid); }
+.filter-bar .f-inp { width:auto; }
+
 .client-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
-.c-card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:22px; padding:18px; box-shadow:var(--card-shadow); display:flex; flex-direction:column; gap:12px; min-width:0; }
+.c-card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:22px; padding:18px; box-shadow:var(--card-shadow); display:flex; flex-direction:column; gap:11px; min-width:0; }
 .c-top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .c-brand { display:flex; align-items:center; gap:11px; min-width:0; }
-.c-ava { width:42px; height:42px; border-radius:13px; background:var(--pill-bg); border:1px solid var(--card-border); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:0.9rem; color:var(--text); overflow:hidden; flex-shrink:0; }
+.c-ava { width:44px; height:44px; border-radius:14px; background:var(--pill-bg); border:1px solid var(--card-border); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:0.9rem; color:var(--text); overflow:hidden; flex-shrink:0; }
 .c-ava img { width:100%; height:100%; object-fit:cover; }
-.c-name { font-size:0.92rem; font-weight:800; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.c-name { font-size:0.94rem; font-weight:800; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .c-sub { font-size:0.7rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .st-pill { padding:4px 10px; border-radius:999px; font-size:0.65rem; font-weight:800; flex-shrink:0; }
 .st-active { background:var(--lime-solid); color:var(--lime-ink); }
 .st-other { background:rgba(255,90,90,0.14); color:var(--neon-red); }
-.c-meta { display:flex; flex-wrap:wrap; gap:6px; font-size:0.72rem; color:var(--text-muted); }
+.c-meta { display:flex; flex-wrap:wrap; gap:6px; font-size:0.71rem; color:var(--text-muted); }
 .c-chip { background:var(--pill-bg); padding:4px 10px; border-radius:999px; font-weight:600; }
-.c-actions { display:flex; gap:8px; margin-top:auto; padding-top:8px; border-top:1px solid var(--divider); }
+.c-social { display:flex; gap:6px; flex-wrap:wrap; }
+.s-ico { width:30px; height:30px; border-radius:9px; background:var(--pill-bg); border:1px solid var(--card-border); color:var(--text-muted); display:inline-flex; align-items:center; justify-content:center; font-size:0.78rem; text-decoration:none; }
+.s-ico:hover { color:var(--text); border-color:var(--lime-solid); }
+.c-actions { display:flex; gap:8px; margin-top:auto; padding-top:10px; border-top:1px solid var(--divider); }
 .c-btn { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:8px 10px; border-radius:12px; background:var(--pill-bg); border:1px solid var(--card-border); color:var(--text); font-size:0.74rem; font-weight:700; cursor:pointer; text-decoration:none; font-family:inherit; }
 .c-btn.del { flex:0 0 38px; color:var(--neon-red); }
-.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.75); backdrop-filter:blur(6px); z-index:10000; display:none; align-items:center; justify-content:center; padding:18px; }
+
+/* MODAL */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.75); backdrop-filter:blur(6px); z-index:10000; display:none; align-items:center; justify-content:center; padding:14px; }
 .modal-overlay.active { display:flex; }
-.modal-box { background:var(--card-solid); border:1px solid var(--card-border); border-radius:22px; width:100%; max-width:560px; max-height:90vh; overflow-y:auto; padding:24px; }
-.m-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid var(--divider); }
-.m-head h3 { font-size:1rem; font-weight:800; color:var(--text); }
+.modal-box { background:var(--card-solid); border:1px solid var(--card-border); border-radius:24px; width:100%; max-width:860px; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; }
+.m-head { display:flex; justify-content:space-between; align-items:center; padding:18px 22px; border-bottom:1px solid var(--divider); flex-shrink:0; }
+.m-head-left { display:flex; align-items:center; gap:12px; min-width:0; }
+.m-head h3 { font-size:1.05rem; font-weight:700; color:var(--text); }
+.m-tabs { display:flex; gap:6px; padding:10px 22px; border-bottom:1px solid var(--divider); overflow-x:auto; flex-shrink:0; background:var(--pill-bg); }
+.m-tab { padding:7px 13px; border-radius:999px; font-size:0.74rem; font-weight:700; color:var(--text-muted); cursor:pointer; white-space:nowrap; border:1px solid transparent; background:transparent; font-family:inherit; display:inline-flex; align-items:center; gap:6px; }
+.m-tab.active { background:var(--lime-solid); color:var(--lime-ink); font-weight:800; }
+.m-body { padding:20px 22px; overflow-y:auto; flex:1; }
+.tab-pane { display:none; }
+.tab-pane.active { display:block; }
+
 .f-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
 .f-grp { display:flex; flex-direction:column; gap:5px; }
 .f-grp.full { grid-column:span 2; }
-.f-grp label { font-size:0.65rem; font-weight:800; text-transform:uppercase; color:var(--text-muted); }
+.f-grp label { font-size:0.65rem; font-weight:800; text-transform:uppercase; color:var(--text-muted); letter-spacing:0.4px; }
+.sec-title { font-size:0.7rem; font-weight:900; text-transform:uppercase; letter-spacing:1.2px; color:var(--text-muted); margin:16px 0 10px; padding-bottom:6px; border-bottom:1px solid var(--divider); }
+
+.svc-row { background:var(--pill-bg); border:1px solid var(--card-border); border-radius:14px; padding:12px; margin-bottom:10px; display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.svc-row .full { grid-column:span 3; }
+.ms-card { background:var(--pill-bg); border:1px solid var(--card-border); border-left:4px solid var(--lime-solid); border-radius:14px; padding:14px; margin-bottom:10px; }
+.doc-item { display:flex; justify-content:space-between; align-items:center; gap:10px; background:var(--pill-bg); border:1px solid var(--card-border); border-radius:12px; padding:10px 14px; margin-bottom:8px; }
+.hist-item { display:flex; justify-content:space-between; align-items:center; gap:10px; background:var(--pill-bg); border:1px solid var(--card-border); border-radius:12px; padding:10px 14px; margin-bottom:8px; font-size:0.82rem; }
 .toast-msg { position:fixed; top:20px; right:20px; z-index:100001; background:#17181e; color:#fff; padding:12px 18px; border-radius:14px; font-size:0.82rem; font-weight:700; display:flex; align-items:center; gap:8px; box-shadow:0 10px 30px rgba(0,0,0,0.35); }
+
 @media(max-width:1180px) { .client-grid { grid-template-columns:repeat(2,1fr); } .kpi-4 { grid-template-columns:repeat(2,1fr); } }
-@media(max-width:768px) { .client-grid { grid-template-columns:1fr; } .f-grid { grid-template-columns:1fr; } .f-grp.full { grid-column:span 1; } }
+@media(max-width:768px) {
+    .client-grid { grid-template-columns:1fr; }
+    .f-grid, .svc-row { grid-template-columns:1fr; }
+    .f-grp.full, .svc-row .full { grid-column:span 1; }
+    .modal-box { max-height:96vh; border-radius:18px; }
+}
 </style>
 @endpush
 
 @section('content')
 <div class="mod-head">
     <div>
-        <h1>Clients</h1>
-        <p>Kelola database klien aktif, kontrak, dan riwayat proyek.</p>
+        <h1>Clients Database</h1>
+        <p>Manage partnership, contracts, service lifecycle, vault &amp; payment history.</p>
     </div>
-    <button type="button" class="btn-prim" onclick="openClientModal()"><i class="fa-solid fa-plus"></i> Tambah Client</button>
+    <button type="button" class="btn-prim" onclick="openClientModal()"><i class="fa-solid fa-plus"></i> New Client</button>
 </div>
 
 @if(session('popup'))
@@ -67,10 +99,10 @@
 </div>
 
 <form method="GET" action="{{ route('clients.index') }}" class="filter-bar">
-    <input type="text" name="q" class="f-inp" style="flex:1 1 220px;" placeholder="Cari nama perusahaan, PIC, kota, ID..." value="{{ $search }}">
+    <input type="text" name="q" class="f-inp" style="flex:1 1 220px;" placeholder="Cari ID / perusahaan / PIC / kota / layanan..." value="{{ $search }}">
     <select name="status" class="f-inp" onchange="this.form.submit()">
         <option value="">Semua Status</option>
-        @foreach(['Active', 'Suspended', 'Expired'] as $st)
+        @foreach(['Active', 'Inactive', 'Suspended', 'Expired'] as $st)
             <option value="{{ $st }}" @selected($status === $st)>{{ $st }}</option>
         @endforeach
     </select>
@@ -79,6 +111,12 @@
 
 <div class="client-grid">
     @forelse($clients as $c)
+        @php
+            $waClean = preg_replace('/[^0-9]/', '', (string) $c->whatsapp);
+            if (str_starts_with($waClean, '0')) $waClean = '62' . substr($waClean, 1);
+            $fmtUrl = fn($u) => $u ? (preg_match('~^https?://~i', $u) ? $u : 'https://' . $u) : '';
+            $hasExp = !empty($c->contract_end) && $c->contract_end !== '0000-00-00' && strtotime($c->contract_end) > 0;
+        @endphp
         <div class="c-card">
             <div class="c-top">
                 <div class="c-brand">
@@ -92,21 +130,35 @@
                     </div>
                     <div style="min-width:0;">
                         <div class="c-name">{{ $c->company_name }}</div>
-                        <div class="c-sub">#{{ $c->client_id }} &bull; {{ $c->pic_name ?: 'Tanpa PIC' }}</div>
+                        <div class="c-sub">#{{ $c->client_id }} &bull; {{ $c->pic_name ?: 'Tanpa PIC' }}{{ $c->pic_position ? ' (' . $c->pic_position . ')' : '' }}</div>
                     </div>
                 </div>
                 <span class="st-pill {{ $c->status === 'Active' ? 'st-active' : 'st-other' }}">{{ $c->status ?: 'Active' }}</span>
             </div>
 
             <div class="c-meta">
-                @if($c->contract_type)<span class="c-chip">{{ $c->contract_type }}</span>@endif
+                @if($c->sector)<span class="c-chip">{{ $c->sector }}</span>@endif
+                @if($c->contract_type)
+                    @foreach(explode(',', $c->contract_type) as $srv)
+                        @if(trim($srv) !== '')<span class="c-chip">{{ trim($srv) }}</span>@endif
+                    @endforeach
+                @endif
                 @if($c->city)<span class="c-chip"><i class="fa-solid fa-location-dot"></i> {{ $c->city }}</span>@endif
-                @if($c->contract_end && $c->contract_end !== '0000-00-00' && strtotime($c->contract_end) > 0)<span class="c-chip">Exp: {{ date('d M Y', strtotime($c->contract_end)) }}</span>@endif
+                @if($hasExp)<span class="c-chip">Exp: {{ date('d M Y', strtotime($c->contract_end)) }}</span>@endif
+            </div>
+
+            <div class="c-social">
+                @if($waClean)<a href="https://wa.me/{{ $waClean }}" target="_blank" class="s-ico" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>@endif
+                @if($c->email)<a href="mailto:{{ $c->email }}" class="s-ico" title="Email"><i class="fa-solid fa-envelope"></i></a>@endif
+                @if($c->link_drive)<a href="{{ $fmtUrl($c->link_drive) }}" target="_blank" class="s-ico" title="Google Drive"><i class="fa-brands fa-google-drive"></i></a>@endif
+                @if($c->link_website || $c->link_social)<a href="{{ $fmtUrl($c->link_website ?: $c->link_social) }}" target="_blank" class="s-ico" title="Website / Social"><i class="fa-solid fa-globe"></i></a>@endif
+                @if($c->link_planner)<a href="{{ $fmtUrl($c->link_planner) }}" target="_blank" class="s-ico" title="Planner"><i class="fa-solid fa-table-list"></i></a>@endif
+                @if($c->link_design)<a href="{{ $fmtUrl($c->link_design) }}" target="_blank" class="s-ico" title="Design"><i class="fa-solid fa-palette"></i></a>@endif
             </div>
 
             <div class="c-actions">
-                <button type="button" class="c-btn" onclick="viewClient('{{ $c->client_id }}')"><i class="fa-solid fa-eye"></i> Detail</button>
-                <button type="button" class="c-btn" onclick='editClient(@json($c))'><i class="fa-solid fa-pen"></i> Edit</button>
+                <button type="button" class="c-btn" onclick="openClientModal('view', '{{ $c->client_id }}')"><i class="fa-solid fa-eye"></i> View</button>
+                <button type="button" class="c-btn" onclick="openClientModal('edit', '{{ $c->client_id }}')"><i class="fa-solid fa-pen"></i> Edit</button>
                 <form method="POST" action="{{ route('clients.destroy', $c->client_id) }}" onsubmit="return confirm('Hapus client {{ addslashes((string)$c->company_name) }}?')" style="display:contents;">
                     @csrf
                     @method('DELETE')
@@ -119,106 +171,442 @@
     @endforelse
 </div>
 
-<!-- ADD / EDIT MODAL -->
+<!-- FULL TABBED CLIENT MODAL -->
 <div class="modal-overlay" id="clientModal" onclick="if(event.target===this) closeModal('clientModal')">
     <div class="modal-box">
         <div class="m-head">
-            <h3 id="cmTitle">Tambah Client</h3>
-            <button type="button" onclick="closeModal('clientModal')" style="background:none;border:none;font-size:1.4rem;color:var(--text-muted);cursor:pointer;">&times;</button>
-        </div>
-        <form method="POST" id="clientForm" action="{{ route('clients.store') }}" enctype="multipart/form-data">
-            @csrf
-            <input type="hidden" name="_method" id="cmMethod" value="POST">
-            <div class="f-grid">
-                <div class="f-grp full"><label>Nama Perusahaan *</label><input type="text" name="company_name" id="cm_company" class="f-inp" required></div>
-                <div class="f-grp"><label>PIC</label><input type="text" name="pic_name" id="cm_pic" class="f-inp"></div>
-                <div class="f-grp"><label>Jabatan PIC</label><input type="text" name="pic_position" id="cm_pos" class="f-inp"></div>
-                <div class="f-grp"><label>Email</label><input type="email" name="email" id="cm_email" class="f-inp"></div>
-                <div class="f-grp"><label>WhatsApp</label><input type="text" name="whatsapp" id="cm_wa" class="f-inp"></div>
-                <div class="f-grp"><label>Kota</label><input type="text" name="city" id="cm_city" class="f-inp"></div>
-                <div class="f-grp"><label>Sektor</label><input type="text" name="sector" id="cm_sector" class="f-inp"></div>
-                <div class="f-grp"><label>Layanan / Kontrak</label><input type="text" name="contract_type" id="cm_ctype" class="f-inp" placeholder="Web Dev, SEO..."></div>
-                <div class="f-grp"><label>Status</label><select name="status" id="cm_status" class="f-inp"><option value="Active">Active</option><option value="Suspended">Suspended</option><option value="Expired">Expired</option></select></div>
-                <div class="f-grp"><label>Mulai Kontrak</label><input type="date" name="contract_start" id="cm_start" class="f-inp"></div>
-                <div class="f-grp"><label>Akhir Kontrak</label><input type="date" name="contract_end" id="cm_end" class="f-inp"></div>
-                <div class="f-grp"><label>Website</label><input type="text" name="link_website" id="cm_web" class="f-inp"></div>
-                <div class="f-grp"><label>Logo (Opsional)</label><input type="file" name="logo" class="f-inp" accept="image/*"></div>
-                <div class="f-grp full"><label>Catatan</label><textarea name="notes" id="cm_notes" class="f-inp" rows="2"></textarea></div>
+            <div class="m-head-left">
+                <div class="c-ava" id="mLogoBox">??</div>
+                <div>
+                    <h3 id="cmTitle">New Client</h3>
+                    <div id="cmSub" style="font-size:0.72rem;color:var(--text-muted);"></div>
+                </div>
             </div>
-            <button type="submit" class="btn-prim" style="width:100%;justify-content:center;margin-top:16px;"><i class="fa-solid fa-floppy-disk"></i> Simpan Client</button>
-        </form>
-    </div>
-</div>
-
-<!-- DETAIL MODAL -->
-<div class="modal-overlay" id="clientDetailModal" onclick="if(event.target===this) closeModal('clientDetailModal')">
-    <div class="modal-box">
-        <div class="m-head">
-            <h3 id="cdTitle">Detail Client</h3>
-            <button type="button" onclick="closeModal('clientDetailModal')" style="background:none;border:none;font-size:1.4rem;color:var(--text-muted);cursor:pointer;">&times;</button>
+            <button type="button" onclick="closeModal('clientModal')" style="background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer;">&times;</button>
         </div>
-        <div id="cdBody" style="font-size:0.84rem;color:var(--text);">Memuat...</div>
+
+        <div class="m-tabs" id="modalTabs">
+            <button type="button" class="m-tab active" onclick="switchTab('info', this)"><i class="fa-solid fa-user"></i> Profile</button>
+            <button type="button" class="m-tab" onclick="switchTab('services', this)"><i class="fa-solid fa-layer-group"></i> Services</button>
+            <button type="button" class="m-tab" onclick="switchTab('vault', this)"><i class="fa-solid fa-shield-halved"></i> Vault</button>
+            <button type="button" class="m-tab" onclick="switchTab('creds', this)"><i class="fa-solid fa-link"></i> Resources</button>
+            <button type="button" class="m-tab" id="tabBtnLegal" onclick="switchTab('legal', this)"><i class="fa-solid fa-file-contract"></i> Dokumen</button>
+            <button type="button" class="m-tab" id="tabBtnMeetings" onclick="switchTab('meetings', this)"><i class="fa-solid fa-calendar-check"></i> Meetings</button>
+            @if($isSuper)
+            <button type="button" class="m-tab" id="tabBtnInvoices" onclick="switchTab('invoices', this)"><i class="fa-solid fa-file-invoice"></i> Invoices</button>
+            <button type="button" class="m-tab" id="tabBtnHistory" onclick="switchTab('history', this)"><i class="fa-solid fa-clock-rotate-left"></i> History</button>
+            @endif
+        </div>
+
+        <div class="m-body">
+            <form method="POST" id="clientForm" action="{{ route('clients.store') }}" enctype="multipart/form-data">
+                @csrf
+                <input type="hidden" name="_method" id="cmMethod" value="POST">
+
+                <!-- TAB PROFILE -->
+                <div id="tab_info" class="tab-pane active">
+                    <div class="f-grid">
+                        @if(!empty($prospectOpts))
+                        <div class="f-grp full" id="tarikProspekWrap">
+                            <label><i class="fa-solid fa-link"></i> Tarik Data dari Prospek (Status: Deal)</label>
+                            <select id="f_tarik_prospek" class="f-inp" onchange="tarikProspek(this.value)">
+                                <option value="">-- Pilih Prospek (Opsional) --</option>
+                                @foreach($prospectOpts as $p)
+                                    <option value="{{ $p->id }}">{{ $p->company_name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        @endif
+
+                        <div class="f-grp"><label>Client ID</label><input type="text" id="cm_id" class="f-inp" readonly value="{{ $autoId }}"></div>
+                        <div class="f-grp"><label>Status Klien</label>
+                            <select name="status" id="cm_status" class="f-inp">
+                                <option value="Active">Active</option>
+                                <option value="Inactive">Inactive</option>
+                                <option value="Suspended">Suspended</option>
+                                <option value="Expired">Expired</option>
+                            </select>
+                        </div>
+                        <div class="f-grp full"><label>Company Name *</label><input type="text" name="company_name" id="cm_company" class="f-inp" required></div>
+                        <div class="f-grp"><label>Sector / Industri</label><input type="text" name="sector" id="cm_sector" class="f-inp"></div>
+                        <div class="f-grp"><label>City</label><input type="text" name="city" id="cm_city" class="f-inp"></div>
+                        <div class="f-grp full"><label>Address</label><input type="text" name="address" id="cm_address" class="f-inp"></div>
+                        <div class="f-grp"><label>PIC Name</label><input type="text" name="pic_name" id="cm_pic" class="f-inp"></div>
+                        <div class="f-grp"><label>PIC Position</label><input type="text" name="pic_position" id="cm_pos" class="f-inp"></div>
+                        <div class="f-grp"><label>WhatsApp</label><input type="text" name="whatsapp" id="cm_wa" class="f-inp"></div>
+                        <div class="f-grp"><label>Phone</label><input type="text" name="phone" id="cm_phone" class="f-inp"></div>
+                        <div class="f-grp"><label>Email</label><input type="email" name="email" id="cm_email" class="f-inp"></div>
+                        <div class="f-grp" id="logoInputWrap"><label>Logo Perusahaan</label><input type="file" name="logo" class="f-inp" accept="image/*"></div>
+                        <div class="f-grp full"><label>Ringkasan Layanan / Kontrak</label><input type="text" name="contract_type" id="cm_ctype" class="f-inp" placeholder="Otomatis terisi dari Services atau isi manual..."></div>
+                        <div class="f-grp"><label>Mulai Kontrak</label><input type="date" name="contract_start" id="cm_start" class="f-inp"></div>
+                        <div class="f-grp"><label>Akhir Kontrak</label><input type="date" name="contract_end" id="cm_end" class="f-inp"></div>
+                    </div>
+                </div>
+
+                <!-- TAB SERVICES -->
+                <div id="tab_services" class="tab-pane">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                        <div class="sec-title" style="margin:0;border:none;">SERVICE LIFECYCLE</div>
+                        <button type="button" id="btnAddSvc" class="btn-prim" style="padding:7px 14px;font-size:0.74rem;" onclick="addServiceRow()"><i class="fa-solid fa-plus"></i> Tambah Layanan</button>
+                    </div>
+                    <div id="servicesViewContainer"></div>
+                    <div id="servicesEditContainer"><div id="serviceRows"></div></div>
+                </div>
+
+                <!-- TAB VAULT -->
+                <div id="tab_vault" class="tab-pane">
+                    <div class="sec-title" style="margin-top:0;">CREDENTIAL &amp; ACCESS VAULT</div>
+                    <div class="f-grid">
+                        <div class="f-grp"><label>Domain Registrar</label><input type="text" name="vault_domain" id="v_domain" class="f-inp" placeholder="Namecheap / Niagahoster..."></div>
+                        <div class="f-grp"><label>Domain Expiry Date</label><input type="date" name="vault_expiry" id="v_expiry" class="f-inp"></div>
+                        <div class="f-grp"><label>Server IP / Hosting</label><input type="text" name="vault_server" id="v_server" class="f-inp" placeholder="103.xxx.xxx.xxx"></div>
+                        <div class="f-grp"><label>CPanel Login</label><input type="text" name="vault_cpanel" id="v_cpanel" class="f-inp" placeholder="user:pass@cpanel.domain.com"></div>
+                        <div class="f-grp full"><label>WP Admin Login</label><input type="text" name="vault_wp" id="v_wp" class="f-inp" placeholder="user:pass@domain.com/wp-admin"></div>
+                    </div>
+                </div>
+
+                <!-- TAB RESOURCES -->
+                <div id="tab_creds" class="tab-pane">
+                    <div class="sec-title" style="margin-top:0;">PROJECT LINKS</div>
+                    <div class="f-grid">
+                        <div class="f-grp"><label>Planner (Spreadsheet)</label><input type="text" name="link_planner" id="cm_planner" class="f-inp"></div>
+                        <div class="f-grp"><label>Design (Canva / Figma)</label><input type="text" name="link_design" id="cm_design" class="f-inp"></div>
+                        <div class="f-grp"><label>Website Link</label><input type="text" name="link_website" id="cm_web" class="f-inp"></div>
+                        <div class="f-grp"><label>Social Link</label><input type="text" name="link_social" id="cm_social" class="f-inp"></div>
+                        <div class="f-grp full"><label>Google Drive Link</label><input type="text" name="link_drive" id="cm_drive" class="f-inp"></div>
+                    </div>
+
+                    <div class="sec-title">SEO &amp; CONTENT MONITORING</div>
+                    <div class="f-grid">
+                        <div class="f-grp"><label>Artikel Monitoring (SEO)</label><input type="text" name="link_artikel" id="cm_artikel" class="f-inp"></div>
+                        <div class="f-grp"><label>Thumbnail Artikel</label><input type="text" name="link_thumbnail" id="cm_thumbnail" class="f-inp"></div>
+                        <div class="f-grp full"><label>Other Link</label><input type="text" name="link_other" id="cm_other" class="f-inp"></div>
+                    </div>
+
+                    <div class="sec-title">SOCIAL CREDENTIALS</div>
+                    <div class="f-grid">
+                        <div class="f-grp"><label>Instagram Creds</label><input type="text" name="cred_instagram" id="cm_ig" class="f-inp" placeholder="Username | Password"></div>
+                        <div class="f-grp"><label>TikTok Creds</label><input type="text" name="cred_tiktok" id="cm_tt" class="f-inp" placeholder="Username | Password"></div>
+                        <div class="f-grp full"><label>YouTube Creds</label><input type="text" name="cred_youtube" id="cm_yt" class="f-inp" placeholder="Username | Password"></div>
+                    </div>
+
+                    <div class="sec-title">INTERNAL NOTES</div>
+                    <div class="f-grp"><textarea name="notes" id="cm_notes" class="f-inp" rows="3" placeholder="Catatan internal, brief, reminder..."></textarea></div>
+                </div>
+
+                <!-- TAB LEGAL DOCS -->
+                <div id="tab_legal" class="tab-pane">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                        <div class="sec-title" style="margin:0;border:none;">DOKUMEN LEGAL</div>
+                        <button type="button" class="btn-prim" style="padding:7px 14px;font-size:0.74rem;" onclick="toggleAddDocForm()"><i class="fa-solid fa-plus"></i> Tambah Dokumen</button>
+                    </div>
+                    <div id="addDocForm" style="display:none;background:var(--pill-bg);border:1px solid var(--card-border);border-radius:14px;padding:14px;margin-bottom:12px;">
+                        <div class="f-grid">
+                            <div class="f-grp"><label>Tipe</label>
+                                <select id="ad_type" class="f-inp">
+                                    <option value="MoU">MoU / Kontrak</option>
+                                    <option value="Proposal">Proposal</option>
+                                    <option value="Invoice">Invoice</option>
+                                    <option value="Addendum">Addendum</option>
+                                    <option value="Kwitansi">Kwitansi</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="f-grp"><label>Nama / Keterangan</label><input type="text" id="ad_name" class="f-inp" placeholder="Contoh: MoU 2026"></div>
+                            <div class="f-grp"><label>Upload File (PDF/DOC/IMG/ZIP)</label><input type="file" id="ad_file" class="f-inp"></div>
+                            <div class="f-grp"><label>Atau Link Dokumen</label><input type="text" id="ad_link" class="f-inp" placeholder="https://drive.google.com/..."></div>
+                        </div>
+                        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;">
+                            <button type="button" class="c-btn" style="flex:0 0 auto;padding:7px 14px;" onclick="toggleAddDocForm()">Batal</button>
+                            <button type="button" class="btn-prim" style="padding:7px 14px;font-size:0.76rem;" onclick="submitAddDoc()">Simpan Dokumen</button>
+                        </div>
+                    </div>
+                    <div id="legalDocsList"></div>
+                </div>
+
+                <!-- TAB MEETINGS -->
+                <div id="tab_meetings" class="tab-pane">
+                    <div class="sec-title" style="margin-top:0;">RIWAYAT MEETING</div>
+                    <div id="meetingsList"></div>
+                </div>
+
+                @if($isSuper)
+                <!-- TAB INVOICES -->
+                <div id="tab_invoices" class="tab-pane">
+                    <div class="sec-title" style="margin-top:0;">DAFTAR INVOICE</div>
+                    <div id="pInvoicesList"></div>
+                </div>
+
+                <!-- TAB HISTORY -->
+                <div id="tab_history" class="tab-pane">
+                    <div class="f-grid" style="margin-bottom:14px;">
+                        <div style="background:var(--pill-bg);border:1px solid var(--card-border);border-radius:14px;padding:14px;">
+                            <div style="font-size:0.68rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;">Total Semua Pembayaran</div>
+                            <div id="sumTotalAll" style="font-size:1.25rem;font-weight:900;color:var(--text);margin-top:4px;">Rp 0</div>
+                        </div>
+                        <div style="background:var(--pill-bg);border:1px solid var(--card-border);border-radius:14px;padding:14px;">
+                            <div style="font-size:0.68rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;">Dalam Periode Kontrak</div>
+                            <div id="sumPeriod" style="font-size:1.25rem;font-weight:900;color:var(--text);margin-top:4px;">Rp 0</div>
+                        </div>
+                    </div>
+                    <div class="sec-title">BREAKDOWN PER LAYANAN</div>
+                    <div id="breakdownList" style="margin-bottom:14px;"></div>
+                    <div class="sec-title">RIWAYAT TRANSAKSI</div>
+                    <div id="historyList"></div>
+                </div>
+                @endif
+
+                <div id="btnContainer" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--divider);display:flex;gap:10px;">
+                    <button type="submit" class="btn-prim" style="flex:1;justify-content:center;"><i class="fa-solid fa-floppy-disk"></i> Simpan Client</button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 @endsection
 
 @push('scripts')
 <script>
-function closeModal(id){ document.getElementById(id).classList.remove('active'); }
-function openClientModal(){
-    document.getElementById('cmTitle').textContent = 'Tambah Client Baru';
-    document.getElementById('clientForm').action = "{{ route('clients.store') }}";
-    document.getElementById('cmMethod').value = 'POST';
-    document.getElementById('clientForm').reset();
-    document.getElementById('clientModal').classList.add('active');
+const prosData = @json($prospectOpts);
+const csrfToken = '{{ csrf_token() }}';
+let currentClientId = null;
+
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+function switchTab(name, btn) {
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.m-tab').forEach(b => b.classList.remove('active'));
+    const pane = document.getElementById('tab_' + name);
+    if (pane) pane.classList.add('active');
+    if (btn) btn.classList.add('active');
 }
-function editClient(c){
-    document.getElementById('cmTitle').textContent = 'Edit: ' + c.company_name;
-    document.getElementById('clientForm').action = '/dashboard/clients/' + c.client_id;
-    document.getElementById('cmMethod').value = 'PUT';
-    document.getElementById('cm_company').value = c.company_name || '';
-    document.getElementById('cm_pic').value = c.pic_name || '';
-    document.getElementById('cm_pos').value = c.pic_position || '';
-    document.getElementById('cm_email').value = c.email || '';
-    document.getElementById('cm_wa').value = c.whatsapp || '';
-    document.getElementById('cm_city').value = c.city || '';
-    document.getElementById('cm_sector').value = c.sector || '';
-    document.getElementById('cm_ctype').value = c.contract_type || '';
-    document.getElementById('cm_status').value = c.status || 'Active';
-    document.getElementById('cm_start').value = c.contract_start || '';
-    document.getElementById('cm_end').value = c.contract_end || '';
-    document.getElementById('cm_web').value = c.link_website || '';
-    document.getElementById('cm_notes').value = c.notes || '';
-    document.getElementById('clientModal').classList.add('active');
+
+function tarikProspek(id) {
+    const p = prosData.find(x => String(x.id) === String(id));
+    if (!p) return;
+    document.getElementById('cm_company').value = p.company_name || '';
+    document.getElementById('cm_pic').value = p.pic || '';
+    document.getElementById('cm_pos').value = p.jabatan || '';
+    document.getElementById('cm_wa').value = p.wa || '';
+    document.getElementById('cm_city').value = p.alamat || '';
+    document.getElementById('cm_web').value = p.domain || '';
 }
-function viewClient(id){
-    document.getElementById('cdBody').innerHTML = 'Memuat data...';
-    document.getElementById('clientDetailModal').classList.add('active');
+
+function addServiceRow(svc = {}) {
+    const row = document.createElement('div');
+    row.className = 'svc-row';
+    const types = ['Web Development', 'SEO', 'Social Media', 'Ads / Performance', 'Design & Branding', 'Maintenance', 'Other'];
+    const curType = svc.type || 'SEO';
+    row.innerHTML = `
+        <div class="f-grp"><label>Layanan</label>
+            <select name="svc_type[]" class="f-inp">
+                ${types.map(t => `<option value="${t}" ${t === curType ? 'selected' : ''}>${t}</option>`).join('')}
+                ${!types.includes(curType) && curType ? `<option value="${curType}" selected>${curType}</option>` : ''}
+            </select>
+        </div>
+        <div class="f-grp"><label>Status</label>
+            <select name="svc_status[]" class="f-inp">
+                <option value="Active" ${(svc.status || 'Active') === 'Active' ? 'selected' : ''}>Active</option>
+                <option value="Inactive" ${svc.status === 'Inactive' ? 'selected' : ''}>Inactive</option>
+            </select>
+        </div>
+        <div class="f-grp"><label>Nilai (Rp)</label><input type="text" name="svc_price[]" class="f-inp" value="${svc.price || ''}" placeholder="5.000.000"></div>
+        <div class="f-grp"><label>Mulai</label><input type="date" name="svc_start[]" class="f-inp" value="${svc.start || ''}"></div>
+        <div class="f-grp"><label>Selesai</label><input type="date" name="svc_end[]" class="f-inp" value="${svc.end || ''}"></div>
+        <div class="f-grp" style="justify-content:flex-end;"><label>&nbsp;</label><button type="button" class="c-btn del" style="width:100%;" onclick="this.closest('.svc-row').remove()"><i class="fa-solid fa-trash"></i> Hapus</button></div>
+        <div class="f-grp full"><label>Keywords / Target / Catatan</label><input type="text" name="svc_keywords[]" class="f-inp" value="${svc.keywords || ''}" placeholder="Target keywords / deliverables..."></div>
+    `;
+    document.getElementById('serviceRows').appendChild(row);
+}
+
+function setFormReadonly(readonly) {
+    document.querySelectorAll('#clientForm input:not([type="hidden"]), #clientForm select, #clientForm textarea').forEach(el => {
+        if (el.id === 'ad_type' || el.id === 'ad_name' || el.id === 'ad_file' || el.id === 'ad_link') return;
+        el.disabled = readonly;
+    });
+    document.getElementById('btnContainer').style.display = readonly ? 'none' : 'flex';
+    document.getElementById('btnAddSvc').style.display = readonly ? 'none' : 'inline-flex';
+    document.getElementById('servicesEditContainer').style.display = readonly ? 'none' : 'block';
+    document.getElementById('servicesViewContainer').style.display = readonly ? 'block' : 'none';
+    document.getElementById('logoInputWrap').style.display = readonly ? 'none' : 'flex';
+}
+
+function openClientModal(mode = 'add', id = null) {
+    const form = document.getElementById('clientForm');
+    form.reset();
+    document.getElementById('serviceRows').innerHTML = '';
+    document.getElementById('servicesViewContainer').innerHTML = '';
+    switchTab('info', document.querySelector('.m-tab'));
+
+    if (mode === 'add') {
+        currentClientId = null;
+        document.getElementById('cmTitle').textContent = 'Tambah Client Baru';
+        document.getElementById('cmSub').textContent = 'ID #{{ $autoId }}';
+        document.getElementById('cm_id').value = '{{ $autoId }}';
+        document.getElementById('mLogoBox').innerHTML = '??';
+        form.action = "{{ route('clients.store') }}";
+        document.getElementById('cmMethod').value = 'POST';
+        ['tabBtnLegal', 'tabBtnMeetings', 'tabBtnInvoices', 'tabBtnHistory'].forEach(tid => {
+            const el = document.getElementById(tid);
+            if (el) el.style.display = 'none';
+        });
+        const tw = document.getElementById('tarikProspekWrap');
+        if (tw) tw.style.display = 'flex';
+        setFormReadonly(false);
+        addServiceRow();
+        document.getElementById('clientModal').classList.add('active');
+        return;
+    }
+
+    currentClientId = id;
+    ['tabBtnLegal', 'tabBtnMeetings', 'tabBtnInvoices', 'tabBtnHistory'].forEach(tid => {
+        const el = document.getElementById(tid);
+        if (el) el.style.display = 'inline-flex';
+    });
+    const tw = document.getElementById('tarikProspekWrap');
+    if (tw) tw.style.display = 'none';
+
+    setFormReadonly(mode === 'view');
+    document.getElementById('cmTitle').textContent = 'Memuat...';
+    document.getElementById('clientModal').classList.add('active');
+
     fetch('/dashboard/clients/' + id)
         .then(r => r.json())
         .then(res => {
-            const d = res.data;
-            document.getElementById('cdTitle').textContent = d.company_name;
-            let payHtml = '';
-            if(res.history && res.history.length){
-                payHtml = '<div style="margin-top:14px;font-weight:800;font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;">Riwayat Pembayaran</div>';
-                res.history.forEach(h => {
-                    payHtml += `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--divider);"><span>${h.date} &bull; ${h.service}</span><strong style="color:var(--neon-main)">Rp ${h.amount}</strong></div>`;
-                });
+            const d = res.data || {};
+            const v = res.credentials_data || {};
+            const svcs = res.services_data || [];
+
+            document.getElementById('cmTitle').textContent = (mode === 'edit' ? 'Edit: ' : '') + (d.company_name || '');
+            document.getElementById('cmSub').textContent = '#' + (d.client_id || '') + (d.sector ? ' • ' + d.sector : '');
+            const init = (d.company_name || '??').substring(0, 2).toUpperCase();
+            document.getElementById('mLogoBox').innerHTML = d.logo_path ? `<img src="${d.logo_path}" alt="logo" onerror="this.parentElement.textContent='${init}'">` : init;
+
+            form.action = '/dashboard/clients/' + d.client_id;
+            document.getElementById('cmMethod').value = 'PUT';
+
+            const map = {
+                cm_id: d.client_id, cm_status: d.status || 'Active', cm_company: d.company_name,
+                cm_sector: d.sector, cm_city: d.city, cm_address: d.address, cm_pic: d.pic_name,
+                cm_pos: d.pic_position, cm_wa: d.whatsapp, cm_phone: d.phone, cm_email: d.email,
+                cm_ctype: d.contract_type, cm_start: d.contract_start, cm_end: d.contract_end,
+                cm_planner: d.link_planner, cm_design: d.link_design, cm_web: d.link_website,
+                cm_social: d.link_social, cm_drive: d.link_drive, cm_artikel: d.link_artikel,
+                cm_thumbnail: d.link_thumbnail, cm_other: d.link_other,
+                cm_ig: d.cred_instagram, cm_tt: d.cred_tiktok, cm_yt: d.cred_youtube, cm_notes: d.notes,
+                v_domain: v.domain_registrar, v_expiry: v.domain_expiry, v_server: v.server_ip,
+                v_cpanel: v.cpanel_login, v_wp: v.wp_login
+            };
+            Object.entries(map).forEach(([elId, val]) => {
+                const el = document.getElementById(elId);
+                if (el) el.value = val || '';
+            });
+
+            document.getElementById('serviceRows').innerHTML = '';
+            if (svcs.length) {
+                svcs.forEach(s => addServiceRow(s));
+                document.getElementById('servicesViewContainer').innerHTML = svcs.map(s => `
+                    <div class="ms-card">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                            <strong style="color:var(--text);">${s.type || '-'}</strong>
+                            <span class="st-pill ${s.status === 'Active' ? 'st-active' : 'st-other'}">${s.status || 'Active'}</span>
+                        </div>
+                        <div style="font-size:0.78rem;color:var(--text-muted);">Periode: ${s.start || '-'} s/d ${s.end || '-'} ${s.price ? ' • Nilai: Rp ' + s.price : ''}</div>
+                        ${s.keywords ? `<div style="font-size:0.76rem;color:var(--text);margin-top:6px;">${s.keywords}</div>` : ''}
+                    </div>
+                `).join('');
+            } else {
+                addServiceRow();
+                document.getElementById('servicesViewContainer').innerHTML = '<div style="color:var(--text-muted);font-size:0.82rem;">Belum ada rincian layanan.</div>';
             }
-            document.getElementById('cdBody').innerHTML = `
-                <div style="display:grid;gap:8px;">
-                    <div><span style="color:var(--text-muted)">PIC:</span> <strong>${d.pic_name || '-'}</strong> (${d.pic_position || '-'})</div>
-                    <div><span style="color:var(--text-muted)">WhatsApp:</span> <strong>${d.whatsapp || '-'}</strong></div>
-                    <div><span style="color:var(--text-muted)">Email:</span> <strong>${d.email || '-'}</strong></div>
-                    <div><span style="color:var(--text-muted)">Layanan:</span> <strong>${d.contract_type || '-'}</strong></div>
-                    <div><span style="color:var(--text-muted)">Periode:</span> <strong>${d.contract_start || '-'} s/d ${d.contract_end || '-'}</strong></div>
-                    <div><span style="color:var(--text-muted)">Catatan:</span> ${d.notes || '-'}</div>
-                </div>
-                ${payHtml}
-            `;
+
+            if (mode === 'view') {
+                setFormReadonly(true);
+            }
+
+            renderLegalDocs(res.legal_docs || []);
+
+            const mt = res.meetings || [];
+            document.getElementById('meetingsList').innerHTML = mt.length
+                ? mt.map(m => `<div class="hist-item"><div><strong>${m.title || 'Meeting'}</strong><div style="font-size:0.72rem;color:var(--text-muted);">${m.meeting_mode || ''} ${m.location || ''}</div></div><span>${m.event_date || ''}</span></div>`).join('')
+                : '<div style="color:var(--text-muted);font-size:0.82rem;">Belum ada riwayat meeting.</div>';
+
+            const invEl = document.getElementById('pInvoicesList');
+            if (invEl) {
+                const invs = res.invoices || [];
+                invEl.innerHTML = invs.length
+                    ? invs.map(i => `<div class="hist-item"><div><strong>${i.inv_no}</strong><div style="font-size:0.72rem;color:var(--text-muted);">${i.service_label || ''} • ${i.inv_date || ''}</div></div><div><strong>Rp ${Number(i.total || 0).toLocaleString('id-ID')}</strong> <span class="c-chip">${i.status}</span></div></div>`).join('')
+                    : '<div style="color:var(--text-muted);font-size:0.82rem;">Belum ada invoice.</div>';
+            }
+            const sumAllEl = document.getElementById('sumTotalAll');
+            if (sumAllEl) {
+                sumAllEl.textContent = 'Rp ' + Number(res.total_all || 0).toLocaleString('id-ID');
+                document.getElementById('sumPeriod').textContent = 'Rp ' + Number(res.period_total || 0).toLocaleString('id-ID');
+                const bd = res.breakdown || {};
+                document.getElementById('breakdownList').innerHTML = Object.keys(bd).length
+                    ? Object.entries(bd).map(([k, amt]) => `<div class="hist-item"><span>${k}</span><strong>Rp ${Number(amt).toLocaleString('id-ID')}</strong></div>`).join('')
+                    : '<div style="color:var(--text-muted);font-size:0.82rem;">-</div>';
+                const hist = res.history || [];
+                document.getElementById('historyList').innerHTML = hist.length
+                    ? hist.map(h => `<div class="hist-item"><div><strong>${h.service}</strong> <span style="font-size:0.72rem;color:var(--text-muted);">(${h.desc})</span><div style="font-size:0.72rem;color:var(--text-muted);">${h.date} • ${h.type}</div></div><strong>Rp ${h.amount}</strong></div>`).join('')
+                    : '<div style="color:var(--text-muted);font-size:0.82rem;">Belum ada transaksi.</div>';
+            }
         });
 }
-setTimeout(() => { const t = document.getElementById('toastMsg'); if(t) t.remove(); }, 3500);
+
+function renderLegalDocs(docs) {
+    const el = document.getElementById('legalDocsList');
+    if (!docs.length) {
+        el.innerHTML = '<div style="color:var(--text-muted);font-size:0.82rem;">Belum ada dokumen legal tersimpan.</div>';
+        return;
+    }
+    el.innerHTML = docs.map(d => {
+        const href = d.file || d.link || '#';
+        return `<div class="doc-item">
+            <div><span class="c-chip">${d.type}</span> <strong style="margin-left:6px;font-size:0.84rem;">${d.name}</strong> <span style="font-size:0.72rem;color:var(--text-muted);margin-left:6px;">${d.date || ''}</span></div>
+            <div style="display:flex;gap:6px;">
+                <a href="${href}" target="_blank" class="c-btn" style="flex:0 0 auto;padding:6px 12px;"><i class="fa-solid fa-arrow-up-right-from-square"></i> Buka</a>
+                <button type="button" class="c-btn del" style="flex:0 0 auto;padding:6px 10px;" onclick="deleteLegalDoc('${d.id}')"><i class="fa-solid fa-trash"></i></button>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function toggleAddDocForm() {
+    const f = document.getElementById('addDocForm');
+    f.style.display = f.style.display === 'none' ? 'block' : 'none';
+}
+
+function submitAddDoc() {
+    if (!currentClientId) return;
+    const fd = new FormData();
+    fd.append('_token', csrfToken);
+    fd.append('doc_type', document.getElementById('ad_type').value);
+    fd.append('doc_name', document.getElementById('ad_name').value);
+    fd.append('doc_link', document.getElementById('ad_link').value);
+    const fileInput = document.getElementById('ad_file');
+    if (fileInput.files.length) fd.append('doc_file', fileInput.files[0]);
+
+    fetch('/dashboard/clients/' + currentClientId + '/legal-docs', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(res => {
+            if (!res.ok) { alert(res.msg || 'Gagal menyimpan dokumen'); return; }
+            toggleAddDocForm();
+            document.getElementById('ad_name').value = '';
+            document.getElementById('ad_link').value = '';
+            document.getElementById('ad_file').value = '';
+            fetch('/dashboard/clients/' + currentClientId).then(r => r.json()).then(d => renderLegalDocs(d.legal_docs || []));
+        });
+}
+
+function deleteLegalDoc(docId) {
+    if (!currentClientId || !confirm('Hapus dokumen ini?')) return;
+    fetch('/dashboard/clients/' + currentClientId + '/legal-docs/' + docId, {
+        method: 'DELETE',
+        headers: { 'X-CSRF-TOKEN': csrfToken }
+    }).then(() => fetch('/dashboard/clients/' + currentClientId).then(r => r.json()).then(d => renderLegalDocs(d.legal_docs || [])));
+}
+
+setTimeout(() => { const t = document.getElementById('toastMsg'); if (t) t.style.display = 'none'; }, 3200);
 </script>
 @endpush

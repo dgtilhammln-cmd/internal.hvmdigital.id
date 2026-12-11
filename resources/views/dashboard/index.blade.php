@@ -260,6 +260,7 @@ body.sensor-on .sensor-val { filter: blur(7px); user-select: none; }
 .c-dot.hol { background: #ff5a5a; }
 .c-dot.exp { background: #ffb900; }
 .map-box { width: 100%; height: 340px; border-radius: 12px; overflow: hidden; border: 1px solid var(--card-border); }
+.map-box.dark-tiles .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%); }
 .gal-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; max-height: 340px; overflow-y: auto; }
 .gal-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 10px; font-size: 0.76rem; }
 .gal-img { width: 100%; height: 110px; object-fit: cover; border-radius: 8px; margin-bottom: 6px; }
@@ -1113,11 +1114,14 @@ function saveMeetingLog(id) {
 
 function applyMapTiles() {
     if (!leafletMap) return;
-    if (tileLayer) leafletMap.removeLayer(tileLayer);
-    const url = mapDark
-        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-        : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-    tileLayer = L.tileLayer(url, { maxZoom: 19 }).addTo(leafletMap);
+    if (!tileLayer) {
+        tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap',
+            maxZoom: 19
+        }).addTo(leafletMap);
+    }
+    const mapEl = document.getElementById('meetingMap');
+    if (mapEl) mapEl.classList.toggle('dark-tiles', mapDark);
     document.getElementById('btnMapTheme').innerHTML = mapDark ? '<i class="fa-solid fa-moon"></i> Dark Map' : '<i class="fa-solid fa-sun"></i> Light Map';
 }
 
