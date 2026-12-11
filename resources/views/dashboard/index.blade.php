@@ -699,9 +699,18 @@ body.sensor-on .sensor-val { filter: blur(7px); user-select: none; }
 .hw-tile:hover { transform: translateY(-2px); border-color: var(--lime-solid); }
 .hw-tile i { font-size: 1.25rem; color: var(--neon-main); }
 .hw-tile span { font-size: 0.78rem; font-weight: 600; color: var(--text-soft); }
+.tab-short { display: none; }
 @media (max-width: 768px) {
     .mobile-app-bar { display: none !important; }
     .hero-wallet { padding: 18px 16px; border-radius: 22px; }
+    .planner-deck { padding: 12px; border-radius: 18px; }
+    .planner-top { flex-wrap: nowrap !important; gap: 6px !important; padding-bottom: 10px; margin-bottom: 10px; }
+    .p-tabs { flex: 1; min-width: 0; flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; gap: 2px !important; padding: 3px; border-radius: 10px; }
+    .p-tabs::-webkit-scrollbar { display: none; }
+    .p-tab { padding: 6px 9px !important; font-size: 0.7rem !important; white-space: nowrap; flex-shrink: 0; gap: 4px !important; }
+    .tab-full { display: none; }
+    .tab-short { display: inline; }
+    .btn-add-meet { padding: 6px 10px !important; font-size: 0.7rem !important; white-space: nowrap; flex-shrink: 0; min-height: 30px !important; }
     .hw-shortcuts { gap: 8px; }
     .hw-tile { padding: 13px 6px; border-radius: 15px; gap: 7px; }
     .hw-tile i { font-size: 1.12rem; }
@@ -840,8 +849,8 @@ body.sensor-on .sensor-val { filter: blur(7px); user-select: none; }
     <div class="planner-top">
         <div class="p-tabs">
             <button type="button" class="p-tab active" id="tabBtnCalendar" onclick="switchPlannerTab('calendar')"><i class="fa-solid fa-calendar-days"></i> Kalender</button>
-            <button type="button" class="p-tab" id="tabBtnMap" onclick="switchPlannerTab('map')"><i class="fa-solid fa-map-location-dot"></i> Peta Kunjungan</button>
-            <button type="button" class="p-tab" id="tabBtnGallery" onclick="switchPlannerTab('gallery')"><i class="fa-solid fa-images"></i> Dokumentasi Meeting</button>
+            <button type="button" class="p-tab" id="tabBtnMap" onclick="switchPlannerTab('map')"><i class="fa-solid fa-map-location-dot"></i> <span class="tab-full">Peta Kunjungan</span><span class="tab-short">Peta</span></button>
+            <button type="button" class="p-tab" id="tabBtnGallery" onclick="switchPlannerTab('gallery')"><i class="fa-solid fa-images"></i> <span class="tab-full">Dokumentasi Meeting</span><span class="tab-short">Galeri</span></button>
         </div>
         <div class="p-controls">
             <div class="split-bar">
@@ -849,7 +858,7 @@ body.sensor-on .sensor-val { filter: blur(7px); user-select: none; }
                 <button type="button" class="split-btn" id="btnSplit2" onclick="setSplitLayout(2)">Split 2</button>
                 <button type="button" class="split-btn" id="btnSplit3" onclick="setSplitLayout(3)">Split 3</button>
             </div>
-            <button type="button" class="btn-add-meet" onclick="openEventModal()"><i class="fa-solid fa-plus"></i> Buat Meeting</button>
+            <button type="button" class="btn-add-meet" onclick="openEventModal()"><i class="fa-solid fa-plus"></i> <span class="tab-full">Buat Meeting</span><span class="tab-short">Meet</span></button>
         </div>
     </div>
 
