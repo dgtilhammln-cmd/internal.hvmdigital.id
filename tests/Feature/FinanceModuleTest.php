@@ -113,4 +113,36 @@ class FinanceModuleTest extends TestCase
             'period_type' => 'annual',
         ])->assertRedirect();
     }
+
+    public function test_store_income_and_expense_succeeds(): void
+    {
+        $session = ['admin' => 'Ilham Maulana', 'role' => 'super_admin'];
+
+        $this->withSession($session)->post('/dashboard/payment/income', [
+            'payment_date' => '2026-12-11',
+            'company_name' => 'PT Test Regression',
+            'email'        => 'test@example.com',
+            'amount'       => '500000',
+            'service_type' => ['SEO'],
+            'payment_type' => 'New Client',
+        ])->assertRedirect();
+
+        $p = Payment::where('company_name', 'PT Test Regression')->first();
+        $this->assertNotNull($p);
+        $this->assertEquals(500000.0, (float) $p->amount);
+        $p->delete();
+
+        $this->withSession($session)->post('/dashboard/payment/expense', [
+            'spending_date' => '2026-12-11',
+            'type'          => 'operasional',
+            'detail'        => 'Test Expense Regression',
+            'vendor'        => 'Vendor Test',
+            'amount'        => '250000',
+        ])->assertRedirect();
+
+        $s = Spending::where('detail', 'Test Expense Regression')->first();
+        $this->assertNotNull($s);
+        $this->assertEquals(250000.0, (float) $s->amount);
+        $s->delete();
+    }
 }

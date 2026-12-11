@@ -159,10 +159,14 @@ class TeamController extends Controller
                 $tName    = Team::where('team_id', $target)->value('name') ?? $target;
                 $finalMsg = "[TO: $tName] " . $message;
             }
-            DB::table('notifications')->insert([
-                'type'    => 'system',
-                'message' => $finalMsg,
-            ]);
+            try {
+                DB::table('notifications')->insert([
+                    'type'    => 'info',
+                    'title'   => 'Broadcast Tim',
+                    'message' => $finalMsg,
+                ]);
+            } catch (\Throwable $e) {
+            }
         }
 
         return redirect()->route('teams.index')->with('popup', 'Broadcast berhasil dikirim!');

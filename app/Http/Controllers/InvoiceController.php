@@ -64,9 +64,15 @@ class InvoiceController extends Controller
         $pph       = (float) $request->input('pph', 0);
         $pphBearer = (string) $request->input('pph_bearer', 'hvm');
 
-        $ppnAmt = $ppnBearer === 'client' ? (int) round($subtotal * ($ppn / 100)) : 0;
-        $pphAmt = $pphBearer === 'client' ? (int) round($subtotal * ($pph / 100)) : 0;
-        $total  = $subtotal + $ppnAmt - $pphAmt;
+        $ppnVal = (int) round($subtotal * ($ppn / 100));
+        $pphVal = (int) round($subtotal * ($pph / 100));
+        $total  = $subtotal;
+        if ($ppn > 0) {
+            $total += ($ppnBearer === 'client') ? $ppnVal : -$ppnVal;
+        }
+        if ($pph > 0) {
+            $total += ($pphBearer === 'client') ? $pphVal : -$pphVal;
+        }
 
         Invoice::updateOrCreate(
             ['id' => $id],

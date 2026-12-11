@@ -186,10 +186,14 @@ class PaymentController extends Controller
             'invoice_no'   => trim((string) $request->input('invoice_no', '')),
         ]);
 
-        DB::table('notifications')->insert([
-            'type'    => 'income',
-            'message' => 'Masuk Rp ' . number_format($amount) . " dari $company",
-        ]);
+        try {
+            DB::table('notifications')->insert([
+                'type'    => 'payment',
+                'title'   => 'Pemasukan Baru',
+                'message' => 'Masuk Rp ' . number_format($amount) . " dari $company",
+            ]);
+        } catch (\Throwable $e) {
+        }
         $this->auditLog($request, 'INSERT', 'payments', $id, 'Tambah pemasukan Rp ' . number_format($amount) . " dari $company");
 
         return redirect()->route('payment.index', [
@@ -271,10 +275,14 @@ class PaymentController extends Controller
             'notes'         => trim((string) $request->input('notes', '')),
         ]);
 
-        DB::table('notifications')->insert([
-            'type'    => 'expense',
-            'message' => 'Keluar Rp ' . number_format($amount) . " untuk $stype",
-        ]);
+        try {
+            DB::table('notifications')->insert([
+                'type'    => 'alert',
+                'title'   => 'Pengeluaran Baru',
+                'message' => 'Keluar Rp ' . number_format($amount) . " untuk $stype",
+            ]);
+        } catch (\Throwable $e) {
+        }
         $this->auditLog($request, 'INSERT', 'spendings', (string) $spending->id, 'Tambah pengeluaran Rp ' . number_format($amount) . " $stype: $detail");
 
         return redirect()->route('payment.index', [
