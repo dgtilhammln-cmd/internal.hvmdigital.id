@@ -864,14 +864,20 @@
         }
 
         .pr-pill {
-            background: var(--lime-solid);
-            color: var(--lime-ink);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.04));
+            border: 1px solid var(--card-border);
+            color: var(--text);
             padding: 4px 10px;
             border-radius: 999px;
             font-size: 0.68rem;
-            font-weight: 800;
+            font-weight: 700;
             white-space: nowrap;
             flex-shrink: 0;
+        }
+        html[data-theme="light"] .pr-pill {
+            background: linear-gradient(135deg, #f3f4f6, #e5e7eb);
+            border-color: rgba(17, 24, 39, 0.09);
+            color: #1f2937;
         }
 
         @media (max-width: 1200px) {
