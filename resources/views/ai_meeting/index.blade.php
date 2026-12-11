@@ -98,7 +98,7 @@
             </div>
             <div class="ai-preview">{{ $it->notulen ?: $it->transcript }}</div>
             <div class="ai-foot">
-                <button type="button" class="ai-btn" onclick='viewInsight(@json($it))'><i class="fa-solid fa-eye"></i> Lihat Data</button>
+                <a href="{{ route('ai.meeting.show', $it->id) }}" class="ai-btn" style="text-decoration:none;"><i class="fa-solid fa-eye"></i> Lihat Detail</a>
                 <button type="button" class="ai-btn del" onclick="deleteInsight({{ $it->id }})"><i class="fa-solid fa-trash"></i></button>
             </div>
         </div>
@@ -393,6 +393,9 @@ async function runAnalyze(isLive) {
         if (d.ok && d.insight) {
             document.getElementById('st_id').value = d.insight.id;
             setPanes(d.insight);
+            if (!isLive) {
+                window.location.href = '/dashboard/ai-meeting/' + d.insight.id;
+            }
         } else if (!isLive) {
             alert(d.message || 'Gagal menganalisa.');
         }

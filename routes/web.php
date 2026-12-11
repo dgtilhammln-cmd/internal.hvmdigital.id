@@ -33,9 +33,10 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
 
     // AI Meeting Intelligence
     Route::get('/ai-meeting', [MeetingAiController::class, 'index'])->name('ai.meeting.index');
+    Route::get('/ai-meeting/{id}', [MeetingAiController::class, 'show'])->whereNumber('id')->name('ai.meeting.show');
     Route::post('/ai-meeting/transcribe', [MeetingAiController::class, 'transcribeChunk'])->name('ai.meeting.transcribe');
     Route::post('/ai-meeting/analyze', [MeetingAiController::class, 'analyze'])->name('ai.meeting.analyze');
-    Route::delete('/ai-meeting/{id}', [MeetingAiController::class, 'destroy'])->name('ai.meeting.destroy');
+    Route::delete('/ai-meeting/{id}', [MeetingAiController::class, 'destroy'])->whereNumber('id')->name('ai.meeting.destroy');
 
     // Clients
     Route::get('/clients', [ClientController::class, 'index'])->name('clients.index');
