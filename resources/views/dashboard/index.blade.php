@@ -353,6 +353,7 @@
         .map-box.dark-tiles .leaflet-tile-pane {
             filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
         }
+
         .leaflet-control-attribution {
             display: none !important;
         }
@@ -1323,7 +1324,8 @@
 
     @if(session('popup'))
         <div class="toast-msg" id="toastMsg"><i class="fa-solid fa-circle-check" style="color:#b8f83b"></i>
-            {{ session('popup') }}</div>
+            {{ session('popup') }}
+        </div>
     @endif
 
     <!-- PLANNER DECK: KALENDER + PETA KUNJUNGAN + DOKUMENTASI MEETING -->
@@ -1333,10 +1335,10 @@
                 <button type="button" class="p-tab active" id="tabBtnCalendar" onclick="switchPlannerTab('calendar')"><i
                         class="fa-solid fa-calendar-days"></i> Kalender</button>
                 <button type="button" class="p-tab" id="tabBtnMap" onclick="switchPlannerTab('map')"><i
-                        class="fa-solid fa-map-location-dot"></i> <span class="tab-full">Peta Kunjungan</span><span
+                        class="fa-solid fa-map-location-dot"></i> <span class="tab-full">Kunjungan</span><span
                         class="tab-short">Peta</span></button>
                 <button type="button" class="p-tab" id="tabBtnGallery" onclick="switchPlannerTab('gallery')"><i
-                        class="fa-solid fa-images"></i> <span class="tab-full">Dokumentasi Meeting</span><span
+                        class="fa-solid fa-images"></i> <span class="tab-full">Meeting</span><span
                         class="tab-short">Galeri</span></button>
             </div>
             <div class="p-controls">
@@ -1384,7 +1386,8 @@
             <div class="p-panel" id="panelMap" style="display:none;">
                 <div class="p-subbar">
                     <strong style="font-size:0.86rem;color:var(--text);"><i class="fa-solid fa-map-location-dot"
-                            style="margin-right:6px;"></i>Peta Kunjungan (<span id="mapPeriodLabel">{{ $monthLabel }} {{ $selectedYear }}</span>)</strong>
+                            style="margin-right:6px;"></i>Kunjungan (<span id="mapPeriodLabel">{{ $monthLabel }}
+                            {{ $selectedYear }}</span>)</strong>
                     <div style="display:flex;gap:6px;">
                         <button type="button" class="cal-btn" id="btnMapTheme" onclick="toggleMapTheme()"><i
                                 class="fa-solid fa-moon"></i> Dark Map</button>
@@ -1399,7 +1402,8 @@
             <div class="p-panel" id="panelGallery" style="display:none;">
                 <div class="p-subbar">
                     <strong style="font-size:0.86rem;color:var(--text);"><i class="fa-solid fa-images"
-                            style="margin-right:6px;"></i>Dokumentasi Meeting (<span id="galleryPeriodLabel">{{ $monthLabel }} {{ $selectedYear }}</span>)</strong>
+                            style="margin-right:6px;"></i>Meeting (<span id="galleryPeriodLabel">{{ $monthLabel }}
+                            {{ $selectedYear }}</span>)</strong>
                     <button type="button" class="cal-btn active" onclick="loadGalleryVisits()"><i
                             class="fa-solid fa-rotate"></i> Refresh</button>
                 </div>
@@ -1461,7 +1465,8 @@
                     <div class="pr-main">
                         <div class="pr-title">{{ $rp->company_name ?: '-' }}</div>
                         <div class="pr-sub">{{ $rp->payment_date ? date('d M Y', strtotime($rp->payment_date)) : '-' }} &bull;
-                            {{ $rp->payment_type ?: 'Payment' }}</div>
+                            {{ $rp->payment_type ?: 'Payment' }}
+                        </div>
                     </div>
                     <span
                         class="pr-pill sensor-val">{{ $isSuper ? '+ Rp ' . number_format((float) $rp->amount, 0, ',', '.') : '•••••' }}</span>
@@ -1701,13 +1706,13 @@
                 const evs = calEvents.filter(e => e.event_date === ds);
                 const exps = expClients.filter(c => c.contract_end === ds);
                 vp.innerHTML = `<div style="padding:8px 0;">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                    <strong>${ds}</strong>
-                    <button type="button" class="btn-add-meet" onclick="openEventModal('${ds}')">+ Tambah di Tanggal Ini</button>
-                </div>
-                ${evs.map(e => `<div class="gal-card" style="margin-bottom:8px;"><strong>${e.title}</strong><div style="color:var(--text-muted);">${(e.time_start || '').substring(0, 5)} • ${e.meeting_mode || ''} ${e.location || ''}</div></div>`).join('') || '<div style="color:var(--text-muted);font-size:0.8rem;">Tidak ada meeting.</div>'}
-                ${exps.map(c => `<div class="gal-card" style="border-left:3px solid #ffb900;margin-top:6px;">Kontrak Berakhir: <strong>${c.company_name}</strong></div>`).join('')}
-            </div>`;
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                                <strong>${ds}</strong>
+                                <button type="button" class="btn-add-meet" onclick="openEventModal('${ds}')">+ Tambah di Tanggal Ini</button>
+                            </div>
+                            ${evs.map(e => `<div class="gal-card" style="margin-bottom:8px;"><strong>${e.title}</strong><div style="color:var(--text-muted);">${(e.time_start || '').substring(0, 5)} • ${e.meeting_mode || ''} ${e.location || ''}</div></div>`).join('') || '<div style="color:var(--text-muted);font-size:0.8rem;">Tidak ada meeting.</div>'}
+                            ${exps.map(c => `<div class="gal-card" style="border-left:3px solid #ffb900;margin-top:6px;">Kontrak Berakhir: <strong>${c.company_name}</strong></div>`).join('')}
+                        </div>`;
                 return;
             }
 
@@ -1743,20 +1748,20 @@
             let html = `<div style="margin-bottom:12px;display:flex;justify-content:flex-end;"><button type="button" class="btn-add-meet" onclick="document.getElementById('detailModal').classList.remove('active');openEventModal('${ds}')"><i class="fa-solid fa-plus"></i> Buat Meeting</button></div>`;
             if (evs.length) {
                 html += evs.map(e => `
-                <div class="gal-card" style="margin-bottom:10px;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;">
-                        <strong style="font-size:0.88rem;">${e.title}</strong>
-                        <form method="POST" action="/dashboard/events/${e.id}" onsubmit="return confirm('Hapus meeting ini?')">
-                            <input type="hidden" name="_token" value="${csrfToken}">
-                            <input type="hidden" name="_method" value="DELETE">
-                            <button type="submit" class="cal-btn" style="color:var(--neon-red);">Hapus</button>
-                        </form>
-                    </div>
-                    <div style="color:var(--text-muted);margin:4px 0 8px;">${(e.time_start || '').substring(0, 5)} • ${e.meeting_mode || 'Online'} ${e.location ? '• ' + e.location : ''}</div>
-                    <textarea id="log_${e.id}" class="f-inp" rows="2" placeholder="Catatan / Log hasil meeting...">${e.log_hasil || ''}</textarea>
-                    <button type="button" class="cal-btn active" style="margin-top:6px;" onclick="saveMeetingLog(${e.id})">Simpan Log Hasil</button>
-                </div>
-            `).join('');
+                            <div class="gal-card" style="margin-bottom:10px;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <strong style="font-size:0.88rem;">${e.title}</strong>
+                                    <form method="POST" action="/dashboard/events/${e.id}" onsubmit="return confirm('Hapus meeting ini?')">
+                                        <input type="hidden" name="_token" value="${csrfToken}">
+                                        <input type="hidden" name="_method" value="DELETE">
+                                        <button type="submit" class="cal-btn" style="color:var(--neon-red);">Hapus</button>
+                                    </form>
+                                </div>
+                                <div style="color:var(--text-muted);margin:4px 0 8px;">${(e.time_start || '').substring(0, 5)} • ${e.meeting_mode || 'Online'} ${e.location ? '• ' + e.location : ''}</div>
+                                <textarea id="log_${e.id}" class="f-inp" rows="2" placeholder="Catatan / Log hasil meeting...">${e.log_hasil || ''}</textarea>
+                                <button type="button" class="cal-btn active" style="margin-top:6px;" onclick="saveMeetingLog(${e.id})">Simpan Log Hasil</button>
+                            </div>
+                        `).join('');
             }
             if (exps.length) {
                 html += exps.map(c => `<div class="gal-card" style="border-left:4px solid #ffb900;margin-bottom:8px;">Kontrak Berakhir: <strong>${c.company_name}</strong></div>`).join('');
@@ -1852,11 +1857,11 @@
                         let imgs = [];
                         try { imgs = JSON.parse(ev.photos || '[]'); } catch (e) { }
                         return `<div class="gal-card">
-                        ${imgs.length ? `<img src="${imgs[0]}" class="gal-img" alt="doc">` : ''}
-                        <strong style="color:var(--text);">${ev.title}</strong>
-                        <div style="color:var(--text-muted);font-size:0.72rem;margin-top:2px;">${ev.event_date} • ${ev.meeting_mode || ''} ${ev.location || ''}</div>
-                        ${ev.log_hasil ? `<div style="margin-top:6px;color:var(--text);">${ev.log_hasil}</div>` : ''}
-                    </div>`;
+                                    ${imgs.length ? `<img src="${imgs[0]}" class="gal-img" alt="doc">` : ''}
+                                    <strong style="color:var(--text);">${ev.title}</strong>
+                                    <div style="color:var(--text-muted);font-size:0.72rem;margin-top:2px;">${ev.event_date} • ${ev.meeting_mode || ''} ${ev.location || ''}</div>
+                                    ${ev.log_hasil ? `<div style="margin-top:6px;color:var(--text);">${ev.log_hasil}</div>` : ''}
+                                </div>`;
                     }).join('');
                 });
         }
