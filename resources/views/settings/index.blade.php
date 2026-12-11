@@ -28,10 +28,14 @@
 @if(session('popup'))
     <div class="toast-msg" id="toastMsg"><i class="fa-solid fa-circle-check" style="color:#b8f83b"></i> {{ session('popup') }}</div>
 @endif
+@if(session('error_msg'))
+    <div class="toast-msg" id="toastMsg" style="border-color:rgba(248,113,113,0.4);color:#fca5a5"><i class="fa-solid fa-circle-exclamation" style="color:#f87171"></i> {{ session('error_msg') }}</div>
+@endif
 
 <div class="tabs-pill">
     <a href="{{ route('settings.index', ['tab' => 'ai']) }}" class="t-tab {{ $activeTab === 'ai' ? 'active' : '' }}">AI Settings</a>
     <a href="{{ route('settings.index', ['tab' => 'internal']) }}" class="t-tab {{ $activeTab === 'internal' ? 'active' : '' }}">Internal Info</a>
+    <a href="{{ route('settings.index', ['tab' => 'security']) }}" class="t-tab {{ $activeTab === 'security' ? 'active' : '' }}"><i class="fa-solid fa-shield-halved"></i> Keamanan</a>
 </div>
 
 @if($activeTab === 'ai')
@@ -53,6 +57,79 @@
         <button type="submit" class="btn-prim"><i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan AI</button>
     </form>
 </div>
+@elseif($activeTab === 'security')
+<div class="s-card">
+    <form method="POST" action="{{ route('settings.security.save') }}" id="securityForm" onsubmit="return validateSecurityForm()">
+        @csrf
+        <div class="f-grp">
+            <label>Mode Kunci Aplikasi (Saat PWA Dibuka)</label>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px;">
+                @foreach(['none' => ['Nonaktif', 'fa-lock-open'], 'pin' => ['PIN Angka', 'fa-hashtag'], 'pattern' => ['Pola 3x3', 'fa-braille']] as $val => [$lbl, $ico])
+                    <label style="cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;border-radius:14px;border:1px solid var(--border-subtle);background:var(--bg-elevated);text-align:center;font-size:0.78rem;font-weight:700;" class="sec-mode-opt" data-val="{{ $val }}">
+                        <input type="radio" name="app_lock_type" value="{{ $val }}" @checked(($lockType ?? 'none') === $val) onchange="switchSecMode('{{ $val }}')" style="display:none;">
+                        <i class="fa-solid {{ $ico }}" style="font-size:1.05rem;"></i>
+                        <span>{{ $lbl }}</span>
+                    </label>
+                @endforeach
+            </div>
+        </div>
+
+        <input type="hidden" name="app_lock_secret" id="appLockSecret" value="">
+
+        <div id="secPinBox" style="display:none;margin-top:16px;">
+            <div class="f-grp">
+                <label>PIN Baru (4 - 6 Angka)</label>
+                <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" id="secPinInput" class="f-inp" placeholder="Masukkan 4-6 digit angka" autocomplete="new-password">
+            </div>
+            <div class="f-grp">
+                <label>Ulangi PIN</label>
+                <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" id="secPinConfirm" class="f-inp" placeholder="Konfirmasi PIN" autocomplete="new-password">
+            </div>
+        </div>
+
+        <div id="secPatternBox" style="display:none;margin-top:16px;">
+            <label style="display:block;font-size:0.76rem;color:var(--text-muted);font-weight:700;text-transform:uppercase;margin-bottom:8px;">Gambar Pola Baru (Minimal 4 Titik)</label>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px;border-radius:18px;background:var(--bg-elevated);border:1px solid var(--border-subtle);">
+                <div id="setupPatternPad" style="position:relative;width:228px;height:228px;touch-action:none;user-select:none;">
+                    <svg id="setupPatternSvg" viewBox="0 0 228 228" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"></svg>
+                    <div class="pat-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px;width:100%;height:100%;padding:16px;">
+                        @for($i = 1; $i <= 9; $i++)
+                            <div class="pat-dot" data-node="{{ $i }}" style="width:44px;height:44px;border-radius:50%;border:2px solid var(--border-strong);background:var(--bg-card);display:flex;align-items:center;justify-content:center;margin:auto;transition:all 0.15s;">
+                                <span style="width:12px;height:12px;border-radius:50%;background:var(--text-dim);transition:all 0.15s;"></span>
+                            </div>
+                        @endfor
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;font-size:0.75rem;color:var(--text-muted);">
+                    <span id="setupPatternInfo">Geser jari untuk menggambar pola</span>
+                    <button type="button" onclick="resetSetupPattern()" style="background:transparent;border:1px solid var(--border-subtle);color:var(--text-main);border-radius:999px;padding:4px 10px;font-size:0.72rem;font-weight:700;cursor:pointer;">Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <div style="margin-top:16px;padding:10px 12px;border-radius:12px;background:rgba(184,248,59,0.08);border:1px solid rgba(184,248,59,0.22);font-size:0.76rem;color:var(--text-muted);line-height:1.5;">
+            <i class="fa-solid fa-shield-halved" style="color:#b8f83b;"></i>
+            <strong>Anti-Bobol Aktif:</strong> Verifikasi dilakukan di server dengan enkripsi hash &amp; limit 5x percobaan (jeda otomatis 30 detik s/d 15 menit jika salah terus).
+        </div>
+
+        <div style="margin-top:12px;padding:12px;border-radius:14px;background:var(--bg-elevated);border:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <div>
+                <div style="font-size:0.82rem;font-weight:700;color:var(--text-main);"><i class="fa-solid fa-bell" style="color:#b8f83b;"></i> Push Notification</div>
+                <div id="pushPermStatus" style="font-size:0.72rem;color:var(--text-muted);margin-top:2px;">Notif saat ada client, prospek, income, atau expense baru.</div>
+            </div>
+            <button type="button" onclick="window.hvmRequestPush && window.hvmRequestPush(true)" style="padding:8px 14px;border-radius:999px;border:1px solid var(--border-subtle);background:var(--bg-card);color:var(--text-main);font-size:0.74rem;font-weight:700;cursor:pointer;">Aktifkan Notif</button>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
+            <button type="submit" class="btn-prim"><i class="fa-solid fa-floppy-disk"></i> Simpan Keamanan</button>
+            @if(($lockType ?? 'none') !== 'none')
+                <button type="button" onclick="if(window.hvmEngageLock) window.hvmEngageLock();" style="padding:10px 16px;border-radius:12px;border:1px solid var(--border-subtle);background:var(--bg-elevated);color:var(--text-main);font-weight:700;font-size:0.82rem;cursor:pointer;">
+                    <i class="fa-solid fa-lock"></i> Uji Kunci Layar
+                </button>
+            @endif
+        </div>
+    </form>
+</div>
 @else
 <div class="s-card">
     <form method="POST" action="{{ route('settings.internal.save') }}">
@@ -68,5 +145,140 @@
 @endsection
 
 @push('scripts')
-<script>setTimeout(() => { const t = document.getElementById('toastMsg'); if(t) t.remove(); }, 3500);</script>
+<script>
+setTimeout(() => { const t = document.getElementById('toastMsg'); if(t) t.remove(); }, 3500);
+
+function switchSecMode(mode) {
+    document.querySelectorAll('.sec-mode-opt').forEach(el => {
+        const active = el.dataset.val === mode;
+        el.style.borderColor = active ? '#b8f83b' : 'var(--border-subtle)';
+        el.style.background = active ? 'rgba(184,248,59,0.12)' : 'var(--bg-elevated)';
+        el.style.color = active ? 'var(--text-main)' : 'var(--text-muted)';
+    });
+    const pinBox = document.getElementById('secPinBox');
+    const patBox = document.getElementById('secPatternBox');
+    if (pinBox) pinBox.style.display = mode === 'pin' ? 'block' : 'none';
+    if (patBox) patBox.style.display = mode === 'pattern' ? 'block' : 'none';
+}
+
+let setupPatternNodes = [];
+function resetSetupPattern() {
+    setupPatternNodes = [];
+    const svg = document.getElementById('setupPatternSvg');
+    if (svg) svg.innerHTML = '';
+    document.querySelectorAll('#setupPatternPad .pat-dot').forEach(d => {
+        d.style.borderColor = 'var(--border-strong)';
+        d.style.background = 'var(--bg-card)';
+        d.querySelector('span').style.background = 'var(--text-dim)';
+        d.querySelector('span').style.transform = 'scale(1)';
+    });
+    const info = document.getElementById('setupPatternInfo');
+    if (info) info.textContent = 'Geser jari untuk menggambar pola';
+}
+
+(function initSetupPattern() {
+    const pad = document.getElementById('setupPatternPad');
+    if (!pad) return;
+    switchSecMode(@json($lockType ?? 'none'));
+    let drawing = false;
+    const svg = document.getElementById('setupPatternSvg');
+
+    function centerOf(dot) {
+        const pr = pad.getBoundingClientRect();
+        const dr = dot.getBoundingClientRect();
+        return { x: dr.left - pr.left + dr.width / 2, y: dr.top - pr.top + dr.height / 2 };
+    }
+    function renderLines(pointerPos) {
+        if (!svg) return;
+        let pts = setupPatternNodes.map(n => {
+            const d = pad.querySelector('.pat-dot[data-node="' + n + '"]');
+            const c = centerOf(d);
+            return c.x + ',' + c.y;
+        });
+        if (drawing && pointerPos && pts.length) {
+            const pr = pad.getBoundingClientRect();
+            pts.push((pointerPos.x - pr.left) + ',' + (pointerPos.y - pr.top));
+        }
+        svg.innerHTML = pts.length > 1
+            ? `<polyline points="${pts.join(' ')}" fill="none" stroke="#b8f83b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />`
+            : '';
+    }
+    function hitNode(x, y) {
+        pad.querySelectorAll('.pat-dot').forEach(d => {
+            const r = d.getBoundingClientRect();
+            const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+            if (Math.hypot(x - cx, y - cy) <= 26) {
+                const n = d.dataset.node;
+                if (!setupPatternNodes.includes(n)) {
+                    setupPatternNodes.push(n);
+                    d.style.borderColor = '#b8f83b';
+                    d.style.background = 'rgba(184,248,59,0.16)';
+                    d.querySelector('span').style.background = '#b8f83b';
+                    d.querySelector('span').style.transform = 'scale(1.35)';
+                }
+            }
+        });
+    }
+
+    pad.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        resetSetupPattern();
+        drawing = true;
+        pad.setPointerCapture(e.pointerId);
+        hitNode(e.clientX, e.clientY);
+        renderLines({ x: e.clientX, y: e.clientY });
+    });
+    pad.addEventListener('pointermove', e => {
+        if (!drawing) return;
+        hitNode(e.clientX, e.clientY);
+        renderLines({ x: e.clientX, y: e.clientY });
+    });
+    function finish() {
+        if (!drawing) return;
+        drawing = false;
+        renderLines(null);
+        const info = document.getElementById('setupPatternInfo');
+        if (info) {
+            info.textContent = setupPatternNodes.length >= 4
+                ? 'Pola siap disimpan (' + setupPatternNodes.length + ' titik)'
+                : 'Minimal 4 titik! Ulangi pola.';
+        }
+    }
+    pad.addEventListener('pointerup', finish);
+    pad.addEventListener('pointercancel', finish);
+})();
+
+function validateSecurityForm() {
+    const checked = document.querySelector('input[name="app_lock_type"]:checked');
+    const mode = checked ? checked.value : 'none';
+    const hidden = document.getElementById('appLockSecret');
+    if (mode === 'none') {
+        hidden.value = '';
+        return true;
+    }
+    if (mode === 'pin') {
+        const p1 = (document.getElementById('secPinInput').value || '').trim();
+        const p2 = (document.getElementById('secPinConfirm').value || '').trim();
+        if (!/^\d{4,6}$/.test(p1)) {
+            alert('PIN harus terdiri dari 4 sampai 6 angka.');
+            return false;
+        }
+        if (p1 !== p2) {
+            alert('Konfirmasi PIN tidak sama.');
+            return false;
+        }
+        hidden.value = p1;
+        return true;
+    }
+    if (mode === 'pattern') {
+        if (setupPatternNodes.length < 4) {
+            alert('Pola harus menghubungkan minimal 4 titik.');
+            return false;
+        }
+        hidden.value = setupPatternNodes.join('-');
+        return true;
+    }
+    return true;
+}
+</script>
 @endpush

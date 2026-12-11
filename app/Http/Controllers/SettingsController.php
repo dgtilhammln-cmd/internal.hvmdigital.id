@@ -2,21 +2,33 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
 class SettingsController extends Controller
 {
     public function index(Request $request): View
     {
-        $activeTab = in_array($request->query('tab'), ['ai', 'internal'], true) ? $request->query('tab') : 'ai';
+        $activeTab = in_array($request->query('tab'), ['ai', 'internal', 'security'], true) ? $request->query('tab') : 'ai';
 
         $aiSettings = DB::table('ai_settings')->pluck('setting_value', 'setting_key')->toArray();
         $internalSettings = DB::table('internal_settings')->pluck('setting_value', 'setting_key')->toArray();
 
-        return view('settings.index', compact('activeTab', 'aiSettings', 'internalSettings'));
+        $lockType = 'none';
+        $teamId = $request->session()->get('team_id');
+        if ($teamId) {
+            $team = DB::table('teams')->where('team_id', $teamId)->first(['app_lock_type', 'app_lock_hash']);
+            if ($team && !empty($team->app_lock_hash) && in_array($team->app_lock_type, ['pin', 'pattern'], true)) {
+                $lockType = $team->app_lock_type;
+            }
+        }
+
+        return view('settings.index', compact('activeTab', 'aiSettings', 'internalSettings', 'lockType'));
     }
 
     public function saveAi(Request $request): RedirectResponse
@@ -63,5 +75,178 @@ class SettingsController extends Controller
         }
 
         return redirect()->route('settings.index', ['tab' => 'internal'])->with('popup', 'Data internal HVM disimpan!');
+    }
+
+    public function saveSecurity(Request $request): RedirectResponse
+    {
+        $teamId = $request->session()->get('team_id');
+        if (!$teamId) {
+            return redirect()->route('settings.index', ['tab' => 'security'])
+                ->with('error_msg', 'Login dengan akun Team terlebih dahulu untuk mengatur PIN/Pola.');
+        }
+
+        $type = (string) $request->input('app_lock_type', 'none');
+        if (!in_array($type, ['none', 'pin', 'pattern'], true)) {
+            return redirect()->route('settings.index', ['tab' => 'security'])
+                ->with('error_msg', 'Tipe kunci keamanan tidak valid.');
+        }
+
+        if ($type === 'none') {
+            DB::table('teams')->where('team_id', $teamId)->update([
+                'app_lock_type' => 'none',
+                'app_lock_hash' => null,
+            ]);
+            $request->session()->put('hvm_locked', false);
+
+            return redirect()->route('settings.index', ['tab' => 'security'])
+                ->with('popup', 'Kunci PIN / Pola dinonaktifkan.');
+        }
+
+        $secret = trim((string) $request->input('app_lock_secret', ''));
+        if ($type === 'pin') {
+            if (!preg_match('/^\d{4,6}$/', $secret)) {
+                return redirect()->route('settings.index', ['tab' => 'security'])
+                    ->with('error_msg', 'PIN harus terdiri dari 4 sampai 6 angka.');
+            }
+        } else {
+            if (!preg_match('/^[1-9](-[1-9]){3,8}$/', $secret)) {
+                return redirect()->route('settings.index', ['tab' => 'security'])
+                    ->with('error_msg', 'Pola harus menghubungkan minimal 4 titik.');
+            }
+            $nodes = explode('-', $secret);
+            if (count($nodes) !== count(array_unique($nodes))) {
+                return redirect()->route('settings.index', ['tab' => 'security'])
+                    ->with('error_msg', 'Pola tidak valid.');
+            }
+        }
+
+        DB::table('teams')->where('team_id', $teamId)->update([
+            'app_lock_type' => $type,
+            'app_lock_hash' => Hash::make($secret),
+        ]);
+        $request->session()->put('hvm_locked', false);
+
+        return redirect()->route('settings.index', ['tab' => 'security'])
+            ->with('popup', 'Kunci ' . ($type === 'pin' ? 'PIN' : 'Pola') . ' berhasil disimpan!');
+    }
+
+    public function lockStatus(Request $request): JsonResponse
+    {
+        $teamId = $request->session()->get('team_id');
+        if (!$teamId) {
+            return response()->json(['type' => 'none', 'locked' => false, 'retry_after' => 0, 'attempts_left' => 5]);
+        }
+
+        $team = DB::table('teams')->where('team_id', $teamId)->first(['app_lock_type', 'app_lock_hash']);
+        $type = ($team && !empty($team->app_lock_hash) && in_array($team->app_lock_type, ['pin', 'pattern'], true))
+            ? $team->app_lock_type
+            : 'none';
+
+        $cacheKey = $this->lockCacheKey($request, $teamId);
+        $state = Cache::get($cacheKey, ['fails' => 0, 'locked_until' => 0]);
+        $retryAfter = max(0, (int) ($state['locked_until'] ?? 0) - time());
+        $fails = (int) ($state['fails'] ?? 0);
+
+        return response()->json([
+            'type'          => $type,
+            'locked'        => $type !== 'none' && (bool) $request->session()->get('hvm_locked', false),
+            'retry_after'   => $retryAfter,
+            'attempts_left' => $retryAfter > 0 ? 0 : max(0, 5 - $fails),
+        ]);
+    }
+
+    public function engageLock(Request $request): JsonResponse
+    {
+        $request->session()->put('hvm_locked', true);
+        return response()->json(['ok' => true]);
+    }
+
+    public function latestNotifications(): JsonResponse
+    {
+        try {
+            $items = DB::table('notifications')
+                ->orderByDesc('id')
+                ->limit(10)
+                ->get(['id', 'type', 'title', 'message', 'created_at']);
+            $latestId = $items->first()->id ?? 0;
+
+            return response()->json([
+                'latest_id' => (int) $latestId,
+                'items'     => $items,
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json(['latest_id' => 0, 'items' => []]);
+        }
+    }
+
+    public function verifyLock(Request $request): JsonResponse
+    {
+        $teamId = $request->session()->get('team_id');
+        if (!$teamId) {
+            return response()->json(['ok' => true]);
+        }
+
+        $team = DB::table('teams')->where('team_id', $teamId)->first(['app_lock_type', 'app_lock_hash']);
+        if (!$team || empty($team->app_lock_hash) || ($team->app_lock_type ?? 'none') === 'none') {
+            $request->session()->put('hvm_locked', false);
+            return response()->json(['ok' => true]);
+        }
+
+        $cacheKey = $this->lockCacheKey($request, $teamId);
+        $state = Cache::get($cacheKey, ['fails' => 0, 'locked_until' => 0]);
+        $now = time();
+
+        if (!empty($state['locked_until']) && $now < (int) $state['locked_until']) {
+            $retryAfter = (int) $state['locked_until'] - $now;
+            return response()->json([
+                'ok'            => false,
+                'retry_after'   => $retryAfter,
+                'attempts_left' => 0,
+                'message'       => "Terlalu banyak percobaan salah. Tunggu {$retryAfter} detik.",
+            ], 429);
+        }
+
+        $secret = trim((string) $request->input('secret', ''));
+        if ($secret !== '' && Hash::check($secret, $team->app_lock_hash)) {
+            Cache::forget($cacheKey);
+            $request->session()->put('hvm_locked', false);
+
+            return response()->json(['ok' => true]);
+        }
+
+        $fails = ((int) ($state['fails'] ?? 0)) + 1;
+        $cooldown = match (true) {
+            $fails < 5  => 0,
+            $fails === 5 => 30,
+            $fails === 6 => 60,
+            $fails === 7 => 120,
+            $fails === 8 => 300,
+            default     => 900,
+        };
+
+        $lockedUntil = $cooldown > 0 ? $now + $cooldown : 0;
+        Cache::put($cacheKey, ['fails' => $fails, 'locked_until' => $lockedUntil], now()->addMinutes(30));
+
+        if ($cooldown > 0) {
+            return response()->json([
+                'ok'            => false,
+                'retry_after'   => $cooldown,
+                'attempts_left' => 0,
+                'message'       => "Terlalu banyak percobaan salah. Tunggu {$cooldown} detik.",
+            ], 429);
+        }
+
+        $left = max(0, 5 - $fails);
+        return response()->json([
+            'ok'            => false,
+            'retry_after'   => 0,
+            'attempts_left' => $left,
+            'message'       => ($team->app_lock_type === 'pin' ? 'PIN' : 'Pola') . " salah! Sisa percobaan: {$left}",
+        ], 422);
+    }
+
+    private function lockCacheKey(Request $request, string $teamId): string
+    {
+        return 'hvm_lock_state:' . sha1($teamId . '|' . $request->ip());
     }
 }

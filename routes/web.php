@@ -24,6 +24,12 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
     Route::post('/events/coords', [DashboardController::class, 'updateEventCoords'])->name('dashboard.events.coords');
     Route::delete('/events/{id}', [DashboardController::class, 'destroyEvent'])->name('dashboard.events.destroy');
 
+    // App Lock (PIN / Pattern) & Notifications
+    Route::get('/lock/status', [SettingsController::class, 'lockStatus'])->name('lock.status');
+    Route::post('/lock/verify', [SettingsController::class, 'verifyLock'])->middleware('throttle:20,1')->name('lock.verify');
+    Route::post('/lock/engage', [SettingsController::class, 'engageLock'])->name('lock.engage');
+    Route::get('/notifications/latest', [SettingsController::class, 'latestNotifications'])->name('notifications.latest');
+
     // Clients
     Route::get('/clients', [ClientController::class, 'index'])->name('clients.index');
     Route::get('/clients/{id}', [ClientController::class, 'show'])->name('clients.show');
@@ -82,5 +88,6 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
         Route::post('/settings/ai', [SettingsController::class, 'saveAi'])->name('settings.ai.save');
         Route::post('/settings/internal', [SettingsController::class, 'saveInternal'])->name('settings.internal.save');
+        Route::post('/settings/security', [SettingsController::class, 'saveSecurity'])->name('settings.security.save');
     });
 });

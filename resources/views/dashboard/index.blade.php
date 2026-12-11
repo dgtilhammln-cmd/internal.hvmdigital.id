@@ -1118,6 +1118,9 @@
             .mobile-app-bar {
                 display: none !important;
             }
+            .main-content {
+                padding-top: calc(14px + env(safe-area-inset-top, 0px)) !important;
+            }
 
             .hero-wallet {
                 padding: 18px 16px;

@@ -437,6 +437,9 @@ html[data-theme="light"] .toast {
         overflow-x: hidden !important;
         padding: 14px 12px calc(106px + env(safe-area-inset-bottom, 0px)) !important;
     }
+    .dashboard-wrapper:not(:has(.mobile-app-bar)) .main-content {
+        padding-top: calc(14px + env(safe-area-inset-top, 0px)) !important;
+    }
 
     /* Prevent iOS Safari zoom on input focus */
     input, select, textarea {

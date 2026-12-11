@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Team;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -15,7 +17,7 @@ class AuthController extends Controller
 {
     public function showLogin(Request $request): View|RedirectResponse
     {
-        if ($request->session()->has('admin')) {
+        if ($request->session()->has('admin') || $request->hasCookie('hvm_stay_token')) {
             return redirect()->route('dashboard');
         }
 
@@ -50,10 +52,15 @@ class AuthController extends Controller
                 RateLimiter::clear($throttleKey);
                 $request->session()->regenerate();
                 $request->session()->put([
-                    'admin'   => $team->name,
-                    'role'    => $team->role ?? 'admin',
-                    'team_id' => $team->team_id,
+                    'admin'      => $team->name,
+                    'role'       => $team->role ?? 'admin',
+                    'team_id'    => $team->team_id,
+                    'hvm_locked' => false,
                 ]);
+                Cookie::queue('hvm_stay_token', Crypt::encryptString(json_encode([
+                    'type' => 'team',
+                    'id'   => $team->team_id,
+                ])), 43200, '/', null, $request->isSecure(), true, false, 'lax');
 
                 return redirect()->route('dashboard');
             }
@@ -76,10 +83,15 @@ class AuthController extends Controller
                 RateLimiter::clear($throttleKey);
                 $request->session()->regenerate();
                 $request->session()->put([
-                    'admin'   => $adminUser->username,
-                    'role'    => $adminUser->role ?? 'super_admin',
-                    'team_id' => null,
+                    'admin'      => $adminUser->username,
+                    'role'       => $adminUser->role ?? 'super_admin',
+                    'team_id'    => null,
+                    'hvm_locked' => false,
                 ]);
+                Cookie::queue('hvm_stay_token', Crypt::encryptString(json_encode([
+                    'type' => 'admin_user',
+                    'id'   => $adminUser->username,
+                ])), 43200, '/', null, $request->isSecure(), true, false, 'lax');
 
                 return redirect()->route('dashboard');
             }
@@ -102,6 +114,7 @@ class AuthController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
+        Cookie::queue(Cookie::forget('hvm_stay_token'));
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

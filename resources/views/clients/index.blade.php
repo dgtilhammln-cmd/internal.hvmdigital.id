@@ -186,10 +186,6 @@
                 <span class="st-pill {{ $c->status === 'Active' ? 'st-active' : 'st-other' }}">{{ $c->status ?: 'Active' }}</span>
             </div>
 
-        .filter-bar .f-inp {
-            width: auto;
-        }
-
             <div class="c-social">
                 @if($waClean)<a href="https://wa.me/{{ $waClean }}" target="_blank" class="s-ico" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>@endif
                 @if($c->email)<a href="mailto:{{ $c->email }}" class="s-ico" title="Email"><i class="fa-solid fa-envelope"></i></a>@endif

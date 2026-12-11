@@ -169,6 +169,16 @@ class ClientController extends Controller
 
         Client::create($payload);
 
+        try {
+            \Illuminate\Support\Facades\DB::table('notifications')->insert([
+                'type'    => 'info',
+                'title'   => 'Client Baru',
+                'message' => ($payload['company_name'] ?? 'Client') . ' (#'.$newId.') ditambahkan.',
+            ]);
+        } catch (\Throwable $e) {
+            // Non-fatal
+        }
+
         return redirect()->route('clients.index')->with('popup', 'Client baru berhasil ditambahkan!');
     }
 

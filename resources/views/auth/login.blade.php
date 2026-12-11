@@ -4,9 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="HVM Internal">
     <meta name="theme-color" content="#060709" id="loginThemeMeta">
     <title>Masuk — HVM Digital Internal</title>
+    <link rel="manifest" href="/manifest.webmanifest">
     <link rel="shortcut icon" href="{{ asset('uploads/icon.png') }}" type="image/x-icon">
+    <link rel="apple-touch-icon" href="{{ asset('uploads/icon.png') }}">
     <script>
         (function(){
             var t = localStorage.getItem('hvm_theme') || 'dark';
@@ -422,6 +426,11 @@
             syncLT();
         }
         syncLT();
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('/sw.js').catch(function(){});
+            });
+        }
     </script>
 </body>
 </html>

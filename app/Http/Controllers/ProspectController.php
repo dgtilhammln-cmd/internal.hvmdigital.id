@@ -56,6 +56,16 @@ class ProspectController extends Controller
             'deal_status'  => $request->input('deal_status') ?: null,
         ]);
 
+        try {
+            \Illuminate\Support\Facades\DB::table('notifications')->insert([
+                'type'    => 'info',
+                'title'   => 'Prospek Baru',
+                'message' => trim((string) $request->input('company_name')) . ' masuk daftar prospek.',
+            ]);
+        } catch (\Throwable $e) {
+            // Non-fatal
+        }
+
         return redirect()->route('prospects.index')->with('popup', 'Prospek baru berhasil ditambahkan!');
     }
 

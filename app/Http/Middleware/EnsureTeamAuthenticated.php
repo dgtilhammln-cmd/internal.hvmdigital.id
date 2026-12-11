@@ -4,6 +4,9 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureTeamAuthenticated
@@ -11,9 +14,92 @@ class EnsureTeamAuthenticated
     public function handle(Request $request, Closure $next): Response
     {
         if (!$request->session()->has('admin')) {
-            return redirect()->route('login');
+            $restored = $this->attemptRestoreFromStayCookie($request);
+            if (!$restored) {
+                return redirect()->route('login');
+            }
+        }
+
+        // Share current user's app lock state with all views
+        $lockState = $this->resolveLockState($request);
+        view()->share('hvmLockType', $lockState['type']);
+        view()->share('hvmServerLocked', $request->session()->get('hvm_locked', false));
+
+        // If server-side lock is engaged, only allow lock endpoints & logout
+        if ($request->session()->get('hvm_locked', false) && $lockState['type'] !== 'none') {
+            if (!$request->routeIs('lock.verify', 'lock.status', 'lock.engage', 'logout')) {
+                if ($request->expectsJson()) {
+                    return response()->json(['ok' => false, 'locked' => true, 'message' => 'Aplikasi terkunci.'], 423);
+                }
+                if (!$request->routeIs('dashboard')) {
+                    return redirect()->route('dashboard');
+                }
+            }
         }
 
         return $next($request);
+    }
+
+    private function attemptRestoreFromStayCookie(Request $request): bool
+    {
+        $raw = $request->cookie('hvm_stay_token');
+        if (!$raw || !is_string($raw)) {
+            return false;
+        }
+
+        try {
+            $payload = json_decode(Crypt::decryptString($raw), true);
+            if (!is_array($payload) || empty($payload['type']) || empty($payload['id'])) {
+                return false;
+            }
+
+            if ($payload['type'] === 'team') {
+                $team = DB::table('teams')->where('team_id', $payload['id'])->first();
+                if (!$team || (isset($team->status) && $team->status === 'inactive')) {
+                    return false;
+                }
+                $request->session()->regenerate();
+                $request->session()->put([
+                    'admin'      => $team->name,
+                    'role'       => $team->role ?? 'admin',
+                    'team_id'    => $team->team_id,
+                    'hvm_locked' => ($team->app_lock_type ?? 'none') !== 'none',
+                ]);
+                return true;
+            }
+
+            if ($payload['type'] === 'admin_user') {
+                $adminUser = DB::table('admin_users')->where('username', $payload['id'])->first();
+                if (!$adminUser) {
+                    return false;
+                }
+                $request->session()->regenerate();
+                $request->session()->put([
+                    'admin'      => $adminUser->username,
+                    'role'       => $adminUser->role ?? 'super_admin',
+                    'team_id'    => null,
+                    'hvm_locked' => false,
+                ]);
+                return true;
+            }
+        } catch (\Throwable $e) {
+            Cookie::queue(Cookie::forget('hvm_stay_token'));
+            return false;
+        }
+
+        return false;
+    }
+
+    private function resolveLockState(Request $request): array
+    {
+        $teamId = $request->session()->get('team_id');
+        if ($teamId) {
+            $team = DB::table('teams')->where('team_id', $teamId)->first(['app_lock_type', 'app_lock_hash']);
+            if ($team && !empty($team->app_lock_hash) && in_array($team->app_lock_type, ['pin', 'pattern'], true)) {
+                return ['type' => $team->app_lock_type];
+            }
+        }
+
+        return ['type' => 'none'];
     }
 }
