@@ -153,6 +153,7 @@
             <div style="display:flex;gap:6px;flex-shrink:0;">
                 <button type="button" id="btnStartRec" class="btn-prim" onclick="startRecording()"><i class="fa-solid fa-circle-dot"></i> Mulai</button>
                 <button type="button" id="btnStopRec" class="btn-sec" style="display:none;color:var(--neon-red);border-color:var(--neon-red);" onclick="stopRecording()"><i class="fa-solid fa-stop"></i> Stop</button>
+                <a id="btnDlAudio" href="#" download="meeting-recording.webm" class="btn-sec" style="display:none;"><i class="fa-solid fa-download"></i> Audio</a>
             </div>
         </div>
 
@@ -180,6 +181,7 @@ let mediaRecorder = null;
 let speechRec = null;
 let liveFinalText = '';
 let activeStreams = [];
+let localAudioChunks = [];
 let wakeLock = null;
 let secElapsed = 0;
 let timerInterval = null;
@@ -264,13 +266,10 @@ async function startRecording() {
     showRecError('');
     try {
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (recMode === 'mic' && !hasWhisperKey && SpeechRec) {
-            if ('wakeLock' in navigator) {
-                try { wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {}
-            }
+        const startBrowserSpeech = () => {
+            if (!SpeechRec) return false;
             const ta = document.getElementById('st_transcript');
             liveFinalText = ta.value ? ta.value.trimEnd() + ' ' : '';
-
             speechRec = new SpeechRec();
             speechRec.lang = 'id-ID';
             speechRec.continuous = true;
@@ -300,6 +299,14 @@ async function startRecording() {
                 }
             };
             speechRec.start();
+            return true;
+        };
+
+        if (recMode === 'mic' && !hasWhisperKey && SpeechRec) {
+            if ('wakeLock' in navigator) {
+                try { wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {}
+            }
+            startBrowserSpeech();
 
             isRecording = true;
             secElapsed = 0;
@@ -317,6 +324,8 @@ async function startRecording() {
         }
 
         activeStreams = [];
+        localAudioChunks = [];
+        document.getElementById('btnDlAudio').style.display = 'none';
         const audioConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
         let recordStream;
         if (recMode === 'meet_tab') {
@@ -334,12 +343,28 @@ async function startRecording() {
             try { wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {}
         }
 
+        if (!hasWhisperKey && SpeechRec) {
+            startBrowserSpeech();
+        }
+
         const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
         mediaRecorder = mime ? new MediaRecorder(recordStream, { mimeType: mime, audioBitsPerSecond: 40000 }) : new MediaRecorder(recordStream);
 
         mediaRecorder.ondataavailable = async (e) => {
             if (e.data && e.data.size > 1500) {
-                await sendAudioChunk(e.data, mime.includes('mp4') ? 'mp4' : 'webm');
+                localAudioChunks.push(e.data);
+                if (hasWhisperKey) {
+                    await sendAudioChunk(e.data, mime.includes('mp4') ? 'mp4' : 'webm');
+                }
+            }
+        };
+        mediaRecorder.onstop = () => {
+            if (localAudioChunks.length) {
+                const blob = new Blob(localAudioChunks, { type: mime || 'audio/webm' });
+                const dl = document.getElementById('btnDlAudio');
+                dl.href = URL.createObjectURL(blob);
+                dl.download = 'meeting-' + Date.now() + '.' + (mime.includes('mp4') ? 'mp4' : 'webm');
+                dl.style.display = 'inline-flex';
             }
         };
         mediaRecorder.start(20000);
@@ -347,7 +372,7 @@ async function startRecording() {
         isRecording = true;
         secElapsed = 0;
         document.getElementById('recDot').classList.add('live');
-        document.getElementById('recStatus').textContent = 'Merekam Live...';
+        document.getElementById('recStatus').textContent = hasWhisperKey ? 'Live • Whisper' : 'Live • Gratis (Noise Reducer)';
         document.getElementById('btnStartRec').style.display = 'none';
         document.getElementById('btnStopRec').style.display = 'inline-flex';
 
