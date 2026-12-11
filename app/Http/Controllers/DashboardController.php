@@ -38,6 +38,25 @@ class DashboardController extends Controller
             ->whereMonth('payment_date', (int) $selectedMonth)
             ->sum('amount');
 
+        $prevDate = Carbon::createFromDate($selectedYear, (int) $selectedMonth, 1)->subMonth();
+        $prevAchieved = (float) Payment::whereYear('payment_date', $prevDate->year)
+            ->whereMonth('payment_date', $prevDate->month)
+            ->sum('amount');
+        $revDiffPct = $prevAchieved > 0
+            ? round((($achieved - $prevAchieved) / $prevAchieved) * 100, 2)
+            : ($achieved > 0 ? 100.0 : 0.0);
+
+        $userPhoto = null;
+        if (Schema::hasTable('teams')) {
+            $teamId = $request->session()->get('team_id');
+            $userPhoto = $teamId
+                ? Team::where('team_id', $teamId)->value('photo')
+                : Team::where('name', $userName)->value('photo');
+        }
+        $notifications = Schema::hasTable('notifications')
+            ? DB::table('notifications')->orderByDesc('notif_id')->limit(8)->get()
+            : collect();
+
         $expenseMonth = (float) Spending::whereYear('spending_date', $selectedYear)
             ->whereMonth('spending_date', (int) $selectedMonth)
             ->sum('amount');
@@ -163,7 +182,8 @@ class DashboardController extends Controller
 
         return view('dashboard.index', compact(
             'userName', 'isSuper', 'selectedMonth', 'selectedYear', 'monthNames', 'monthLabel',
-            'monthlyTarget', 'achieved', 'expenseMonth', 'targetPct', 'targetGap',
+            'monthlyTarget', 'achieved', 'prevAchieved', 'revDiffPct', 'userPhoto', 'notifications',
+            'expenseMonth', 'targetPct', 'targetGap',
             'levelLabel', 'levelTone', 'levelMsg',
             'dealsCount', 'newClients', 'meetingsDone', 'meetingTarget', 'meetingPct', 'conversionRate',
             'upcomingMeetings', 'activeClientsTotal', 'services',

@@ -576,34 +576,255 @@ body.sensor-on .sensor-val { filter: blur(7px); user-select: none; }
     .target-premium-card, .panel-box { padding: 16px; }
     .tp-achieved, .deal-big { font-size: 1.5rem; }
 }
+
+/* HERO WALLET / REVENUE SECTION (Image 1 Exact Match, Dual Theme) */
+.hero-wallet {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 26px;
+    padding: 22px 24px;
+    box-shadow: var(--card-shadow);
+    margin-bottom: 18px;
+}
+.hw-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+.hw-user {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+.hw-ava-wrap {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+}
+.hw-ava {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--pill-bg);
+    border: 1px solid var(--card-border);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    color: var(--text);
+    font-size: 0.9rem;
+}
+.hw-ava img { width: 100%; height: 100%; object-fit: cover; }
+.hw-dot {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #b8f83b;
+    border: 2px solid var(--card-solid);
+}
+.hw-welcome { font-size: 0.76rem; color: var(--text-muted); font-weight: 500; line-height: 1.2; }
+.hw-name { font-size: 0.96rem; color: var(--text); font-weight: 700; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hw-icons { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.hw-ico-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--pill-bg);
+    border: 1px solid var(--card-border);
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    cursor: pointer;
+    position: relative;
+}
+.hw-ico-btn:hover { border-color: var(--lime-solid); }
+.hw-bal-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+}
+.hw-bal-lbl { font-size: 0.88rem; color: var(--text-muted); font-weight: 600; }
+.hw-pct-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+.hw-pct-pill.up { background: rgba(184, 248, 59, 0.16); color: var(--neon-main); }
+.hw-pct-pill.down { background: rgba(255, 90, 90, 0.16); color: var(--neon-red); }
+.hw-amount {
+    font-size: clamp(2rem, 5.2vw, 3.1rem);
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -1.5px;
+    line-height: 1.1;
+    margin-bottom: 20px;
+    font-variant-numeric: tabular-nums;
+}
+.hw-amount .hw-dec { color: var(--text-dim); font-weight: 500; }
+.hw-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+.hw-tile {
+    background: var(--pill-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 18px;
+    padding: 16px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    text-decoration: none;
+    color: var(--text);
+    transition: transform 0.18s ease, border-color 0.18s ease;
+}
+.hw-tile:hover { transform: translateY(-2px); border-color: var(--lime-solid); }
+.hw-tile i { font-size: 1.25rem; color: var(--neon-main); }
+.hw-tile span { font-size: 0.78rem; font-weight: 600; color: var(--text-soft); }
+@media (max-width: 768px) {
+    .hero-wallet { padding: 18px 16px; border-radius: 22px; }
+    .hw-shortcuts { gap: 8px; }
+    .hw-tile { padding: 13px 6px; border-radius: 15px; gap: 7px; }
+    .hw-tile i { font-size: 1.12rem; }
+    .hw-tile span { font-size: 0.72rem; }
+}
 </style>
 @endpush
 
 @section('content')
-<div class="dash-header">
-    <div>
-        <h1>Dashboard Overview</h1>
-        <p>Periode: {{ $monthLabel }} {{ $selectedYear }} &bull; Halo, {{ $userName }}</p>
+<!-- HERO WALLET / REVENUE CARD -->
+<div class="hero-wallet">
+    <div class="hw-top">
+        <div class="hw-user">
+            <div class="hw-ava-wrap">
+                <div class="hw-ava">
+                    @if(!empty($userPhoto))
+                        <img src="{{ asset('uploads/teams/' . $userPhoto) }}" alt="{{ $userName }}" onerror="this.style.display='none';this.parentElement.textContent='{{ strtoupper(substr($userName, 0, 2)) }}'">
+                    @else
+                        {{ strtoupper(substr($userName, 0, 2)) }}
+                    @endif
+                </div>
+                <span class="hw-dot"></span>
+            </div>
+            <div style="min-width:0;">
+                <div class="hw-welcome">Welcome!</div>
+                <div class="hw-name">{{ $userName }}</div>
+            </div>
+        </div>
+        <div class="hw-icons">
+            <button type="button" class="hw-ico-btn" onclick="document.getElementById('periodModal').classList.add('active')" title="Filter Periode &amp; Sensor">
+                <i class="fa-solid fa-sliders"></i>
+            </button>
+            <button type="button" class="hw-ico-btn" onclick="document.getElementById('notifModal').classList.add('active')" title="Notifikasi">
+                <i class="fa-solid fa-bell"></i>
+            </button>
+        </div>
     </div>
 
-    <form method="GET" action="{{ route('dashboard') }}" class="dash-controls">
-        <select name="m" class="dash-select" onchange="this.form.submit()">
-            @foreach($monthNames as $mk => $ml)
-                <option value="{{ $mk }}" @selected($mk === $selectedMonth)>{{ $ml }}</option>
-            @endforeach
-        </select>
-        <select name="y" class="dash-select" onchange="this.form.submit()">
-            @for($y = (int) date('Y') + 1; $y >= 2024; $y--)
-                <option value="{{ $y }}" @selected($y === $selectedYear)>{{ $y }}</option>
-            @endfor
-        </select>
+    <div class="hw-bal-head">
+        <span class="hw-bal-lbl">Total Revenue ({{ $monthLabel }} {{ $selectedYear }})</span>
+        <span class="hw-pct-pill {{ $revDiffPct >= 0 ? 'up' : 'down' }}">
+            <i class="fa-solid {{ $revDiffPct >= 0 ? 'fa-caret-up' : 'fa-caret-down' }}"></i>
+            {{ $revDiffPct >= 0 ? '+' : '' }}{{ number_format($revDiffPct, 2) }}%
+        </span>
+    </div>
+
+    <div class="hw-amount sensor-val">
         @if($isSuper)
-            <button type="button" class="sensor-btn" id="sensorBtn" onclick="toggleSensor()">
-                <i class="fa-solid fa-eye-slash"></i>
-                <span id="sensorLbl">Sensor</span>
-            </button>
+            Rp {{ number_format($achieved, 0, ',', '.') }}<span class="hw-dec">.00</span>
+        @else
+            Rp ••••••••
         @endif
-    </form>
+    </div>
+
+    <div class="hw-shortcuts">
+        <a href="{{ $isSuper ? route('payment.index', ['view' => 'income']) : route('prospects.index') }}" class="hw-tile">
+            <i class="fa-solid fa-arrow-trend-up"></i>
+            <span>{{ $isSuper ? 'Income' : 'Prospects' }}</span>
+        </a>
+        <a href="{{ $isSuper ? route('payment.index', ['view' => 'expense']) : route('teams.index') }}" class="hw-tile">
+            <i class="fa-solid fa-arrow-trend-down"></i>
+            <span>{{ $isSuper ? 'Expense' : 'Teams' }}</span>
+        </a>
+        <a href="{{ route('clients.index') }}" class="hw-tile">
+            <i class="fa-solid fa-users"></i>
+            <span>Clients</span>
+        </a>
+        <a href="{{ $isSuper ? route('performance.index') : route('dashboard') }}" class="hw-tile">
+            <i class="fa-solid fa-chart-pie"></i>
+            <span>Performa</span>
+        </a>
+    </div>
+</div>
+
+<!-- MODAL FILTER PERIODE & SENSOR -->
+<div class="modal-overlay" id="periodModal" onclick="if(event.target===this) this.classList.remove('active')">
+    <div class="modal-box" style="max-width:420px;">
+        <div class="m-head">
+            <h3>Filter Periode &amp; Privasi</h3>
+            <button type="button" onclick="document.getElementById('periodModal').classList.remove('active')" style="background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer;">&times;</button>
+        </div>
+        <form method="GET" action="{{ route('dashboard') }}">
+            <div class="f-grid">
+                <div class="f-grp"><label>Bulan</label>
+                    <select name="m" class="f-inp">
+                        @foreach($monthNames as $mk => $ml)
+                            <option value="{{ $mk }}" @selected($mk === $selectedMonth)>{{ $ml }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="f-grp"><label>Tahun</label>
+                    <select name="y" class="f-inp">
+                        @for($y = (int) date('Y') + 1; $y >= 2024; $y--)
+                            <option value="{{ $y }}" @selected($y === $selectedYear)>{{ $y }}</option>
+                        @endfor
+                    </select>
+                </div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:14px;">
+                @if($isSuper)
+                    <button type="button" class="cal-btn" id="sensorBtn" onclick="toggleSensor()" style="flex:1;padding:10px;"><i class="fa-solid fa-eye-slash"></i> <span id="sensorLbl">Sensor</span></button>
+                @endif
+                <button type="submit" class="btn-add-meet" style="flex:1;justify-content:center;padding:10px;">Terapkan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL NOTIFIKASI -->
+<div class="modal-overlay" id="notifModal" onclick="if(event.target===this) this.classList.remove('active')">
+    <div class="modal-box" style="max-width:460px;">
+        <div class="m-head">
+            <h3>Notifikasi Terbaru</h3>
+            <button type="button" onclick="document.getElementById('notifModal').classList.remove('active')" style="background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer;">&times;</button>
+        </div>
+        @forelse($notifications as $nf)
+            <div class="gal-card" style="margin-bottom:8px;">
+                <strong style="color:var(--text);">{{ $nf->title ?: strtoupper((string) $nf->type) }}</strong>
+                <div style="color:var(--text-muted);margin-top:2px;">{{ $nf->message }}</div>
+            </div>
+        @empty
+            <div style="text-align:center;color:var(--text-muted);padding:20px;">Belum ada notifikasi.</div>
+        @endforelse
+    </div>
 </div>
 
 <!-- TOP DECK: 3 RESTORED TARGET CARDS -->
