@@ -5,7 +5,11 @@
     RewriteRule ^(\.env|\.env\..*|composer\.(json|lock)|artisan|phpunit\.xml|package\.json|vite\.config\.js|deploy\.(bat|ps1))$ - [F,L,NC]
     RewriteRule ^(app|bootstrap|config|database|resources|routes|storage|tests|vendor)/ - [F,L,NC]
 
-    # Serve existing files inside public/ (css, uploads, favicon, etc.)
+    # Serve existing files in root (legacy uploads) or inside public/ (css, uploads, favicon, etc.)
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
     RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} -f [OR]
     RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} -d
     RewriteRule ^(.*)$ public/$1 [L]

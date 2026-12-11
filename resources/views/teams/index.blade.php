@@ -70,7 +70,8 @@
             <div class="t-top">
                 <div class="t-ava">
                     @if(!empty($t->photo))
-                        <img src="{{ asset('uploads/teams/' . $t->photo) }}" alt="{{ $t->name }}">
+                        <img src="{{ asset('uploads/teams/' . $t->photo) }}" alt="{{ $t->name }}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                        <span style="display:none;width:100%;height:100%;align-items:center;justify-content:center;">{{ strtoupper(substr((string) $t->name, 0, 2)) }}</span>
                     @else
                         {{ strtoupper(substr((string) $t->name, 0, 2)) }}
                     @endif

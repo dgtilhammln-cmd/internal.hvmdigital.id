@@ -84,7 +84,8 @@
                 <div class="c-brand">
                     <div class="c-ava">
                         @if(!empty($c->logo_path))
-                            <img src="{{ $c->logo_path }}" alt="{{ $c->company_name }}">
+                            <img src="{{ $c->logo_path }}" alt="{{ $c->company_name }}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                            <span style="display:none;width:100%;height:100%;align-items:center;justify-content:center;">{{ strtoupper(substr((string) $c->company_name, 0, 2)) }}</span>
                         @else
                             {{ strtoupper(substr((string) $c->company_name, 0, 2)) }}
                         @endif
@@ -100,7 +101,7 @@
             <div class="c-meta">
                 @if($c->contract_type)<span class="c-chip">{{ $c->contract_type }}</span>@endif
                 @if($c->city)<span class="c-chip"><i class="fa-solid fa-location-dot"></i> {{ $c->city }}</span>@endif
-                @if($c->contract_end)<span class="c-chip">Exp: {{ date('d M Y', strtotime($c->contract_end)) }}</span>@endif
+                @if($c->contract_end && $c->contract_end !== '0000-00-00' && strtotime($c->contract_end) > 0)<span class="c-chip">Exp: {{ date('d M Y', strtotime($c->contract_end)) }}</span>@endif
             </div>
 
             <div class="c-actions">
