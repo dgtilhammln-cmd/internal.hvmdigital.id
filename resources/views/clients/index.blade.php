@@ -103,17 +103,13 @@
     <select name="status" class="f-inp" onchange="this.form.submit()">
         <option value="">Semua Status</option>
         @foreach(['Active', 'Inactive', 'Suspended', 'Expired'] as $st)
-            <option value="{{ $st }}" @selected($status === $st)>{{ $st }}</option>
-        @endforeach
-    </select>
-    <select name="pic" class="f-inp" onchange="this.form.submit()">
-        <option value="">Semua PIC Tim</option>
+            <option value="{{ $st }}"
+            @selected($status === $st)
+        >{{ $st }}</option>@endforeach </select><select name="pic" class="f-inp" onchange="this.form.submit()"><option value="">Semua PIC Tim</option>
         @foreach($teams as $tm)
-            <option value="{{ $tm->name }}" @selected($picFilter === $tm->name)>PIC: {{ $tm->name }}</option>
-        @endforeach
-    </select>
-    <button type="submit" class="btn-prim" style="padding:9px 16px;">Filter</button>
-</form>
+            <option value="{{ $tm->name }}"
+            @selected($picFilter === $tm->name)
+            >PIC:
 
 <div class="client-grid">
     @forelse($clients as $c)
@@ -142,17 +138,9 @@
                 <span class="st-pill {{ $c->status === 'Active' ? 'st-active' : 'st-other' }}">{{ $c->status ?: 'Active' }}</span>
             </div>
 
-            <div class="c-meta">
-                @if(!empty($c->pic_team))<span class="c-chip" style="background:rgba(184,248,59,0.16);color:var(--neon-main);font-weight:800;"><i class="fa-solid fa-user-tie"></i> {{ $c->pic_team }}</span>@endif
-                @if($c->sector)<span class="c-chip">{{ $c->sector }}</span>@endif
-                @if($c->contract_type)
-                    @foreach(explode(',', $c->contract_type) as $srv)
-                        @if(trim($srv) !== '')<span class="c-chip">{{ trim($srv) }}</span>@endif
-                    @endforeach
-                @endif
-                @if($c->city)<span class="c-chip"><i class="fa-solid fa-location-dot"></i> {{ $c->city }}</span>@endif
-                @if($hasExp)<span class="c-chip">Exp: {{ date('d M Y', strtotime($c->contract_end)) }}</span>@endif
-            </div>
+        .filter-bar .f-inp {
+            width: auto;
+        }
 
             <div class="c-social">
                 @if($waClean)<a href="https://wa.me/{{ $waClean }}" target="_blank" class="s-ico" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>@endif
@@ -234,27 +222,41 @@
                                 <option value="Expired">Expired</option>
                             </select>
                         </div>
-                        <div class="f-grp full"><label>Company Name *</label><input type="text" name="company_name" id="cm_company" class="f-inp" required></div>
-                        <div class="f-grp"><label>Sector / Industri</label><input type="text" name="sector" id="cm_sector" class="f-inp"></div>
+                        <div class="f-grp full"><label>Company Name *</label><input type="text" name="company_name"
+                                id="cm_company" class="f-inp" required></div>
+                        <div class="f-grp"><label>Sector / Industri</label><input type="text" name="sector" id="cm_sector"
+                                class="f-inp"></div>
                         <div class="f-grp"><label>City</label><input type="text" name="city" id="cm_city" class="f-inp"></div>
-                        <div class="f-grp full"><label>Address</label><input type="text" name="address" id="cm_address" class="f-inp"></div>
-                        <div class="f-grp"><label>PIC Name</label><input type="text" name="pic_name" id="cm_pic" class="f-inp"></div>
-                        <div class="f-grp"><label>PIC Position</label><input type="text" name="pic_position" id="cm_pos" class="f-inp"></div>
+                        <div class="f-grp full"><label>Address</label><input type="text" name="address" id="cm_address"
+                                class="f-inp"></div>
+                        <div class="f-grp"><label>PIC Name</label><input type="text" name="pic_name" id="cm_pic" class="f-inp">
+                        </div>
+                        <div class="f-grp"><label>PIC Position</label><input type="text" name="pic_position" id="cm_pos"
+                                class="f-inp"></div>
                         <div class="f-grp full"><label><i class="fa-solid fa-user-tie"></i> PIC Internal (Dari Teams)</label>
                             <select name="pic_team" id="cm_pic_team" class="f-inp">
                                 <option value="">-- Pilih PIC Tim --</option>
                                 @foreach($teams as $tm)
-                                    <option value="{{ $tm->name }}">{{ $tm->name }}{{ $tm->position ? ' (' . $tm->position . ')' : '' }}</option>
+                                    <option value="{{ $tm->name }}">
+                                        {{ $tm->name }}{{ $tm->position ? ' (' . $tm->position . ')' : '' }}</option>
                                 @endforeach
                             </select>
                         </div>
-                        <div class="f-grp"><label>WhatsApp</label><input type="text" name="whatsapp" id="cm_wa" class="f-inp"></div>
-                        <div class="f-grp"><label>Phone</label><input type="text" name="phone" id="cm_phone" class="f-inp"></div>
-                        <div class="f-grp"><label>Email</label><input type="email" name="email" id="cm_email" class="f-inp"></div>
-                        <div class="f-grp" id="logoInputWrap"><label>Logo Perusahaan</label><input type="file" name="logo" class="f-inp" accept="image/*"></div>
-                        <div class="f-grp full"><label>Ringkasan Layanan / Kontrak</label><input type="text" name="contract_type" id="cm_ctype" class="f-inp" placeholder="Otomatis terisi dari Services atau isi manual..."></div>
-                        <div class="f-grp"><label>Mulai Kontrak</label><input type="date" name="contract_start" id="cm_start" class="f-inp"></div>
-                        <div class="f-grp"><label>Akhir Kontrak</label><input type="date" name="contract_end" id="cm_end" class="f-inp"></div>
+                        <div class="f-grp"><label>WhatsApp</label><input type="text" name="whatsapp" id="cm_wa" class="f-inp">
+                        </div>
+                        <div class="f-grp"><label>Phone</label><input type="text" name="phone" id="cm_phone" class="f-inp">
+                        </div>
+                        <div class="f-grp"><label>Email</label><input type="email" name="email" id="cm_email" class="f-inp">
+                        </div>
+                        <div class="f-grp" id="logoInputWrap"><label>Logo Perusahaan</label><input type="file" name="logo"
+                                class="f-inp" accept="image/*"></div>
+                        <div class="f-grp full"><label>Ringkasan Layanan / Kontrak</label><input type="text"
+                                name="contract_type" id="cm_ctype" class="f-inp"
+                                placeholder="Otomatis terisi dari Services atau isi manual..."></div>
+                        <div class="f-grp"><label>Mulai Kontrak</label><input type="date" name="contract_start" id="cm_start"
+                                class="f-inp"></div>
+                        <div class="f-grp"><label>Akhir Kontrak</label><input type="date" name="contract_end" id="cm_end"
+                                class="f-inp"></div>
                     </div>
                 </div>
 
@@ -500,22 +502,38 @@ function openClientModal(mode = 'add', id = null) {
             form.action = '/dashboard/clients/' + d.client_id;
             document.getElementById('cmMethod').value = 'PUT';
 
-            const map = {
-                cm_id: d.client_id, cm_status: d.status || 'Active', cm_company: d.company_name,
-                cm_sector: d.sector, cm_city: d.city, cm_address: d.address, cm_pic: d.pic_name,
-                cm_pos: d.pic_position, cm_pic_team: d.pic_team, cm_wa: d.whatsapp, cm_phone: d.phone, cm_email: d.email,
-                cm_ctype: d.contract_type, cm_start: d.contract_start, cm_end: d.contract_end,
-                cm_planner: d.link_planner, cm_design: d.link_design, cm_web: d.link_website,
-                cm_social: d.link_social, cm_drive: d.link_drive, cm_artikel: d.link_artikel,
-                cm_thumbnail: d.link_thumbnail, cm_other: d.link_other,
-                cm_ig: d.cred_instagram, cm_tt: d.cred_tiktok, cm_yt: d.cred_youtube, cm_notes: d.notes,
-                v_domain: v.domain_registrar, v_expiry: v.domain_expiry, v_server: v.server_ip,
-                v_cpanel: v.cpanel_login, v_wp: v.wp_login
-            };
-            Object.entries(map).forEach(([elId, val]) => {
-                const el = document.getElementById(elId);
-                if (el) el.value = val || '';
-            });
+                    const map = {
+                        cm_id: d.client_id, cm_status: d.status || 'Active', cm_company: d.company_name,
+                        cm_sector: d.sector, cm_city: d.city, cm_address: d.address, cm_pic: d.pic_name,
+                        cm_pos: d.pic_position, cm_wa: d.whatsapp, cm_phone: d.phone, cm_email: d.email,
+                        cm_ctype: d.contract_type, cm_start: d.contract_start, cm_end: d.contract_end,
+                        cm_planner: d.link_planner, cm_design: d.link_design, cm_web: d.link_website,
+                        cm_social: d.link_social, cm_drive: d.link_drive, cm_artikel: d.link_artikel,
+                        cm_thumbnail: d.link_thumbnail, cm_other: d.link_other,
+                        cm_ig: d.cred_instagram, cm_tt: d.cred_tiktok, cm_yt: d.cred_youtube, cm_notes: d.notes,
+                        v_domain: v.domain_registrar, v_expiry: v.domain_expiry, v_server: v.server_ip,
+                        v_cpanel: v.cpanel_login, v_wp: v.wp_login
+                    };
+                    Object.entries(map).forEach(([elId, val]) => {
+                        const el = document.getElementById(elId);
+                        if (el) el.value = val || '';
+                    });
+                    const map = {
+                        cm_id: d.client_id, cm_status: d.status || 'Active', cm_company: d.company_name,
+                        cm_sector: d.sector, cm_city: d.city, cm_address: d.address, cm_pic: d.pic_name,
+                        cm_pos: d.pic_position, cm_pic_team: d.pic_team, cm_wa: d.whatsapp, cm_phone: d.phone, cm_email: d.email,
+                        cm_ctype: d.contract_type, cm_start: d.contract_start, cm_end: d.contract_end,
+                        cm_planner: d.link_planner, cm_design: d.link_design, cm_web: d.link_website,
+                        cm_social: d.link_social, cm_drive: d.link_drive, cm_artikel: d.link_artikel,
+                        cm_thumbnail: d.link_thumbnail, cm_other: d.link_other,
+                        cm_ig: d.cred_instagram, cm_tt: d.cred_tiktok, cm_yt: d.cred_youtube, cm_notes: d.notes,
+                        v_domain: v.domain_registrar, v_expiry: v.domain_expiry, v_server: v.server_ip,
+                        v_cpanel: v.cpanel_login, v_wp: v.wp_login
+                    };
+                    Object.entries(map).forEach(([elId, val]) => {
+                        const el = document.getElementById(elId);
+                        if (el) el.value = val || '';
+                    });
 
             document.getElementById('serviceRows').innerHTML = '';
             if (svcs.length) {
