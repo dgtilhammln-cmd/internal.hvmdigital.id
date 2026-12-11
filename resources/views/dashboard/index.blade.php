@@ -1223,6 +1223,27 @@
             display: flex;
             flex-direction: column;
             gap: 9px;
+            overflow: hidden;
+            max-height: 220px;
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            transition: max-height 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                        opacity 0.3s ease,
+                        transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                        margin-bottom 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                        padding-top 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                        padding-bottom 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                        border-width 0.3s ease;
+        }
+        .pw-card.is-hidden {
+            max-height: 0;
+            opacity: 0;
+            transform: translateY(-8px) scale(0.97);
+            margin-bottom: 0;
+            padding-top: 0;
+            padding-bottom: 0;
+            border-width: 0;
+            pointer-events: none;
         }
         .pw-top {
             display: flex;
@@ -2133,7 +2154,7 @@
 
         function dismissPrayerCard() {
             const card = document.getElementById('prayerWeatherCard');
-            if (card) card.style.display = 'none';
+            if (card) card.classList.add('is-hidden');
             pwDismissedPrayer = getCurrentPrayerSlot().current || 'dismissed';
         }
 
@@ -2181,9 +2202,9 @@
                 }
             });
 
-            if (hitNow && pwDismissedPrayer !== hitNow && card && card.style.display === 'none') {
+            if (hitNow && pwDismissedPrayer !== hitNow && card && card.classList.contains('is-hidden')) {
                 pwDismissedPrayer = null;
-                card.style.display = 'flex';
+                card.classList.remove('is-hidden');
             }
 
             const nb = document.getElementById('pwNextBadge');
