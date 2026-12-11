@@ -136,7 +136,7 @@ class DashboardController extends Controller
             ? Prospect::orderBy('company_name')->get(['id', 'company_name'])
             : collect();
         $teamsList     = Schema::hasTable('teams')
-            ? Team::orderBy('name')->get(['team_id', 'name', 'photo'])
+            ? Team::orderBy('name')->get(['team_id', 'name', 'position', 'role', 'photo', 'id_card', 'whatsapp', 'email'])
             : collect();
 
         $meetingTarget  = 12;

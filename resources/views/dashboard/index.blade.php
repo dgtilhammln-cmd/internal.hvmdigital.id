@@ -1063,6 +1063,11 @@
             font-variant-numeric: tabular-nums;
         }
 
+        .hw-pct-pill.mid { background: rgba(255, 185, 0, 0.18); color: #ffb900; }
+        .hw-amount-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 20px; }
+        .hw-amount-row .hw-amount { margin-bottom: 0; font-size: clamp(1.85rem, 5.2vw, 3.1rem); }
+        .hw-eye-btn { width: 32px; height: 32px; border-radius: 10px; background: var(--pill-bg); border: 1px solid var(--card-border); color: var(--text-muted); display: inline-flex; align-items: center; justify-content: center; font-size: 0.78rem; cursor: pointer; flex-shrink: 0; }
+        .hw-eye-btn:hover { color: var(--text); border-color: var(--lime-solid); }
         .hw-amount .hw-dec {
             color: var(--text-dim);
             font-weight: 500;
@@ -1221,7 +1226,7 @@
                 </div>
                 <div style="min-width:0;">
                     <div class="hw-welcome">Welcome!</div>
-                    <div class="hw-name">{{ $userName }}</div>
+                    <div class="hw-name sensor-val">{{ $userName }}</div>
                 </div>
             </div>
             <div class="hw-icons">
@@ -1240,20 +1245,28 @@
             </div>
         </div>
 
+        @php
+            $visitCls = $meetingsDone < 3 ? 'down' : ($meetingsDone <= 8 ? 'mid' : 'up');
+        @endphp
         <div class="hw-bal-head">
             <span class="hw-bal-lbl">Total Revenue ({{ $monthLabel }} {{ $selectedYear }})</span>
-            <span class="hw-pct-pill up">
+            <span class="hw-pct-pill {{ $visitCls }} sensor-val" id="visitPill">
                 <i class="fa-solid fa-location-dot"></i>
                 {{ $meetingsDone }}/{{ $meetingTarget }} Visit
             </span>
         </div>
 
-        <div class="hw-amount sensor-val">
-            @if($isSuper)
-                Rp {{ number_format($achieved, 0, ',', '.') }}<span class="hw-dec">.00</span>
-            @else
-                Rp ••••••••
-            @endif
+        <div class="hw-amount-row">
+            <div class="hw-amount sensor-val">
+                @if($isSuper)
+                    Rp {{ number_format($achieved, 0, ',', '.') }}<span class="hw-dec">.00</span>
+                @else
+                    Rp ••••••••
+                @endif
+            </div>
+            <button type="button" class="hw-eye-btn" onclick="toggleSensor()" title="Sembunyikan / Tampilkan">
+                <i class="fa-solid fa-eye-slash" id="heroEyeIcon"></i>
+            </button>
         </div>
 
         <div class="hw-shortcuts">
@@ -1350,7 +1363,7 @@
             </a>
             @foreach($teamsList as $tm)
                 @php $firstName = explode(' ', trim((string) $tm->name))[0]; @endphp
-                <a href="{{ route('teams.index', ['q' => $tm->name]) }}" class="mob-team-item">
+                <button type="button" class="mob-team-item" style="background:none;border:none;padding:0;cursor:pointer;font-family:inherit;" onclick='openTeamIdCard(@json($tm))'>
                     <div class="mob-team-ava">
                         @if(!empty($tm->photo))
                             <img src="{{ asset('uploads/teams/' . $tm->photo) }}" alt="{{ $firstName }}" onerror="this.style.display='none';this.parentElement.textContent='{{ strtoupper(substr($firstName, 0, 2)) }}'">
@@ -1358,9 +1371,20 @@
                             {{ strtoupper(substr($firstName, 0, 2)) }}
                         @endif
                     </div>
-                    <span class="mob-team-name">{{ $firstName }}</span>
-                </a>
+                    <span class="mob-team-name sensor-val">{{ $firstName }}</span>
+                </button>
             @endforeach
+        </div>
+    </div>
+
+    <!-- MODAL POPUP ID CARD TEAM -->
+    <div class="modal-overlay" id="teamIdCardModal" onclick="if(event.target===this) this.classList.remove('active')">
+        <div class="modal-box" style="max-width:400px;text-align:center;">
+            <div class="m-head">
+                <h3 id="ticTitle">ID Card</h3>
+                <button type="button" onclick="document.getElementById('teamIdCardModal').classList.remove('active')" style="background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer;">&times;</button>
+            </div>
+            <div id="ticBody" style="padding:6px 0;"></div>
         </div>
     </div>
 
@@ -1637,8 +1661,28 @@
             const on = document.body.classList.contains('sensor-on');
             const btn = document.getElementById('sensorBtn');
             const lbl = document.getElementById('sensorLbl');
+            const eye = document.getElementById('heroEyeIcon');
             if (btn) btn.classList.toggle('active', on);
             if (lbl) lbl.textContent = on ? 'Sensor: ON' : 'Sensor';
+            if (eye) eye.className = on ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash';
+        }
+
+        function openTeamIdCard(tm) {
+            document.getElementById('ticTitle').textContent = tm.name + ' (#' + tm.team_id + ')';
+            const body = document.getElementById('ticBody');
+            if (tm.id_card) {
+                body.innerHTML = `<img src="/uploads/teams/${tm.id_card}" alt="ID Card" style="width:100%;max-height:66vh;object-fit:contain;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,0.4);">`;
+            } else {
+                const ava = tm.photo
+                    ? `<img src="/uploads/teams/${tm.photo}" style="width:76px;height:76px;border-radius:50%;object-fit:cover;margin:0 auto 10px;display:block;">`
+                    : `<div style="width:76px;height:76px;border-radius:50%;background:var(--pill-bg);margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.3rem;">${(tm.name||'??').substring(0,2).toUpperCase()}</div>`;
+                body.innerHTML = `${ava}
+                    <div style="font-size:1rem;font-weight:800;color:var(--text);">${tm.name}</div>
+                    <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:12px;">${tm.position || 'Team Member'} &bull; ${String(tm.role || '').toUpperCase()}</div>
+                    <div style="font-size:0.74rem;color:var(--text-dim);margin-bottom:14px;">ID Card belum diupload.</div>
+                    <a href="/dashboard/teams?q=${encodeURIComponent(tm.name)}" class="btn-add-meet" style="text-decoration:none;">Buka di Teams</a>`;
+            }
+            document.getElementById('teamIdCardModal').classList.add('active');
         }
 
         function switchPlannerTab(tab) {
