@@ -1203,6 +1203,106 @@
             }
         }
         .mob-teams-sec { display: none; margin-bottom: 16px; }
+        .pw-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            padding: 11px 14px;
+            margin-bottom: 14px;
+            box-shadow: var(--card-shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+        .pw-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .pw-loc {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--text);
+            min-width: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .pw-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .pw-weather {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            background: var(--pill-bg);
+            border: 1px solid var(--card-border);
+            padding: 4px 9px;
+            border-radius: 999px;
+        }
+        .pw-close {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 1px solid var(--card-border);
+            background: var(--pill-bg);
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+        .pw-prayers {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 5px;
+        }
+        .pw-p-item {
+            background: var(--pill-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 11px;
+            padding: 5px 4px;
+            text-align: center;
+            transition: 0.2s;
+        }
+        .pw-p-item.active {
+            border-color: var(--lime-solid);
+            background: rgba(184, 248, 59, 0.14);
+        }
+        .pw-p-name {
+            font-size: 0.56rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.3px;
+        }
+        .pw-p-time {
+            font-size: 0.74rem;
+            font-weight: 800;
+            color: var(--text);
+            margin-top: 1px;
+            font-variant-numeric: tabular-nums;
+        }
+        .pw-p-item.active .pw-p-name,
+        .pw-p-item.active .pw-p-time {
+            color: var(--neon-main);
+        }
+        html[data-theme="light"] .pw-p-item.active .pw-p-name,
+        html[data-theme="light"] .pw-p-item.active .pw-p-time {
+            color: #3f6212;
+        }
         @media (max-width: 768px) {
             .mob-teams-sec { display: block; }
             .mob-teams-title { font-size: 0.96rem; font-weight: 600; color: var(--text); margin-bottom: 12px; padding-left: 2px; }
@@ -1233,8 +1333,12 @@
                     </div>
                     <span class="hw-dot"></span>
                 </div>
+                @php
+                    $hr = (int) now()->format('H');
+                    $greetWord = ($hr >= 4 && $hr < 11) ? 'Pagi' : (($hr >= 11 && $hr < 15) ? 'Siang' : (($hr >= 15 && $hr < 18) ? 'Sore' : 'Malam'));
+                @endphp
                 <div style="min-width:0;">
-                    <div class="hw-welcome">Welcome!</div>
+                    <div class="hw-welcome" id="hwGreeting">Semangat {{ $greetWord }},</div>
                     <div class="hw-name sensor-val">{{ $userName }}</div>
                 </div>
             </div>
@@ -1361,6 +1465,29 @@
             {{ session('popup') }}
         </div>
     @endif
+
+    <!-- COMPACT GPS WEATHER & PRAYER CARD -->
+    <div class="pw-card" id="prayerWeatherCard">
+        <div class="pw-top">
+            <div class="pw-loc">
+                <i class="fa-solid fa-location-dot" style="color:var(--lime-solid);font-size:0.75rem;"></i>
+                <span id="pwCity">Mendeteksi lokasi...</span>
+                <span id="pwNextBadge" style="font-size:0.65rem;color:var(--text-muted);font-weight:600;"></span>
+            </div>
+            <div class="pw-right">
+                <span class="pw-weather" id="pwWeather"><i class="fa-solid fa-cloud-sun"></i> --°C</span>
+                <button type="button" class="pw-close" onclick="dismissPrayerCard()" aria-label="Tutup">&times;</button>
+            </div>
+        </div>
+        <div class="pw-prayers" id="pwPrayersRow">
+            @foreach(['Subuh','Dzuhur','Ashar','Maghrib','Isya'] as $pName)
+                <div class="pw-p-item" data-prayer="{{ $pName }}">
+                    <div class="pw-p-name">{{ $pName }}</div>
+                    <div class="pw-p-time">--:--</div>
+                </div>
+            @endforeach
+        </div>
+    </div>
 
     <!-- MOBILE ONLY: TEAMS QUICK STRIP -->
     <div class="mob-teams-sec">
@@ -1981,5 +2108,119 @@
 
         renderCalendar();
         setTimeout(() => { const t = document.getElementById('toastMsg'); if (t) t.style.display = 'none'; }, 3200);
+
+        // Dynamic local greeting (Semangat Pagi / Siang / Sore / Malam)
+        (function initGreeting() {
+            const h = new Date().getHours();
+            const w = (h >= 4 && h < 11) ? 'Pagi' : (h >= 11 && h < 15) ? 'Siang' : (h >= 15 && h < 18) ? 'Sore' : 'Malam';
+            const el = document.getElementById('hwGreeting');
+            if (el) el.textContent = 'Semangat ' + w + ',';
+        })();
+
+        // GPS Location, Weather & Prayer Schedule (Auto-reappear on prayer time or refresh)
+        let pwTimings = null;
+        let pwDismissedPrayer = null;
+
+        function dismissPrayerCard() {
+            const card = document.getElementById('prayerWeatherCard');
+            if (card) card.style.display = 'none';
+            pwDismissedPrayer = getCurrentPrayerSlot().current || 'dismissed';
+        }
+
+        function getCurrentPrayerSlot() {
+            if (!pwTimings) return { current: null, next: null };
+            const now = new Date();
+            const curMin = now.getHours() * 60 + now.getMinutes();
+            const order = [
+                { key: 'Subuh', t: pwTimings.Fajr },
+                { key: 'Dzuhur', t: pwTimings.Dhuhr },
+                { key: 'Ashar', t: pwTimings.Asr },
+                { key: 'Maghrib', t: pwTimings.Maghrib },
+                { key: 'Isya', t: pwTimings.Isha }
+            ];
+            let current = null, next = order[0];
+            for (const p of order) {
+                const [hh, mm] = String(p.t || '00:00').split(':').map(Number);
+                const pMin = hh * 60 + mm;
+                if (curMin >= pMin) current = p.key;
+                if (curMin < pMin && next === order[0] && p !== order[0]) { next = p; break; }
+            }
+            for (const p of order) {
+                const [hh, mm] = String(p.t || '00:00').split(':').map(Number);
+                if (curMin < hh * 60 + mm) { next = p; break; }
+            }
+            return { current, next };
+        }
+
+        function updatePrayerHighlight() {
+            if (!pwTimings) return;
+            const slot = getCurrentPrayerSlot();
+            const card = document.getElementById('prayerWeatherCard');
+            const now = new Date();
+            const hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+            const map = { Subuh: pwTimings.Fajr, Dzuhur: pwTimings.Dhuhr, Ashar: pwTimings.Asr, Maghrib: pwTimings.Maghrib, Isya: pwTimings.Isha };
+
+            let hitNow = null;
+            Object.entries(map).forEach(([name, tm]) => {
+                const clean = String(tm || '--:--').substring(0, 5);
+                if (clean === hhmm) hitNow = name;
+                const item = document.querySelector(`.pw-p-item[data-prayer="${name}"]`);
+                if (item) {
+                    item.querySelector('.pw-p-time').textContent = clean;
+                    item.classList.toggle('active', slot.next && slot.next.key === name);
+                }
+            });
+
+            if (hitNow && pwDismissedPrayer !== hitNow && card && card.style.display === 'none') {
+                pwDismissedPrayer = null;
+                card.style.display = 'flex';
+            }
+
+            const nb = document.getElementById('pwNextBadge');
+            if (nb && slot.next) {
+                nb.textContent = hitNow ? '• Masuk ' + hitNow : '• ' + slot.next.key + ' ' + String(slot.next.t).substring(0, 5);
+            }
+        }
+
+        async function loadLocationWeatherPrayer(lat, lon) {
+            try {
+                const [geoRes, wxRes, prRes] = await Promise.allSettled([
+                    fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=id`).then(r => r.json()),
+                    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`).then(r => r.json()),
+                    fetch(`https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lon}&method=20`).then(r => r.json())
+                ]);
+
+                if (geoRes.status === 'fulfilled' && geoRes.value) {
+                    const g = geoRes.value;
+                    const city = g.city || g.locality || g.principalSubdivision || 'Lokasi Terdeteksi';
+                    document.getElementById('pwCity').textContent = city;
+                }
+                if (wxRes.status === 'fulfilled' && wxRes.value && wxRes.value.current) {
+                    const c = wxRes.value.current;
+                    const temp = Math.round(c.temperature_2m);
+                    const code = c.weather_code;
+                    const desc = code <= 1 ? 'Cerah' : (code <= 3 ? 'Berawan' : (code >= 51 ? 'Hujan' : 'Mendung'));
+                    const ico = code <= 1 ? 'fa-sun' : (code >= 51 ? 'fa-cloud-rain' : 'fa-cloud-sun');
+                    document.getElementById('pwWeather').innerHTML = `<i class="fa-solid ${ico}"></i> ${temp}°C • ${desc}`;
+                }
+                if (prRes.status === 'fulfilled' && prRes.value && prRes.value.data && prRes.value.data.timings) {
+                    pwTimings = prRes.value.data.timings;
+                    updatePrayerHighlight();
+                }
+            } catch (e) {}
+        }
+
+        (function initGpsCard() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    pos => loadLocationWeatherPrayer(pos.coords.latitude, pos.coords.longitude),
+                    () => loadLocationWeatherPrayer(-7.2575, 112.7521),
+                    { timeout: 6000, maximumAge: 300000 }
+                );
+            } else {
+                loadLocationWeatherPrayer(-7.2575, 112.7521);
+            }
+            setInterval(updatePrayerHighlight, 15000);
+        })();
     </script>
 @endpush
