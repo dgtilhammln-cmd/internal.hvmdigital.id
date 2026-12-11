@@ -6,6 +6,7 @@ use App\Models\Team;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
@@ -68,8 +69,12 @@ class TeamController extends Controller
         $maxId  = Team::selectRaw('MAX(CAST(team_id AS UNSIGNED)) AS m')->value('m');
         $teamId = str_pad(((int) $maxId) + 1, 4, '0', STR_PAD_LEFT);
 
-        $photo  = $this->uploadPhoto($request->file('photo'));
-        $idCard = $this->uploadPhoto($request->file('id_card'));
+        $photo  = $this->uploadPhoto($request->file('photo'), 1000);
+        $idCard = $this->uploadPhoto($request->file('id_card'), 1600);
+
+        $role   = in_array($request->input('role'), ['staff', 'admin', 'super_admin'], true) ? $request->input('role') : 'admin';
+        $status = in_array($request->input('status'), ['active', 'inactive'], true) ? $request->input('status') : 'active';
+        $pass   = trim((string) $request->input('password', ''));
 
         Team::create([
             'team_id'    => $teamId,
@@ -83,9 +88,9 @@ class TeamController extends Controller
             'whatsapp'   => trim((string) $request->input('whatsapp', '')),
             'domicile'   => trim((string) $request->input('domicile', '')),
             'email'      => trim((string) $request->input('email', '')),
-            'password'   => Hash::make((string) $request->input('password', 'hvm12345')),
-            'role'       => $request->input('role', 'admin'),
-            'status'     => $request->input('status', 'active'),
+            'password'   => Hash::make($pass !== '' ? $pass : 'hvm12345'),
+            'role'       => $role,
+            'status'     => $status,
             'photo'      => $photo,
             'id_card'    => $idCard,
         ]);
@@ -99,7 +104,10 @@ class TeamController extends Controller
             abort(403);
         }
 
-        $team = Team::findOrFail($id);
+        $team   = Team::findOrFail($id);
+        $role   = in_array($request->input('role'), ['staff', 'admin', 'super_admin'], true) ? $request->input('role') : 'admin';
+        $status = in_array($request->input('status'), ['active', 'inactive'], true) ? $request->input('status') : 'active';
+
         $data = [
             'name'       => trim((string) $request->input('name')),
             'position'   => trim((string) $request->input('position', '')),
@@ -111,21 +119,21 @@ class TeamController extends Controller
             'whatsapp'   => trim((string) $request->input('whatsapp', '')),
             'domicile'   => trim((string) $request->input('domicile', '')),
             'email'      => trim((string) $request->input('email', '')),
-            'role'       => $request->input('role', 'admin'),
-            'status'     => $request->input('status', 'active'),
+            'role'       => $role,
+            'status'     => $status,
         ];
 
-        $newPass = (string) $request->input('password', '');
+        $newPass = trim((string) $request->input('password', ''));
         if ($newPass !== '') {
             $data['password'] = Hash::make($newPass);
         }
 
-        $photo = $this->uploadPhoto($request->file('photo'));
+        $photo = $this->uploadPhoto($request->file('photo'), 1000);
         if ($photo !== null) {
             $data['photo'] = $photo;
         }
 
-        $idCard = $this->uploadPhoto($request->file('id_card'));
+        $idCard = $this->uploadPhoto($request->file('id_card'), 1600);
         if ($idCard !== null) {
             $data['id_card'] = $idCard;
         }
@@ -172,13 +180,56 @@ class TeamController extends Controller
         return redirect()->route('teams.index')->with('popup', 'Broadcast berhasil dikirim!');
     }
 
-    private function uploadPhoto($file): ?string
+    private function uploadPhoto(?UploadedFile $file, int $maxDim = 1000): ?string
     {
         if (!$file || !$file->isValid()) return null;
         $dir = public_path('uploads/teams');
         if (!is_dir($dir)) @mkdir($dir, 0755, true);
-        $ext = strtolower($file->getClientOriginalExtension());
-        $fn  = time() . '_' . rand(100, 999) . '.' . $ext;
+
+        $ext  = strtolower($file->getClientOriginalExtension());
+        $mime = $file->getMimeType() ?? 'application/octet-stream';
+        $tmp  = $file->getRealPath();
+
+        if (function_exists('imagewebp') && $tmp) {
+            $img = null;
+            if (in_array($mime, ['image/jpeg', 'image/jpg'], true) || in_array($ext, ['jpg', 'jpeg'], true)) {
+                $img = @imagecreatefromjpeg($tmp);
+            } elseif ($mime === 'image/png' || $ext === 'png') {
+                $img = @imagecreatefrompng($tmp);
+                if ($img) {
+                    imagepalettetotruecolor($img);
+                    imagealphablending($img, true);
+                    imagesavealpha($img, true);
+                }
+            } elseif ($mime === 'image/webp' || $ext === 'webp') {
+                $img = @imagecreatefromwebp($tmp);
+            } elseif ($mime === 'image/gif' || $ext === 'gif') {
+                $img = @imagecreatefromgif($tmp);
+            }
+
+            if ($img) {
+                $w = imagesx($img);
+                $h = imagesy($img);
+                if ($w > $maxDim) {
+                    $nh = (int) round($h * $maxDim / $w);
+                    $r  = imagecreatetruecolor($maxDim, $nh);
+                    imagealphablending($r, false);
+                    imagesavealpha($r, true);
+                    imagecopyresampled($r, $img, 0, 0, 0, 0, $maxDim, $nh, $w, $h);
+                    imagedestroy($img);
+                    $img = $r;
+                }
+                $fn = time() . '_' . rand(100, 999) . '.webp';
+                if (@imagewebp($img, $dir . DIRECTORY_SEPARATOR . $fn, 82)) {
+                    imagedestroy($img);
+                    return $fn;
+                }
+                imagedestroy($img);
+            }
+        }
+
+        $safeExt = in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? $ext : 'jpg';
+        $fn = time() . '_' . rand(100, 999) . '.' . $safeExt;
         $file->move($dir, $fn);
         return $fn;
     }

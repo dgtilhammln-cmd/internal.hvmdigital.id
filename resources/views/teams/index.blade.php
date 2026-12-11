@@ -3,6 +3,7 @@
 @section('title', 'Teams — HVM Digital')
 
 @push('styles')
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" />
 <style>
 .mod-head { display:flex; justify-content:space-between; align-items:center; gap:14px; margin-bottom:20px; flex-wrap:wrap; }
 .mod-head h1 { font-size:1.6rem; font-weight:900; color:var(--text); letter-spacing:-0.4px; }
@@ -166,8 +167,16 @@
                 <div class="f-grp"><label>Pendidikan</label><input type="text" name="education" id="tm_edu" class="f-inp"></div>
                 <div class="f-grp"><label>Tanggal Bergabung</label><input type="date" name="start_date" id="tm_start" class="f-inp"></div>
                 <div class="f-grp"><label>Tanggal Selesai</label><input type="date" name="end_date" id="tm_end" class="f-inp"></div>
-                <div class="f-grp"><label>Foto Profil</label><input type="file" name="photo" class="f-inp" accept="image/*"></div>
-                <div class="f-grp"><label>ID Card (2233x3546)</label><input type="file" name="id_card" class="f-inp" accept="image/*"></div>
+                <div class="f-grp"><label>Foto Profil (Auto WebP + Crop)</label>
+                    <input type="file" name="photo" id="tm_photo_inp" class="f-inp" accept="image/*" onchange="openCropper(this, 1)">
+                    <div id="photoPreviewBox" style="display:none;margin-top:6px;align-items:center;gap:8px;font-size:0.74rem;color:var(--neon-main);">
+                        <img id="photoPreviewImg" src="" style="width:40px;height:40px;border-radius:10px;object-fit:cover;">
+                        <span>Siap upload (WebP)</span>
+                    </div>
+                </div>
+                <div class="f-grp"><label>ID Card (Auto WebP + Crop)</label>
+                    <input type="file" name="id_card" id="tm_idcard_inp" class="f-inp" accept="image/*" onchange="openCropper(this, 2233/3546)">
+                </div>
                 <div class="f-grp full"><label>Job Description</label><textarea name="jobdesk" id="tm_job" class="f-inp" rows="3"></textarea></div>
             </div>
             <button type="submit" class="btn-prim" style="width:100%;justify-content:center;margin-top:16px;"><i class="fa-solid fa-floppy-disk"></i> Simpan Data</button>
@@ -202,10 +211,89 @@
     </div>
 </div>
 @endif
+
+<!-- MODAL INTERACTIVE CROPPER (AUTO WEBP) -->
+<div class="modal-overlay" id="cropModal" style="z-index:10050;">
+    <div class="modal-box" style="max-width:560px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--divider);">
+            <h3><i class="fa-solid fa-crop-simple" style="color:var(--lime-solid);margin-right:6px;"></i>Crop &amp; Optimize WebP</h3>
+            <button type="button" onclick="cancelCrop()" style="background:none;border:none;font-size:1.4rem;color:var(--text-muted);cursor:pointer;">&times;</button>
+        </div>
+        <div style="max-height:52vh;overflow:hidden;border-radius:14px;background:#000;margin-bottom:12px;">
+            <img id="cropTargetImg" src="" style="max-width:100%;display:block;">
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <button type="button" class="t-btn" style="flex:0 0 auto;padding:6px 10px;" onclick="setCropRatio(1)">1:1</button>
+                <button type="button" class="t-btn" style="flex:0 0 auto;padding:6px 10px;" onclick="setCropRatio(3/4)">3:4</button>
+                <button type="button" class="t-btn" style="flex:0 0 auto;padding:6px 10px;" onclick="setCropRatio(2233/3546)">ID Card</button>
+                <button type="button" class="t-btn" style="flex:0 0 auto;padding:6px 10px;" onclick="setCropRatio(NaN)">Bebas</button>
+            </div>
+            <div style="display:flex;gap:5px;">
+                <button type="button" class="t-btn" style="flex:0 0 auto;padding:6px 10px;" onclick="if(cropperInst) cropperInst.rotate(-90)"><i class="fa-solid fa-rotate-left"></i></button>
+                <button type="button" class="t-btn" style="flex:0 0 auto;padding:6px 10px;" onclick="if(cropperInst) cropperInst.rotate(90)"><i class="fa-solid fa-rotate-right"></i></button>
+                <button type="button" class="t-btn" style="flex:0 0 auto;padding:6px 10px;" onclick="if(cropperInst) cropperInst.zoom(0.1)"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+                <button type="button" class="t-btn" style="flex:0 0 auto;padding:6px 10px;" onclick="if(cropperInst) cropperInst.zoom(-0.1)"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
+            </div>
+        </div>
+        <div style="display:flex;gap:8px;">
+            <button type="button" class="t-btn" onclick="cancelCrop()">Batal</button>
+            <button type="button" class="btn-prim" style="flex:2;justify-content:center;" onclick="applyCropWebp()"><i class="fa-solid fa-check"></i> Crop &amp; Pakai WebP</button>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
 <script>
+let cropperInst = null;
+let activeFileInput = null;
+
+function openCropper(input, ratio) {
+    if (!input.files || !input.files[0]) return;
+    activeFileInput = input;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const img = document.getElementById('cropTargetImg');
+        img.src = e.target.result;
+        document.getElementById('cropModal').classList.add('active');
+        if (cropperInst) { cropperInst.destroy(); cropperInst = null; }
+        cropperInst = new Cropper(img, {
+            aspectRatio: ratio,
+            viewMode: 1,
+            autoCropArea: 0.9,
+            responsive: true,
+        });
+    };
+    reader.readAsDataURL(input.files[0]);
+}
+
+function setCropRatio(r) {
+    if (cropperInst) cropperInst.setAspectRatio(r);
+}
+
+function cancelCrop() {
+    if (cropperInst) { cropperInst.destroy(); cropperInst = null; }
+    document.getElementById('cropModal').classList.remove('active');
+}
+
+function applyCropWebp() {
+    if (!cropperInst || !activeFileInput) return;
+    const canvas = cropperInst.getCroppedCanvas({ maxWidth: 1200, maxHeight: 1600, imageSmoothingQuality: 'high' });
+    canvas.toBlob(function(blob) {
+        if (!blob) { cancelCrop(); return; }
+        const file = new File([blob], 'cropped_' + Date.now() + '.webp', { type: 'image/webp' });
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        activeFileInput.files = dt.files;
+        if (activeFileInput.id === 'tm_photo_inp') {
+            document.getElementById('photoPreviewImg').src = URL.createObjectURL(blob);
+            document.getElementById('photoPreviewBox').style.display = 'flex';
+        }
+        cancelCrop();
+    }, 'image/webp', 0.85);
+}
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 function viewIdCard(src) {
     document.getElementById('idCardImg').src = src;
