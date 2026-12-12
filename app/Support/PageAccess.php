@@ -57,14 +57,18 @@ class PageAccess
                 if (Schema::hasColumn('teams', 'allowed_pages')) {
                     $cols[] = 'allowed_pages';
                 }
+                if (Schema::hasColumn('teams', 'token_version')) {
+                    $cols[] = 'token_version';
+                }
                 $team = DB::table('teams')->where('team_id', $teamId)->first($cols);
                 if (!$team || (($team->status ?? 'active') === 'inactive')) {
-                    return ['active' => false, 'role' => 'staff', 'pages' => []];
+                    return ['active' => false, 'role' => 'staff', 'pages' => [], 'token_version' => 0];
                 }
 
+                $tv = property_exists($team, 'token_version') ? (int) ($team->token_version ?? 1) : 1;
                 $role = $team->role ?? 'admin';
                 if ($role === 'super_admin') {
-                    return ['active' => true, 'role' => 'super_admin', 'pages' => self::allKeys()];
+                    return ['active' => true, 'role' => 'super_admin', 'pages' => self::allKeys(), 'token_version' => $tv];
                 }
 
                 $rawPages = property_exists($team, 'allowed_pages') ? $team->allowed_pages : null;
@@ -75,7 +79,7 @@ class PageAccess
                     $pages = self::sanitize(is_array($decoded) ? $decoded : []);
                 }
 
-                return ['active' => true, 'role' => $role, 'pages' => $pages];
+                return ['active' => true, 'role' => $role, 'pages' => $pages, 'token_version' => $tv];
             });
 
             if ($acl['active'] && $request->session()->get('role') !== $acl['role']) {

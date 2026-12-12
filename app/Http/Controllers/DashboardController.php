@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\Prospect;
 use App\Models\Spending;
 use App\Models\Team;
+use App\Support\PageAccess;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -178,7 +179,21 @@ class DashboardController extends Controller
             $trendOut[]    = (float) ($dailyOut[$ds] ?? 0);
         }
 
-        $recentPayments = Payment::orderByDesc('payment_date')->limit(5)->get();
+        $canSeeFinance = PageAccess::canAccess($request, 'payment') || PageAccess::canAccess($request, 'performance');
+        if ($canSeeFinance) {
+            $recentPayments = Payment::orderByDesc('payment_date')->limit(5)->get();
+        } else {
+            $monthlyTarget = 0;
+            $achieved = 0;
+            $prevAchieved = 0;
+            $revDiffPct = 0;
+            $expenseMonth = 0;
+            $targetPct = 0;
+            $targetGap = 0;
+            $trendIn = array_fill(0, count($trendLabels), 0);
+            $trendOut = array_fill(0, count($trendLabels), 0);
+            $recentPayments = collect();
+        }
 
         return view('dashboard.index', compact(
             'userName', 'isSuper', 'selectedMonth', 'selectedYear', 'monthNames', 'monthLabel',

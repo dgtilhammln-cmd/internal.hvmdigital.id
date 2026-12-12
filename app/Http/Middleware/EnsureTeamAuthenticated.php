@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Support\PageAccess;
+use App\Support\SecurityAudit;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -22,16 +23,21 @@ class EnsureTeamAuthenticated
             }
         }
 
-        // Enforce live account status & share allowed pages with all views
+        // Enforce live account status, token_version & share allowed pages with all views
         $acl = PageAccess::resolveForRequest($request);
-        if (!$acl['active']) {
+        $sessionTv = $request->session()->get('token_version');
+        $tvMismatch = $request->session()->get('team_id') && $sessionTv !== null && isset($acl['token_version']) && (int) $sessionTv !== (int) $acl['token_version'];
+        if (!$acl['active'] || $tvMismatch) {
+            if ($tvMismatch) {
+                SecurityAudit::log('token_revoked', $request->session()->get('team_id'), $request->session()->get('admin'), '/' . ltrim($request->path(), '/'), 'Sesi dihentikan karena token_version berubah.', $request);
+            }
             $request->session()->invalidate();
             $request->session()->regenerateToken();
             Cookie::queue(Cookie::forget('hvm_stay_token'));
             if ($request->expectsJson()) {
-                return response()->json(['ok' => false, 'message' => 'Akun tidak aktif.'], 403);
+                return response()->json(['ok' => false, 'message' => 'Sesi tidak valid atau akun dinonaktifkan.'], 403);
             }
-            return redirect()->route('login')->with('login_error', 'Akun Anda dinonaktifkan.');
+            return redirect()->route('login')->with('login_error', 'Sesi Anda telah berakhir. Silakan login kembali.');
         }
         view()->share('hvmAllowedPages', $acl['pages']);
 
@@ -73,12 +79,18 @@ class EnsureTeamAuthenticated
                 if (!$team || (isset($team->status) && $team->status === 'inactive')) {
                     return false;
                 }
+                $liveTv = (int) ($team->token_version ?? 1);
+                if (isset($payload['tv']) && (int) $payload['tv'] !== $liveTv) {
+                    Cookie::queue(Cookie::forget('hvm_stay_token'));
+                    return false;
+                }
                 $request->session()->regenerate();
                 $request->session()->put([
-                    'admin'      => $team->name,
-                    'role'       => $team->role ?? 'admin',
-                    'team_id'    => $team->team_id,
-                    'hvm_locked' => ($team->app_lock_type ?? 'none') !== 'none',
+                    'admin'         => $team->name,
+                    'role'          => $team->role ?? 'admin',
+                    'team_id'       => $team->team_id,
+                    'token_version' => $liveTv,
+                    'hvm_locked'    => ($team->app_lock_type ?? 'none') !== 'none',
                 ]);
                 return true;
             }

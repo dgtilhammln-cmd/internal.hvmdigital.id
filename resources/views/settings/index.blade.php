@@ -174,6 +174,36 @@
         </div>
     </form>
 </div>
+
+<div class="s-card" style="margin-top:14px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+        <div>
+            <div style="font-size:0.92rem;font-weight:800;color:var(--text);"><i class="fa-solid fa-radar" style="color:var(--lime-solid);"></i> Audit Log Keamanan (20 Terbaru)</div>
+            <div style="font-size:0.72rem;color:var(--text-muted);">Deteksi percobaan login gagal berulang, token revoked, &amp; percobaan bypass URL (403).</div>
+        </div>
+    </div>
+    @if(empty($securityLogs) || count($securityLogs) === 0)
+        <div style="padding:14px;border-radius:12px;background:var(--pill-bg);font-size:0.78rem;color:var(--text-muted);text-align:center;">Belum ada insiden keamanan tercatat.</div>
+    @else
+        <div style="display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto;">
+            @foreach($securityLogs as $slog)
+                <div style="padding:10px 12px;border-radius:12px;background:var(--pill-bg);border:1px solid var(--card-border);display:flex;justify-content:space-between;align-items:flex-start;gap:10px;font-size:0.76rem;">
+                    <div style="min-width:0;">
+                        <div style="font-weight:800;color:var(--text);">
+                            <span style="padding:2px 7px;border-radius:999px;font-size:0.65rem;background:rgba(248,113,113,0.18);color:#f87171;margin-right:6px;">{{ strtoupper($slog->event_type) }}</span>
+                            {{ $slog->actor_name ?: 'Unknown' }}
+                        </div>
+                        <div style="color:var(--text-muted);margin-top:3px;word-break:break-all;">{{ $slog->details }} ({{ $slog->target_url ?: '-' }})</div>
+                    </div>
+                    <div style="text-align:right;flex-shrink:0;font-size:0.68rem;color:var(--text-muted);">
+                        <div>{{ $slog->ip_address ?: '-' }}</div>
+                        <div>{{ $slog->created_at ? date('d M H:i', strtotime($slog->created_at)) : '' }}</div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    @endif
+</div>
 @else
 <div class="s-card">
     <form method="POST" action="{{ route('settings.internal.save') }}">

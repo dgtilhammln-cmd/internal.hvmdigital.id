@@ -3,8 +3,10 @@
 namespace App\Http\Middleware;
 
 use App\Support\PageAccess;
+use App\Support\SecurityAudit;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsurePageAccess
@@ -29,6 +31,23 @@ class EnsurePageAccess
                 if ($firstRoute && $firstRoute !== 'dashboard') {
                     return redirect()->route($firstRoute);
                 }
+            }
+
+            $frozen = SecurityAudit::recordBypassAttempt(
+                $request,
+                $request->session()->get('team_id'),
+                $request->session()->get('admin'),
+                $pageKey
+            );
+
+            if ($frozen) {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                Cookie::queue(Cookie::forget('hvm_stay_token'));
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json(['ok' => false, 'message' => 'Akun dibekukan otomatis karena percobaan akses ilegal berulang.'], 403);
+                }
+                return redirect()->route('login')->with('login_error', 'Akun dibekukan otomatis karena percobaan akses halaman terlarang berulang.');
             }
 
             if ($request->expectsJson() || $request->ajax()) {

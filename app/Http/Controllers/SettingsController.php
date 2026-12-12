@@ -33,7 +33,12 @@ class SettingsController extends Controller
             }
         }
 
-        return view('settings.index', compact('activeTab', 'aiSettings', 'internalSettings', 'lockType'));
+        $securityLogs = [];
+        if ($activeTab === 'security' && \Illuminate\Support\Facades\Schema::hasTable('security_logs')) {
+            $securityLogs = DB::table('security_logs')->orderByDesc('id')->limit(20)->get();
+        }
+
+        return view('settings.index', compact('activeTab', 'aiSettings', 'internalSettings', 'lockType', 'securityLogs'));
     }
 
     public function saveAi(Request $request): RedirectResponse

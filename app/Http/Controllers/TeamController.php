@@ -142,6 +142,13 @@ class TeamController extends Controller
             $data['password'] = Hash::make($newPass);
         }
 
+        if ($newPass !== '' || $team->role !== $role || $team->status !== $status || ($role !== 'super_admin' && $request->boolean('allowed_pages_submitted'))) {
+            $data['token_version'] = (int) ($team->token_version ?? 1) + 1;
+            if ($team->team_id === $request->session()->get('team_id')) {
+                $request->session()->put('token_version', $data['token_version']);
+            }
+        }
+
         $photo = $this->uploadPhoto($request->file('photo'), 1000);
         if ($photo !== null) {
             $data['photo'] = $photo;

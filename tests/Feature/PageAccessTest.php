@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Team;
 use App\Support\PageAccess;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -67,14 +68,17 @@ class PageAccessTest extends TestCase
             '/dashboard/invoice',
             '/dashboard/settings',
         ] as $blockedUrl) {
+            Cache::forget("hvm_bypass_strikes:{$staff->team_id}");
             $this->withSession($session)->get($blockedUrl)->assertStatus(403);
         }
 
+        Cache::forget("hvm_bypass_strikes:{$staff->team_id}");
         // AJAX/JSON bypass attempts must return 403 JSON
         $this->withSession($session)
             ->postJson('/dashboard/payment/income', [])
             ->assertStatus(403);
 
+        Cache::forget("hvm_bypass_strikes:{$staff->team_id}");
         // Staff cannot mutate teams even if granted teams view later
         $this->withSession($session)
             ->post('/dashboard/teams', ['name' => 'Hacker'])
