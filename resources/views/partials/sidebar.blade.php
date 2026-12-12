@@ -1,5 +1,7 @@
 @php
     $isSuper = session('role') === 'super_admin';
+    $allowedPages = $hvmAllowedPages ?? \App\Support\PageAccess::resolveForRequest(request())['pages'];
+    $canAccess = fn (string $key): bool => in_array($key, $allowedPages, true);
     $isOverview = request()->routeIs('dashboard');
     $isPerfActive = request()->routeIs('performance.*');
     $isNeraca = request()->routeIs('performance.neraca*');
@@ -35,70 +37,100 @@
 
     <div class="nav-list" id="mobileNavList">
         <!-- 1. Overview / Home -->
-        <a href="{{ route('dashboard') }}" class="nav-item {{ $isOverview ? 'active' : '' }}" title="Home">
-            <i class="fa-solid fa-house nav-icon"></i>
-            <span class="nav-text">Home</span>
-        </a>
+        @if($canAccess('dashboard'))
+            <a href="{{ route('dashboard') }}" class="nav-item {{ $isOverview ? 'active' : '' }}" title="Home">
+                <i class="fa-solid fa-house nav-icon"></i>
+                <span class="nav-text">Home</span>
+            </a>
+        @endif
 
         <!-- 2. Desktop Performance + Submenu -->
-        @if($isSuper)
+        @if($canAccess('performance') || $canAccess('neraca'))
             <div class="nav-group {{ $isPerfActive ? 'active-group open' : '' }} desktop-only-nav">
-                <a href="{{ route('performance.index') }}" class="nav-item {{ $isPerfActive ? 'active' : '' }}"
+                <a href="{{ $canAccess('performance') ? route('performance.index') : route('performance.neraca') }}" class="nav-item {{ $isPerfActive ? 'active' : '' }}"
                     title="Performance">
                     <i class="fas fa-chart-line nav-icon"></i>
                     <span class="nav-text">Performance</span>
                     <i class="fas fa-chevron-right nav-arrow"></i>
                 </a>
                 <div class="nav-submenu">
-                    <a href="{{ route('performance.index') }}" class="nav-sub-item {{ $isPerfOverview ? 'active' : '' }}">
-                        <i class="fas fa-chart-pie"></i>
-                        <span>Laba Rugi</span>
-                    </a>
-                    <a href="{{ route('performance.neraca') }}" class="nav-sub-item {{ $isNeraca ? 'active' : '' }}">
-                        <i class="fas fa-scale-balanced"></i>
-                        <span>Neraca</span>
-                    </a>
+                    @if($canAccess('performance'))
+                        <a href="{{ route('performance.index') }}" class="nav-sub-item {{ $isPerfOverview ? 'active' : '' }}">
+                            <i class="fas fa-chart-pie"></i>
+                            <span>Laba Rugi</span>
+                        </a>
+                    @endif
+                    @if($canAccess('neraca'))
+                        <a href="{{ route('performance.neraca') }}" class="nav-sub-item {{ $isNeraca ? 'active' : '' }}">
+                            <i class="fas fa-scale-balanced"></i>
+                            <span>Neraca</span>
+                        </a>
+                    @endif
                 </div>
             </div>
         @endif
 
-        <!-- 2. Mobile Performance -->
-        <a href="{{ $isSuper ? route('performance.index') : route('teams.index') }}"
-            class="nav-item mobile-only-nav {{ ($isSuper ? $isPerfOverview : $isTeams) ? 'active' : '' }}"
-            title="{{ $isSuper ? 'Performance' : 'Teams' }}">
-            <i class="fa-solid {{ $isSuper ? 'fa-chart-pie' : 'fa-user-friends' }} nav-icon"></i>
-            <span class="nav-text">{{ $isSuper ? 'Performance' : 'Teams' }}</span>
-        </a>
+        <!-- 2. Mobile Performance / Teams -->
+        @if($canAccess('performance'))
+            <a href="{{ route('performance.index') }}"
+                class="nav-item mobile-only-nav {{ $isPerfOverview ? 'active' : '' }}"
+                title="Performance">
+                <i class="fa-solid fa-chart-pie nav-icon"></i>
+                <span class="nav-text">Performance</span>
+            </a>
+        @elseif($canAccess('teams'))
+            <a href="{{ route('teams.index') }}"
+                class="nav-item mobile-only-nav {{ $isTeams ? 'active' : '' }}"
+                title="Teams">
+                <i class="fa-solid fa-user-friends nav-icon"></i>
+                <span class="nav-text">Teams</span>
+            </a>
+        @endif
 
         <!-- Desktop: Clients & Prospects -->
-        <a href="{{ route('clients.index') }}" class="nav-item desktop-only-nav {{ $isClients ? 'active' : '' }}"
-            title="Clients">
-            <i class="fas fa-users nav-icon"></i>
-            <span class="nav-text">Clients</span>
-        </a>
-        <a href="{{ route('prospects.index') }}" class="nav-item desktop-only-nav {{ $isProspects ? 'active' : '' }}"
-            title="Prospects">
-            <i class="fas fa-binoculars nav-icon"></i>
-            <span class="nav-text">Prospects</span>
-        </a>
+        @if($canAccess('clients'))
+            <a href="{{ route('clients.index') }}" class="nav-item desktop-only-nav {{ $isClients ? 'active' : '' }}"
+                title="Clients">
+                <i class="fas fa-users nav-icon"></i>
+                <span class="nav-text">Clients</span>
+            </a>
+        @endif
+        @if($canAccess('prospects'))
+            <a href="{{ route('prospects.index') }}" class="nav-item desktop-only-nav {{ $isProspects ? 'active' : '' }}"
+                title="Prospects">
+                <i class="fas fa-binoculars nav-icon"></i>
+                <span class="nav-text">Prospects</span>
+            </a>
+        @endif
 
-        <!-- 3. Payment (Desktop & Mobile) -->
-        <a href="{{ $isSuper ? route('payment.index') : route('prospects.index') }}"
-            class="nav-item {{ ($isSuper ? $isPayment : $isProspects) ? 'active' : '' }}"
-            title="{{ $isSuper ? 'Payment' : 'Prospects' }}">
-            <i class="fa-solid {{ $isSuper ? 'fa-wallet' : 'fa-binoculars' }} nav-icon"></i>
-            <span class="nav-text">{{ $isSuper ? 'Payment' : 'Prospects' }}</span>
-        </a>
+        <!-- 3. Payment (Desktop & Mobile) / Mobile Prospects -->
+        @if($canAccess('payment'))
+            <a href="{{ route('payment.index') }}"
+                class="nav-item {{ $isPayment ? 'active' : '' }}"
+                title="Payment">
+                <i class="fa-solid fa-wallet nav-icon"></i>
+                <span class="nav-text">Payment</span>
+            </a>
+        @elseif($canAccess('prospects'))
+            <a href="{{ route('prospects.index') }}"
+                class="nav-item mobile-only-nav {{ $isProspects ? 'active' : '' }}"
+                title="Prospects">
+                <i class="fa-solid fa-binoculars nav-icon"></i>
+                <span class="nav-text">Prospects</span>
+            </a>
+        @endif
 
         <!-- 4. Mobile Clients -->
-        <a href="{{ route('clients.index') }}" class="nav-item mobile-only-nav {{ $isClients ? 'active' : '' }}"
-            title="Clients">
-            <i class="fa-solid fa-users nav-icon"></i>
-            <span class="nav-text">Clients</span>
-        </a>
+        @if($canAccess('clients'))
+            <a href="{{ route('clients.index') }}" class="nav-item mobile-only-nav {{ $isClients ? 'active' : '' }}"
+                title="Clients">
+                <i class="fa-solid fa-users nav-icon"></i>
+                <span class="nav-text">Clients</span>
+            </a>
+        @endif
 
-        <!-- Desktop: Invoice, Teams, Settings -->
-        @if($isSuper)
+        <!-- Desktop: Invoice, Teams, AI Meeting, HVM Cloud, Settings -->
+        @if($canAccess('invoice'))
             <a href="{{ route('invoice.index') }}" class="nav-item desktop-only-nav {{ $isInvoice ? 'active' : '' }}"
                 title="Invoice">
                 <i class="fas fa-file-invoice nav-icon"></i>
@@ -106,24 +138,31 @@
             </a>
         @endif
 
-        <a href="{{ route('teams.index') }}" class="nav-item desktop-only-nav {{ $isTeams ? 'active' : '' }}"
-            title="Teams">
-            <i class="fas fa-user-friends nav-icon"></i>
-            <span class="nav-text">Teams</span>
-        </a>
+        @if($canAccess('teams'))
+            <a href="{{ route('teams.index') }}" class="nav-item desktop-only-nav {{ $isTeams ? 'active' : '' }}"
+                title="Teams">
+                <i class="fas fa-user-friends nav-icon"></i>
+                <span class="nav-text">Teams</span>
+            </a>
+        @endif
 
-        <a href="{{ route('ai.meeting.index') }}" class="nav-item desktop-only-nav {{ $isAiMeeting ? 'active' : '' }}"
-            title="AI Meeting">
-            <i class="fa-solid fa-microphone-lines nav-icon"></i>
-            <span class="nav-text">AI Meeting</span>
-        </a>
-        <a href="{{ route('cloud.index') }}" class="nav-item desktop-only-nav {{ $isCloud ? 'active' : '' }}"
-            title="HVM Cloud">
-            <i class="fa-solid fa-cloud nav-icon"></i>
-            <span class="nav-text">HVM Cloud</span>
-        </a>
+        @if($canAccess('ai_meeting'))
+            <a href="{{ route('ai.meeting.index') }}" class="nav-item desktop-only-nav {{ $isAiMeeting ? 'active' : '' }}"
+                title="AI Meeting">
+                <i class="fa-solid fa-microphone-lines nav-icon"></i>
+                <span class="nav-text">AI Meeting</span>
+            </a>
+        @endif
 
-        @if($isSuper)
+        @if($canAccess('cloud'))
+            <a href="{{ route('cloud.index') }}" class="nav-item desktop-only-nav {{ $isCloud ? 'active' : '' }}"
+                title="HVM Cloud">
+                <i class="fa-solid fa-cloud nav-icon"></i>
+                <span class="nav-text">HVM Cloud</span>
+            </a>
+        @endif
+
+        @if($canAccess('settings'))
             <a href="{{ route('settings.index') }}" class="nav-item desktop-only-nav {{ $isSettings ? 'active' : '' }}"
                 title="Settings">
                 <i class="fas fa-cog nav-icon"></i>
@@ -172,26 +211,36 @@
         </div>
 
         <div class="mms-grid">
-            @if($isSuper)
+            @if($canAccess('neraca'))
                 <a href="{{ route('performance.neraca') }}" class="mms-tile"><i
                         class="fa-solid fa-scale-balanced"></i><span>Neraca</span></a>
-            @endif
-            <a href="{{ route('prospects.index') }}" class="mms-tile"><i
-                    class="fa-solid fa-binoculars"></i><span>Prospects</span></a>
-            <a href="{{ route('ai.meeting.index') }}" class="mms-tile"><i
-                    class="fa-solid fa-microphone-lines"></i><span>AI Meeting</span></a>
-            <a href="{{ route('cloud.index') }}" class="mms-tile"><i
-                    class="fa-solid fa-cloud"></i><span>HVM Cloud</span></a>
-            @if($isSuper)
-                <a href="{{ route('invoice.index') }}" class="mms-tile"><i
-                        class="fa-solid fa-file-invoice"></i><span>Invoice</span></a>
-                <a href="{{ route('settings.index') }}" class="mms-tile"><i
-                        class="fa-solid fa-cog"></i><span>Settings</span></a>
                 <a href="{{ route('performance.neraca.panduan') }}" target="_blank" class="mms-tile"><i
                         class="fa-solid fa-file-pdf"></i><span>Panduan PDF</span></a>
             @endif
-            <a href="{{ route('teams.index') }}" class="mms-tile"><i
-                    class="fa-solid fa-user-friends"></i><span>Teams</span></a>
+            @if($canAccess('prospects'))
+                <a href="{{ route('prospects.index') }}" class="mms-tile"><i
+                        class="fa-solid fa-binoculars"></i><span>Prospects</span></a>
+            @endif
+            @if($canAccess('ai_meeting'))
+                <a href="{{ route('ai.meeting.index') }}" class="mms-tile"><i
+                        class="fa-solid fa-microphone-lines"></i><span>AI Meeting</span></a>
+            @endif
+            @if($canAccess('cloud'))
+                <a href="{{ route('cloud.index') }}" class="mms-tile"><i
+                        class="fa-solid fa-cloud"></i><span>HVM Cloud</span></a>
+            @endif
+            @if($canAccess('invoice'))
+                <a href="{{ route('invoice.index') }}" class="mms-tile"><i
+                        class="fa-solid fa-file-invoice"></i><span>Invoice</span></a>
+            @endif
+            @if($canAccess('settings'))
+                <a href="{{ route('settings.index') }}" class="mms-tile"><i
+                        class="fa-solid fa-cog"></i><span>Settings</span></a>
+            @endif
+            @if($canAccess('teams'))
+                <a href="{{ route('teams.index') }}" class="mms-tile"><i
+                        class="fa-solid fa-user-friends"></i><span>Teams</span></a>
+            @endif
             <button type="button" class="mms-tile" onclick="toggleTheme()"><i
                     class="fa-solid fa-circle-half-stroke"></i><span class="theme-label">Light</span></button>
             <form method="POST" action="{{ route('logout') }}" style="display:contents;">

@@ -1603,24 +1603,50 @@
             </button>
         </div>
 
+        @php
+            $dashCan = fn (string $k): bool => in_array($k, $hvmAllowedPages ?? [], true);
+        @endphp
         <div class="hw-shortcuts">
-            <a href="{{ $isSuper ? route('payment.index', ['view' => 'income']) : route('prospects.index') }}"
-                class="hw-tile">
-                <i class="fa-solid fa-arrow-trend-up"></i>
-                <span>{{ $isSuper ? 'Income' : 'Prospects' }}</span>
-            </a>
-            <a href="{{ $isSuper ? route('payment.index', ['view' => 'expense']) : route('teams.index') }}" class="hw-tile">
-                <i class="fa-solid fa-arrow-trend-down"></i>
-                <span>{{ $isSuper ? 'Expense' : 'Teams' }}</span>
-            </a>
-            <a href="{{ route('clients.index') }}" class="hw-tile">
-                <i class="fa-solid fa-users"></i>
-                <span>Clients</span>
-            </a>
-            <a href="{{ $isSuper ? route('performance.index') : route('dashboard') }}" class="hw-tile">
-                <i class="fa-solid fa-chart-pie"></i>
-                <span>Performa</span>
-            </a>
+            @if($dashCan('payment'))
+                <a href="{{ route('payment.index', ['view' => 'income']) }}" class="hw-tile">
+                    <i class="fa-solid fa-arrow-trend-up"></i>
+                    <span>Income</span>
+                </a>
+                <a href="{{ route('payment.index', ['view' => 'expense']) }}" class="hw-tile">
+                    <i class="fa-solid fa-arrow-trend-down"></i>
+                    <span>Expense</span>
+                </a>
+            @else
+                @if($dashCan('prospects'))
+                    <a href="{{ route('prospects.index') }}" class="hw-tile">
+                        <i class="fa-solid fa-binoculars"></i>
+                        <span>Prospects</span>
+                    </a>
+                @endif
+                @if($dashCan('teams'))
+                    <a href="{{ route('teams.index') }}" class="hw-tile">
+                        <i class="fa-solid fa-user-friends"></i>
+                        <span>Teams</span>
+                    </a>
+                @endif
+            @endif
+            @if($dashCan('clients'))
+                <a href="{{ route('clients.index') }}" class="hw-tile">
+                    <i class="fa-solid fa-users"></i>
+                    <span>Clients</span>
+                </a>
+            @endif
+            @if($dashCan('performance'))
+                <a href="{{ route('performance.index') }}" class="hw-tile">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Performa</span>
+                </a>
+            @elseif($dashCan('cloud'))
+                <a href="{{ route('cloud.index') }}" class="hw-tile">
+                    <i class="fa-solid fa-cloud"></i>
+                    <span>Cloud</span>
+                </a>
+            @endif
         </div>
     </div>
 
@@ -1860,7 +1886,9 @@
         <div class="panel-box">
             <div class="panel-head">
                 <div class="panel-title"><i class="fa-solid fa-layer-group"></i> Layanan Klien Aktif</div>
-                <a href="{{ route('clients.index') }}" class="pr-pill" style="text-decoration:none;">Clients</a>
+                @if($dashCan('clients'))
+                    <a href="{{ route('clients.index') }}" class="pr-pill" style="text-decoration:none;">Clients</a>
+                @endif
             </div>
             @foreach($services as $svc)
                 <div class="panel-row">
@@ -1877,7 +1905,7 @@
         <div class="panel-box">
             <div class="panel-head">
                 <div class="panel-title"><i class="fa-solid fa-wallet"></i> Pemasukan Terbaru</div>
-                @if($isSuper)
+                @if($dashCan('payment'))
                     <a href="{{ route('payment.index') }}" class="pr-pill" style="text-decoration:none;">Semua</a>
                 @endif
             </div>

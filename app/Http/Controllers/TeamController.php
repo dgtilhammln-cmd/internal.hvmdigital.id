@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Team;
+use App\Support\PageAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,8 +32,10 @@ class TeamController extends Controller
         $teams  = $q->orderByDesc('team_id')->get();
         $maxId  = Team::selectRaw('MAX(CAST(team_id AS UNSIGNED)) AS m')->value('m');
         $nextId = str_pad(((int) $maxId) + 1, 4, '0', STR_PAD_LEFT);
+        $pageOptions = PageAccess::PAGES;
+        $defaultStaffPages = PageAccess::defaultStaffKeys();
 
-        return view('teams.index', compact('teams', 'isSuper', 'nextId', 'search'));
+        return view('teams.index', compact('teams', 'isSuper', 'nextId', 'search', 'pageOptions', 'defaultStaffPages'));
     }
 
     public function meetings(Request $request): JsonResponse
@@ -75,24 +78,29 @@ class TeamController extends Controller
         $role   = in_array($request->input('role'), ['staff', 'admin', 'super_admin'], true) ? $request->input('role') : 'admin';
         $status = in_array($request->input('status'), ['active', 'inactive'], true) ? $request->input('status') : 'active';
         $pass   = trim((string) $request->input('password', ''));
+        $allowedPages = null;
+        if ($role !== 'super_admin' && $request->boolean('allowed_pages_submitted')) {
+            $allowedPages = PageAccess::sanitize((array) $request->input('allowed_pages', []));
+        }
 
         Team::create([
-            'team_id'    => $teamId,
-            'name'       => trim((string) $request->input('name')),
-            'position'   => trim((string) $request->input('position', '')),
-            'phone'      => trim((string) $request->input('phone', '')),
-            'jobdesk'    => trim((string) $request->input('jobdesk', '')),
-            'education'  => trim((string) $request->input('education', '')),
-            'start_date' => $request->input('start_date') ?: null,
-            'end_date'   => $request->input('end_date') ?: null,
-            'whatsapp'   => trim((string) $request->input('whatsapp', '')),
-            'domicile'   => trim((string) $request->input('domicile', '')),
-            'email'      => trim((string) $request->input('email', '')),
-            'password'   => Hash::make($pass !== '' ? $pass : 'hvm12345'),
-            'role'       => $role,
-            'status'     => $status,
-            'photo'      => $photo,
-            'id_card'    => $idCard,
+            'team_id'       => $teamId,
+            'name'          => trim((string) $request->input('name')),
+            'position'      => trim((string) $request->input('position', '')),
+            'phone'         => trim((string) $request->input('phone', '')),
+            'jobdesk'       => trim((string) $request->input('jobdesk', '')),
+            'education'     => trim((string) $request->input('education', '')),
+            'start_date'    => $request->input('start_date') ?: null,
+            'end_date'      => $request->input('end_date') ?: null,
+            'whatsapp'      => trim((string) $request->input('whatsapp', '')),
+            'domicile'      => trim((string) $request->input('domicile', '')),
+            'email'         => trim((string) $request->input('email', '')),
+            'password'      => Hash::make($pass !== '' ? $pass : 'hvm12345'),
+            'role'          => $role,
+            'allowed_pages' => $allowedPages,
+            'status'        => $status,
+            'photo'         => $photo,
+            'id_card'       => $idCard,
         ]);
 
         return redirect()->route('teams.index')->with('popup', 'Anggota tim berhasil ditambahkan!');
@@ -123,6 +131,12 @@ class TeamController extends Controller
             'status'     => $status,
         ];
 
+        if ($role === 'super_admin') {
+            $data['allowed_pages'] = null;
+        } elseif ($request->boolean('allowed_pages_submitted')) {
+            $data['allowed_pages'] = PageAccess::sanitize((array) $request->input('allowed_pages', []));
+        }
+
         $newPass = trim((string) $request->input('password', ''));
         if ($newPass !== '') {
             $data['password'] = Hash::make($newPass);
@@ -139,6 +153,7 @@ class TeamController extends Controller
         }
 
         $team->update($data);
+        PageAccess::forgetCache($team->team_id);
 
         return redirect()->route('teams.index')->with('popup', 'Data anggota tim diperbarui!');
     }
@@ -149,6 +164,7 @@ class TeamController extends Controller
             abort(403);
         }
         Team::where('team_id', $id)->delete();
+        PageAccess::forgetCache($id);
         return redirect()->route('teams.index')->with('popup', 'Anggota tim dihapus.');
     }
 

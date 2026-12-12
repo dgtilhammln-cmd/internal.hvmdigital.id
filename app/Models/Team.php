@@ -15,7 +15,11 @@ class Team extends Model
     protected $fillable = [
         'team_id', 'name', 'position', 'phone', 'jobdesk', 'education',
         'start_date', 'end_date', 'photo', 'id_card', 'email', 'password',
-        'role', 'app_lock_type', 'app_lock_hash', 'status', 'whatsapp', 'domicile',
+        'role', 'allowed_pages', 'app_lock_type', 'app_lock_hash', 'status', 'whatsapp', 'domicile',
+    ];
+
+    protected $casts = [
+        'allowed_pages' => 'array',
     ];
 
     protected $hidden = ['password', 'app_lock_hash'];

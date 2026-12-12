@@ -19,12 +19,14 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:15
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-    Route::get('/events/map', [DashboardController::class, 'mapMeetings'])->name('dashboard.events.map');
-    Route::post('/events', [DashboardController::class, 'storeEvent'])->name('dashboard.events.store');
-    Route::post('/events/log', [DashboardController::class, 'updateEventLog'])->name('dashboard.events.log');
-    Route::post('/events/coords', [DashboardController::class, 'updateEventCoords'])->name('dashboard.events.coords');
-    Route::delete('/events/{id}', [DashboardController::class, 'destroyEvent'])->name('dashboard.events.destroy');
+    Route::middleware(['page.access:dashboard'])->group(function () {
+        Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/events/map', [DashboardController::class, 'mapMeetings'])->name('dashboard.events.map');
+        Route::post('/events', [DashboardController::class, 'storeEvent'])->name('dashboard.events.store');
+        Route::post('/events/log', [DashboardController::class, 'updateEventLog'])->name('dashboard.events.log');
+        Route::post('/events/coords', [DashboardController::class, 'updateEventCoords'])->name('dashboard.events.coords');
+        Route::delete('/events/{id}', [DashboardController::class, 'destroyEvent'])->name('dashboard.events.destroy');
+    });
 
     // App Lock (PIN / Pattern) & Notifications
     Route::get('/lock/status', [SettingsController::class, 'lockStatus'])->name('lock.status');
@@ -33,48 +35,60 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
     Route::get('/notifications/latest', [SettingsController::class, 'latestNotifications'])->name('notifications.latest');
 
     // AI Meeting Intelligence
-    Route::get('/ai-meeting', [MeetingAiController::class, 'index'])->name('ai.meeting.index');
-    Route::get('/ai-meeting/{id}', [MeetingAiController::class, 'show'])->whereNumber('id')->name('ai.meeting.show');
-    Route::get('/ai-meeting/{id}/pdf', [MeetingAiController::class, 'exportPdf'])->whereNumber('id')->name('ai.meeting.pdf');
-    Route::post('/ai-meeting/transcribe', [MeetingAiController::class, 'transcribeChunk'])->name('ai.meeting.transcribe');
-    Route::post('/ai-meeting/analyze', [MeetingAiController::class, 'analyze'])->name('ai.meeting.analyze');
-    Route::delete('/ai-meeting/{id}', [MeetingAiController::class, 'destroy'])->whereNumber('id')->name('ai.meeting.destroy');
+    Route::middleware(['page.access:ai_meeting'])->group(function () {
+        Route::get('/ai-meeting', [MeetingAiController::class, 'index'])->name('ai.meeting.index');
+        Route::get('/ai-meeting/{id}', [MeetingAiController::class, 'show'])->whereNumber('id')->name('ai.meeting.show');
+        Route::get('/ai-meeting/{id}/pdf', [MeetingAiController::class, 'exportPdf'])->whereNumber('id')->name('ai.meeting.pdf');
+        Route::post('/ai-meeting/transcribe', [MeetingAiController::class, 'transcribeChunk'])->name('ai.meeting.transcribe');
+        Route::post('/ai-meeting/analyze', [MeetingAiController::class, 'analyze'])->name('ai.meeting.analyze');
+        Route::delete('/ai-meeting/{id}', [MeetingAiController::class, 'destroy'])->whereNumber('id')->name('ai.meeting.destroy');
+    });
 
     // HVM Cloud
-    Route::get('/cloud', [CloudController::class, 'index'])->name('cloud.index');
-    Route::get('/cloud/list', [CloudController::class, 'list'])->name('cloud.list');
-    Route::post('/cloud/folder', [CloudController::class, 'createFolder'])->name('cloud.folder');
-    Route::post('/cloud/upload', [CloudController::class, 'upload'])->name('cloud.upload');
-    Route::post('/cloud/rename/{id}', [CloudController::class, 'rename'])->whereNumber('id')->name('cloud.rename');
-    Route::post('/cloud/move/{id}', [CloudController::class, 'move'])->whereNumber('id')->name('cloud.move');
-    Route::delete('/cloud/{id}', [CloudController::class, 'destroy'])->whereNumber('id')->name('cloud.destroy');
+    Route::middleware(['page.access:cloud'])->group(function () {
+        Route::get('/cloud', [CloudController::class, 'index'])->name('cloud.index');
+        Route::get('/cloud/list', [CloudController::class, 'list'])->name('cloud.list');
+        Route::post('/cloud/folder', [CloudController::class, 'createFolder'])->name('cloud.folder');
+        Route::post('/cloud/upload', [CloudController::class, 'upload'])->name('cloud.upload');
+        Route::post('/cloud/rename/{id}', [CloudController::class, 'rename'])->whereNumber('id')->name('cloud.rename');
+        Route::post('/cloud/move/{id}', [CloudController::class, 'move'])->whereNumber('id')->name('cloud.move');
+        Route::delete('/cloud/{id}', [CloudController::class, 'destroy'])->whereNumber('id')->name('cloud.destroy');
+    });
 
     // Clients
-    Route::get('/clients', [ClientController::class, 'index'])->name('clients.index');
-    Route::get('/clients/{id}', [ClientController::class, 'show'])->name('clients.show');
-    Route::post('/clients', [ClientController::class, 'store'])->name('clients.store');
-    Route::put('/clients/{id}', [ClientController::class, 'update'])->name('clients.update');
-    Route::delete('/clients/{id}', [ClientController::class, 'destroy'])->name('clients.destroy');
-    Route::post('/clients/{id}/legal-docs', [ClientController::class, 'addLegalDoc'])->name('clients.legal.add');
-    Route::delete('/clients/{id}/legal-docs/{docId}', [ClientController::class, 'deleteLegalDoc'])->name('clients.legal.delete');
+    Route::middleware(['page.access:clients'])->group(function () {
+        Route::get('/clients', [ClientController::class, 'index'])->name('clients.index');
+        Route::get('/clients/{id}', [ClientController::class, 'show'])->name('clients.show');
+        Route::post('/clients', [ClientController::class, 'store'])->name('clients.store');
+        Route::put('/clients/{id}', [ClientController::class, 'update'])->name('clients.update');
+        Route::delete('/clients/{id}', [ClientController::class, 'destroy'])->name('clients.destroy');
+        Route::post('/clients/{id}/legal-docs', [ClientController::class, 'addLegalDoc'])->name('clients.legal.add');
+        Route::delete('/clients/{id}/legal-docs/{docId}', [ClientController::class, 'deleteLegalDoc'])->name('clients.legal.delete');
+    });
 
     // Prospects
-    Route::get('/prospects', [ProspectController::class, 'index'])->name('prospects.index');
-    Route::post('/prospects', [ProspectController::class, 'store'])->name('prospects.store');
-    Route::put('/prospects/{id}', [ProspectController::class, 'update'])->name('prospects.update');
-    Route::post('/prospects/{id}/sync', [ProspectController::class, 'syncToClient'])->name('prospects.sync');
-    Route::delete('/prospects/{id}', [ProspectController::class, 'destroy'])->name('prospects.destroy');
+    Route::middleware(['page.access:prospects'])->group(function () {
+        Route::get('/prospects', [ProspectController::class, 'index'])->name('prospects.index');
+        Route::post('/prospects', [ProspectController::class, 'store'])->name('prospects.store');
+        Route::put('/prospects/{id}', [ProspectController::class, 'update'])->name('prospects.update');
+        Route::post('/prospects/{id}/sync', [ProspectController::class, 'syncToClient'])->name('prospects.sync');
+        Route::delete('/prospects/{id}', [ProspectController::class, 'destroy'])->name('prospects.destroy');
+    });
 
-    // Teams (viewable by all, edit/delete restricted to super_admin in controller)
-    Route::get('/teams', [TeamController::class, 'index'])->name('teams.index');
-    Route::get('/teams/meetings', [TeamController::class, 'meetings'])->name('teams.meetings');
-    Route::post('/teams', [TeamController::class, 'store'])->name('teams.store');
-    Route::post('/teams/broadcast', [TeamController::class, 'broadcast'])->name('teams.broadcast');
-    Route::put('/teams/{id}', [TeamController::class, 'update'])->name('teams.update');
-    Route::delete('/teams/{id}', [TeamController::class, 'destroy'])->name('teams.destroy');
-
+    // Teams (viewable by allowed accounts; edit/delete/broadcast strictly super_admin)
+    Route::middleware(['page.access:teams'])->group(function () {
+        Route::get('/teams', [TeamController::class, 'index'])->name('teams.index');
+        Route::get('/teams/meetings', [TeamController::class, 'meetings'])->name('teams.meetings');
+    });
     Route::middleware(['super_admin'])->group(function () {
-        // Payment & Expense
+        Route::post('/teams', [TeamController::class, 'store'])->name('teams.store');
+        Route::post('/teams/broadcast', [TeamController::class, 'broadcast'])->name('teams.broadcast');
+        Route::put('/teams/{id}', [TeamController::class, 'update'])->name('teams.update');
+        Route::delete('/teams/{id}', [TeamController::class, 'destroy'])->name('teams.destroy');
+    });
+
+    // Payment & Expense
+    Route::middleware(['page.access:payment'])->group(function () {
         Route::get('/payment', [PaymentController::class, 'index'])->name('payment.index');
         Route::post('/payment/income', [PaymentController::class, 'storeIncome'])->name('payment.income.store');
         Route::post('/payment/income/update', [PaymentController::class, 'updateIncome'])->name('payment.income.update');
@@ -83,16 +97,24 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
         Route::post('/payment/expense/update', [PaymentController::class, 'updateExpense'])->name('payment.expense.update');
         Route::get('/payment/expense/delete/{id}', [PaymentController::class, 'destroyExpense'])->name('payment.expense.destroy');
         Route::get('/payment/export', [PaymentController::class, 'export'])->name('payment.export');
+    });
 
-        // Performance & Neraca
+    // Performance
+    Route::middleware(['page.access:performance'])->group(function () {
         Route::get('/performance', [PerformanceController::class, 'index'])->name('performance.index');
+    });
+
+    // Neraca Keuangan
+    Route::middleware(['page.access:neraca'])->group(function () {
         Route::get('/performance/neraca', [NeracaController::class, 'index'])->name('performance.neraca');
         Route::post('/performance/neraca/save', [NeracaController::class, 'save'])->name('performance.neraca.save');
         Route::post('/performance/neraca/sync', [NeracaController::class, 'sync'])->name('performance.neraca.sync');
         Route::get('/performance/neraca/delete/{id}', [NeracaController::class, 'destroy'])->name('performance.neraca.destroy');
         Route::get('/performance/panduan', [NeracaController::class, 'panduan'])->name('performance.neraca.panduan');
+    });
 
-        // Invoice
+    // Invoice
+    Route::middleware(['page.access:invoice'])->group(function () {
         Route::get('/invoice', [InvoiceController::class, 'index'])->name('invoice.index');
         Route::get('/invoice/export', [InvoiceController::class, 'export'])->name('invoice.export');
         Route::post('/invoice', [InvoiceController::class, 'store'])->name('invoice.store');
@@ -102,8 +124,10 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
         Route::get('/invoice/{id}/pdf', [InvoiceController::class, 'pdf'])->name('invoice.pdf');
         Route::post('/invoice/bank', [InvoiceController::class, 'storeBank'])->name('invoice.bank.store');
         Route::delete('/invoice/bank/{id}', [InvoiceController::class, 'destroyBank'])->name('invoice.bank.destroy');
+    });
 
-        // Settings
+    // Settings
+    Route::middleware(['page.access:settings'])->group(function () {
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
         Route::post('/settings/ai', [SettingsController::class, 'saveAi'])->name('settings.ai.save');
         Route::post('/settings/ai/test', [SettingsController::class, 'testAi'])->name('settings.ai.test');

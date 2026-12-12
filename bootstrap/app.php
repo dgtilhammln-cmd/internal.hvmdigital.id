@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsurePageAccess;
 use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\EnsureTeamAuthenticated;
 use Illuminate\Foundation\Application;
@@ -16,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'auth.team'   => EnsureTeamAuthenticated::class,
             'super_admin' => EnsureSuperAdmin::class,
+            'page.access' => EnsurePageAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

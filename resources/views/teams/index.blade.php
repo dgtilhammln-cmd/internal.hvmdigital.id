@@ -153,7 +153,7 @@
                 <div class="f-grp full"><label>Nama Lengkap *</label><input type="text" name="name" id="tm_name" class="f-inp" required></div>
                 <div class="f-grp"><label>Posisi / Jabatan</label><input type="text" name="position" id="tm_pos" class="f-inp"></div>
                 <div class="f-grp"><label>Role Access</label>
-                    <select name="role" id="tm_role" class="f-inp">
+                    <select name="role" id="tm_role" class="f-inp" onchange="syncPageAccessRoleState()">
                         <option value="staff">Staff</option>
                         <option value="admin">Admin</option>
                         <option value="super_admin">Super Admin</option>
@@ -176,6 +176,29 @@
                 </div>
                 <div class="f-grp"><label>ID Card (Auto WebP + Crop)</label>
                     <input type="file" name="id_card" id="tm_idcard_inp" class="f-inp" accept="image/*" onchange="openCropper(this, 2233/3546)">
+                </div>
+                <div class="f-grp full">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                        <label style="margin:0;">Akses Halaman (Custom Page Access)</label>
+                        <div id="tmAccessQuickBtns" style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <button type="button" onclick="setPageChecks('all')" style="padding:3px 9px;border-radius:999px;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text);font-size:0.68rem;font-weight:700;cursor:pointer;">Semua</button>
+                            <button type="button" onclick="setPageChecks('default')" style="padding:3px 9px;border-radius:999px;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text);font-size:0.68rem;font-weight:700;cursor:pointer;">Default Staff</button>
+                            <button type="button" onclick="setPageChecks('none')" style="padding:3px 9px;border-radius:999px;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text);font-size:0.68rem;font-weight:700;cursor:pointer;">Kosongkan</button>
+                        </div>
+                    </div>
+                    <input type="hidden" name="allowed_pages_submitted" value="1">
+                    <div id="tmSuperNotice" style="display:none;padding:10px 12px;border-radius:12px;background:rgba(184,248,59,0.12);border:1px solid rgba(184,248,59,0.3);font-size:0.76rem;font-weight:700;color:var(--text);">
+                        <i class="fa-solid fa-shield-halved" style="color:var(--lime-solid);"></i> Super Admin otomatis memiliki akses ke seluruh halaman.
+                    </div>
+                    <div id="tmPagesGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;">
+                        @foreach($pageOptions as $pKey => $pMeta)
+                            <label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;border:1px solid var(--card-border);background:var(--pill-bg);cursor:pointer;font-size:0.76rem;font-weight:600;color:var(--text);text-transform:none;">
+                                <input type="checkbox" name="allowed_pages[]" value="{{ $pKey }}" class="tm-page-chk" style="accent-color:#b8f83b;width:15px;height:15px;flex-shrink:0;">
+                                <i class="{{ $pMeta['icon'] }}" style="font-size:0.74rem;color:var(--text-muted);width:14px;text-align:center;"></i>
+                                <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $pMeta['label'] }}</span>
+                            </label>
+                        @endforeach
+                    </div>
                 </div>
                 <div class="f-grp full"><label>Job Description</label><textarea name="jobdesk" id="tm_job" class="f-inp" rows="3"></textarea></div>
             </div>
@@ -302,12 +325,29 @@ function viewIdCard(src) {
 function openBroadcast() {
     document.getElementById('broadcastModal').classList.add('active');
 }
+const defaultStaffPages = @json($defaultStaffPages);
+function setPageChecks(mode, list = null) {
+    document.querySelectorAll('.tm-page-chk').forEach(chk => {
+        if (mode === 'all') chk.checked = true;
+        else if (mode === 'none') chk.checked = false;
+        else if (mode === 'default') chk.checked = defaultStaffPages.includes(chk.value);
+        else if (mode === 'list' && Array.isArray(list)) chk.checked = list.includes(chk.value);
+    });
+}
+function syncPageAccessRoleState() {
+    const isSuperRole = document.getElementById('tm_role').value === 'super_admin';
+    document.getElementById('tmSuperNotice').style.display = isSuperRole ? 'block' : 'none';
+    document.getElementById('tmPagesGrid').style.display = isSuperRole ? 'none' : 'grid';
+    document.getElementById('tmAccessQuickBtns').style.display = isSuperRole ? 'none' : 'flex';
+}
 function openTeamModal() {
     document.getElementById('tmTitle').textContent = 'Tambah Anggota Tim';
     document.getElementById('teamForm').action = "{{ route('teams.store') }}";
     document.getElementById('tmMethod').value = 'POST';
     document.getElementById('teamForm').reset();
     document.getElementById('tm_id').value = '{{ $nextId }}';
+    setPageChecks('default');
+    syncPageAccessRoleState();
     document.getElementById('teamModal').classList.add('active');
 }
 function editTeam(t) {
@@ -328,6 +368,14 @@ function editTeam(t) {
     document.getElementById('tm_start').value = t.start_date || '';
     document.getElementById('tm_end').value = t.end_date || '';
     document.getElementById('tm_job').value = t.jobdesk || '';
+    if (t.role === 'super_admin') {
+        setPageChecks('all');
+    } else if (Array.isArray(t.allowed_pages)) {
+        setPageChecks('list', t.allowed_pages);
+    } else {
+        setPageChecks('default');
+    }
+    syncPageAccessRoleState();
     document.getElementById('teamModal').classList.add('active');
 }
 function viewDetail(t) {

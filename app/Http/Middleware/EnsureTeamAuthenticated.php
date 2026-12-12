@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\PageAccess;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -20,6 +21,19 @@ class EnsureTeamAuthenticated
                 return redirect()->route('login');
             }
         }
+
+        // Enforce live account status & share allowed pages with all views
+        $acl = PageAccess::resolveForRequest($request);
+        if (!$acl['active']) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+            Cookie::queue(Cookie::forget('hvm_stay_token'));
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => 'Akun tidak aktif.'], 403);
+            }
+            return redirect()->route('login')->with('login_error', 'Akun Anda dinonaktifkan.');
+        }
+        view()->share('hvmAllowedPages', $acl['pages']);
 
         // Share current user's app lock state with all views
         $lockState = $this->resolveLockState($request);
