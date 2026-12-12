@@ -15,7 +15,7 @@ class SettingsController extends Controller
 {
     public function index(Request $request): View
     {
-        $activeTab = in_array($request->query('tab'), ['ai', 'internal', 'security'], true) ? $request->query('tab') : 'ai';
+        $activeTab = in_array($request->query('tab'), ['ai', 'internal', 'security', 'legal'], true) ? $request->query('tab') : 'ai';
 
         $aiSettings = DB::table('ai_settings')->pluck('setting_value', 'setting_key')->toArray();
         $internalSettings = DB::table('internal_settings')->pluck('setting_value', 'setting_key')->toArray();
@@ -295,5 +295,166 @@ class SettingsController extends Controller
     private function lockCacheKey(Request $request, string $teamId): string
     {
         return 'hvm_lock_state:' . sha1($teamId . '|' . $request->ip());
+    }
+
+    public function legalList(Request $request): JsonResponse
+    {
+        $parentId = $request->query('parent_id') ? (int) $request->query('parent_id') : null;
+        $search = trim((string) $request->query('q', ''));
+
+        $breadcrumbs = [];
+        $cur = $parentId;
+        $guard = 0;
+        while ($cur && $guard++ < 15) {
+            $node = DB::table('company_drive_items')->where('id', $cur)->where('type', 'folder')->first(['id', 'parent_id', 'name']);
+            if (!$node) break;
+            array_unshift($breadcrumbs, ['id' => $node->id, 'name' => $node->name]);
+            $cur = $node->parent_id;
+        }
+
+        $query = DB::table('company_drive_items')->orderByRaw("type = 'folder' DESC")->orderBy('name');
+        if ($search !== '') {
+            $query->where('name', 'like', "%{$search}%");
+        } else {
+            if ($parentId) {
+                $query->where('parent_id', $parentId);
+            } else {
+                $query->whereNull('parent_id');
+            }
+        }
+
+        $items = $query->get();
+        $folderIds = $items->where('type', 'folder')->pluck('id')->all();
+        $counts = !empty($folderIds)
+            ? DB::table('company_drive_items')
+                ->select('parent_id', DB::raw('COUNT(*) as total'))
+                ->whereIn('parent_id', $folderIds)
+                ->groupBy('parent_id')
+                ->pluck('total', 'parent_id')
+            : collect();
+
+        $items = $items->map(function ($it) use ($counts) {
+            $it->child_count = $it->type === 'folder' ? (int) ($counts[$it->id] ?? 0) : 0;
+            return $it;
+        });
+
+        return response()->json([
+            'ok'          => true,
+            'parent_id'   => $parentId,
+            'breadcrumbs' => $breadcrumbs,
+            'items'       => $items,
+        ]);
+    }
+
+    public function legalCreateFolder(Request $request): JsonResponse
+    {
+        $name = trim((string) $request->input('name', ''));
+        if ($name === '') {
+            return response()->json(['ok' => false, 'message' => 'Nama folder wajib diisi.'], 422);
+        }
+
+        $parentId = $request->input('parent_id') ? (int) $request->input('parent_id') : null;
+        $id = DB::table('company_drive_items')->insertGetId([
+            'parent_id'  => $parentId,
+            'type'       => 'folder',
+            'name'       => mb_substr($name, 0, 200),
+            'created_by' => (string) $request->session()->get('admin', ''),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return response()->json(['ok' => true, 'id' => $id]);
+    }
+
+    public function legalUpload(Request $request): JsonResponse
+    {
+        $files = $request->file('files');
+        if (!$files || !is_array($files)) {
+            $single = $request->file('file');
+            $files = $single ? [$single] : [];
+        }
+        if (empty($files)) {
+            return response()->json(['ok' => false, 'message' => 'Pilih minimal 1 file untuk diupload.'], 422);
+        }
+
+        $parentId = $request->input('parent_id') ? (int) $request->input('parent_id') : null;
+        $dir = public_path('uploads/legal_drive');
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+
+        $allowed = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'png', 'jpg', 'jpeg', 'webp', 'txt', 'csv', 'zip'];
+        $uploaded = 0;
+
+        foreach ($files as $file) {
+            if (!$file || !$file->isValid()) continue;
+            $ext = strtolower((string) $file->getClientOriginalExtension());
+            if (!in_array($ext, $allowed, true)) continue;
+
+            $origName = $file->getClientOriginalName();
+            $size = (int) $file->getSize();
+            $storedName = date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+            $file->move($dir, $storedName);
+
+            DB::table('company_drive_items')->insert([
+                'parent_id'  => $parentId,
+                'type'       => 'file',
+                'name'       => mb_substr($origName, 0, 240),
+                'file_path'  => '/uploads/legal_drive/' . $storedName,
+                'file_ext'   => $ext,
+                'file_size'  => $size,
+                'created_by' => (string) $request->session()->get('admin', ''),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $uploaded++;
+        }
+
+        if ($uploaded === 0) {
+            return response()->json(['ok' => false, 'message' => 'Format file tidak didukung (gunakan PDF, Office, Gambar, atau ZIP).'], 422);
+        }
+
+        return response()->json(['ok' => true, 'uploaded' => $uploaded]);
+    }
+
+    public function legalRename(Request $request, int $id): JsonResponse
+    {
+        $name = trim((string) $request->input('name', ''));
+        if ($name === '') {
+            return response()->json(['ok' => false, 'message' => 'Nama tidak boleh kosong.'], 422);
+        }
+
+        DB::table('company_drive_items')->where('id', $id)->update([
+            'name'       => mb_substr($name, 0, 240),
+            'updated_at' => now(),
+        ]);
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function legalDestroy(int $id): JsonResponse
+    {
+        $this->deleteDriveItemRecursive($id);
+        return response()->json(['ok' => true]);
+    }
+
+    private function deleteDriveItemRecursive(int $id): void
+    {
+        $item = DB::table('company_drive_items')->where('id', $id)->first();
+        if (!$item) return;
+
+        if ($item->type === 'folder') {
+            $children = DB::table('company_drive_items')->where('parent_id', $id)->pluck('id');
+            foreach ($children as $childId) {
+                $this->deleteDriveItemRecursive((int) $childId);
+            }
+        } elseif (!empty($item->file_path)) {
+            $fp = public_path(ltrim($item->file_path, '/'));
+            if (is_file($fp)) {
+                @unlink($fp);
+            }
+        }
+
+        DB::table('company_drive_items')->where('id', $id)->delete();
     }
 }

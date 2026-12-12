@@ -4,13 +4,45 @@
 
 @push('styles')
 <style>
-.mod-head { margin-bottom:20px; }
-.mod-head h1 { font-size:1.6rem; font-weight:900; color:var(--text); }
+.mod-head { margin-bottom:18px; }
+.mod-head h1 { font-size:1.6rem; font-weight:700; color:var(--text); letter-spacing:-0.3px; }
 .mod-head p { font-size:0.8rem; color:var(--text-muted); margin-top:3px; }
-.tabs-pill { display:inline-flex; gap:6px; background:var(--pill-bg); padding:4px; border-radius:14px; margin-bottom:20px; border:1px solid var(--card-border); }
-.t-tab { padding:9px 18px; border-radius:10px; font-size:0.82rem; font-weight:700; text-decoration:none; color:var(--text-muted); }
+.tabs-pill { display:inline-flex; gap:6px; background:var(--pill-bg); padding:4px; border-radius:14px; margin-bottom:18px; border:1px solid var(--card-border); max-width:100%; overflow-x:auto; scrollbar-width:none; }
+.tabs-pill::-webkit-scrollbar { display:none; }
+.t-tab { padding:8px 15px; border-radius:10px; font-size:0.8rem; font-weight:700; text-decoration:none; color:var(--text-muted); white-space:nowrap; }
 .t-tab.active { background:var(--lime-solid); color:var(--lime-ink); }
-.s-card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:22px; padding:24px; box-shadow:var(--card-shadow); max-width:760px; }
+.s-card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:22px; padding:24px; box-shadow:var(--card-shadow); width:100%; max-width:100%; }
+.drv-bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+.drv-search { flex:1; min-width:180px; position:relative; }
+.drv-search i { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:0.78rem; pointer-events:none; }
+.drv-search input { width:100%; background:var(--input-bg); border:1px solid var(--input-border); border-radius:12px; padding:9px 12px 9px 33px; color:var(--text); font-size:0.82rem; font-family:inherit; outline:none; }
+.drv-btn { display:inline-flex; align-items:center; gap:6px; padding:9px 14px; border-radius:12px; border:1px solid var(--card-border); background:var(--pill-bg); color:var(--text); font-size:0.76rem; font-weight:700; cursor:pointer; font-family:inherit; white-space:nowrap; }
+.drv-btn.prim { background:var(--lime-solid); color:var(--lime-ink); border-color:transparent; font-weight:800; }
+.drv-crumb { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:14px; font-size:0.78rem; color:var(--text-muted); }
+.drv-crumb button { background:var(--pill-bg); border:1px solid var(--card-border); color:var(--text); border-radius:999px; padding:4px 11px; font-size:0.74rem; font-weight:700; cursor:pointer; font-family:inherit; }
+.drv-drop { border:1.5px dashed var(--card-border); border-radius:18px; padding:14px; transition:border-color 0.2s, background 0.2s; }
+.drv-drop.drag { border-color:var(--lime-solid); background:rgba(184,248,59,0.06); }
+.drv-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+.drv-item { background:var(--pill-bg); border:1px solid var(--card-border); border-radius:16px; padding:12px; display:flex; flex-direction:column; gap:8px; transition:border-color 0.2s; min-width:0; }
+.drv-item:hover { border-color:var(--lime-solid); }
+.drv-item-top { display:flex; align-items:center; gap:10px; cursor:pointer; min-width:0; }
+.drv-ico { width:36px; height:36px; border-radius:11px; background:var(--card-bg); border:1px solid var(--card-border); display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0; }
+.drv-ico.folder { color:var(--lime-solid); background:rgba(184,248,59,0.12); border-color:rgba(184,248,59,0.28); }
+.drv-name { font-size:0.82rem; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.drv-meta { font-size:0.68rem; color:var(--text-muted); }
+.drv-act { display:flex; gap:6px; padding-top:8px; border-top:1px solid var(--divider); }
+.drv-act button, .drv-act a { flex:1; text-align:center; padding:5px 6px; border-radius:9px; border:1px solid var(--card-border); background:var(--card-bg); color:var(--text-muted); font-size:0.7rem; font-weight:700; cursor:pointer; text-decoration:none; font-family:inherit; }
+.drv-act button:hover, .drv-act a:hover { color:var(--text); border-color:var(--lime-solid); }
+.drv-act button.del:hover { color:var(--neon-red); border-color:var(--neon-red); }
+.drv-modal { position:fixed; inset:0; background:rgba(0,0,0,0.76); backdrop-filter:blur(6px); z-index:10000; display:none; align-items:center; justify-content:center; padding:14px; }
+.drv-modal.active { display:flex; }
+.drv-modal-box { background:var(--card-solid); border:1px solid var(--card-border); border-radius:22px; width:100%; max-width:720px; max-height:90vh; display:flex; flex-direction:column; overflow:hidden; padding:18px; }
+@media (max-width:1100px) { .drv-grid { grid-template-columns:repeat(3,1fr); } }
+@media (max-width:768px) {
+    .s-card { padding:16px; border-radius:18px; }
+    .drv-grid { grid-template-columns:repeat(2,1fr); gap:8px; }
+    .drv-btn { padding:8px 11px; font-size:0.72rem; }
+}
 .f-grp { display:flex; flex-direction:column; gap:6px; margin-bottom:14px; }
 .f-grp label { font-size:0.68rem; font-weight:800; text-transform:uppercase; color:var(--text-muted); }
 .f-inp { background:var(--input-bg); border:1px solid var(--input-border); border-radius:12px; padding:10px 14px; color:var(--text); font-size:0.86rem; font-family:inherit; outline:none; }
@@ -35,6 +67,7 @@
 <div class="tabs-pill">
     <a href="{{ route('settings.index', ['tab' => 'ai']) }}" class="t-tab {{ $activeTab === 'ai' ? 'active' : '' }}">AI Settings</a>
     <a href="{{ route('settings.index', ['tab' => 'internal']) }}" class="t-tab {{ $activeTab === 'internal' ? 'active' : '' }}">Internal Info</a>
+    <a href="{{ route('settings.index', ['tab' => 'legal']) }}" class="t-tab {{ $activeTab === 'legal' ? 'active' : '' }}"><i class="fa-solid fa-folder-open"></i> Legalitas</a>
     <a href="{{ route('settings.index', ['tab' => 'security']) }}" class="t-tab {{ $activeTab === 'security' ? 'active' : '' }}"><i class="fa-solid fa-shield-halved"></i> Keamanan</a>
 </div>
 
@@ -169,6 +202,42 @@
             @endif
         </div>
     </form>
+</div>
+@elseif($activeTab === 'legal')
+<div class="s-card">
+    <div class="drv-bar">
+        <div class="drv-search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="drvSearchInput" placeholder="Cari file atau folder legalitas..." oninput="debouncedLoadDrive()">
+        </div>
+        <button type="button" class="drv-btn" onclick="createDriveFolder()"><i class="fa-solid fa-folder-plus"></i> + Folder</button>
+        <button type="button" class="drv-btn prim" onclick="document.getElementById('drvFilePicker').click()"><i class="fa-solid fa-cloud-arrow-up"></i> + Upload</button>
+        <input type="file" id="drvFilePicker" multiple style="display:none;" onchange="uploadDriveFiles(this.files)">
+    </div>
+
+    <div class="drv-crumb" id="drvBreadcrumbs"></div>
+
+    <div class="drv-drop" id="drvDropZone"
+         ondragover="event.preventDefault();this.classList.add('drag')"
+         ondragleave="this.classList.remove('drag')"
+         ondrop="event.preventDefault();this.classList.remove('drag');uploadDriveFiles(event.dataTransfer.files)">
+        <div class="drv-grid" id="drvGrid">
+            <div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--text-muted);font-size:0.82rem;">Memuat drive...</div>
+        </div>
+    </div>
+</div>
+
+<div class="drv-modal" id="drvPreviewModal" onclick="if(event.target===this) this.classList.remove('active')">
+    <div class="drv-modal-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--divider);">
+            <strong id="drvPrevTitle" style="color:var(--text);font-size:0.95rem;">Preview</strong>
+            <div style="display:flex;gap:8px;align-items:center;">
+                <a id="drvPrevDl" href="#" download class="drv-btn" style="padding:5px 11px;font-size:0.74rem;text-decoration:none;"><i class="fa-solid fa-download"></i> Download</a>
+                <button type="button" onclick="document.getElementById('drvPreviewModal').classList.remove('active')" style="background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer;">&times;</button>
+            </div>
+        </div>
+        <div id="drvPrevBody" style="flex:1;overflow:auto;min-height:260px;"></div>
+    </div>
 </div>
 @else
 <div class="s-card">
@@ -388,6 +457,165 @@ function validateSecurityForm() {
         return true;
     }
     return true;
+}
+
+// ===== LEGALITAS GOOGLE-DRIVE MANAGER =====
+let currentDriveParent = null;
+let drvSearchTimer = null;
+const drvCsrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+function debouncedLoadDrive() {
+    clearTimeout(drvSearchTimer);
+    drvSearchTimer = setTimeout(() => loadDrive(currentDriveParent), 240);
+}
+
+function fmtBytes(b) {
+    if (!b) return '0 B';
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+    return (b / 1048576).toFixed(1) + ' MB';
+}
+
+function fileIconClass(ext) {
+    ext = (ext || '').toLowerCase();
+    if (ext === 'pdf') return 'fa-solid fa-file-pdf';
+    if (['png','jpg','jpeg','webp'].includes(ext)) return 'fa-solid fa-file-image';
+    if (['doc','docx'].includes(ext)) return 'fa-solid fa-file-word';
+    if (['xls','xlsx','csv'].includes(ext)) return 'fa-solid fa-file-excel';
+    if (ext === 'zip') return 'fa-solid fa-file-zipper';
+    return 'fa-solid fa-file-lines';
+}
+
+async function loadDrive(parentId = null) {
+    currentDriveParent = parentId;
+    const grid = document.getElementById('drvGrid');
+    const crumbs = document.getElementById('drvBreadcrumbs');
+    if (!grid) return;
+    const q = (document.getElementById('drvSearchInput')?.value || '').trim();
+    const url = @json(route('settings.legal.list')) + '?parent_id=' + (parentId || '') + '&q=' + encodeURIComponent(q);
+
+    try {
+        const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+        const d = await res.json();
+        if (!d.ok) return;
+
+        let crumbHtml = `<button type="button" onclick="loadDrive(null)"><i class="fa-solid fa-hard-drive"></i> Drive Legalitas</button>`;
+        (d.breadcrumbs || []).forEach(b => {
+            crumbHtml += ` <span>/</span> <button type="button" onclick="loadDrive(${b.id})">${b.name}</button>`;
+        });
+        if (crumbs) crumbs.innerHTML = crumbHtml;
+
+        const items = d.items || [];
+        if (!items.length) {
+            grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:34px 12px;color:var(--text-muted);font-size:0.82rem;">Folder kosong. Klik <strong>+ Folder</strong> atau <strong>+ Upload</strong> (bisa drag &amp; drop file ke sini).</div>`;
+            return;
+        }
+
+        grid.innerHTML = items.map(it => {
+            if (it.type === 'folder') {
+                return `<div class="drv-item">
+                    <div class="drv-item-top" onclick="loadDrive(${it.id})">
+                        <div class="drv-ico folder"><i class="fa-solid fa-folder"></i></div>
+                        <div style="min-width:0;">
+                            <div class="drv-name" title="${it.name}">${it.name}</div>
+                            <div class="drv-meta">${it.child_count || 0} item</div>
+                        </div>
+                    </div>
+                    <div class="drv-act">
+                        <button type="button" onclick="loadDrive(${it.id})"><i class="fa-solid fa-folder-open"></i></button>
+                        <button type="button" onclick="renameDriveItem(${it.id}, '${String(it.name).replace(/'/g, "\\'")}')"><i class="fa-solid fa-pen"></i></button>
+                        <button type="button" class="del" onclick="deleteDriveItem(${it.id}, '${String(it.name).replace(/'/g, "\\'")}')"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>`;
+            }
+            return `<div class="drv-item">
+                <div class="drv-item-top" onclick='previewDriveFile(${JSON.stringify(it)})'>
+                    <div class="drv-ico"><i class="${fileIconClass(it.file_ext)}"></i></div>
+                    <div style="min-width:0;">
+                        <div class="drv-name" title="${it.name}">${it.name}</div>
+                        <div class="drv-meta">${(it.file_ext || '').toUpperCase()} &bull; ${fmtBytes(it.file_size)}</div>
+                    </div>
+                </div>
+                <div class="drv-act">
+                    <button type="button" onclick='previewDriveFile(${JSON.stringify(it)})'><i class="fa-solid fa-eye"></i></button>
+                    <a href="${it.file_path}" download="${it.name}"><i class="fa-solid fa-download"></i></a>
+                    <button type="button" onclick="renameDriveItem(${it.id}, '${String(it.name).replace(/'/g, "\\'")}')"><i class="fa-solid fa-pen"></i></button>
+                    <button type="button" class="del" onclick="deleteDriveItem(${it.id}, '${String(it.name).replace(/'/g, "\\'")}')"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            </div>`;
+        }).join('');
+    } catch (e) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:24px;color:var(--neon-red);">Gagal memuat data drive.</div>`;
+    }
+}
+
+async function createDriveFolder() {
+    const name = prompt('Nama folder baru:');
+    if (!name || !name.trim()) return;
+    await fetch(@json(route('settings.legal.folder')), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' },
+        body: JSON.stringify({ parent_id: currentDriveParent, name: name.trim() })
+    });
+    loadDrive(currentDriveParent);
+}
+
+async function uploadDriveFiles(fileList) {
+    if (!fileList || !fileList.length) return;
+    const fd = new FormData();
+    if (currentDriveParent) fd.append('parent_id', currentDriveParent);
+    Array.from(fileList).forEach(f => fd.append('files[]', f));
+    const res = await fetch(@json(route('settings.legal.upload')), {
+        method: 'POST',
+        headers: { 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' },
+        body: fd
+    });
+    const d = await res.json();
+    if (!d.ok) alert(d.message || 'Gagal upload file.');
+    const picker = document.getElementById('drvFilePicker');
+    if (picker) picker.value = '';
+    loadDrive(currentDriveParent);
+}
+
+async function renameDriveItem(id, oldName) {
+    const name = prompt('Ubah nama:', oldName);
+    if (!name || !name.trim() || name.trim() === oldName) return;
+    await fetch('/dashboard/settings/legal/rename/' + id, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' },
+        body: JSON.stringify({ name: name.trim() })
+    });
+    loadDrive(currentDriveParent);
+}
+
+async function deleteDriveItem(id, name) {
+    if (!confirm('Hapus "' + name + '" beserta seluruh isinya?')) return;
+    await fetch('/dashboard/settings/legal/' + id, {
+        method: 'DELETE',
+        headers: { 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' }
+    });
+    loadDrive(currentDriveParent);
+}
+
+function previewDriveFile(it) {
+    const ext = (it.file_ext || '').toLowerCase();
+    document.getElementById('drvPrevTitle').textContent = it.name;
+    const dl = document.getElementById('drvPrevDl');
+    dl.href = it.file_path;
+    dl.download = it.name;
+    const body = document.getElementById('drvPrevBody');
+    if (['png','jpg','jpeg','webp'].includes(ext)) {
+        body.innerHTML = `<img src="${it.file_path}" style="max-width:100%;max-height:68vh;display:block;margin:0 auto;border-radius:12px;">`;
+    } else if (ext === 'pdf') {
+        body.innerHTML = `<iframe src="${it.file_path}" style="width:100%;height:68vh;border:none;border-radius:12px;"></iframe>`;
+    } else {
+        body.innerHTML = `<div style="text-align:center;padding:40px 16px;color:var(--text-muted);">Preview langsung tersedia untuk PDF &amp; Gambar.<br><br><a href="${it.file_path}" download="${it.name}" class="drv-btn prim" style="text-decoration:none;"><i class="fa-solid fa-download"></i> Download ${it.name}</a></div>`;
+    }
+    document.getElementById('drvPreviewModal').classList.add('active');
+}
+
+if (document.getElementById('drvGrid')) {
+    loadDrive(null);
 }
 </script>
 @endpush
