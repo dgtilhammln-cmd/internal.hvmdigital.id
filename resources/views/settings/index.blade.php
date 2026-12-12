@@ -12,36 +12,40 @@
 .t-tab { padding:8px 15px; border-radius:10px; font-size:0.8rem; font-weight:700; text-decoration:none; color:var(--text-muted); white-space:nowrap; }
 .t-tab.active { background:var(--lime-solid); color:var(--lime-ink); }
 .s-card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:22px; padding:24px; box-shadow:var(--card-shadow); width:100%; max-width:100%; }
-.drv-bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
-.drv-search { flex:1; min-width:180px; position:relative; }
+.s-card.drv-card { display:flex; flex-direction:column; min-height:calc(100dvh - 155px); }
+.drv-bar { display:flex; align-items:center; gap:8px; flex-wrap:nowrap; margin-bottom:12px; }
+.drv-search { flex:1; min-width:0; position:relative; }
 .drv-search i { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:0.78rem; pointer-events:none; }
 .drv-search input { width:100%; background:var(--input-bg); border:1px solid var(--input-border); border-radius:12px; padding:9px 12px 9px 33px; color:var(--text); font-size:0.82rem; font-family:inherit; outline:none; }
-.drv-btn { display:inline-flex; align-items:center; gap:6px; padding:9px 14px; border-radius:12px; border:1px solid var(--card-border); background:var(--pill-bg); color:var(--text); font-size:0.76rem; font-weight:700; cursor:pointer; font-family:inherit; white-space:nowrap; }
+.drv-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:9px 14px; border-radius:12px; border:1px solid var(--card-border); background:var(--pill-bg); color:var(--text); font-size:0.76rem; font-weight:700; cursor:pointer; font-family:inherit; white-space:nowrap; flex-shrink:0; transition:0.18s; }
 .drv-btn.prim { background:var(--lime-solid); color:var(--lime-ink); border-color:transparent; font-weight:800; }
-.drv-crumb { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:14px; font-size:0.78rem; color:var(--text-muted); }
+.drv-crumb { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:12px; font-size:0.78rem; color:var(--text-muted); }
 .drv-crumb button { background:var(--pill-bg); border:1px solid var(--card-border); color:var(--text); border-radius:999px; padding:4px 11px; font-size:0.74rem; font-weight:700; cursor:pointer; font-family:inherit; }
-.drv-drop { border:1.5px dashed var(--card-border); border-radius:18px; padding:14px; transition:border-color 0.2s, background 0.2s; }
+.drv-drop { flex:1; display:flex; flex-direction:column; border:1.5px dashed var(--card-border); border-radius:18px; padding:14px; transition:border-color 0.2s, background 0.2s; min-height:260px; }
 .drv-drop.drag { border-color:var(--lime-solid); background:rgba(184,248,59,0.06); }
-.drv-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
-.drv-item { background:var(--pill-bg); border:1px solid var(--card-border); border-radius:16px; padding:12px; display:flex; flex-direction:column; gap:8px; transition:border-color 0.2s; min-width:0; }
-.drv-item:hover { border-color:var(--lime-solid); }
+.drv-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; align-content:start; }
+.drv-item { background:var(--pill-bg); border:1px solid var(--card-border); border-radius:16px; padding:12px; display:flex; flex-direction:column; gap:8px; transition:transform 0.18s, border-color 0.18s; min-width:0; }
+.drv-item:hover { border-color:var(--lime-solid); transform:translateY(-1px); }
 .drv-item-top { display:flex; align-items:center; gap:10px; cursor:pointer; min-width:0; }
-.drv-ico { width:36px; height:36px; border-radius:11px; background:var(--card-bg); border:1px solid var(--card-border); display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0; }
+.drv-ico { width:38px; height:38px; border-radius:11px; background:var(--card-bg); border:1px solid var(--card-border); display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0; }
 .drv-ico.folder { color:var(--lime-solid); background:rgba(184,248,59,0.12); border-color:rgba(184,248,59,0.28); }
 .drv-name { font-size:0.82rem; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .drv-meta { font-size:0.68rem; color:var(--text-muted); }
 .drv-act { display:flex; gap:6px; padding-top:8px; border-top:1px solid var(--divider); }
-.drv-act button, .drv-act a { flex:1; text-align:center; padding:5px 6px; border-radius:9px; border:1px solid var(--card-border); background:var(--card-bg); color:var(--text-muted); font-size:0.7rem; font-weight:700; cursor:pointer; text-decoration:none; font-family:inherit; }
+.drv-act button, .drv-act a { flex:1; text-align:center; padding:6px; border-radius:9px; border:1px solid var(--card-border); background:var(--card-bg); color:var(--text-muted); font-size:0.72rem; font-weight:700; cursor:pointer; text-decoration:none; font-family:inherit; }
 .drv-act button:hover, .drv-act a:hover { color:var(--text); border-color:var(--lime-solid); }
 .drv-act button.del:hover { color:var(--neon-red); border-color:var(--neon-red); }
 .drv-modal { position:fixed; inset:0; background:rgba(0,0,0,0.76); backdrop-filter:blur(6px); z-index:10000; display:none; align-items:center; justify-content:center; padding:14px; }
 .drv-modal.active { display:flex; }
-.drv-modal-box { background:var(--card-solid); border:1px solid var(--card-border); border-radius:22px; width:100%; max-width:720px; max-height:90vh; display:flex; flex-direction:column; overflow:hidden; padding:18px; }
+.drv-modal-box { background:var(--card-solid); border:1px solid var(--card-border); border-radius:22px; width:100%; max-width:720px; max-height:90vh; display:flex; flex-direction:column; overflow:hidden; padding:18px; animation:iosFadeIn 0.2s ease; }
+@keyframes iosFadeIn { from{opacity:0;transform:scale(0.97)} to{opacity:1;transform:scale(1)} }
 @media (max-width:1100px) { .drv-grid { grid-template-columns:repeat(3,1fr); } }
 @media (max-width:768px) {
-    .s-card { padding:16px; border-radius:18px; }
-    .drv-grid { grid-template-columns:repeat(2,1fr); gap:8px; }
-    .drv-btn { padding:8px 11px; font-size:0.72rem; }
+    .s-card { padding:14px; border-radius:18px; }
+    .s-card.drv-card { min-height:calc(100dvh - 220px); }
+    .drv-grid { grid-template-columns:1fr; gap:8px; }
+    .drv-btn { padding:8px 10px; font-size:0.72rem; }
+    .drv-btn .btn-lbl-hide { display:none; }
 }
 .f-grp { display:flex; flex-direction:column; gap:6px; margin-bottom:14px; }
 .f-grp label { font-size:0.68rem; font-weight:800; text-transform:uppercase; color:var(--text-muted); }
@@ -204,14 +208,14 @@
     </form>
 </div>
 @elseif($activeTab === 'legal')
-<div class="s-card">
+<div class="s-card drv-card">
     <div class="drv-bar">
         <div class="drv-search">
             <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="text" id="drvSearchInput" placeholder="Cari file atau folder legalitas..." oninput="debouncedLoadDrive()">
+            <input type="text" id="drvSearchInput" placeholder="Cari file atau folder..." oninput="debouncedLoadDrive()">
         </div>
-        <button type="button" class="drv-btn" onclick="createDriveFolder()"><i class="fa-solid fa-folder-plus"></i> + Folder</button>
-        <button type="button" class="drv-btn prim" onclick="document.getElementById('drvFilePicker').click()"><i class="fa-solid fa-cloud-arrow-up"></i> + Upload</button>
+        <button type="button" class="drv-btn" onclick="openFolderModal()"><i class="fa-solid fa-folder-plus"></i> <span>Folder</span></button>
+        <button type="button" class="drv-btn prim" id="btnDrvUpload" onclick="document.getElementById('drvFilePicker').click()"><i class="fa-solid fa-cloud-arrow-up"></i> <span>Upload</span></button>
         <input type="file" id="drvFilePicker" multiple style="display:none;" onchange="uploadDriveFiles(this.files)">
     </div>
 
@@ -221,9 +225,29 @@
          ondragover="event.preventDefault();this.classList.add('drag')"
          ondragleave="this.classList.remove('drag')"
          ondrop="event.preventDefault();this.classList.remove('drag');uploadDriveFiles(event.dataTransfer.files)">
-        <div class="drv-grid" id="drvGrid">
+        <div class="drv-grid" id="drvGrid" style="flex:1;">
             <div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--text-muted);font-size:0.82rem;">Memuat drive...</div>
         </div>
+    </div>
+</div>
+
+<!-- MODAL BUAT FOLDER / RENAME / HAPUS (iOS STYLE) -->
+<div class="drv-modal" id="drvPromptModal" onclick="if(event.target===this) closeDrvPrompt()">
+    <div class="drv-modal-box" style="max-width:400px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <strong id="drvPromptTitle" style="color:var(--text);font-size:0.96rem;">Folder Baru</strong>
+            <button type="button" onclick="closeDrvPrompt()" style="background:none;border:none;font-size:1.4rem;color:var(--text-muted);cursor:pointer;">&times;</button>
+        </div>
+        <form onsubmit="submitDrvPrompt(event)">
+            <div class="f-grp" id="drvPromptInputWrap">
+                <input type="text" id="drvPromptInput" class="f-inp" placeholder="Masukkan nama..." autocomplete="off">
+            </div>
+            <div id="drvPromptDesc" style="display:none;font-size:0.84rem;color:var(--text-muted);margin-bottom:14px;"></div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+                <button type="button" class="drv-btn" onclick="closeDrvPrompt()">Batal</button>
+                <button type="submit" id="drvPromptSubmit" class="drv-btn prim">Simpan</button>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -549,52 +573,107 @@ async function loadDrive(parentId = null) {
     }
 }
 
-async function createDriveFolder() {
-    const name = prompt('Nama folder baru:');
-    if (!name || !name.trim()) return;
-    await fetch(@json(route('settings.legal.folder')), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' },
-        body: JSON.stringify({ parent_id: currentDriveParent, name: name.trim() })
-    });
+let drvPromptAction = null;
+
+function closeDrvPrompt() {
+    document.getElementById('drvPromptModal').classList.remove('active');
+    drvPromptAction = null;
+}
+
+function openFolderModal() {
+    drvPromptAction = { type: 'create_folder' };
+    document.getElementById('drvPromptTitle').textContent = 'Buat Folder Baru';
+    document.getElementById('drvPromptInputWrap').style.display = 'flex';
+    document.getElementById('drvPromptDesc').style.display = 'none';
+    const inp = document.getElementById('drvPromptInput');
+    inp.value = '';
+    inp.placeholder = 'Contoh: Akta Perusahaan, NIB, Kontrak...';
+    const btn = document.getElementById('drvPromptSubmit');
+    btn.textContent = 'Buat Folder';
+    btn.style.background = 'var(--lime-solid)';
+    btn.style.color = 'var(--lime-ink)';
+    document.getElementById('drvPromptModal').classList.add('active');
+    setTimeout(() => inp.focus(), 60);
+}
+
+function renameDriveItem(id, oldName) {
+    drvPromptAction = { type: 'rename', id: id };
+    document.getElementById('drvPromptTitle').textContent = 'Ubah Nama';
+    document.getElementById('drvPromptInputWrap').style.display = 'flex';
+    document.getElementById('drvPromptDesc').style.display = 'none';
+    const inp = document.getElementById('drvPromptInput');
+    inp.value = oldName;
+    const btn = document.getElementById('drvPromptSubmit');
+    btn.textContent = 'Simpan';
+    btn.style.background = 'var(--lime-solid)';
+    btn.style.color = 'var(--lime-ink)';
+    document.getElementById('drvPromptModal').classList.add('active');
+    setTimeout(() => { inp.focus(); inp.select(); }, 60);
+}
+
+function deleteDriveItem(id, name) {
+    drvPromptAction = { type: 'delete', id: id };
+    document.getElementById('drvPromptTitle').textContent = 'Hapus Item';
+    document.getElementById('drvPromptInputWrap').style.display = 'none';
+    const desc = document.getElementById('drvPromptDesc');
+    desc.style.display = 'block';
+    desc.textContent = 'Yakin hapus "' + name + '" beserta seluruh isinya?';
+    const btn = document.getElementById('drvPromptSubmit');
+    btn.textContent = 'Hapus';
+    btn.style.background = 'var(--neon-red)';
+    btn.style.color = '#ffffff';
+    document.getElementById('drvPromptModal').classList.add('active');
+}
+
+async function submitDrvPrompt(e) {
+    e.preventDefault();
+    if (!drvPromptAction) return;
+    const val = (document.getElementById('drvPromptInput').value || '').trim();
+    if (drvPromptAction.type === 'create_folder') {
+        if (!val) return;
+        await fetch(@json(route('settings.legal.folder')), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' },
+            body: JSON.stringify({ parent_id: currentDriveParent, name: val })
+        });
+    } else if (drvPromptAction.type === 'rename') {
+        if (!val) return;
+        await fetch('/dashboard/settings/legal/rename/' + drvPromptAction.id, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' },
+            body: JSON.stringify({ name: val })
+        });
+    } else if (drvPromptAction.type === 'delete') {
+        await fetch('/dashboard/settings/legal/' + drvPromptAction.id, {
+            method: 'DELETE',
+            headers: { 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' }
+        });
+    }
+    closeDrvPrompt();
     loadDrive(currentDriveParent);
 }
 
 async function uploadDriveFiles(fileList) {
     if (!fileList || !fileList.length) return;
+    const btn = document.getElementById('btnDrvUpload');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Upload...</span>'; }
     const fd = new FormData();
     if (currentDriveParent) fd.append('parent_id', currentDriveParent);
     Array.from(fileList).forEach(f => fd.append('files[]', f));
-    const res = await fetch(@json(route('settings.legal.upload')), {
-        method: 'POST',
-        headers: { 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' },
-        body: fd
-    });
-    const d = await res.json();
-    if (!d.ok) alert(d.message || 'Gagal upload file.');
-    const picker = document.getElementById('drvFilePicker');
-    if (picker) picker.value = '';
-    loadDrive(currentDriveParent);
-}
-
-async function renameDriveItem(id, oldName) {
-    const name = prompt('Ubah nama:', oldName);
-    if (!name || !name.trim() || name.trim() === oldName) return;
-    await fetch('/dashboard/settings/legal/rename/' + id, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' },
-        body: JSON.stringify({ name: name.trim() })
-    });
-    loadDrive(currentDriveParent);
-}
-
-async function deleteDriveItem(id, name) {
-    if (!confirm('Hapus "' + name + '" beserta seluruh isinya?')) return;
-    await fetch('/dashboard/settings/legal/' + id, {
-        method: 'DELETE',
-        headers: { 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' }
-    });
-    loadDrive(currentDriveParent);
+    try {
+        const res = await fetch(@json(route('settings.legal.upload')), {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' },
+            body: fd
+        });
+        const d = await res.json();
+        if (!d.ok) alert(d.message || 'Gagal upload file.');
+    } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> <span>Upload</span>'; }
+        const picker = document.getElementById('drvFilePicker');
+        if (picker) picker.value = '';
+        loadDrive(currentDriveParent);
+    }
 }
 
 function previewDriveFile(it) {
