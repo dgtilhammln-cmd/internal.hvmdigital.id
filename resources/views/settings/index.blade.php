@@ -292,7 +292,7 @@ html[data-theme="light"] .nf-circle-btn { background:#ffffff; color:#111318; bor
     <div class="drv-drop" id="drvDropZone"
          ondragover="event.preventDefault();this.classList.add('drag')"
          ondragleave="this.classList.remove('drag')"
-         ondrop="event.preventDefault();this.classList.remove('drag');if(!dragItemId && event.dataTransfer.files.length) uploadDriveFiles(event.dataTransfer.files);">
+         ondrop="handleDriveDrop(event)">
         <div class="drv-grid" id="drvGrid" style="flex:1;">
             <div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--text-muted);font-size:0.82rem;">Memuat drive...</div>
         </div>
@@ -643,17 +643,86 @@ function cancelMoveMode() {
     document.getElementById('drvMoveBanner').classList.remove('active');
 }
 
+function showDrvToast(msg, isErr = false) {
+    let t = document.getElementById('drvToastLive');
+    if (!t) {
+        t = document.createElement('div');
+        t.id = 'drvToastLive';
+        t.className = 'toast-msg';
+        document.body.appendChild(t);
+    }
+    t.style.border = isErr ? '1px solid rgba(248,113,113,0.45)' : '1px solid rgba(184,248,59,0.35)';
+    t.innerHTML = `<i class="fa-solid ${isErr ? 'fa-circle-exclamation' : 'fa-circle-check'}" style="color:${isErr ? '#f87171' : '#b8f83b'};"></i> <span>${msg}</span>`;
+    t.style.display = 'flex';
+    clearTimeout(window._drvToastT);
+    window._drvToastT = setTimeout(() => { t.style.display = 'none'; }, 3600);
+}
+
+async function readDroppedEntryFiles(entry) {
+    if (!entry) return [];
+    if (entry.isFile) {
+        return new Promise(res => entry.file(f => res([f]), () => res([])));
+    }
+    if (entry.isDirectory) {
+        const reader = entry.createReader();
+        const readAll = () => new Promise(res => {
+            let all = [];
+            const next = () => reader.readEntries(entries => {
+                if (!entries.length) res(all);
+                else { all = all.concat(entries); next(); }
+            }, () => res(all));
+            next();
+        });
+        const entries = await readAll();
+        let out = [];
+        for (const ent of entries) {
+            out = out.concat(await readDroppedEntryFiles(ent));
+        }
+        return out;
+    }
+    return [];
+}
+
+async function handleDriveDrop(e) {
+    e.preventDefault();
+    document.getElementById('drvDropZone')?.classList.remove('drag');
+    if (dragItemId) return;
+
+    const items = e.dataTransfer?.items;
+    let collected = [];
+    if (items && items.length && items[0].webkitGetAsEntry) {
+        for (const it of Array.from(items)) {
+            const entry = it.webkitGetAsEntry();
+            if (entry) collected = collected.concat(await readDroppedEntryFiles(entry));
+        }
+    }
+    if (!collected.length && e.dataTransfer?.files?.length) {
+        collected = Array.from(e.dataTransfer.files).filter(f => f.size > 0 || f.type !== '');
+    }
+    if (!collected.length) {
+        showDrvToast('Tidak ada file valid di dalam folder/item yang ditarik.', true);
+        return;
+    }
+    uploadDriveFiles(collected);
+}
+
 async function executeMove(itemId, targetParentId) {
     if (!itemId || itemId === targetParentId) return;
-    const res = await fetch('/dashboard/settings/legal/move/' + itemId, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' },
-        body: JSON.stringify({ parent_id: targetParentId })
-    });
-    const d = await res.json();
-    cancelMoveMode();
-    if (!d.ok) alert(d.message || 'Gagal memindahkan.');
-    loadDrive(currentDriveParent);
+    try {
+        const res = await fetch('/dashboard/settings/legal/move/' + itemId, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' },
+            body: JSON.stringify({ parent_id: targetParentId })
+        });
+        const d = await res.json();
+        cancelMoveMode();
+        if (!d.ok) showDrvToast(d.message || 'Gagal memindahkan item.', true);
+        else showDrvToast('Berhasil dipindahkan!');
+        loadDrive(currentDriveParent);
+    } catch (err) {
+        cancelMoveMode();
+        showDrvToast('Gagal memindahkan item.', true);
+    }
 }
 
 function onCrumbClick(targetId) {
@@ -854,6 +923,7 @@ async function submitDrvPrompt(e) {
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' },
                 body: JSON.stringify({ parent_id: currentDriveParent, name: val, color: selColor, category: cat, icon: selIcon })
             });
+            showDrvToast('Folder "' + val + '" berhasil dibuat!');
         } else if (drvPromptAction.type === 'rename') {
             if (!val) return;
             await fetch('/dashboard/settings/legal/rename/' + drvPromptAction.id, {
@@ -861,11 +931,13 @@ async function submitDrvPrompt(e) {
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' },
                 body: JSON.stringify({ name: val, color: selColor, category: cat, icon: selIcon })
             });
+            showDrvToast('Perubahan disimpan!');
         } else if (drvPromptAction.type === 'delete') {
             await fetch('/dashboard/settings/legal/' + drvPromptAction.id, {
                 method: 'DELETE',
                 headers: { 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' }
             });
+            showDrvToast('Item berhasil dihapus!');
         }
     } finally {
         if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origTxt; }
@@ -936,14 +1008,17 @@ function uploadDriveFiles(fileList) {
         }
         try {
             const d = JSON.parse(xhr.responseText || '{}');
-            if (!d.ok) alert(d.message || 'Gagal upload file.');
-        } catch (err) {}
+            if (!d.ok) showDrvToast(d.message || 'Gagal upload file.', true);
+            else showDrvToast((d.uploaded || files.length) + ' file berhasil diunggah!');
+        } catch (err) {
+            showDrvToast('Upload selesai, tetapi respons server tidak valid.', true);
+        }
         cleanupUpload();
     };
 
     xhr.onerror = function() {
         if (progWrap) progWrap.style.display = 'none';
-        alert('Koneksi upload terputus.');
+        showDrvToast('Koneksi upload terputus.', true);
         cleanupUpload();
     };
 
