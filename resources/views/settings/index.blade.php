@@ -123,6 +123,9 @@ html[data-theme="light"] .nf-circle-btn { background:#ffffff; color:#111318; bor
     .drv-grid { grid-template-columns:1fr; gap:12px; }
     .drv-btn { padding:8px 11px; font-size:0.72rem; }
     .nf-card { min-height:178px; }
+    .drv-modal { padding:0; align-items:flex-end; }
+    #drvPreviewModal .drv-modal-box { width:100vw !important; max-width:100vw !important; height:90dvh !important; max-height:90dvh !important; border-radius:22px 22px 0 0; padding:14px; }
+    .drv-modal-box { border-radius:22px 22px 0 0; padding:16px 16px calc(20px + env(safe-area-inset-bottom, 0px)); }
 }
 .f-grp { display:flex; flex-direction:column; gap:6px; margin-bottom:14px; }
 .f-grp label { font-size:0.68rem; font-weight:800; text-transform:uppercase; color:var(--text-muted); }
@@ -1112,7 +1115,13 @@ function previewDriveFile(it) {
     if (['png','jpg','jpeg','webp'].includes(ext)) {
         body.innerHTML = `<img src="${it.file_path}" style="max-width:100%;max-height:100%;object-fit:contain;display:block;border-radius:12px;">`;
     } else if (ext === 'pdf') {
-        body.innerHTML = `<iframe src="${it.file_path}#navpanes=0&view=FitH" style="width:100%;height:100%;border:none;border-radius:12px;background:#fff;"></iframe>`;
+        const isMob = window.innerWidth <= 768;
+        body.innerHTML = isMob
+            ? `<div style="width:100%;height:100%;display:flex;flex-direction:column;gap:10px;">
+                <iframe src="${it.file_path}#navpanes=0&view=FitH" style="width:100%;flex:1;border:none;border-radius:12px;background:#fff;"></iframe>
+                <a href="${it.file_path}" target="_blank" class="drv-btn prim" style="width:100%;justify-content:center;text-decoration:none;"><i class="fa-solid fa-up-right-from-square"></i> Buka PDF Layar Penuh (Multi-Halaman)</a>
+               </div>`
+            : `<iframe src="${it.file_path}#navpanes=0&view=FitH" style="width:100%;height:100%;border:none;border-radius:12px;background:#fff;"></iframe>`;
     } else {
         body.innerHTML = `<div style="text-align:center;padding:40px 16px;color:var(--text-muted);">Preview langsung tersedia untuk PDF &amp; Gambar.<br><br><a href="${it.file_path}" download="${it.name}" class="drv-btn prim" style="text-decoration:none;"><i class="fa-solid fa-download"></i> Download ${it.name}</a></div>`;
     }
