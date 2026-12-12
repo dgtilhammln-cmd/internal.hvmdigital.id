@@ -108,9 +108,16 @@ html[data-theme="light"] .nf-circle-btn { background:#ffffff; color:#111318; bor
 .ico-opt { width:34px; height:34px; border-radius:10px; border:1px solid var(--card-border); background:var(--pill-bg); color:var(--text-muted); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; font-size:0.86rem; }
 .ico-opt.active { background:var(--lime-solid); color:var(--lime-ink); border-color:transparent; }
 
-.drv-modal { position:fixed; inset:0; background:rgba(0,0,0,0.76); backdrop-filter:blur(6px); z-index:10000; display:none; align-items:center; justify-content:center; padding:14px; }
+.drv-modal { position:fixed; inset:0; background:rgba(0,0,0,0.76); backdrop-filter:blur(6px); z-index:10000; display:none; align-items:center; justify-content:center; padding:14px; overscroll-behavior:contain; touch-action:none; }
 .drv-modal.active { display:flex; }
-.drv-modal-box { background:var(--card-solid); border:1px solid var(--card-border); border-radius:22px; width:100%; max-width:720px; max-height:90vh; display:flex; flex-direction:column; overflow:hidden; padding:18px; animation:iosFadeIn 0.2s ease; }
+.drv-modal-box { background:var(--card-solid); border:1px solid var(--card-border); border-radius:22px; width:100%; max-width:720px; max-height:90vh; display:flex; flex-direction:column; overflow:hidden; padding:18px; animation:iosFadeIn 0.2s ease; overscroll-behavior:contain; }
+#drvPrevBody { overscroll-behavior:contain; -webkit-overflow-scrolling:touch; touch-action:pan-x pan-y; position:relative; }
+.img-zoom-stage { position:relative; width:100%; height:100%; overflow:hidden; display:flex; align-items:center; justify-content:center; touch-action:none; user-select:none; -webkit-user-select:none; border-radius:12px; background:rgba(0,0,0,0.22); }
+.img-zoom-stage img { max-width:100%; max-height:100%; object-fit:contain; display:block; transform-origin:center center; transition:transform 0.08s ease-out; will-change:transform; pointer-events:none; }
+.zoom-pill-bar { position:absolute; bottom:12px; left:50%; transform:translateX(-50%); z-index:5; display:flex; align-items:center; gap:6px; padding:5px 10px; border-radius:999px; background:rgba(17,18,21,0.84); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,0.14); color:#fff; font-size:0.74rem; font-weight:700; }
+.zoom-pill-bar button { background:rgba(255,255,255,0.12); border:none; color:#fff; width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; font-size:0.78rem; font-weight:800; }
+.pdf-pages-wrap { width:100%; height:100%; overflow:auto; display:flex; flex-direction:column; align-items:center; gap:10px; padding:6px 4px 56px; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+.pdf-pages-wrap canvas { max-width:none; border-radius:10px; box-shadow:0 4px 16px rgba(0,0,0,0.28); background:#fff; display:block; }
 @keyframes iosFadeIn { from{opacity:0;transform:scale(0.97)} to{opacity:1;transform:scale(1)} }
 @media (max-width:1100px) { .drv-grid { grid-template-columns:repeat(2,1fr); } }
 @media (max-width:768px) {
@@ -248,7 +255,11 @@ html[data-theme="light"] .nf-circle-btn { background:#ffffff; color:#111318; bor
 @endsection
 
 @push('scripts')
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
+if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
 let currentDriveParent = null;
 let currentDriveCat = 'All';
 let drvSearchTimer = null;
@@ -734,29 +745,168 @@ function uploadDriveFiles(fileList) {
     xhr.send(fd);
 }
 
+function initImageZoomViewer(container, src) {
+    container.innerHTML = `
+        <div class="img-zoom-stage" id="imgZoomStage">
+            <img src="${src}" id="imgZoomTarget" alt="Preview">
+            <div class="zoom-pill-bar" onclick="event.stopPropagation()">
+                <button type="button" id="zOutBtn" title="Perkecil"><i class="fa-solid fa-minus"></i></button>
+                <span id="zPctLbl" style="min-width:42px;text-align:center;">100%</span>
+                <button type="button" id="zInBtn" title="Perbesar"><i class="fa-solid fa-plus"></i></button>
+                <button type="button" id="zResetBtn" title="Reset" style="width:auto;padding:0 10px;border-radius:999px;font-size:0.7rem;">Reset</button>
+            </div>
+        </div>
+    `;
+    const stage = document.getElementById('imgZoomStage');
+    const img = document.getElementById('imgZoomTarget');
+    const pct = document.getElementById('zPctLbl');
+    let scale = 1, tx = 0, ty = 0;
+    let pointers = new Map();
+    let startDist = 0, startScale = 1, lastTap = 0;
+    let dragStart = null;
+
+    function apply() {
+        scale = Math.min(5, Math.max(1, scale));
+        if (scale === 1) { tx = 0; ty = 0; }
+        img.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+        pct.textContent = Math.round(scale * 100) + '%';
+    }
+
+    document.getElementById('zInBtn').onclick = () => { scale += 0.5; apply(); };
+    document.getElementById('zOutBtn').onclick = () => { scale -= 0.5; apply(); };
+    document.getElementById('zResetBtn').onclick = () => { scale = 1; tx = 0; ty = 0; apply(); };
+
+    stage.addEventListener('wheel', e => {
+        e.preventDefault();
+        scale += (e.deltaY < 0 ? 0.25 : -0.25);
+        apply();
+    }, { passive: false });
+
+    stage.addEventListener('pointerdown', e => {
+        if (e.target.closest('.zoom-pill-bar')) return;
+        const now = Date.now();
+        if (pointers.size === 0 && now - lastTap < 280) {
+            scale = scale > 1.1 ? 1 : 2.4;
+            tx = 0; ty = 0; apply();
+            lastTap = 0;
+            return;
+        }
+        lastTap = now;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        stage.setPointerCapture(e.pointerId);
+        if (pointers.size === 1) {
+            dragStart = { x: e.clientX - tx, y: e.clientY - ty };
+        } else if (pointers.size === 2) {
+            const pts = Array.from(pointers.values());
+            startDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            startScale = scale;
+            dragStart = null;
+        }
+    });
+
+    stage.addEventListener('pointermove', e => {
+        if (!pointers.has(e.pointerId)) return;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pointers.size === 2 && startDist > 0) {
+            const pts = Array.from(pointers.values());
+            const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            scale = startScale * (d / startDist);
+            apply();
+        } else if (pointers.size === 1 && dragStart && scale > 1) {
+            tx = e.clientX - dragStart.x;
+            ty = e.clientY - dragStart.y;
+            apply();
+        }
+    });
+
+    function endPtr(e) {
+        pointers.delete(e.pointerId);
+        if (pointers.size < 2) startDist = 0;
+        if (pointers.size === 1) {
+            const pt = Array.from(pointers.values())[0];
+            dragStart = { x: pt.x - tx, y: pt.y - ty };
+        } else {
+            dragStart = null;
+        }
+    }
+    stage.addEventListener('pointerup', endPtr);
+    stage.addEventListener('pointercancel', endPtr);
+}
+
+async function initPdfMobileViewer(container, url) {
+    if (!window.pdfjsLib) {
+        container.innerHTML = `<iframe src="${url}#navpanes=0&view=FitH" style="width:100%;height:100%;border:none;border-radius:12px;background:#fff;"></iframe>`;
+        return;
+    }
+    container.innerHTML = `
+        <div class="pdf-pages-wrap" id="pdfPagesWrap">
+            <div style="padding:32px;color:var(--text-muted);font-size:0.82rem;"><i class="fa-solid fa-spinner fa-spin" style="color:var(--lime-solid);"></i> Memuat halaman PDF...</div>
+        </div>
+        <div class="zoom-pill-bar" onclick="event.stopPropagation()">
+            <button type="button" id="pdfZOut" title="Perkecil"><i class="fa-solid fa-minus"></i></button>
+            <span id="pdfInfoLbl" style="min-width:74px;text-align:center;">100%</span>
+            <button type="button" id="pdfZIn" title="Perbesar"><i class="fa-solid fa-plus"></i></button>
+        </div>
+    `;
+    const wrap = document.getElementById('pdfPagesWrap');
+    const info = document.getElementById('pdfInfoLbl');
+    let zoomMul = 1;
+
+    try {
+        const pdf = await pdfjsLib.getDocument({ url, withCredentials: true }).promise;
+        const total = pdf.numPages;
+
+        async function renderAllPages() {
+            wrap.innerHTML = '';
+            const availW = Math.max(260, wrap.clientWidth - 16);
+            const dpr = Math.min(2, window.devicePixelRatio || 1);
+            info.textContent = `${total} Hal • ${Math.round(zoomMul * 100)}%`;
+
+            for (let p = 1; p <= total; p++) {
+                const page = await pdf.getPage(p);
+                const baseVp = page.getViewport({ scale: 1 });
+                const fitScale = (availW / baseVp.width) * zoomMul;
+                const vp = page.getViewport({ scale: fitScale });
+
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.floor(vp.width * dpr);
+                canvas.height = Math.floor(vp.height * dpr);
+                canvas.style.width = Math.floor(vp.width) + 'px';
+                canvas.style.height = Math.floor(vp.height) + 'px';
+
+                const ctx = canvas.getContext('2d');
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                wrap.appendChild(canvas);
+                await page.render({ canvasContext: ctx, viewport: vp }).promise;
+            }
+        }
+
+        document.getElementById('pdfZIn').onclick = () => { zoomMul = Math.min(2.5, zoomMul + 0.25); renderAllPages(); };
+        document.getElementById('pdfZOut').onclick = () => { zoomMul = Math.max(0.75, zoomMul - 0.25); renderAllPages(); };
+        await renderAllPages();
+    } catch (err) {
+        container.innerHTML = `<iframe src="${url}#navpanes=0&view=FitH" style="width:100%;height:100%;border:none;border-radius:12px;background:#fff;"></iframe>`;
+    }
+}
+
 function previewDriveFile(it) {
     const ext = (it.file_ext || '').toLowerCase();
     document.getElementById('drvPrevTitle').textContent = it.name;
     const dl = document.getElementById('drvPrevDl');
     const openBtn = document.getElementById('drvPrevOpen');
-    dl.href = it.file_path;
+    dl.href = it.file_path + (it.file_path.includes('?') ? '&dl=1' : '?dl=1');
     dl.download = it.name;
     if (openBtn) openBtn.href = it.file_path;
     const body = document.getElementById('drvPrevBody');
-    if (['png','jpg','jpeg','webp'].includes(ext)) {
-        body.innerHTML = `<img src="${it.file_path}" style="max-width:100%;max-height:100%;object-fit:contain;display:block;border-radius:12px;">`;
-    } else if (ext === 'pdf') {
-        const isMob = window.innerWidth <= 768;
-        body.innerHTML = isMob
-            ? `<div style="width:100%;height:100%;display:flex;flex-direction:column;gap:10px;">
-                <iframe src="${it.file_path}#navpanes=0&view=FitH" style="width:100%;flex:1;border:none;border-radius:12px;background:#fff;"></iframe>
-                <a href="${it.file_path}" target="_blank" class="drv-btn prim" style="width:100%;justify-content:center;text-decoration:none;"><i class="fa-solid fa-up-right-from-square"></i> Buka PDF Layar Penuh (Multi-Halaman)</a>
-               </div>`
-            : `<iframe src="${it.file_path}#navpanes=0&view=FitH" style="width:100%;height:100%;border:none;border-radius:12px;background:#fff;"></iframe>`;
-    } else {
-        body.innerHTML = `<div style="text-align:center;padding:40px 16px;color:var(--text-muted);">Preview langsung tersedia untuk PDF &amp; Gambar.<br><br><a href="${it.file_path}" download="${it.name}" class="drv-btn prim" style="text-decoration:none;"><i class="fa-solid fa-download"></i> Download ${it.name}</a></div>`;
-    }
     document.getElementById('drvPreviewModal').classList.add('active');
+
+    if (['png','jpg','jpeg','webp'].includes(ext)) {
+        initImageZoomViewer(body, it.file_path);
+    } else if (ext === 'pdf') {
+        initPdfMobileViewer(body, it.file_path);
+    } else {
+        body.innerHTML = `<div style="text-align:center;padding:40px 16px;color:var(--text-muted);">Preview langsung tersedia untuk PDF &amp; Gambar.<br><br><a href="${dl.href}" download="${it.name}" class="drv-btn prim" style="text-decoration:none;"><i class="fa-solid fa-download"></i> Download ${it.name}</a></div>`;
+    }
 }
 
 loadDrive(null);

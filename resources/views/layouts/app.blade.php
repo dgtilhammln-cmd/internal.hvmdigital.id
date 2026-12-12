@@ -2,7 +2,7 @@
 <html lang="id" data-theme="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="HVM Internal">
@@ -26,6 +26,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/hvm-theme.css') }}?v={{ filemtime(public_path('css/hvm-theme.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/sidebar.css') }}?v={{ filemtime(public_path('css/sidebar.css')) }}">
+    <style>
+        html, body { touch-action: pan-x pan-y; overscroll-behavior-y: contain; }
+        body.hvm-modal-open { overflow: hidden !important; overscroll-behavior: none !important; }
+    </style>
     @stack('styles')
 </head>
 <body>
@@ -143,6 +147,16 @@
             }
             setTimeout(pollNotif, 5000);
             setInterval(pollNotif, 60000);
+        })();
+        document.addEventListener('gesturestart', function(e) { e.preventDefault(); }, { passive: false });
+        (function() {
+            function syncBodyModalLock() {
+                var anyOpen = document.querySelector('.modal-overlay.active, .drv-modal.active, .mobile-menu-sheet.open');
+                document.body.classList.toggle('hvm-modal-open', !!anyOpen);
+                document.documentElement.style.overflow = anyOpen ? 'hidden' : '';
+            }
+            var obs = new MutationObserver(syncBodyModalLock);
+            obs.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['class'] });
         })();
     </script>
 
