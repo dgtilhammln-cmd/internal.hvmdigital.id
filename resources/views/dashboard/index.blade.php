@@ -1688,8 +1688,12 @@
         </div>
     </div>
 
+    <!-- MODAL NOTIFIKASI -->
     <!-- MODAL NOTIFIKASI (iOS INTERACTIVE SHEET) -->
     <div class="modal-overlay" id="notifModal" onclick="if(event.target===this) this.classList.remove('active')">
+        <div class="modal-box" style="max-width:460px;">
+            <div class="m-head">
+                <h3>Notifikasi Terbaru</h3>
         <div class="modal-box" style="max-width:480px;padding:18px;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
                 <div style="display:flex;align-items:center;gap:10px;">
@@ -1702,8 +1706,17 @@
                     </div>
                 </div>
                 <button type="button" onclick="document.getElementById('notifModal').classList.remove('active')"
+                    style="background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer;">&times;</button>
                     style="width:32px;height:32px;border-radius:50%;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text-muted);font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;">&times;</button>
             </div>
+            @forelse($notifications as $nf)
+                <div class="gal-card" style="margin-bottom:8px;">
+                    <strong style="color:var(--text);">{{ $nf->title ?: strtoupper((string) $nf->type) }}</strong>
+                    <div style="color:var(--text-muted);margin-top:2px;">{{ $nf->message }}</div>
+                </div>
+            @empty
+                <div style="text-align:center;color:var(--text-muted);padding:20px;">Belum ada notifikasi.</div>
+            @endforelse
 
             <div style="display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px;padding-bottom:2px;" id="notifFilterPills">
                 @foreach(['all'=>'Semua','in'=>'Pemasukan','out'=>'Pengeluaran','other'=>'Client & Tim'] as $fk => $fl)

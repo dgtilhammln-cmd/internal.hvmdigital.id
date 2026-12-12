@@ -1197,14 +1197,79 @@
             document.getElementById('cm_web').value = p.domain || '';
         }
 
+        function escapeHtmlAttr(str) {
+            return String(str ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function syncSeoKeywords(row) {
+            if (!row) return;
+            const typeSel = row.querySelector('select[name="svc_type[]"]');
+            const hidden = row.querySelector('.svc-kw-hidden');
+            const isSeo = typeSel && typeSel.value === 'SEO';
+
+            if (isSeo) {
+                const inputs = Array.from(row.querySelectorAll('.seo-kw-inp'));
+                const vals = inputs.map(i => i.value.trim()).filter(Boolean);
+                if (hidden) hidden.value = vals.join(', ');
+                const badge = row.querySelector('.seo-kw-count');
+                if (badge) badge.textContent = vals.length + ' Keyword';
+                row.querySelectorAll('.seo-kw-num').forEach((el, idx) => { el.textContent = idx + 1; });
+            } else {
+                const inp = row.querySelector('.nonseo-kw-inp');
+                if (hidden) hidden.value = inp ? inp.value.trim() : '';
+            }
+        }
+
+        function addSeoKeywordInput(box, val = '', focusNew = false) {
+            if (!box) return;
+            const list = box.querySelector('.seo-kw-list');
+            const item = document.createElement('div');
+            item.className = 'seo-kw-item';
+            item.style.cssText = 'display:flex;align-items:center;gap:6px;';
+            item.innerHTML = `
+                <span class="seo-kw-num" style="min-width:24px;height:24px;border-radius:999px;background:var(--pill-bg);border:1px solid var(--card-border);color:var(--text-muted);font-size:0.68rem;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">1</span>
+                <input type="text" class="f-inp seo-kw-inp" value="${escapeHtmlAttr(val)}" placeholder="Masukkan 1 keyword..." style="flex:1;min-width:0;" oninput="syncSeoKeywords(this.closest('.svc-row'))" onkeydown="if(event.key==='Enter'){event.preventDefault();addSeoKeywordInput(this.closest('.seo-kw-box'), '', true);}">
+                <button type="button" class="c-btn del" style="padding:7px 10px;flex-shrink:0;" onclick="removeSeoKeywordRow(this)" title="Hapus Keyword">&times;</button>
+            `;
+            list.appendChild(item);
+            const row = box.closest('.svc-row');
+            syncSeoKeywords(row);
+            if (focusNew) item.querySelector('.seo-kw-inp')?.focus();
+        }
+
+        function removeSeoKeywordRow(btn) {
+            const box = btn.closest('.seo-kw-box');
+            const row = btn.closest('.svc-row');
+            const list = box?.querySelector('.seo-kw-list');
+            btn.closest('.seo-kw-item')?.remove();
+            if (list && list.children.length === 0) {
+                addSeoKeywordInput(box, '', false);
+            } else {
+                syncSeoKeywords(row);
+            }
+        }
+
+        function toggleServiceKeywordMode(sel) {
+            const row = sel.closest('.svc-row');
+            if (!row) return;
+            const isSeo = sel.value === 'SEO';
+            const seoBox = row.querySelector('.seo-kw-box');
+            const nonSeoBox = row.querySelector('.nonseo-kw-box');
+            if (seoBox) seoBox.style.display = isSeo ? 'block' : 'none';
+            if (nonSeoBox) nonSeoBox.style.display = isSeo ? 'none' : 'block';
+            syncSeoKeywords(row);
+        }
+
         function addServiceRow(svc = {}) {
             const row = document.createElement('div');
             row.className = 'svc-row';
             const types = ['Web Development', 'SEO', 'Social Media', 'Ads / Performance', 'Design & Branding', 'Maintenance', 'Other'];
             const curType = svc.type || 'SEO';
+            const rawKw = String(svc.keywords || svc.notes || '');
+            const isSeo = curType === 'SEO';
             row.innerHTML = `
             <div class="f-grp"><label>Layanan</label>
-                <select name="svc_type[]" class="f-inp">
+                <select name="svc_type[]" class="f-inp" onchange="toggleServiceKeywordMode(this)">
                     ${types.map(t => `<option value="${t}" ${t === curType ? 'selected' : ''}>${t}</option>`).join('')}
                     ${!types.includes(curType) && curType ? `<option value="${curType}" selected>${curType}</option>` : ''}
                 </select>
@@ -1215,13 +1280,39 @@
                     <option value="Inactive" ${svc.status === 'Inactive' ? 'selected' : ''}>Inactive</option>
                 </select>
             </div>
-            <div class="f-grp"><label>Nilai (Rp)</label><input type="text" name="svc_price[]" class="f-inp" value="${svc.price || ''}" placeholder="5.000.000"></div>
-            <div class="f-grp"><label>Mulai</label><input type="date" name="svc_start[]" class="f-inp" value="${svc.start || ''}"></div>
-            <div class="f-grp"><label>Selesai</label><input type="date" name="svc_end[]" class="f-inp" value="${svc.end || ''}"></div>
+            <div class="f-grp"><label>Nilai (Rp)</label><input type="text" name="svc_price[]" class="f-inp" value="${escapeHtmlAttr(svc.price || '')}" placeholder="5.000.000"></div>
+            <div class="f-grp"><label>Mulai</label><input type="date" name="svc_start[]" class="f-inp" value="${escapeHtmlAttr(svc.start || '')}"></div>
+            <div class="f-grp"><label>Selesai</label><input type="date" name="svc_end[]" class="f-inp" value="${escapeHtmlAttr(svc.end || '')}"></div>
             <div class="f-grp" style="justify-content:flex-end;"><label>&nbsp;</label><button type="button" class="c-btn del" style="width:100%;" onclick="this.closest('.svc-row').remove()"><i class="fa-solid fa-trash"></i> Hapus</button></div>
-            <div class="f-grp full"><label>Keywords / Target / Catatan</label><input type="text" name="svc_keywords[]" class="f-inp" value="${svc.keywords || ''}" placeholder="Target keywords / deliverables..."></div>
+            <div class="f-grp full">
+                <input type="hidden" name="svc_keywords[]" class="svc-kw-hidden" value="${escapeHtmlAttr(rawKw)}">
+                <div class="seo-kw-box" style="display:${isSeo ? 'block' : 'none'};">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <label style="margin:0;">Keywords SEO</label>
+                            <span class="seo-kw-count" style="padding:2px 9px;border-radius:999px;background:rgba(184,248,59,0.16);color:var(--lime-solid);font-size:0.68rem;font-weight:800;">0 Keyword</span>
+                        </div>
+                        <button type="button" class="c-btn" style="padding:5px 11px;font-size:0.72rem;" onclick="addSeoKeywordInput(this.closest('.seo-kw-box'), '', true)">
+                            <i class="fa-solid fa-plus"></i> Tambah Keyword
+                        </button>
+                    </div>
+                    <div class="seo-kw-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+                </div>
+                <div class="nonseo-kw-box" style="display:${isSeo ? 'none' : 'block'};">
+                    <label>Target / Deliverables / Catatan</label>
+                    <input type="text" class="f-inp nonseo-kw-inp" value="${escapeHtmlAttr(rawKw)}" placeholder="Target / deliverables / catatan..." oninput="syncSeoKeywords(this.closest('.svc-row'))">
+                </div>
+            </div>
         `;
             document.getElementById('serviceRows').appendChild(row);
+            const seoBox = row.querySelector('.seo-kw-box');
+            const kwParts = rawKw.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+            if (kwParts.length) {
+                kwParts.forEach(k => addSeoKeywordInput(seoBox, k, false));
+            } else {
+                addSeoKeywordInput(seoBox, '', false);
+            }
+            syncSeoKeywords(row);
         }
 
         function setFormReadonly(readonly) {
@@ -1310,16 +1401,25 @@
                     document.getElementById('serviceRows').innerHTML = '';
                     if (svcs.length) {
                         svcs.forEach(s => addServiceRow(s));
-                        document.getElementById('servicesViewContainer').innerHTML = svcs.map(s => `
+                        document.getElementById('servicesViewContainer').innerHTML = svcs.map(s => {
+                            const kwRaw = String(s.keywords || s.notes || '').trim();
+                            const kwList = (s.type === 'SEO' && kwRaw) ? kwRaw.split(/[\n,]+/).map(k => k.trim()).filter(Boolean) : [];
+                            const kwHtml = kwList.length
+                                ? `<div style="margin-top:8px;">
+                                    <span style="display:inline-block;padding:2px 8px;border-radius:999px;background:rgba(184,248,59,0.16);color:var(--lime-solid);font-size:0.68rem;font-weight:800;margin-bottom:6px;">${kwList.length} Keyword</span>
+                                    <div style="display:flex;flex-wrap:wrap;gap:5px;">${kwList.map((k, idx) => `<span style="padding:3px 9px;border-radius:999px;background:var(--pill-bg);border:1px solid var(--card-border);font-size:0.72rem;color:var(--text);">${idx + 1}. ${escapeHtmlAttr(k)}</span>`).join('')}</div>
+                                   </div>`
+                                : (kwRaw ? `<div style="font-size:0.76rem;color:var(--text);margin-top:6px;">${escapeHtmlAttr(kwRaw)}</div>` : '');
+                            return `
                         <div class="ms-card">
                             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
                                 <strong style="color:var(--text);">${s.type || '-'}</strong>
                                 <span class="st-pill ${s.status === 'Active' ? 'st-active' : 'st-other'}">${s.status || 'Active'}</span>
                             </div>
                             <div style="font-size:0.78rem;color:var(--text-muted);">Periode: ${s.start || '-'} s/d ${s.end || '-'} ${s.price ? ' • Nilai: Rp ' + s.price : ''}</div>
-                            ${s.keywords ? `<div style="font-size:0.76rem;color:var(--text);margin-top:6px;">${s.keywords}</div>` : ''}
-                        </div>
-                    `).join('');
+                            ${kwHtml}
+                        </div>`;
+                        }).join('');
                     } else {
                         addServiceRow();
                         document.getElementById('servicesViewContainer').innerHTML = '<div style="color:var(--text-muted);font-size:0.82rem;">Belum ada rincian layanan.</div>';
