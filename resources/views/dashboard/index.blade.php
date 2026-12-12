@@ -1688,24 +1688,86 @@
         </div>
     </div>
 
-    <!-- MODAL NOTIFIKASI -->
+    <!-- MODAL NOTIFIKASI (iOS INTERACTIVE SHEET) -->
     <div class="modal-overlay" id="notifModal" onclick="if(event.target===this) this.classList.remove('active')">
-        <div class="modal-box" style="max-width:460px;">
-            <div class="m-head">
-                <h3>Notifikasi Terbaru</h3>
-                <button type="button" onclick="document.getElementById('notifModal').classList.remove('active')"
-                    style="background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer;">&times;</button>
-            </div>
-            @forelse($notifications as $nf)
-                <div class="gal-card" style="margin-bottom:8px;">
-                    <strong style="color:var(--text);">{{ $nf->title ?: strtoupper((string) $nf->type) }}</strong>
-                    <div style="color:var(--text-muted);margin-top:2px;">{{ $nf->message }}</div>
+        <div class="modal-box" style="max-width:480px;padding:18px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <div style="width:36px;height:36px;border-radius:12px;background:rgba(184,248,59,0.14);color:var(--lime-solid);display:flex;align-items:center;justify-content:center;font-size:0.95rem;">
+                        <i class="fa-solid fa-bell"></i>
+                    </div>
+                    <div>
+                        <h3 style="margin:0;font-size:1rem;font-weight:800;color:var(--text);">Notifikasi Terbaru</h3>
+                        <div style="font-size:0.7rem;color:var(--text-muted);">{{ count($notifications) }} aktivitas terkini</div>
+                    </div>
                 </div>
-            @empty
-                <div style="text-align:center;color:var(--text-muted);padding:20px;">Belum ada notifikasi.</div>
-            @endforelse
+                <button type="button" onclick="document.getElementById('notifModal').classList.remove('active')"
+                    style="width:32px;height:32px;border-radius:50%;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text-muted);font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;">&times;</button>
+            </div>
+
+            <div style="display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px;padding-bottom:2px;" id="notifFilterPills">
+                @foreach(['all'=>'Semua','in'=>'Pemasukan','out'=>'Pengeluaran','other'=>'Client & Tim'] as $fk => $fl)
+                    <button type="button" onclick="filterNotifSheet('{{ $fk }}', this)"
+                        style="padding:5px 12px;border-radius:999px;border:1px solid var(--card-border);background:{{ $fk==='all' ? 'var(--lime-solid)' : 'var(--pill-bg)' }};color:{{ $fk==='all' ? 'var(--lime-ink)' : 'var(--text-muted)' }};font-size:0.71rem;font-weight:700;cursor:pointer;white-space:nowrap;transition:0.15s;">{{ $fl }}</button>
+                @endforeach
+            </div>
+
+            <div id="notifSheetList" style="display:flex;flex-direction:column;gap:8px;max-height:58dvh;overflow-y:auto;padding-right:2px;">
+                @forelse($notifications as $nf)
+                    @php
+                        $nType = strtolower((string) ($nf->type ?? 'info'));
+                        $nTitle = (string) ($nf->title ?: strtoupper($nType));
+                        $nMsg = (string) ($nf->message ?? '');
+                        $isIn = str_contains($nType, 'income') || str_contains(strtolower($nMsg), 'masuk');
+                        $isOut = str_contains($nType, 'expense') || str_contains(strtolower($nMsg), 'keluar');
+                        $isClient = str_contains($nType, 'client') || str_contains($nType, 'prospect');
+                        $nCat = $isIn ? 'in' : ($isOut ? 'out' : 'other');
+                        $nIco = $isIn ? 'fa-arrow-trend-up' : ($isOut ? 'fa-arrow-trend-down' : ($isClient ? 'fa-user-plus' : 'fa-bell'));
+                        $nCol = $isIn ? '#22c55e' : ($isOut ? '#f87171' : ($isClient ? 'var(--lime-solid)' : '#38bdf8'));
+                        $nBg  = $isIn ? 'rgba(34,197,94,0.14)' : ($isOut ? 'rgba(248,113,113,0.14)' : ($isClient ? 'rgba(184,248,59,0.14)' : 'rgba(56,189,248,0.14)'));
+                        $nHref = ($isIn || $isOut) ? ($dashCan('payment') ? route('payment.index') : '#') : ($isClient && $dashCan('clients') ? route('clients.index') : '#');
+                        $nTime = !empty($nf->created_at) ? \Carbon\Carbon::parse($nf->created_at)->diffForHumans() : 'Baru saja';
+                    @endphp
+                    <a href="{{ $nHref }}" @if($nHref === '#') onclick="event.preventDefault()" @endif class="notif-sheet-item" data-cat="{{ $nCat }}"
+                       style="display:flex;align-items:flex-start;gap:11px;padding:11px 12px;border-radius:16px;background:var(--pill-bg);border:1px solid var(--card-border);text-decoration:none;transition:transform 0.15s,border-color 0.15s;">
+                        <div style="width:36px;height:36px;border-radius:11px;background:{{ $nBg }};color:{{ $nCol }};display:flex;align-items:center;justify-content:center;font-size:0.86rem;flex-shrink:0;margin-top:1px;">
+                            <i class="fa-solid {{ $nIco }}"></i>
+                        </div>
+                        <div style="flex:1;min-width:0;">
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                                <strong style="font-size:0.8rem;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $nTitle }}</strong>
+                                <span style="font-size:0.65rem;color:var(--text-muted);white-space:nowrap;flex-shrink:0;">{{ $nTime }}</span>
+                            </div>
+                            <div style="font-size:0.75rem;color:var(--text-muted);margin-top:3px;line-height:1.4;word-break:break-word;">{{ $nMsg }}</div>
+                        </div>
+                        @if($nHref !== '#')
+                            <i class="fa-solid fa-chevron-right" style="font-size:0.68rem;color:var(--text-muted);margin-top:10px;flex-shrink:0;"></i>
+                        @endif
+                    </a>
+                @empty
+                    <div style="text-align:center;color:var(--text-muted);padding:32px 16px;font-size:0.82rem;">
+                        <i class="fa-regular fa-bell-slash" style="font-size:1.6rem;margin-bottom:8px;display:block;opacity:0.5;"></i>
+                        Belum ada notifikasi baru.
+                    </div>
+                @endforelse
+            </div>
         </div>
     </div>
+    <script>
+    function filterNotifSheet(cat, btn) {
+        document.querySelectorAll('#notifFilterPills button').forEach(b => {
+            b.style.background = 'var(--pill-bg)';
+            b.style.color = 'var(--text-muted)';
+        });
+        if (btn) {
+            btn.style.background = 'var(--lime-solid)';
+            btn.style.color = 'var(--lime-ink)';
+        }
+        document.querySelectorAll('#notifSheetList .notif-sheet-item').forEach(el => {
+            el.style.display = (cat === 'all' || el.dataset.cat === cat) ? 'flex' : 'none';
+        });
+    }
+    </script>
 
     @if(session('popup'))
         <div class="toast-msg" id="toastMsg"><i class="fa-solid fa-circle-check" style="color:#b8f83b"></i>

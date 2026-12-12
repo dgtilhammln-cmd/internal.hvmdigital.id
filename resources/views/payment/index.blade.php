@@ -13,11 +13,6 @@
         <h1>Finance Overview</h1>
         <p>Track cashflow, allocations, mutations &amp; analytics.</p>
     </div>
-    <div class="headline-actions">
-        <button class="btn-icon-outline" onclick="openModal('auditModal')">
-            <i class="fas fa-history"></i> Audit Trail
-        </button>
-    </div>
 </div>
 
 @if(session('popup_err'))
@@ -198,6 +193,9 @@
         </button>
         <button type="button" class="btn-icon-outline" onclick="openModal('downloadModal')" style="height:36px; padding:0 11px; border-radius:11px; font-size:0.73rem; white-space:nowrap; flex-shrink:0;">
             <i class="fas fa-file-export"></i> Export
+        </button>
+        <button type="button" class="btn-icon-outline" onclick="openModal('auditModal')" title="Audit Trail" style="height:36px; width:36px; padding:0; justify-content:center; border-radius:11px; font-size:0.76rem; flex-shrink:0;">
+            <i class="fas fa-history"></i>
         </button>
     </form>
 </div>

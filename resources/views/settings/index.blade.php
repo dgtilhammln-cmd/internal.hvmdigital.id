@@ -9,15 +9,27 @@
 .mod-head p { font-size:0.8rem; color:var(--text-muted); margin-top:3px; }
 .tabs-pill { display:inline-flex; gap:6px; background:var(--pill-bg); padding:4px; border-radius:14px; margin-bottom:18px; border:1px solid var(--card-border); max-width:100%; overflow-x:auto; scrollbar-width:none; }
 .tabs-pill::-webkit-scrollbar { display:none; }
-.t-tab { padding:8px 15px; border-radius:10px; font-size:0.8rem; font-weight:700; text-decoration:none; color:var(--text-muted); white-space:nowrap; }
+.t-tab { padding:8px 15px; border-radius:10px; font-size:0.78rem; font-weight:700; text-decoration:none; color:var(--text-muted); white-space:nowrap; display:inline-flex; align-items:center; gap:6px; transition:0.18s; }
 .t-tab.active { background:var(--lime-solid); color:var(--lime-ink); }
-.s-card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:22px; padding:24px; box-shadow:var(--card-shadow); width:100%; max-width:100%; }
+.s-card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:22px; padding:24px; box-shadow:var(--card-shadow); width:100%; max-width:100%; overflow:hidden; }
+.s-card-head { display:flex; align-items:center; gap:12px; padding-bottom:14px; margin-bottom:16px; border-bottom:1px solid var(--divider); }
+.s-card-ico { width:38px; height:38px; border-radius:12px; background:rgba(184,248,59,0.14); color:var(--lime-solid); display:flex; align-items:center; justify-content:center; font-size:0.95rem; flex-shrink:0; }
+.s-card-title { font-size:0.94rem; font-weight:800; color:var(--text); }
+.s-card-sub { font-size:0.72rem; color:var(--text-muted); margin-top:2px; }
+.s-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.s-actions-row { display:flex; gap:10px; flex-wrap:wrap; margin-top:6px; }
 @media (max-width:768px) {
-    .s-card { padding:14px; border-radius:18px; }
+    .tabs-pill { display:flex; width:100%; }
+    .t-tab { flex:1; justify-content:center; padding:8px 10px; font-size:0.74rem; }
+    .s-card { padding:16px; border-radius:18px; }
+    .s-grid-2 { grid-template-columns:1fr; gap:0; }
+    .s-actions-row .btn-prim, .s-actions-row button { flex:1; justify-content:center; min-width:140px; }
 }
-.f-grp { display:flex; flex-direction:column; gap:6px; margin-bottom:14px; }
-.f-grp label { font-size:0.68rem; font-weight:800; text-transform:uppercase; color:var(--text-muted); }
-.f-inp { background:var(--input-bg); border:1px solid var(--input-border); border-radius:12px; padding:10px 14px; color:var(--text); font-size:0.86rem; font-family:inherit; outline:none; }
+.f-grp { display:flex; flex-direction:column; gap:6px; margin-bottom:14px; min-width:0; max-width:100%; }
+.f-grp label { font-size:0.68rem; font-weight:800; text-transform:uppercase; color:var(--text-muted); letter-spacing:0.3px; }
+.f-inp { width:100%; max-width:100%; min-width:0; box-sizing:border-box; background:var(--input-bg); border:1px solid var(--input-border); border-radius:12px; padding:10px 14px; color:var(--text); font-size:0.84rem; font-family:inherit; outline:none; transition:border-color 0.18s; }
+.f-inp:focus { border-color:var(--lime-solid); }
+input[type="file"].f-inp { padding:8px 10px; font-size:0.76rem; }
 .btn-prim { display:inline-flex; align-items:center; gap:8px; background:var(--lime-solid); color:var(--lime-ink); border:none; border-radius:999px; padding:11px 22px; font-size:0.82rem; font-weight:800; cursor:pointer; font-family:inherit; }
 .toast-msg { position:fixed; top:20px; right:20px; z-index:100001; background:#17181e; color:#fff; padding:12px 18px; border-radius:14px; font-size:0.82rem; font-weight:700; display:flex; align-items:center; gap:8px; }
 </style>
@@ -47,9 +59,16 @@
     $aiProviders = \App\Services\AiClientService::providers();
 @endphp
 <div class="s-card">
+    <div class="s-card-head">
+        <div class="s-card-ico"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+        <div>
+            <div class="s-card-title">Konfigurasi AI &amp; Voice Intelligence</div>
+            <div class="s-card-sub">Atur provider LLM, API key, &amp; transkripsi suara meeting.</div>
+        </div>
+    </div>
     <form method="POST" action="{{ route('settings.ai.save') }}" enctype="multipart/form-data">
         @csrf
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="s-grid-2">
             <div class="f-grp"><label>AI Provider</label>
                 <select name="ai_provider" id="aiProviderSelect" class="f-inp" onchange="onAiProviderChange(this.value)">
                     @foreach($aiProviders as $k => $meta)
@@ -62,13 +81,13 @@
         <div class="f-grp">
             <label>AI API Key</label>
             <div style="position:relative;width:100%;">
-                <input type="password" name="ai_api_key" id="aiApiKeyInput" class="f-inp" style="width:100%;padding-right:42px;" value="{{ $aiSettings['ai_api_key'] ?? '' }}" placeholder="Paste API Key di sini">
+                <input type="password" name="ai_api_key" id="aiApiKeyInput" class="f-inp" style="padding-right:42px;" value="{{ $aiSettings['ai_api_key'] ?? '' }}" placeholder="Paste API Key di sini">
                 <button type="button" onclick="toggleSecretField('aiApiKeyInput', this)" aria-label="Show/Hide Key" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.9rem;padding:4px;"><i class="fa-regular fa-eye"></i></button>
             </div>
         </div>
         <div class="f-grp"><label>Endpoint URL (Opsional / Custom)</label><input type="text" name="ai_base_url" id="aiBaseUrlInput" class="f-inp" value="{{ $aiSettings['ai_base_url'] ?? '' }}" placeholder="Kosongkan untuk default provider"></div>
 
-        <div style="margin:12px 0;padding-top:12px;border-top:1px solid var(--border-subtle);display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="s-grid-2" style="margin:6px 0;padding-top:14px;border-top:1px solid var(--divider);">
             <div class="f-grp"><label>Voice Transcript (STT)</label>
                 <select name="stt_provider" class="f-inp">
                     @foreach(['groq'=>'Groq Whisper / Auto OpenRouter','openai'=>'OpenAI Whisper'] as $k=>$v)
@@ -77,15 +96,15 @@
                 </select>
             </div>
             <div class="f-grp">
-                <label>Whisper API Key (Opsional jika pakai OpenRouter)</label>
+                <label>Whisper API Key (Opsional)</label>
                 <div style="position:relative;width:100%;">
-                    <input type="password" name="stt_api_key" id="sttApiKeyInput" class="f-inp" style="width:100%;padding-right:42px;" value="{{ $aiSettings['stt_api_key'] ?? '' }}" placeholder="Kosongkan jika pakai OpenRouter">
+                    <input type="password" name="stt_api_key" id="sttApiKeyInput" class="f-inp" style="padding-right:42px;" value="{{ $aiSettings['stt_api_key'] ?? '' }}" placeholder="Kosongkan jika pakai OpenRouter">
                     <button type="button" onclick="toggleSecretField('sttApiKeyInput', this)" aria-label="Show/Hide Key" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.9rem;padding:4px;"><i class="fa-regular fa-eye"></i></button>
                 </div>
             </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="s-grid-2">
             <div class="f-grp"><label>Nama AI</label><input type="text" name="ai_name" class="f-inp" value="{{ $aiSettings['ai_name'] ?? 'Asisten HVM' }}"></div>
             <div class="f-grp"><label>Icon AI (Opsional)</label><input type="file" name="ai_icon" class="f-inp" accept="image/*"></div>
         </div>
@@ -93,9 +112,9 @@
 
         <div id="aiTestResult" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:12px;font-size:0.78rem;font-weight:700;"></div>
 
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <div class="s-actions-row">
             <button type="submit" class="btn-prim"><i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan AI</button>
-            <button type="button" id="btnTestAi" onclick="testAiConnection()" style="padding:10px 16px;border-radius:12px;border:1px solid var(--border-subtle);background:var(--bg-elevated);color:var(--text-main);font-weight:700;font-size:0.82rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+            <button type="button" id="btnTestAi" onclick="testAiConnection()" style="padding:11px 18px;border-radius:999px;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text);font-weight:700;font-size:0.8rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
                 <i class="fa-solid fa-plug-circle-check"></i> Test Koneksi AI
             </button>
         </div>
