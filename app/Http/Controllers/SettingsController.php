@@ -137,6 +137,7 @@ class SettingsController extends Controller
                 'app_lock_type' => 'none',
                 'app_lock_hash' => null,
             ]);
+            Cache::forget("hvm_lock_type:{$teamId}");
             $request->session()->put('hvm_locked', false);
 
             return redirect()->route('settings.index', ['tab' => 'security'])
@@ -165,6 +166,7 @@ class SettingsController extends Controller
             'app_lock_type' => $type,
             'app_lock_hash' => Hash::make($secret),
         ]);
+        Cache::forget("hvm_lock_type:{$teamId}");
         $request->session()->put('hvm_locked', false);
 
         return redirect()->route('settings.index', ['tab' => 'security'])
@@ -205,16 +207,20 @@ class SettingsController extends Controller
     public function latestNotifications(): JsonResponse
     {
         try {
-            $items = DB::table('notifications')
-                ->orderByDesc('id')
-                ->limit(10)
-                ->get(['id', 'type', 'title', 'message', 'created_at']);
-            $latestId = $items->first()->id ?? 0;
+            $data = Cache::remember('hvm_latest_notifs_v1', 20, function () {
+                $items = DB::table('notifications')
+                    ->orderByDesc('id')
+                    ->limit(10)
+                    ->get(['id', 'type', 'title', 'message', 'created_at']);
+                $latestId = $items->first()->id ?? 0;
 
-            return response()->json([
-                'latest_id' => (int) $latestId,
-                'items'     => $items,
-            ]);
+                return [
+                    'latest_id' => (int) $latestId,
+                    'items'     => $items,
+                ];
+            });
+
+            return response()->json($data);
         } catch (\Throwable $e) {
             return response()->json(['latest_id' => 0, 'items' => []]);
         }

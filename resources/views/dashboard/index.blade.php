@@ -874,14 +874,17 @@
             white-space: nowrap;
             flex-shrink: 0;
         }
+
         html[data-theme="light"] .pr-pill {
             background: linear-gradient(135deg, #f3f4f6, #e5e7eb);
             border-color: rgba(17, 24, 39, 0.09);
             color: #1f2937;
         }
+
         .panel-head .panel-title i {
             color: var(--lime-solid);
         }
+
         .panel-head .pr-pill,
         html[data-theme="light"] .panel-head .pr-pill {
             background: var(--lime-solid);
@@ -1079,11 +1082,44 @@
             font-variant-numeric: tabular-nums;
         }
 
-        .hw-pct-pill.mid { background: rgba(255, 185, 0, 0.18); color: #ffb900; }
-        .hw-amount-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 20px; }
-        .hw-amount-row .hw-amount { margin-bottom: 0; font-size: clamp(1.85rem, 5.2vw, 3.1rem); }
-        .hw-eye-btn { width: 32px; height: 32px; border-radius: 10px; background: var(--pill-bg); border: 1px solid var(--card-border); color: var(--text-muted); display: inline-flex; align-items: center; justify-content: center; font-size: 0.78rem; cursor: pointer; flex-shrink: 0; }
-        .hw-eye-btn:hover { color: var(--text); border-color: var(--lime-solid); }
+        .hw-pct-pill.mid {
+            background: rgba(255, 185, 0, 0.18);
+            color: #ffb900;
+        }
+
+        .hw-amount-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .hw-amount-row .hw-amount {
+            margin-bottom: 0;
+            font-size: clamp(1.85rem, 5.2vw, 3.1rem);
+        }
+
+        .hw-eye-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            background: var(--pill-bg);
+            border: 1px solid var(--card-border);
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.78rem;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .hw-eye-btn:hover {
+            color: var(--text);
+            border-color: var(--lime-solid);
+        }
+
         .hw-amount .hw-dec {
             color: var(--text-dim);
             font-weight: 500;
@@ -1134,6 +1170,7 @@
             .mobile-app-bar {
                 display: none !important;
             }
+
             .main-content {
                 padding-top: calc(14px + env(safe-area-inset-top, 0px)) !important;
             }
@@ -1212,7 +1249,12 @@
                 font-size: 0.72rem;
             }
         }
-        .mob-teams-sec { display: none; margin-bottom: 16px; }
+
+        .mob-teams-sec {
+            display: none;
+            margin-bottom: 16px;
+        }
+
         .pw-card {
             background: var(--card-bg);
             border: 1px solid var(--card-border);
@@ -1228,13 +1270,14 @@
             opacity: 1;
             transform: translateY(0) scale(1);
             transition: max-height 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-                        opacity 0.3s ease,
-                        transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-                        margin-bottom 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-                        padding-top 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-                        padding-bottom 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-                        border-width 0.3s ease;
+                opacity 0.3s ease,
+                transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                margin-bottom 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                padding-top 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                padding-bottom 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                border-width 0.3s ease;
         }
+
         .pw-card.is-hidden {
             max-height: 0;
             opacity: 0;
@@ -1245,12 +1288,14 @@
             border-width: 0;
             pointer-events: none;
         }
+
         .pw-top {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 8px;
         }
+
         .pw-loc {
             display: flex;
             align-items: center;
@@ -1263,12 +1308,14 @@
             overflow: hidden;
             text-overflow: ellipsis;
         }
+
         .pw-right {
             display: flex;
             align-items: center;
             gap: 8px;
             flex-shrink: 0;
         }
+
         .pw-weather {
             display: inline-flex;
             align-items: center;
@@ -1281,6 +1328,7 @@
             padding: 4px 9px;
             border-radius: 999px;
         }
+
         .pw-close {
             width: 24px;
             height: 24px;
@@ -1295,11 +1343,13 @@
             justify-content: center;
             line-height: 1;
         }
+
         .pw-prayers {
             display: grid;
             grid-template-columns: repeat(5, 1fr);
             gap: 5px;
         }
+
         .pw-p-item {
             background: var(--pill-bg);
             border: 1px solid var(--card-border);
@@ -1308,10 +1358,12 @@
             text-align: center;
             transition: 0.2s;
         }
+
         .pw-p-item.active {
             border-color: var(--lime-solid);
             background: rgba(184, 248, 59, 0.14);
         }
+
         .pw-p-name {
             font-size: 0.56rem;
             font-weight: 700;
@@ -1319,6 +1371,7 @@
             color: var(--text-muted);
             letter-spacing: 0.3px;
         }
+
         .pw-p-time {
             font-size: 0.74rem;
             font-weight: 800;
@@ -1326,29 +1379,166 @@
             margin-top: 1px;
             font-variant-numeric: tabular-nums;
         }
+
         .pw-p-item.active .pw-p-name,
         .pw-p-item.active .pw-p-time {
             color: var(--neon-main);
         }
+
         html[data-theme="light"] .pw-p-item.active .pw-p-name,
         html[data-theme="light"] .pw-p-item.active .pw-p-time {
             color: #3f6212;
         }
+
         @media (max-width: 768px) {
-            .mob-teams-sec { display: block; }
-            .mob-teams-title { font-size: 0.96rem; font-weight: 600; color: var(--text); margin-bottom: 12px; padding-left: 2px; }
-            .mob-teams-row { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
-            .mob-teams-row::-webkit-scrollbar { display: none; }
-            .mob-team-item { display: flex; flex-direction: column; align-items: center; gap: 7px; text-decoration: none; flex-shrink: 0; width: 60px; }
-            .mob-team-ava { width: 58px; height: 58px; border-radius: 50%; overflow: hidden; background: var(--pill-bg); border: 1px solid var(--card-border); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--text); font-size: 0.95rem; }
-            .mob-team-ava.add { background: rgba(184, 248, 59, 0.16); border-color: rgba(184, 248, 59, 0.28); color: var(--neon-main); font-size: 1.25rem; }
-            .mob-team-ava img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(100%) contrast(1.06); }
-            .mob-team-name { font-size: 0.72rem; font-weight: 500; color: var(--text-muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
+            .mob-teams-sec {
+                display: block;
+            }
+
+            .mob-teams-title {
+                font-size: 0.96rem;
+                font-weight: 600;
+                color: var(--text);
+                margin-bottom: 12px;
+                padding-left: 2px;
+            }
+
+            .mob-teams-row {
+                display: flex;
+                gap: 14px;
+                overflow-x: auto;
+                scrollbar-width: none;
+                padding-bottom: 4px;
+            }
+
+            .mob-teams-row::-webkit-scrollbar {
+                display: none;
+            }
+
+            .mob-team-item {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 7px;
+                text-decoration: none;
+                flex-shrink: 0;
+                width: 60px;
+            }
+
+            .mob-team-ava {
+                width: 58px;
+                height: 58px;
+                border-radius: 50%;
+                overflow: hidden;
+                background: var(--pill-bg);
+                border: 1px solid var(--card-border);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: 800;
+                color: var(--text);
+                font-size: 0.95rem;
+            }
+
+            .mob-team-ava.add {
+                background: rgba(184, 248, 59, 0.16);
+                border-color: rgba(184, 248, 59, 0.28);
+                color: var(--neon-main);
+                font-size: 1.25rem;
+            }
+
+            .mob-team-ava img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                filter: grayscale(100%) contrast(1.06);
+            }
+
+            .mob-team-name {
+                font-size: 0.72rem;
+                font-weight: 500;
+                color: var(--text-muted);
+                text-align: center;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                width: 100%;
+            }
+        }
+        /* DASHBOARD SKELETON SHIMMER (DESKTOP & MOBILE) */
+        .main-content { position: relative; }
+        .dash-skeleton {
+            position: absolute;
+            inset: 0;
+            z-index: 40;
+            background: var(--bg-main);
+            padding: inherit;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            opacity: 1;
+            transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+            overflow: hidden;
+        }
+        .dash-skeleton.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .sk-block {
+            background: linear-gradient(90deg, var(--pill-bg) 25%, rgba(255,255,255,0.08) 50%, var(--pill-bg) 75%);
+            background-size: 200% 100%;
+            animation: skShimmer 1.35s infinite linear;
+            border-radius: 16px;
+        }
+        html[data-theme="light"] .sk-block {
+            background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
+            background-size: 200% 100%;
+        }
+        @keyframes skShimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        .sk-hero { height: 158px; border-radius: 22px; }
+        .sk-pw { height: 78px; border-radius: 18px; }
+        .sk-mob-teams { display: none; gap: 12px; }
+        .sk-mob-ava { width: 54px; height: 54px; border-radius: 50%; flex-shrink: 0; }
+        .sk-planner { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
+        .sk-planner-box { height: 320px; border-radius: 22px; }
+        .sk-bottom-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+        .sk-bot-box { height: 190px; border-radius: 20px; }
+        @media (max-width: 768px) {
+            .sk-hero { height: 186px; border-radius: 22px; }
+            .sk-mob-teams { display: flex; }
+            .sk-planner { grid-template-columns: 1fr; }
+            .sk-planner-box:last-child { display: none; }
+            .sk-planner-box { height: 280px; }
+            .sk-bottom-3 { grid-template-columns: 1fr; }
+            .sk-bot-box { height: 130px; }
         }
     </style>
 @endpush
 
 @section('content')
+    <!-- SMOOTH LAYOUT SKELETON (DESKTOP & MOBILE) -->
+    <div class="dash-skeleton" id="dashSkeleton" aria-hidden="true">
+        <div class="sk-block sk-hero"></div>
+        <div class="sk-block sk-pw"></div>
+        <div class="sk-mob-teams">
+            @for($s = 0; $s < 5; $s++)
+                <div class="sk-block sk-mob-ava"></div>
+            @endfor
+        </div>
+        <div class="sk-planner">
+            <div class="sk-block sk-planner-box"></div>
+            <div class="sk-block sk-planner-box"></div>
+        </div>
+        <div class="sk-bottom-3">
+            <div class="sk-block sk-bot-box"></div>
+            <div class="sk-block sk-bot-box"></div>
+            <div class="sk-block sk-bot-box"></div>
+        </div>
+    </div>
+
     <!-- HERO WALLET / REVENUE CARD -->
     <div class="hero-wallet">
         <div class="hw-top">
@@ -1511,7 +1701,7 @@
             </div>
         </div>
         <div class="pw-prayers" id="pwPrayersRow">
-            @foreach(['Subuh','Dzuhur','Ashar','Maghrib','Isya'] as $pName)
+            @foreach(['Subuh', 'Dzuhur', 'Ashar', 'Maghrib', 'Isya'] as $pName)
                 <div class="pw-p-item" data-prayer="{{ $pName }}">
                     <div class="pw-p-name">{{ $pName }}</div>
                     <div class="pw-p-time">--:--</div>
@@ -1530,10 +1720,13 @@
             </a>
             @foreach($teamsList as $tm)
                 @php $firstName = explode(' ', trim((string) $tm->name))[0]; @endphp
-                <button type="button" class="mob-team-item" style="background:none;border:none;padding:0;cursor:pointer;font-family:inherit;" onclick='openTeamIdCard(@json($tm))'>
+                <button type="button" class="mob-team-item"
+                    style="background:none;border:none;padding:0;cursor:pointer;font-family:inherit;"
+                    onclick='openTeamIdCard(@json($tm))'>
                     <div class="mob-team-ava">
                         @if(!empty($tm->photo))
-                            <img src="{{ asset('uploads/teams/' . $tm->photo) }}" alt="{{ $firstName }}" onerror="this.style.display='none';this.parentElement.textContent='{{ strtoupper(substr($firstName, 0, 2)) }}'">
+                            <img src="{{ asset('uploads/teams/' . $tm->photo) }}" alt="{{ $firstName }}"
+                                onerror="this.style.display='none';this.parentElement.textContent='{{ strtoupper(substr($firstName, 0, 2)) }}'">
                         @else
                             {{ strtoupper(substr($firstName, 0, 2)) }}
                         @endif
@@ -1549,7 +1742,8 @@
         <div class="modal-box" style="max-width:400px;text-align:center;">
             <div class="m-head">
                 <h3 id="ticTitle">ID Card</h3>
-                <button type="button" onclick="document.getElementById('teamIdCardModal').classList.remove('active')" style="background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer;">&times;</button>
+                <button type="button" onclick="document.getElementById('teamIdCardModal').classList.remove('active')"
+                    style="background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer;">&times;</button>
             </div>
             <div id="ticBody" style="padding:6px 0;"></div>
         </div>
@@ -1842,12 +2036,12 @@
             } else {
                 const ava = tm.photo
                     ? `<img src="/uploads/teams/${tm.photo}" style="width:76px;height:76px;border-radius:50%;object-fit:cover;margin:0 auto 10px;display:block;">`
-                    : `<div style="width:76px;height:76px;border-radius:50%;background:var(--pill-bg);margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.3rem;">${(tm.name||'??').substring(0,2).toUpperCase()}</div>`;
+                    : `<div style="width:76px;height:76px;border-radius:50%;background:var(--pill-bg);margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.3rem;">${(tm.name || '??').substring(0, 2).toUpperCase()}</div>`;
                 body.innerHTML = `${ava}
-                    <div style="font-size:1rem;font-weight:800;color:var(--text);">${tm.name}</div>
-                    <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:12px;">${tm.position || 'Team Member'} &bull; ${String(tm.role || '').toUpperCase()}</div>
-                    <div style="font-size:0.74rem;color:var(--text-dim);margin-bottom:14px;">ID Card belum diupload.</div>
-                    <a href="/dashboard/teams?q=${encodeURIComponent(tm.name)}" class="btn-add-meet" style="text-decoration:none;">Buka di Teams</a>`;
+                        <div style="font-size:1rem;font-weight:800;color:var(--text);">${tm.name}</div>
+                        <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:12px;">${tm.position || 'Team Member'} &bull; ${String(tm.role || '').toUpperCase()}</div>
+                        <div style="font-size:0.74rem;color:var(--text-dim);margin-bottom:14px;">ID Card belum diupload.</div>
+                        <a href="/dashboard/teams?q=${encodeURIComponent(tm.name)}" class="btn-add-meet" style="text-decoration:none;">Buka di Teams</a>`;
             }
             document.getElementById('teamIdCardModal').classList.add('active');
         }
@@ -1953,13 +2147,13 @@
                 const evs = calEvents.filter(e => e.event_date === ds);
                 const exps = expClients.filter(c => c.contract_end === ds);
                 vp.innerHTML = `<div style="padding:8px 0;">
-                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                                <strong>${ds}</strong>
-                                <button type="button" class="btn-add-meet" onclick="openEventModal('${ds}')">+ Tambah di Tanggal Ini</button>
-                            </div>
-                            ${evs.map(e => `<div class="gal-card" style="margin-bottom:8px;"><strong>${e.title}</strong><div style="color:var(--text-muted);">${(e.time_start || '').substring(0, 5)} • ${e.meeting_mode || ''} ${e.location || ''}</div></div>`).join('') || '<div style="color:var(--text-muted);font-size:0.8rem;">Tidak ada meeting.</div>'}
-                            ${exps.map(c => `<div class="gal-card" style="border-left:3px solid #ffb900;margin-top:6px;">Kontrak Berakhir: <strong>${c.company_name}</strong></div>`).join('')}
-                        </div>`;
+                                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                                    <strong>${ds}</strong>
+                                    <button type="button" class="btn-add-meet" onclick="openEventModal('${ds}')">+ Tambah di Tanggal Ini</button>
+                                </div>
+                                ${evs.map(e => `<div class="gal-card" style="margin-bottom:8px;"><strong>${e.title}</strong><div style="color:var(--text-muted);">${(e.time_start || '').substring(0, 5)} • ${e.meeting_mode || ''} ${e.location || ''}</div></div>`).join('') || '<div style="color:var(--text-muted);font-size:0.8rem;">Tidak ada meeting.</div>'}
+                                ${exps.map(c => `<div class="gal-card" style="border-left:3px solid #ffb900;margin-top:6px;">Kontrak Berakhir: <strong>${c.company_name}</strong></div>`).join('')}
+                            </div>`;
                 return;
             }
 
@@ -1995,20 +2189,20 @@
             let html = `<div style="margin-bottom:12px;display:flex;justify-content:flex-end;"><button type="button" class="btn-add-meet" onclick="document.getElementById('detailModal').classList.remove('active');openEventModal('${ds}')"><i class="fa-solid fa-plus"></i> Buat Meeting</button></div>`;
             if (evs.length) {
                 html += evs.map(e => `
-                            <div class="gal-card" style="margin-bottom:10px;">
-                                <div style="display:flex;justify-content:space-between;align-items:center;">
-                                    <strong style="font-size:0.88rem;">${e.title}</strong>
-                                    <form method="POST" action="/dashboard/events/${e.id}" onsubmit="return confirm('Hapus meeting ini?')">
-                                        <input type="hidden" name="_token" value="${csrfToken}">
-                                        <input type="hidden" name="_method" value="DELETE">
-                                        <button type="submit" class="cal-btn" style="color:var(--neon-red);">Hapus</button>
-                                    </form>
+                                <div class="gal-card" style="margin-bottom:10px;">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                                        <strong style="font-size:0.88rem;">${e.title}</strong>
+                                        <form method="POST" action="/dashboard/events/${e.id}" onsubmit="return confirm('Hapus meeting ini?')">
+                                            <input type="hidden" name="_token" value="${csrfToken}">
+                                            <input type="hidden" name="_method" value="DELETE">
+                                            <button type="submit" class="cal-btn" style="color:var(--neon-red);">Hapus</button>
+                                        </form>
+                                    </div>
+                                    <div style="color:var(--text-muted);margin:4px 0 8px;">${(e.time_start || '').substring(0, 5)} • ${e.meeting_mode || 'Online'} ${e.location ? '• ' + e.location : ''}</div>
+                                    <textarea id="log_${e.id}" class="f-inp" rows="2" placeholder="Catatan / Log hasil meeting...">${e.log_hasil || ''}</textarea>
+                                    <button type="button" class="cal-btn active" style="margin-top:6px;" onclick="saveMeetingLog(${e.id})">Simpan Log Hasil</button>
                                 </div>
-                                <div style="color:var(--text-muted);margin:4px 0 8px;">${(e.time_start || '').substring(0, 5)} • ${e.meeting_mode || 'Online'} ${e.location ? '• ' + e.location : ''}</div>
-                                <textarea id="log_${e.id}" class="f-inp" rows="2" placeholder="Catatan / Log hasil meeting...">${e.log_hasil || ''}</textarea>
-                                <button type="button" class="cal-btn active" style="margin-top:6px;" onclick="saveMeetingLog(${e.id})">Simpan Log Hasil</button>
-                            </div>
-                        `).join('');
+                            `).join('');
             }
             if (exps.length) {
                 html += exps.map(c => `<div class="gal-card" style="border-left:4px solid #ffb900;margin-bottom:8px;">Kontrak Berakhir: <strong>${c.company_name}</strong></div>`).join('');
@@ -2065,10 +2259,10 @@
                     const bounds = [];
                     rows.forEach(ev => {
                         const popupHtml = `<div style="color:#111;font-family:Montserrat,sans-serif;min-width:170px;">
-                            <div style="font-weight:800;font-size:0.82rem;margin-bottom:3px;">${ev.title || 'Meeting'}</div>
-                            <div style="font-size:0.72rem;color:#555;margin-bottom:8px;">${ev.event_date}${ev.location ? ' • ' + ev.location : ''}</div>
-                            <button type="button" onclick="openDayDetail('${ev.event_date}')" style="background:#b8f83b;color:#111;border:none;border-radius:8px;padding:5px 10px;font-size:0.7rem;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-pen"></i> Detail / Edit</button>
-                        </div>`;
+                                <div style="font-weight:800;font-size:0.82rem;margin-bottom:3px;">${ev.title || 'Meeting'}</div>
+                                <div style="font-size:0.72rem;color:#555;margin-bottom:8px;">${ev.event_date}${ev.location ? ' • ' + ev.location : ''}</div>
+                                <button type="button" onclick="openDayDetail('${ev.event_date}')" style="background:#b8f83b;color:#111;border:none;border-radius:8px;padding:5px 10px;font-size:0.7rem;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-pen"></i> Detail / Edit</button>
+                            </div>`;
                         if (ev.lat && ev.lng) {
                             const mk = L.marker([ev.lat, ev.lng]).addTo(leafletMap).bindPopup(popupHtml);
                             bounds.push([ev.lat, ev.lng]);
@@ -2108,11 +2302,11 @@
                         let imgs = [];
                         try { imgs = JSON.parse(ev.photos || '[]'); } catch (e) { }
                         return `<div class="gal-card">
-                                    ${imgs.length ? `<img src="${imgs[0]}" class="gal-img" alt="doc">` : ''}
-                                    <strong style="color:var(--text);">${ev.title}</strong>
-                                    <div style="color:var(--text-muted);font-size:0.72rem;margin-top:2px;">${ev.event_date} • ${ev.meeting_mode || ''} ${ev.location || ''}</div>
-                                    ${ev.log_hasil ? `<div style="margin-top:6px;color:var(--text);">${ev.log_hasil}</div>` : ''}
-                                </div>`;
+                                        ${imgs.length ? `<img src="${imgs[0]}" class="gal-img" alt="doc">` : ''}
+                                        <strong style="color:var(--text);">${ev.title}</strong>
+                                        <div style="color:var(--text-muted);font-size:0.72rem;margin-top:2px;">${ev.event_date} • ${ev.meeting_mode || ''} ${ev.location || ''}</div>
+                                        ${ev.log_hasil ? `<div style="margin-top:6px;color:var(--text);">${ev.log_hasil}</div>` : ''}
+                                    </div>`;
                     }).join('');
                 });
         }
@@ -2202,69 +2396,114 @@
                 }
             });
 
-            if (hitNow && pwDismissedPrayer !== hitNow && card && card.classList.contains('is-hidden')) {
-                pwDismissedPrayer = null;
-                card.classList.remove('is-hidden');
+                if (hitNow && pwDismissedPrayer !== hitNow && card && card.classList.contains('is-hidden')) {
+                    pwDismissedPrayer = null;
+                    card.classList.remove('is-hidden');
+                }
+
+                const nb = document.getElementById('pwNextBadge');
+                if (nb && slot.next) {
+                    if (hitNow) {
+                        nb.textContent = '• Masuk ' + hitNow;
+                    } else {
+                        const [nh, nm] = String(slot.next.t || '00:00').substring(0, 5).split(':').map(Number);
+                        const target = new Date(now);
+                        target.setHours(nh, nm, 0, 0);
+                        if (target <= now) target.setDate(target.getDate() + 1);
+                        const diffSec = Math.max(0, Math.floor((target - now) / 1000));
+                        const hh = String(Math.floor(diffSec / 3600)).padStart(2, '0');
+                        const mm = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
+                        const ss = String(diffSec % 60).padStart(2, '0');
+                        nb.style.fontVariantNumeric = 'tabular-nums';
+                        nb.textContent = '•' + slot.next.key + ' ' + hh + ':' + mm + ':' + ss;
+                    }
+                }
             }
 
-            const nb = document.getElementById('pwNextBadge');
-            if (nb && slot.next) {
-                if (hitNow) {
-                    nb.textContent = '• Masuk ' + hitNow;
+            async function loadLocationWeatherPrayer(lat, lon) {
+                const todayKey = new Date().toISOString().slice(0, 10);
+                const cacheKey = 'hvm_pw_cache_v1';
+                try {
+                    const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+                    if (cached && cached.date === todayKey && (Date.now() - cached.ts) < 1800000) {
+                        if (cached.city) document.getElementById('pwCity').textContent = cached.city;
+                        if (cached.weatherHtml) document.getElementById('pwWeather').innerHTML = cached.weatherHtml;
+                        if (cached.timings) {
+                            pwTimings = cached.timings;
+                            updatePrayerHighlight();
+                            return;
+                        }
+                    }
+                } catch (e) {}
+
+                try {
+                    const [geoRes, wxRes, prRes] = await Promise.allSettled([
+                        fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=id`).then(r => r.json()),
+                        fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`).then(r => r.json()),
+                        fetch(`https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lon}&method=20`).then(r => r.json())
+                    ]);
+
+                    let cityVal = null, weatherHtml = null;
+                    if (geoRes.status === 'fulfilled' && geoRes.value) {
+                        const g = geoRes.value;
+                        cityVal = g.city || g.locality || g.principalSubdivision || 'Lokasi Terdeteksi';
+                        document.getElementById('pwCity').textContent = cityVal;
+                    }
+                    if (wxRes.status === 'fulfilled' && wxRes.value && wxRes.value.current) {
+                        const c = wxRes.value.current;
+                        const temp = Math.round(c.temperature_2m);
+                        const code = c.weather_code;
+                        const desc = code <= 1 ? 'Cerah' : (code <= 3 ? 'Berawan' : (code >= 51 ? 'Hujan' : 'Mendung'));
+                        const ico = code <= 1 ? 'fa-sun' : (code >= 51 ? 'fa-cloud-rain' : 'fa-cloud-sun');
+                        weatherHtml = `<i class="fa-solid ${ico}"></i> ${temp}°C • ${desc}`;
+                        document.getElementById('pwWeather').innerHTML = weatherHtml;
+                    }
+                    if (prRes.status === 'fulfilled' && prRes.value && prRes.value.data && prRes.value.data.timings) {
+                        pwTimings = prRes.value.data.timings;
+                        updatePrayerHighlight();
+                    }
+                    try {
+                        localStorage.setItem(cacheKey, JSON.stringify({
+                            date: todayKey,
+                            ts: Date.now(),
+                            city: cityVal,
+                            weatherHtml: weatherHtml,
+                            timings: pwTimings
+                        }));
+                    } catch (e) {}
+                } catch (e) { }
+            }
+
+            (function hideDashSkeleton() {
+                const sk = document.getElementById('dashSkeleton');
+                if (!sk) return;
+                const dismiss = () => {
+                    setTimeout(() => {
+                        sk.classList.add('fade-out');
+                        setTimeout(() => { sk.style.display = 'none'; }, 380);
+                    }, 220);
+                };
+                if (document.readyState === 'complete') dismiss();
+                else window.addEventListener('load', dismiss, { once: true });
+                setTimeout(() => {
+                    if (sk.style.display !== 'none') {
+                        sk.classList.add('fade-out');
+                        setTimeout(() => { sk.style.display = 'none'; }, 380);
+                    }
+                }, 1400);
+            })();
+
+            (function initGpsCard() {
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        pos => loadLocationWeatherPrayer(pos.coords.latitude, pos.coords.longitude),
+                        () => loadLocationWeatherPrayer(-7.2575, 112.7521),
+                        { timeout: 6000, maximumAge: 300000 }
+                    );
                 } else {
-                    const [nh, nm] = String(slot.next.t || '00:00').substring(0, 5).split(':').map(Number);
-                    const target = new Date(now);
-                    target.setHours(nh, nm, 0, 0);
-                    if (target <= now) target.setDate(target.getDate() + 1);
-                    const diffSec = Math.max(0, Math.floor((target - now) / 1000));
-                    const hh = String(Math.floor(diffSec / 3600)).padStart(2, '0');
-                    const mm = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
-                    const ss = String(diffSec % 60).padStart(2, '0');
-                    nb.style.fontVariantNumeric = 'tabular-nums';
-                    nb.textContent = '• Menuju ' + slot.next.key + ' ' + hh + ':' + mm + ':' + ss;
+                    loadLocationWeatherPrayer(-7.2575, 112.7521);
                 }
-            }
-        }
-
-        async function loadLocationWeatherPrayer(lat, lon) {
-            try {
-                const [geoRes, wxRes, prRes] = await Promise.allSettled([
-                    fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=id`).then(r => r.json()),
-                    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`).then(r => r.json()),
-                    fetch(`https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lon}&method=20`).then(r => r.json())
-                ]);
-
-                if (geoRes.status === 'fulfilled' && geoRes.value) {
-                    const g = geoRes.value;
-                    const city = g.city || g.locality || g.principalSubdivision || 'Lokasi Terdeteksi';
-                    document.getElementById('pwCity').textContent = city;
-                }
-                if (wxRes.status === 'fulfilled' && wxRes.value && wxRes.value.current) {
-                    const c = wxRes.value.current;
-                    const temp = Math.round(c.temperature_2m);
-                    const code = c.weather_code;
-                    const desc = code <= 1 ? 'Cerah' : (code <= 3 ? 'Berawan' : (code >= 51 ? 'Hujan' : 'Mendung'));
-                    const ico = code <= 1 ? 'fa-sun' : (code >= 51 ? 'fa-cloud-rain' : 'fa-cloud-sun');
-                    document.getElementById('pwWeather').innerHTML = `<i class="fa-solid ${ico}"></i> ${temp}°C • ${desc}`;
-                }
-                if (prRes.status === 'fulfilled' && prRes.value && prRes.value.data && prRes.value.data.timings) {
-                    pwTimings = prRes.value.data.timings;
-                    updatePrayerHighlight();
-                }
-            } catch (e) {}
-        }
-
-        (function initGpsCard() {
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(
-                    pos => loadLocationWeatherPrayer(pos.coords.latitude, pos.coords.longitude),
-                    () => loadLocationWeatherPrayer(-7.2575, 112.7521),
-                    { timeout: 6000, maximumAge: 300000 }
-                );
-            } else {
-                loadLocationWeatherPrayer(-7.2575, 112.7521);
-            }
-            setInterval(updatePrayerHighlight, 1000);
-        })();
+                setInterval(updatePrayerHighlight, 1000);
+            })();
     </script>
 @endpush

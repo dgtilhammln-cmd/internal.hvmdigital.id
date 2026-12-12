@@ -3,7 +3,7 @@
 @section('title', 'Finance — HVM Digital')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('css/payment.css') }}">
+<link rel="stylesheet" href="{{ asset('css/payment.css') }}?v={{ filemtime(public_path('css/payment.css')) }}">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 @endpush
 

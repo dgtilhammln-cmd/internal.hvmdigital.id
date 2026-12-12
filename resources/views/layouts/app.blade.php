@@ -105,6 +105,7 @@
                 'info': '/dashboard/clients'
             };
             async function pollNotif() {
+                if (document.hidden) return;
                 try {
                     const res = await fetch(@json(route('notifications.latest')), { headers: { 'Accept': 'application/json' } });
                     if (!res.ok) return;
@@ -140,8 +141,8 @@
                     }
                 } catch(e) {}
             }
-            setTimeout(pollNotif, 4000);
-            setInterval(pollNotif, 20000);
+            setTimeout(pollNotif, 5000);
+            setInterval(pollNotif, 60000);
         })();
     </script>
 

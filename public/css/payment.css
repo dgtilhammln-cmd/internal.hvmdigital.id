@@ -20,15 +20,14 @@
 
 /* Base layout handled by hvm-theme.css */
 .page-headline {
-    margin-bottom:24px; display:flex; justify-content:space-between;
-    align-items:flex-start; gap:16px; flex-wrap:wrap;
+    margin-bottom:20px; display:flex; justify-content:space-between;
+    align-items:center; gap:14px; flex-wrap:wrap;
 }
 .page-headline h1 {
-    font-size:2rem; font-weight:900; margin-bottom:4px;
-    background:linear-gradient(180deg, #fff 40%, #555); 
-    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    font-size:1.6rem; font-weight:700; color:var(--text);
+    letter-spacing:-0.3px; line-height:1.15;
 }
-.page-headline p { color:var(--text-muted); font-size:.85rem; }
+.page-headline p { color:var(--text-muted); font-size:.8rem; margin-top:3px; }
 .headline-actions { display:flex; gap:10px; }
 .btn-icon-outline {
     background:transparent; border:1px solid var(--card-border); color:var(--text-muted);

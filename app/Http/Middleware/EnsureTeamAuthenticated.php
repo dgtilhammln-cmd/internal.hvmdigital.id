@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -94,10 +95,13 @@ class EnsureTeamAuthenticated
     {
         $teamId = $request->session()->get('team_id');
         if ($teamId) {
-            $team = DB::table('teams')->where('team_id', $teamId)->first(['app_lock_type', 'app_lock_hash']);
-            if ($team && !empty($team->app_lock_hash) && in_array($team->app_lock_type, ['pin', 'pattern'], true)) {
-                return ['type' => $team->app_lock_type];
-            }
+            $type = Cache::remember("hvm_lock_type:{$teamId}", 120, function () use ($teamId) {
+                $team = DB::table('teams')->where('team_id', $teamId)->first(['app_lock_type', 'app_lock_hash']);
+                return ($team && !empty($team->app_lock_hash) && in_array($team->app_lock_type, ['pin', 'pattern'], true))
+                    ? $team->app_lock_type
+                    : 'none';
+            });
+            return ['type' => $type];
         }
 
         return ['type' => 'none'];
