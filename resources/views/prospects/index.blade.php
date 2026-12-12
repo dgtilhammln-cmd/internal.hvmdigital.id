@@ -26,16 +26,24 @@ html[data-theme="light"] .stage-pill.active { background:#111318; color:#ffffff;
 .f-inp { background:var(--input-bg); border:1px solid var(--input-border); border-radius:12px; padding:9px 14px; color:var(--text); font-size:0.84rem; font-family:inherit; outline:none; width:100%; }
 
 .p-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
-.lead-wrap { position:relative; padding-top:2px; min-width:0; }
-.lead-notch-btn { position:absolute; top:2px; right:0; width:40px; height:40px; border-radius:50%; border:1px solid var(--card-border); background:var(--card-solid); color:var(--text); display:inline-flex; align-items:center; justify-content:center; font-size:0.82rem; cursor:pointer; z-index:4; box-shadow:0 4px 12px rgba(0,0,0,0.22); transition:transform 0.15s, border-color 0.15s; }
+.lead-wrap { position:relative; min-width:0; transition:transform 0.2s; }
+.lead-wrap:hover { transform:translateY(-2px); }
+.lead-notch-btn { position:absolute; top:2px; right:2px; width:42px; height:42px; border-radius:50%; border:1px solid var(--card-border); background:var(--card-solid); color:var(--text); display:inline-flex; align-items:center; justify-content:center; font-size:0.84rem; cursor:pointer; z-index:4; box-shadow:0 4px 12px rgba(0,0,0,0.22); transition:transform 0.15s, border-color 0.15s; }
 .lead-notch-btn:hover { transform:scale(1.07); border-color:var(--lime-solid); }
-.lead-card {
-    background:var(--card-bg); border:1px solid var(--card-border); border-radius:24px;
-    padding:18px; box-shadow:var(--card-shadow); display:flex; flex-direction:column; gap:14px; min-width:0;
-    clip-path:polygon(0 0, calc(100% - 54px) 0, calc(100% - 46px) 44px, 100% 44px, 100% 100%, 0 100%);
-    transition:border-color 0.2s, transform 0.2s; cursor:pointer;
+.lead-shell { display:flex; flex-direction:column; cursor:pointer; filter:drop-shadow(0 8px 22px rgba(0,0,0,0.16)); }
+.lead-tab-head {
+    position:relative; width:calc(100% - 54px); background:var(--card-bg); border-radius:24px 24px 0 0;
+    padding:16px 16px 6px; display:flex; align-items:center; gap:10px; min-height:60px;
 }
-.lead-card:hover { border-color:var(--lime-solid); transform:translateY(-2px); }
+.lead-tab-head::after {
+    content:''; position:absolute; right:-20px; bottom:0; width:20px; height:20px;
+    border-bottom-left-radius:20px; background:transparent;
+    box-shadow:-10px 10px 0 0 var(--card-bg); pointer-events:none;
+}
+.lead-body {
+    background:var(--card-bg); border-radius:0 24px 24px 24px; padding:10px 18px 18px;
+    display:flex; flex-direction:column; gap:14px; min-width:0; flex:1;
+}
 .lead-ava { width:46px; height:46px; border-radius:50%; background:var(--pill-bg); border:1px solid var(--card-border); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.92rem; color:var(--text); flex-shrink:0; }
 .lead-title { font-size:1.12rem; font-weight:700; color:var(--text); line-height:1.22; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .lead-sub { font-size:0.75rem; color:var(--text-muted); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -127,39 +135,42 @@ html[data-theme="light"] .dot-m { background:rgba(17,24,39,0.12); }
             <button type="button" class="lead-notch-btn" title="Edit / Detail" onclick='editProspect(@json($p))'>
                 <i class="fa-solid fa-arrow-up-right-from-square"></i>
             </button>
-            <div class="lead-card" onclick='editProspect(@json($p))'>
-                <div class="lead-ava">{{ strtoupper(substr((string) ($p->pic ?: $p->company_name), 0, 2)) }}</div>
-
-                <div style="min-width:0;">
-                    <div class="lead-title">{{ $p->company_name }}</div>
-                    <div class="lead-sub">{{ $p->pic ?: 'Tanpa PIC' }}{{ $p->jabatan ? ' (' . $p->jabatan . ')' : '' }}</div>
+            <div class="lead-shell" onclick='editProspect(@json($p))'>
+                <div class="lead-tab-head">
+                    <div class="lead-ava">{{ strtoupper(substr((string) ($p->pic ?: $p->company_name), 0, 2)) }}</div>
                 </div>
-
-                <div class="lead-bottom" onclick="event.stopPropagation()">
+                <div class="lead-body">
                     <div style="min-width:0;">
-                        <div class="lead-lbl">Tier &amp; Aksi</div>
-                        <div class="lead-pills">
-                            <span class="lead-pill">{{ $p->tier ?: 'UMKM' }}</span>
-                            @if($waClean)<a href="https://wa.me/{{ $waClean }}" target="_blank" class="lead-pill-btn" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>@endif
-                            @if(!$p->is_synced)
-                                <form method="POST" action="{{ route('prospects.sync', $p->id) }}" style="display:contents;">
-                                    @csrf
-                                    <button type="submit" class="lead-pill-btn sync" title="Jadikan Client"><i class="fa-solid fa-user-check"></i> Sync</button>
-                                </form>
-                            @endif
-                            <form method="POST" action="{{ route('prospects.destroy', $p->id) }}" onsubmit="return confirm('Hapus prospek ini?')" style="display:contents;">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="lead-pill-btn del" title="Hapus"><i class="fa-solid fa-trash"></i></button>
-                            </form>
-                        </div>
+                        <div class="lead-title">{{ $p->company_name }}</div>
+                        <div class="lead-sub">{{ $p->pic ?: 'Tanpa PIC' }}{{ $p->jabatan ? ' (' . $p->jabatan . ')' : '' }}</div>
                     </div>
-                    <div class="lead-meter">
-                        <div class="lead-meter-lbl">{{ $stLabel }}</div>
-                        <div class="dot-meter">
-                            @for($di = 0; $di < 5; $di++)
-                                <span class="dot-m" style="{{ $di < $dots ? 'background:' . $dotColors[$di] : '' }}"></span>
-                            @endfor
+
+                    <div class="lead-bottom" onclick="event.stopPropagation()">
+                        <div style="min-width:0;">
+                            <div class="lead-lbl">Tier &amp; Aksi</div>
+                            <div class="lead-pills">
+                                <span class="lead-pill">{{ $p->tier ?: 'UMKM' }}</span>
+                                @if($waClean)<a href="https://wa.me/{{ $waClean }}" target="_blank" class="lead-pill-btn" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>@endif
+                                @if(!$p->is_synced)
+                                    <form method="POST" action="{{ route('prospects.sync', $p->id) }}" style="display:contents;">
+                                        @csrf
+                                        <button type="submit" class="lead-pill-btn sync" title="Jadikan Client"><i class="fa-solid fa-user-check"></i> Sync</button>
+                                    </form>
+                                @endif
+                                <form method="POST" action="{{ route('prospects.destroy', $p->id) }}" onsubmit="return confirm('Hapus prospek ini?')" style="display:contents;">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="lead-pill-btn del" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="lead-meter">
+                            <div class="lead-meter-lbl">{{ $stLabel }}</div>
+                            <div class="dot-meter">
+                                @for($di = 0; $di < 5; $di++)
+                                    <span class="dot-m" style="{{ $di < $dots ? 'background:' . $dotColors[$di] : '' }}"></span>
+                                @endfor
+                            </div>
                         </div>
                     </div>
                 </div>

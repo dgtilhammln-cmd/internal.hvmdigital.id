@@ -31,33 +31,48 @@ html[data-theme="light"] .drv-cat-pill.active { background:#111318; color:#fffff
 .drv-drop.drag { border-color:var(--lime-solid); background:rgba(184,248,59,0.06); }
 .drv-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; align-content:start; }
 
-/* NOTCHED FOLDER CARD (INSPIRED BY REFERENCE UI) */
-.nf-wrap { position:relative; padding-top:4px; transition:transform 0.2s; user-select:none; -webkit-user-select:none; }
+/* SMOOTH CONCAVE NOTCHED FOLDER CARD (100% MATCH REFERENCE) */
+.nf-wrap { position:relative; transition:transform 0.2s; user-select:none; -webkit-user-select:none; cursor:pointer; }
+.nf-wrap:hover { transform:translateY(-2px); }
 .nf-wrap.dragging { opacity:0.55; transform:scale(0.97); }
-.nf-wrap.drop-target .nf-card { outline:2.5px dashed var(--lime-solid); outline-offset:3px; transform:scale(1.02); }
-.nf-notch-acts { position:absolute; top:4px; right:0; display:flex; gap:6px; z-index:4; }
-.nf-circle-btn { width:36px; height:36px; border-radius:50%; border:1px solid var(--card-border); background:var(--card-solid); color:var(--text); display:inline-flex; align-items:center; justify-content:center; font-size:0.8rem; cursor:pointer; text-decoration:none; box-shadow:0 4px 12px rgba(0,0,0,0.22); transition:transform 0.15s; }
-.nf-circle-btn:hover { transform:scale(1.08); }
-.nf-card {
-    position:relative; border-radius:24px; padding:16px; display:flex; flex-direction:column; gap:14px;
-    min-height:196px; cursor:pointer; transition:transform 0.2s, box-shadow 0.2s;
-    box-shadow:0 10px 26px rgba(0,0,0,0.18);
-    clip-path:polygon(0 0, calc(100% - 92px) 0, calc(100% - 82px) 42px, 100% 42px, 100% 100%, 0 100%);
+.nf-wrap.drop-target { outline:2.5px dashed var(--lime-solid); outline-offset:4px; border-radius:26px; }
+.nf-notch-acts { position:absolute; top:2px; right:2px; display:flex; gap:6px; z-index:4; }
+.nf-circle-btn { width:40px; height:40px; border-radius:50%; border:1px solid rgba(255,255,255,0.12); background:#111215; color:#ffffff; display:inline-flex; align-items:center; justify-content:center; font-size:0.82rem; cursor:pointer; text-decoration:none; transition:transform 0.15s, border-color 0.15s; }
+html[data-theme="light"] .nf-circle-btn { background:#ffffff; color:#111318; border-color:rgba(17,24,39,0.12); }
+.nf-circle-btn:hover { transform:scale(1.07); border-color:var(--lime-solid); }
+
+.nf-shell { display:flex; flex-direction:column; filter:drop-shadow(0 10px 24px rgba(0,0,0,0.22)); }
+.nf-tab-head {
+    position:relative; width:calc(100% - 96px); border-radius:26px 26px 0 0;
+    padding:14px 16px 8px; display:flex; align-items:center; gap:10px; min-height:60px;
 }
-.nf-top { display:flex; align-items:center; gap:10px; padding-right:86px; }
-.nf-ava { width:34px; height:34px; border-radius:50%; overflow:hidden; background:rgba(0,0,0,0.2); display:flex; align-items:center; justify-content:center; font-size:0.72rem; font-weight:800; flex-shrink:0; }
+.nf-tab-head::after {
+    content:''; position:absolute; right:-22px; bottom:0; width:22px; height:22px;
+    border-bottom-left-radius:22px; background:transparent;
+    box-shadow:-10px 10px 0 0 var(--nf-bg); pointer-events:none;
+}
+.nf-body {
+    border-radius:0 26px 26px 26px; padding:10px 18px 16px;
+    display:flex; flex-direction:column; gap:16px; flex:1;
+}
+.nf-ava { width:38px; height:38px; border-radius:50%; overflow:hidden; background:rgba(0,0,0,0.18); display:flex; align-items:center; justify-content:center; font-size:0.75rem; font-weight:700; flex-shrink:0; }
 .nf-ava img { width:100%; height:100%; object-fit:cover; }
-.nf-creator { font-size:0.78rem; font-weight:700; line-height:1.2; }
-.nf-role { font-size:0.65rem; opacity:0.78; }
-.nf-mid { display:flex; align-items:center; gap:12px; margin:auto 0; }
-.nf-big-ico { width:42px; height:42px; border-radius:14px; background:rgba(0,0,0,0.14); display:flex; align-items:center; justify-content:center; font-size:1.25rem; flex-shrink:0; }
-.nf-title { font-size:1.08rem; font-weight:700; line-height:1.2; word-break:break-word; }
-.nf-sub { font-size:0.72rem; opacity:0.82; margin-top:3px; }
-.nf-foot { display:flex; align-items:center; justify-content:space-between; gap:6px; background:rgba(0,0,0,0.14); border-radius:999px; padding:5px 6px 5px 12px; }
-.nf-cat-lbl { font-size:0.72rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.nf-foot-acts { display:flex; align-items:center; gap:4px; flex-shrink:0; }
-.nf-mini-btn { width:28px; height:28px; border-radius:50%; border:none; background:rgba(255,255,255,0.22); color:inherit; display:inline-flex; align-items:center; justify-content:center; font-size:0.72rem; cursor:pointer; text-decoration:none; }
-.nf-mini-btn.del:hover { background:#ef4444; color:#fff; }
+.nf-creator { font-size:0.78rem; font-weight:600; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.nf-role { font-size:0.65rem; opacity:0.72; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.nf-mid { display:flex; align-items:center; gap:14px; padding:4px 0; }
+.nf-big-ico { width:44px; height:44px; border-radius:50%; border:1px solid currentColor; border-color:rgba(128,128,128,0.28); background:rgba(128,128,128,0.1); display:flex; align-items:center; justify-content:center; font-size:1.15rem; flex-shrink:0; }
+.nf-title { font-size:1.2rem; font-weight:500; line-height:1.2; letter-spacing:-0.2px; word-break:break-word; }
+.nf-sub { font-size:0.76rem; opacity:0.76; margin-top:3px; }
+.nf-foot-row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:auto; }
+.nf-status-pill {
+    flex:1; min-width:0; display:flex; align-items:center; justify-content:space-between; gap:8px;
+    border:1px solid rgba(128,128,128,0.3); border-radius:999px; padding:6px 12px 6px 8px;
+    font-size:0.74rem; font-weight:600; background:rgba(0,0,0,0.06);
+}
+.nf-foot-acts { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+.nf-white-btn { width:38px; height:38px; border-radius:50%; border:none; background:#ffffff; color:#111318; display:inline-flex; align-items:center; justify-content:center; font-size:0.82rem; cursor:pointer; text-decoration:none; box-shadow:0 4px 12px rgba(0,0,0,0.18); }
+.nf-mini-btn { width:32px; height:32px; border-radius:50%; border:1px solid rgba(128,128,128,0.28); background:transparent; color:inherit; display:inline-flex; align-items:center; justify-content:center; font-size:0.74rem; cursor:pointer; text-decoration:none; }
+.nf-mini-btn.del:hover { background:#ef4444; color:#fff; border-color:#ef4444; }
 
 .drv-move-banner { display:none; position:fixed; bottom:90px; left:50%; transform:translateX(-50%); z-index:10002; background:var(--card-solid); border:1.5px solid var(--lime-solid); color:var(--text); padding:10px 16px; border-radius:999px; font-size:0.78rem; font-weight:700; box-shadow:0 10px 30px rgba(0,0,0,0.45); align-items:center; gap:10px; max-width:92vw; }
 .drv-move-banner.active { display:flex; }
@@ -684,37 +699,46 @@ async function loadDrive(parentId = null) {
                 ? `ondragover="event.preventDefault();if(dragItemId && dragItemId!==${it.id}) this.classList.add('drop-target')" ondragleave="this.classList.remove('drop-target')" ondrop="event.preventDefault();this.classList.remove('drop-target');if(dragItemId && dragItemId!==${it.id}) executeMove(dragItemId, ${it.id});"`
                 : '';
 
-            return `<div class="nf-wrap" draggable="true"
+            return `<div class="nf-wrap" draggable="true" style="--nf-bg:${bg};"
                 ondragstart="dragItemId=${it.id};this.classList.add('dragging')"
                 ondragend="dragItemId=null;this.classList.remove('dragging')"
                 ontouchstart="clearTimeout(longPressTimer);longPressTimer=setTimeout(()=>startMoveMode(${it.id},'${safeName}'),480)"
                 ontouchend="clearTimeout(longPressTimer)" ontouchmove="clearTimeout(longPressTimer)"
                 ${dropHandlers}>
                 <div class="nf-notch-acts">
-                    <button type="button" class="nf-circle-btn" title="Ubah Warna / Nama / Kategori" onclick='event.stopPropagation();openCustomizeModal(${JSON.stringify(it)})'><i class="fa-solid fa-sliders"></i></button>
+                    <button type="button" class="nf-circle-btn" title="Edit Warna & Kategori" onclick='event.stopPropagation();openCustomizeModal(${JSON.stringify(it)})'><i class="fa-solid fa-sliders"></i></button>
                     <button type="button" class="nf-circle-btn" title="Buka" onclick='event.stopPropagation();onFolderCardClick(${JSON.stringify(it)})'><i class="fa-solid fa-arrow-up-right-from-square"></i></button>
                 </div>
-                <div class="nf-card" style="background:${bg};color:${ink};" onclick='onFolderCardClick(${JSON.stringify(it)})'>
-                    <div class="nf-top">
+                <div class="nf-shell" style="color:${ink};" onclick='onFolderCardClick(${JSON.stringify(it)})'>
+                    <div class="nf-tab-head" style="background:${bg};">
                         <div class="nf-ava">${avaHtml}</div>
                         <div style="min-width:0;">
                             <div class="nf-creator">${creator}</div>
                             <div class="nf-role">${it.creator_role || 'HVM Team'}</div>
                         </div>
                     </div>
-                    <div class="nf-mid">
-                        <div class="nf-big-ico"><i class="${iconCls}"></i></div>
-                        <div style="min-width:0;">
-                            <div class="nf-title">${it.name}</div>
-                            <div class="nf-sub">${subTxt}</div>
+                    <div class="nf-body" style="background:${bg};">
+                        <div class="nf-mid">
+                            <div class="nf-big-ico"><i class="${iconCls}"></i></div>
+                            <div style="min-width:0;">
+                                <div class="nf-title">${it.name}</div>
+                                <div class="nf-sub">${subTxt}</div>
+                            </div>
                         </div>
-                    </div>
-                    <div class="nf-foot" onclick="event.stopPropagation()">
-                        <span class="nf-cat-lbl">${it.category || 'Umum'}</span>
-                        <div class="nf-foot-acts">
-                            <button type="button" class="nf-mini-btn" title="Pindah Folder" onclick="startMoveMode(${it.id}, '${safeName}')"><i class="fa-solid fa-arrows-up-down-left-right"></i></button>
-                            ${it.type === 'file' ? `<a href="${it.file_path}" download="${it.name}" class="nf-mini-btn" title="Download"><i class="fa-solid fa-download"></i></a>` : ''}
-                            <button type="button" class="nf-mini-btn del" title="Hapus" onclick="deleteDriveItem(${it.id}, '${safeName}')"><i class="fa-solid fa-trash"></i></button>
+                        <div class="nf-foot-row" onclick="event.stopPropagation()">
+                            <div class="nf-status-pill" onclick='openCustomizeModal(${JSON.stringify(it)})'>
+                                <span style="display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                                    <i class="fa-solid fa-tag" style="opacity:0.7;font-size:0.68rem;"></i> ${it.category || 'Umum'}
+                                </span>
+                                <i class="fa-solid fa-chevron-down" style="font-size:0.65rem;opacity:0.7;"></i>
+                            </div>
+                            <div class="nf-foot-acts">
+                                <button type="button" class="nf-mini-btn" title="Pindah Folder" onclick="startMoveMode(${it.id}, '${safeName}')"><i class="fa-solid fa-arrows-up-down-left-right"></i></button>
+                                <button type="button" class="nf-mini-btn del" title="Hapus" onclick="deleteDriveItem(${it.id}, '${safeName}')"><i class="fa-solid fa-trash"></i></button>
+                                ${it.type === 'file'
+                                    ? `<a href="${it.file_path}" download="${it.name}" class="nf-white-btn" title="Download"><i class="fa-solid fa-download"></i></a>`
+                                    : `<button type="button" class="nf-white-btn" title="Buka Folder" onclick="loadDrive(${it.id})"><i class="fa-solid fa-folder-open"></i></button>`}
+                            </div>
                         </div>
                     </div>
                 </div>
