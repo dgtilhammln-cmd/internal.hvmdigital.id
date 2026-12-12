@@ -381,15 +381,16 @@ html[data-theme="light"] .nf-circle-btn { background:#ffffff; color:#111318; bor
 </div>
 
 <div class="drv-modal" id="drvPreviewModal" onclick="if(event.target===this) this.classList.remove('active')">
-    <div class="drv-modal-box">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--divider);">
-            <strong id="drvPrevTitle" style="color:var(--text);font-size:0.95rem;">Preview</strong>
-            <div style="display:flex;gap:8px;align-items:center;">
-                <a id="drvPrevDl" href="#" download class="drv-btn" style="padding:5px 11px;font-size:0.74rem;text-decoration:none;"><i class="fa-solid fa-download"></i> Download</a>
-                <button type="button" onclick="document.getElementById('drvPreviewModal').classList.remove('active')" style="background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer;">&times;</button>
+    <div class="drv-modal-box" style="max-width:1180px;width:95vw;height:92dvh;max-height:92dvh;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--divider);gap:8px;">
+            <strong id="drvPrevTitle" style="color:var(--text);font-size:0.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Preview</strong>
+            <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
+                <a id="drvPrevOpen" href="#" target="_blank" class="drv-btn" style="padding:5px 11px;font-size:0.74rem;text-decoration:none;"><i class="fa-solid fa-arrow-up-right-from-square"></i> Tab Baru</a>
+                <a id="drvPrevDl" href="#" download class="drv-btn prim" style="padding:5px 11px;font-size:0.74rem;text-decoration:none;"><i class="fa-solid fa-download"></i> Download</a>
+                <button type="button" onclick="document.getElementById('drvPreviewModal').classList.remove('active')" style="background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer;line-height:1;padding:0 4px;">&times;</button>
             </div>
         </div>
-        <div id="drvPrevBody" style="flex:1;overflow:auto;min-height:260px;"></div>
+        <div id="drvPrevBody" style="flex:1;overflow:auto;min-height:0;display:flex;align-items:center;justify-content:center;"></div>
     </div>
 </div>
 @else
@@ -859,7 +860,7 @@ async function loadDrive(parentId = null) {
             if (isImg) {
                 thumbInner = `<img src="${it.file_path}" alt="${it.name}" loading="lazy">`;
             } else if (isPdf) {
-                thumbInner = `<iframe src="${it.file_path}#toolbar=0&navpanes=0&scrollbar=0" loading="lazy" title="${it.name}"></iframe>`;
+                thumbInner = `<iframe src="${it.file_path}#toolbar=0&navpanes=0&scrollbar=0&view=FitH" loading="lazy" title="${it.name}"></iframe>`;
             }
             const dotCol = it.color || '#3f3f46';
 
@@ -1103,13 +1104,15 @@ function previewDriveFile(it) {
     const ext = (it.file_ext || '').toLowerCase();
     document.getElementById('drvPrevTitle').textContent = it.name;
     const dl = document.getElementById('drvPrevDl');
+    const openBtn = document.getElementById('drvPrevOpen');
     dl.href = it.file_path;
     dl.download = it.name;
+    if (openBtn) openBtn.href = it.file_path;
     const body = document.getElementById('drvPrevBody');
     if (['png','jpg','jpeg','webp'].includes(ext)) {
-        body.innerHTML = `<img src="${it.file_path}" style="max-width:100%;max-height:68vh;display:block;margin:0 auto;border-radius:12px;">`;
+        body.innerHTML = `<img src="${it.file_path}" style="max-width:100%;max-height:100%;object-fit:contain;display:block;border-radius:12px;">`;
     } else if (ext === 'pdf') {
-        body.innerHTML = `<iframe src="${it.file_path}" style="width:100%;height:68vh;border:none;border-radius:12px;"></iframe>`;
+        body.innerHTML = `<iframe src="${it.file_path}#navpanes=0&view=FitH" style="width:100%;height:100%;border:none;border-radius:12px;background:#fff;"></iframe>`;
     } else {
         body.innerHTML = `<div style="text-align:center;padding:40px 16px;color:var(--text-muted);">Preview langsung tersedia untuk PDF &amp; Gambar.<br><br><a href="${it.file_path}" download="${it.name}" class="drv-btn prim" style="text-decoration:none;"><i class="fa-solid fa-download"></i> Download ${it.name}</a></div>`;
     }
