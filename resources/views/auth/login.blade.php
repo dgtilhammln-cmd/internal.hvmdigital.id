@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="HVM Internal">
     <meta name="theme-color" content="#060709" id="loginThemeMeta">
-    <title>Masuk — HVM Digital Internal</title>
+    <title>Masuk | HVM Digital Internal</title>
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="shortcut icon" href="{{ asset('uploads/icon.png') }}" type="image/x-icon">
     <link rel="apple-touch-icon" href="{{ asset('uploads/icon.png') }}">

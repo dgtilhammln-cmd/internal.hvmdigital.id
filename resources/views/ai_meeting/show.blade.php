@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', $insight->title . ' — AI Meeting')
+@section('title', $insight->title . ' | AI Meeting')
 
 @push('styles')
 <style>

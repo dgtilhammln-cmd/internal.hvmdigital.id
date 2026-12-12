@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Invoice Generator — HVM Digital')
+@section('title', 'Invoice Generator | HVM Digital')
 
 @push('styles')
 <style>

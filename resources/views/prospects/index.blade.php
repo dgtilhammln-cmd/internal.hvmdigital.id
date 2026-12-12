@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Prospects — HVM Digital')
+@section('title', 'Prospects | HVM Digital')
 
 @push('styles')
 <style>
@@ -26,23 +26,23 @@ html[data-theme="light"] .stage-pill.active { background:#111318; color:#ffffff;
 .f-inp { background:var(--input-bg); border:1px solid var(--input-border); border-radius:12px; padding:9px 14px; color:var(--text); font-size:0.84rem; font-family:inherit; outline:none; width:100%; }
 
 .p-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
-.lead-wrap { position:relative; min-width:0; transition:transform 0.2s; }
+.lead-wrap { position:relative; min-width:0; transition:transform 0.2s; display:flex; flex-direction:column; }
 .lead-wrap:hover { transform:translateY(-2px); }
 .lead-notch-btn { position:absolute; top:2px; right:2px; width:42px; height:42px; border-radius:50%; border:1px solid var(--card-border); background:var(--card-solid); color:var(--text); display:inline-flex; align-items:center; justify-content:center; font-size:0.84rem; cursor:pointer; z-index:4; box-shadow:0 4px 12px rgba(0,0,0,0.22); transition:transform 0.15s, border-color 0.15s; }
 .lead-notch-btn:hover { transform:scale(1.07); border-color:var(--lime-solid); }
-.lead-shell { display:flex; flex-direction:column; cursor:pointer; filter:drop-shadow(0 8px 22px rgba(0,0,0,0.16)); }
+.lead-shell { display:flex; flex-direction:column; flex:1; height:100%; cursor:pointer; filter:drop-shadow(0 8px 22px rgba(0,0,0,0.16)); }
 .lead-tab-head {
-    position:relative; width:calc(100% - 54px); background:var(--card-bg); border-radius:24px 24px 0 0;
+    position:relative; width:calc(100% - 56px); background:var(--card-bg); border-radius:24px 24px 0 0;
     padding:16px 16px 6px; display:flex; align-items:center; gap:10px; min-height:60px;
 }
 .lead-tab-head::after {
-    content:''; position:absolute; right:-20px; bottom:0; width:20px; height:20px;
-    border-bottom-left-radius:20px; background:transparent;
-    box-shadow:-10px 10px 0 0 var(--card-bg); pointer-events:none;
+    content:''; position:absolute; right:-24px; bottom:0; width:24px; height:24px;
+    background:radial-gradient(circle at 100% 0, transparent 24px, var(--card-bg) 24.5px);
+    pointer-events:none;
 }
 .lead-body {
     background:var(--card-bg); border-radius:0 24px 24px 24px; padding:10px 18px 18px;
-    display:flex; flex-direction:column; gap:14px; min-width:0; flex:1;
+    display:flex; flex-direction:column; gap:14px; min-width:0; flex:1; margin-top:-1px;
 }
 .lead-ava { width:46px; height:46px; border-radius:50%; background:var(--pill-bg); border:1px solid var(--card-border); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.92rem; color:var(--text); flex-shrink:0; }
 .lead-title { font-size:1.12rem; font-weight:700; color:var(--text); line-height:1.22; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -56,7 +56,7 @@ html[data-theme="light"] .stage-pill.active { background:#111318; color:#ffffff;
 .lead-pill-btn.del:hover { color:var(--neon-red); border-color:var(--neon-red); }
 .lead-meter { text-align:right; flex-shrink:0; }
 .lead-meter-lbl { font-size:0.66rem; font-weight:700; color:var(--text); margin-bottom:5px; white-space:nowrap; }
-.dot-meter { display:flex; gap:4px; justify-content:flex-end; }
+.dot-meter { display:inline-flex; gap:4px; justify-content:flex-end; background:var(--pill-bg); border:1px solid var(--card-border); border-radius:999px; padding:5px 8px; }
 .dot-m { width:9px; height:9px; border-radius:50%; background:rgba(255,255,255,0.12); }
 html[data-theme="light"] .dot-m { background:rgba(17,24,39,0.12); }
 

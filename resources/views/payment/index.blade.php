@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Finance — HVM Digital')
+@section('title', 'Finance | HVM Digital')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/payment.css') }}?v={{ filemtime(public_path('css/payment.css')) }}">

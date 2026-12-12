@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Akses Dibatasi — HVM')
+@section('title', 'Akses Dibatasi | HVM')
 
 @push('styles')
 <style>

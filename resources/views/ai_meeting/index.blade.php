@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'AI Meeting — HVM Digital')
+@section('title', 'AI Meeting | HVM Digital')
 
 @push('styles')
 <style>

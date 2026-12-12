@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Teams — HVM Digital')
+@section('title', 'Teams | HVM Digital')
 
 @push('styles')
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" />

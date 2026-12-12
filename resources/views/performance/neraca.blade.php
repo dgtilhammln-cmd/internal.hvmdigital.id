@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Performance Neraca — HVM')
+@section('title', 'Performance Neraca | HVM')
 
 @push('styles')
 <style>

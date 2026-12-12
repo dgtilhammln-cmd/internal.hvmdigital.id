@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Settings — HVM Digital')
+@section('title', 'Settings | HVM Digital')
 
 @push('styles')
 <style>
@@ -47,13 +47,13 @@ html[data-theme="light"] .nf-circle-btn { background:#ffffff; color:#111318; bor
     padding:14px 16px 8px; display:flex; align-items:center; gap:10px; min-height:60px;
 }
 .nf-tab-head::after {
-    content:''; position:absolute; right:-22px; bottom:0; width:22px; height:22px;
-    border-bottom-left-radius:22px; background:transparent;
-    box-shadow:-10px 10px 0 0 var(--nf-bg); pointer-events:none;
+    content:''; position:absolute; right:-24px; bottom:0; width:24px; height:24px;
+    background:radial-gradient(circle at 100% 0, transparent 24px, var(--nf-bg) 24.5px);
+    pointer-events:none;
 }
 .nf-body {
     border-radius:0 26px 26px 26px; padding:10px 18px 16px;
-    display:flex; flex-direction:column; gap:16px; flex:1;
+    display:flex; flex-direction:column; gap:16px; flex:1; margin-top:-1px;
 }
 .nf-ava { width:38px; height:38px; border-radius:50%; overflow:hidden; background:rgba(0,0,0,0.18); display:flex; align-items:center; justify-content:center; font-size:0.75rem; font-weight:700; flex-shrink:0; }
 .nf-ava img { width:100%; height:100%; object-fit:cover; }
