@@ -27,22 +27,38 @@
 .f-inp:focus { border-color:var(--lime-solid); }
 
 .client-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
-.c-card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:22px; padding:18px; box-shadow:var(--card-shadow); display:flex; flex-direction:column; gap:11px; min-width:0; }
-.c-top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
-.c-brand { display:flex; align-items:center; gap:11px; min-width:0; }
+.lead-wrap { position:relative; padding-top:2px; min-width:0; }
+.lead-notch-btn { position:absolute; top:2px; right:0; width:40px; height:40px; border-radius:50%; border:1px solid var(--card-border); background:var(--card-solid); color:var(--text); display:inline-flex; align-items:center; justify-content:center; font-size:0.82rem; cursor:pointer; z-index:4; box-shadow:0 4px 12px rgba(0,0,0,0.22); transition:transform 0.15s, border-color 0.15s; }
+.lead-notch-btn:hover { transform:scale(1.07); border-color:var(--lime-solid); }
+.lead-card {
+    background:var(--card-bg); border:1px solid var(--card-border); border-radius:24px;
+    padding:18px; box-shadow:var(--card-shadow); display:flex; flex-direction:column; gap:14px; min-width:0;
+    clip-path:polygon(0 0, calc(100% - 54px) 0, calc(100% - 46px) 44px, 100% 44px, 100% 100%, 0 100%);
+    transition:border-color 0.2s, transform 0.2s; cursor:pointer;
+}
+.lead-card:hover { border-color:var(--lime-solid); transform:translateY(-2px); }
+.lead-ava { width:46px; height:46px; border-radius:50%; background:var(--pill-bg); border:1px solid var(--card-border); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.9rem; color:var(--text); overflow:hidden; flex-shrink:0; }
+.lead-ava img { width:100%; height:100%; object-fit:cover; }
+.lead-title { font-size:1.12rem; font-weight:700; color:var(--text); line-height:1.22; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lead-sub { font-size:0.75rem; color:var(--text-muted); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lead-bottom { display:flex; justify-content:space-between; align-items:flex-end; gap:10px; margin-top:auto; }
+.lead-lbl { font-size:0.62rem; font-weight:700; color:var(--text-muted); margin-bottom:5px; }
+.lead-pills { display:flex; gap:5px; flex-wrap:wrap; align-items:center; }
+.lead-pill { background:var(--pill-bg); border:1px solid var(--card-border); color:var(--text); padding:4px 9px; border-radius:999px; font-size:0.66rem; font-weight:700; white-space:nowrap; text-decoration:none; display:inline-flex; align-items:center; gap:4px; }
+.lead-pill-btn { width:26px; height:26px; border-radius:50%; background:var(--pill-bg); border:1px solid var(--card-border); color:var(--text-muted); display:inline-flex; align-items:center; justify-content:center; font-size:0.68rem; cursor:pointer; text-decoration:none; }
+.lead-pill-btn:hover { color:var(--text); border-color:var(--lime-solid); }
+.lead-pill-btn.del:hover { color:var(--neon-red); border-color:var(--neon-red); }
+.lead-meter { text-align:right; flex-shrink:0; }
+.lead-meter-lbl { font-size:0.66rem; font-weight:700; color:var(--text); margin-bottom:5px; white-space:nowrap; }
+.dot-meter { display:flex; gap:4px; justify-content:flex-end; }
+.dot-m { width:9px; height:9px; border-radius:50%; background:rgba(255,255,255,0.12); }
+html[data-theme="light"] .dot-m { background:rgba(17,24,39,0.12); }
 .c-ava { width:44px; height:44px; border-radius:14px; background:var(--pill-bg); border:1px solid var(--card-border); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:0.9rem; color:var(--text); overflow:hidden; flex-shrink:0; }
 .c-ava img { width:100%; height:100%; object-fit:cover; }
-.c-name { font-size:0.94rem; font-weight:800; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.c-sub { font-size:0.7rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .st-pill { padding:4px 10px; border-radius:999px; font-size:0.65rem; font-weight:800; flex-shrink:0; }
 .st-active { background:var(--lime-solid); color:var(--lime-ink); }
 .st-other { background:rgba(255,90,90,0.14); color:var(--neon-red); }
-.c-meta { display:flex; flex-wrap:wrap; gap:6px; font-size:0.71rem; color:var(--text-muted); }
-.c-chip { background:var(--pill-bg); padding:4px 10px; border-radius:999px; font-weight:600; }
-.c-social { display:flex; gap:6px; flex-wrap:wrap; }
-.s-ico { width:30px; height:30px; border-radius:9px; background:var(--pill-bg); border:1px solid var(--card-border); color:var(--text-muted); display:inline-flex; align-items:center; justify-content:center; font-size:0.78rem; text-decoration:none; }
-.s-ico:hover { color:var(--text); border-color:var(--lime-solid); }
-.c-actions { display:flex; gap:8px; margin-top:auto; padding-top:10px; border-top:1px solid var(--divider); }
+.c-chip { background:var(--pill-bg); padding:4px 10px; border-radius:999px; font-weight:600; font-size:0.71rem; }
 .c-btn { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:8px 10px; border-radius:12px; background:var(--pill-bg); border:1px solid var(--card-border); color:var(--text); font-size:0.74rem; font-weight:700; cursor:pointer; text-decoration:none; font-family:inherit; }
 .c-btn.del { flex:0 0 38px; color:var(--neon-red); }
 
@@ -160,57 +176,61 @@
 </div>
 
 <div class="client-grid">
+    @php $dotColors = ['#f87171','#fb923c','#facc15','#a3e635','#4ade80']; @endphp
     @forelse($clients as $c)
         @php
             $waClean = preg_replace('/[^0-9]/', '', (string) $c->whatsapp);
             if (str_starts_with($waClean, '0')) $waClean = '62' . substr($waClean, 1);
             $fmtUrl = fn($u) => $u ? (preg_match('~^https?://~i', $u) ? $u : 'https://' . $u) : '';
             $hasExp = !empty($c->contract_end) && $c->contract_end !== '0000-00-00' && strtotime($c->contract_end) > 0;
+            $expSoon = $hasExp && strtotime($c->contract_end) <= strtotime('+30 days') && strtotime($c->contract_end) >= strtotime('-1 day');
+            $isAct = ($c->status ?: 'Active') === 'Active';
+            $dots = !$isAct ? 1 : ($expSoon ? 3 : 5);
+            $statusLbl = !$isAct ? ($c->status ?: 'Off') : ($expSoon ? '⏳ Expiring' : '🔥 Active');
         @endphp
-        <div class="c-card">
-            <div class="c-top">
-                <div class="c-brand">
-                    <div class="c-ava">
-                        @if(!empty($c->logo_path))
-                            <img src="{{ $c->logo_path }}" alt="{{ $c->company_name }}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
-                            <span style="display:none;width:100%;height:100%;align-items:center;justify-content:center;">{{ strtoupper(substr((string) $c->company_name, 0, 2)) }}</span>
-                        @else
-                            {{ strtoupper(substr((string) $c->company_name, 0, 2)) }}
-                        @endif
-                    </div>
+        <div class="lead-wrap">
+            <button type="button" class="lead-notch-btn" title="View Detail" onclick="openClientModal('view', '{{ $c->client_id }}')">
+                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            </button>
+            <div class="lead-card" onclick="openClientModal('view', '{{ $c->client_id }}')">
+                <div class="lead-ava">
+                    @if(!empty($c->logo_path))
+                        <img src="{{ $c->logo_path }}" alt="{{ $c->company_name }}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                        <span style="display:none;width:100%;height:100%;align-items:center;justify-content:center;">{{ strtoupper(substr((string) $c->company_name, 0, 2)) }}</span>
+                    @else
+                        {{ strtoupper(substr((string) $c->company_name, 0, 2)) }}
+                    @endif
+                </div>
+
+                <div style="min-width:0;">
+                    <div class="lead-title">{{ $c->company_name }}</div>
+                    <div class="lead-sub">{{ $c->pic_name ?: 'Tanpa PIC' }}{{ $c->pic_position ? ' (' . $c->pic_position . ')' : '' }} &bull; #{{ $c->client_id }}</div>
+                </div>
+
+                <div class="lead-bottom" onclick="event.stopPropagation()">
                     <div style="min-width:0;">
-                        <div class="c-name">{{ $c->company_name }}</div>
-                        <div class="c-sub">#{{ $c->client_id }} &bull; {{ $c->pic_name ?: 'Tanpa PIC' }}{{ $c->pic_position ? ' (' . $c->pic_position . ')' : '' }}</div>
+                        <div class="lead-lbl">{{ $c->pic_team ? 'PIC: ' . $c->pic_team : 'Info & Aksi' }}</div>
+                        <div class="lead-pills">
+                            @if(!empty($c->city))<span class="lead-pill">{{ $c->city }}</span>@endif
+                            @if(!empty($c->service_type))<span class="lead-pill">{{ $c->service_type }}</span>@endif
+                            @if($waClean)<a href="https://wa.me/{{ $waClean }}" target="_blank" class="lead-pill-btn" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>@endif
+                            <button type="button" class="lead-pill-btn" title="Edit" onclick="openClientModal('edit', '{{ $c->client_id }}')"><i class="fa-solid fa-pen"></i></button>
+                            <form method="POST" action="{{ route('clients.destroy', $c->client_id) }}" onsubmit="return confirm('Hapus client {{ addslashes((string)$c->company_name) }}?')" style="display:contents;">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="lead-pill-btn del" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="lead-meter">
+                        <div class="lead-meter-lbl">{{ $statusLbl }}</div>
+                        <div class="dot-meter">
+                            @for($di = 0; $di < 5; $di++)
+                                <span class="dot-m" style="{{ $di < $dots ? 'background:' . $dotColors[$di] : '' }}"></span>
+                            @endfor
+                        </div>
                     </div>
                 </div>
-                <span class="st-pill {{ $c->status === 'Active' ? 'st-active' : 'st-other' }}">{{ $c->status ?: 'Active' }}</span>
-            </div>
-
-            <div class="c-meta">
-                @if(!empty($c->city))<span class="c-chip"><i class="fa-solid fa-location-dot"></i> {{ $c->city }}</span>@endif
-                @if(!empty($c->sector))<span class="c-chip"><i class="fa-solid fa-briefcase"></i> {{ $c->sector }}</span>@endif
-                @if(!empty($c->pic_team))<span class="c-chip"><i class="fa-solid fa-user-tie"></i> {{ $c->pic_team }}</span>@endif
-                @if($hasExp)<span class="c-chip"><i class="fa-regular fa-calendar"></i> {{ date('d M Y', strtotime($c->contract_end)) }}</span>@endif
-                @if(!empty($c->service_type))<span class="c-chip">{{ $c->service_type }}</span>@endif
-            </div>
-
-            <div class="c-social">
-                @if($waClean)<a href="https://wa.me/{{ $waClean }}" target="_blank" class="s-ico" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>@endif
-                @if($c->email)<a href="mailto:{{ $c->email }}" class="s-ico" title="Email"><i class="fa-solid fa-envelope"></i></a>@endif
-                @if($c->link_drive)<a href="{{ $fmtUrl($c->link_drive) }}" target="_blank" class="s-ico" title="Google Drive"><i class="fa-brands fa-google-drive"></i></a>@endif
-                @if($c->link_website || $c->link_social)<a href="{{ $fmtUrl($c->link_website ?: $c->link_social) }}" target="_blank" class="s-ico" title="Website / Social"><i class="fa-solid fa-globe"></i></a>@endif
-                @if($c->link_planner)<a href="{{ $fmtUrl($c->link_planner) }}" target="_blank" class="s-ico" title="Planner"><i class="fa-solid fa-table-list"></i></a>@endif
-                @if($c->link_design)<a href="{{ $fmtUrl($c->link_design) }}" target="_blank" class="s-ico" title="Design"><i class="fa-solid fa-palette"></i></a>@endif
-            </div>
-
-            <div class="c-actions">
-                <button type="button" class="c-btn" onclick="openClientModal('view', '{{ $c->client_id }}')"><i class="fa-solid fa-eye"></i> View</button>
-                <button type="button" class="c-btn" onclick="openClientModal('edit', '{{ $c->client_id }}')"><i class="fa-solid fa-pen"></i> Edit</button>
-                <form method="POST" action="{{ route('clients.destroy', $c->client_id) }}" onsubmit="return confirm('Hapus client {{ addslashes((string)$c->company_name) }}?')" style="display:contents;">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="c-btn del" title="Hapus"><i class="fa-solid fa-trash"></i></button>
-                </form>
             </div>
         </div>
     @empty
