@@ -301,6 +301,7 @@ class SettingsController extends Controller
     {
         $parentId = $request->query('parent_id') ? (int) $request->query('parent_id') : null;
         $search = trim((string) $request->query('q', ''));
+        $cat = trim((string) $request->query('category', ''));
 
         $breadcrumbs = [];
         $cur = $parentId;
@@ -322,6 +323,9 @@ class SettingsController extends Controller
                 $query->whereNull('parent_id');
             }
         }
+        if ($cat !== '' && $cat !== 'All') {
+            $query->where('category', $cat);
+        }
 
         $items = $query->get();
         $folderIds = $items->where('type', 'folder')->pluck('id')->all();
@@ -333,8 +337,13 @@ class SettingsController extends Controller
                 ->pluck('total', 'parent_id')
             : collect();
 
-        $items = $items->map(function ($it) use ($counts) {
+        $teamsMap = DB::table('teams')->get(['name', 'photo', 'position'])->keyBy('name');
+
+        $items = $items->map(function ($it) use ($counts, $teamsMap) {
             $it->child_count = $it->type === 'folder' ? (int) ($counts[$it->id] ?? 0) : 0;
+            $tm = $it->created_by ? ($teamsMap[$it->created_by] ?? null) : null;
+            $it->creator_photo = $tm->photo ?? null;
+            $it->creator_role = $tm->position ?? 'HVM Team';
             return $it;
         });
 
@@ -354,10 +363,17 @@ class SettingsController extends Controller
         }
 
         $parentId = $request->input('parent_id') ? (int) $request->input('parent_id') : null;
+        $color = trim((string) $request->input('color', '#b8f83b')) ?: '#b8f83b';
+        $category = trim((string) $request->input('category', 'Umum')) ?: 'Umum';
+        $icon = trim((string) $request->input('icon', 'fa-folder')) ?: 'fa-folder';
+
         $id = DB::table('company_drive_items')->insertGetId([
             'parent_id'  => $parentId,
             'type'       => 'folder',
             'name'       => mb_substr($name, 0, 200),
+            'color'      => mb_substr($color, 0, 32),
+            'category'   => mb_substr($category, 0, 60),
+            'icon'       => mb_substr($icon, 0, 60),
             'created_by' => (string) $request->session()->get('admin', ''),
             'created_at' => now(),
             'updated_at' => now(),
@@ -424,8 +440,39 @@ class SettingsController extends Controller
             return response()->json(['ok' => false, 'message' => 'Nama tidak boleh kosong.'], 422);
         }
 
-        DB::table('company_drive_items')->where('id', $id)->update([
+        $upd = [
             'name'       => mb_substr($name, 0, 240),
+            'updated_at' => now(),
+        ];
+        if ($request->filled('color')) $upd['color'] = mb_substr(trim((string) $request->input('color')), 0, 32);
+        if ($request->filled('category')) $upd['category'] = mb_substr(trim((string) $request->input('category')), 0, 60);
+        if ($request->filled('icon')) $upd['icon'] = mb_substr(trim((string) $request->input('icon')), 0, 60);
+
+        DB::table('company_drive_items')->where('id', $id)->update($upd);
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function legalMove(Request $request, int $id): JsonResponse
+    {
+        $targetParentId = $request->input('parent_id') ? (int) $request->input('parent_id') : null;
+        if ($targetParentId === $id) {
+            return response()->json(['ok' => false, 'message' => 'Tidak bisa memindahkan folder ke dirinya sendiri.'], 422);
+        }
+
+        // Prevent circular nesting
+        $cur = $targetParentId;
+        $guard = 0;
+        while ($cur && $guard++ < 20) {
+            if ($cur === $id) {
+                return response()->json(['ok' => false, 'message' => 'Tidak bisa memindahkan ke subfolder sendiri.'], 422);
+            }
+            $cur = DB::table('company_drive_items')->where('id', $cur)->value('parent_id');
+            $cur = $cur ? (int) $cur : null;
+        }
+
+        DB::table('company_drive_items')->where('id', $id)->update([
+            'parent_id'  => $targetParentId,
             'updated_at' => now(),
         ]);
 

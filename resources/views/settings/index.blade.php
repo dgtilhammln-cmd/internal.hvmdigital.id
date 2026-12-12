@@ -13,39 +13,73 @@
 .t-tab.active { background:var(--lime-solid); color:var(--lime-ink); }
 .s-card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:22px; padding:24px; box-shadow:var(--card-shadow); width:100%; max-width:100%; }
 .s-card.drv-card { display:flex; flex-direction:column; min-height:calc(100dvh - 155px); }
-.drv-bar { display:flex; align-items:center; gap:8px; flex-wrap:nowrap; margin-bottom:12px; }
+.drv-bar { display:flex; align-items:center; gap:8px; flex-wrap:nowrap; margin-bottom:10px; }
 .drv-search { flex:1; min-width:0; position:relative; }
 .drv-search i { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:0.78rem; pointer-events:none; }
-.drv-search input { width:100%; background:var(--input-bg); border:1px solid var(--input-border); border-radius:12px; padding:9px 12px 9px 33px; color:var(--text); font-size:0.82rem; font-family:inherit; outline:none; }
-.drv-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:9px 14px; border-radius:12px; border:1px solid var(--card-border); background:var(--pill-bg); color:var(--text); font-size:0.76rem; font-weight:700; cursor:pointer; font-family:inherit; white-space:nowrap; flex-shrink:0; transition:0.18s; }
+.drv-search input { width:100%; background:var(--input-bg); border:1px solid var(--input-border); border-radius:999px; padding:9px 14px 9px 34px; color:var(--text); font-size:0.82rem; font-family:inherit; outline:none; }
+.drv-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:9px 14px; border-radius:999px; border:1px solid var(--card-border); background:var(--pill-bg); color:var(--text); font-size:0.76rem; font-weight:700; cursor:pointer; font-family:inherit; white-space:nowrap; flex-shrink:0; transition:0.18s; }
 .drv-btn.prim { background:var(--lime-solid); color:var(--lime-ink); border-color:transparent; font-weight:800; }
-.drv-crumb { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:12px; font-size:0.78rem; color:var(--text-muted); }
-.drv-crumb button { background:var(--pill-bg); border:1px solid var(--card-border); color:var(--text); border-radius:999px; padding:4px 11px; font-size:0.74rem; font-weight:700; cursor:pointer; font-family:inherit; }
-.drv-drop { flex:1; display:flex; flex-direction:column; border:1.5px dashed var(--card-border); border-radius:18px; padding:14px; transition:border-color 0.2s, background 0.2s; min-height:260px; }
+.drv-cats { display:flex; align-items:center; gap:6px; overflow-x:auto; scrollbar-width:none; margin-bottom:10px; padding-bottom:2px; }
+.drv-cats::-webkit-scrollbar { display:none; }
+.drv-cat-pill { padding:6px 13px; border-radius:999px; border:1px solid var(--card-border); background:var(--pill-bg); color:var(--text-muted); font-size:0.74rem; font-weight:700; cursor:pointer; white-space:nowrap; font-family:inherit; transition:0.18s; }
+.drv-cat-pill.active { background:#ffffff; color:#111318; border-color:transparent; font-weight:800; }
+html[data-theme="light"] .drv-cat-pill.active { background:#111318; color:#ffffff; }
+.drv-crumb { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:12px; font-size:0.76rem; color:var(--text-muted); }
+.drv-crumb button { background:var(--pill-bg); border:1px solid var(--card-border); color:var(--text); border-radius:999px; padding:4px 11px; font-size:0.73rem; font-weight:700; cursor:pointer; font-family:inherit; transition:0.18s; }
+.drv-crumb button.drop-over { border-color:var(--lime-solid); background:rgba(184,248,59,0.2); transform:scale(1.05); }
+.drv-drop { flex:1; display:flex; flex-direction:column; border:1.5px dashed var(--card-border); border-radius:20px; padding:14px; transition:border-color 0.2s, background 0.2s; min-height:280px; }
 .drv-drop.drag { border-color:var(--lime-solid); background:rgba(184,248,59,0.06); }
-.drv-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; align-content:start; }
-.drv-item { background:var(--pill-bg); border:1px solid var(--card-border); border-radius:16px; padding:12px; display:flex; flex-direction:column; gap:8px; transition:transform 0.18s, border-color 0.18s; min-width:0; }
-.drv-item:hover { border-color:var(--lime-solid); transform:translateY(-1px); }
-.drv-item-top { display:flex; align-items:center; gap:10px; cursor:pointer; min-width:0; }
-.drv-ico { width:38px; height:38px; border-radius:11px; background:var(--card-bg); border:1px solid var(--card-border); display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0; }
-.drv-ico.folder { color:var(--lime-solid); background:rgba(184,248,59,0.12); border-color:rgba(184,248,59,0.28); }
-.drv-name { font-size:0.82rem; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.drv-meta { font-size:0.68rem; color:var(--text-muted); }
-.drv-act { display:flex; gap:6px; padding-top:8px; border-top:1px solid var(--divider); }
-.drv-act button, .drv-act a { flex:1; text-align:center; padding:6px; border-radius:9px; border:1px solid var(--card-border); background:var(--card-bg); color:var(--text-muted); font-size:0.72rem; font-weight:700; cursor:pointer; text-decoration:none; font-family:inherit; }
-.drv-act button:hover, .drv-act a:hover { color:var(--text); border-color:var(--lime-solid); }
-.drv-act button.del:hover { color:var(--neon-red); border-color:var(--neon-red); }
+.drv-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; align-content:start; }
+
+/* NOTCHED FOLDER CARD (INSPIRED BY REFERENCE UI) */
+.nf-wrap { position:relative; padding-top:4px; transition:transform 0.2s; user-select:none; -webkit-user-select:none; }
+.nf-wrap.dragging { opacity:0.55; transform:scale(0.97); }
+.nf-wrap.drop-target .nf-card { outline:2.5px dashed var(--lime-solid); outline-offset:3px; transform:scale(1.02); }
+.nf-notch-acts { position:absolute; top:4px; right:0; display:flex; gap:6px; z-index:4; }
+.nf-circle-btn { width:36px; height:36px; border-radius:50%; border:1px solid var(--card-border); background:var(--card-solid); color:var(--text); display:inline-flex; align-items:center; justify-content:center; font-size:0.8rem; cursor:pointer; text-decoration:none; box-shadow:0 4px 12px rgba(0,0,0,0.22); transition:transform 0.15s; }
+.nf-circle-btn:hover { transform:scale(1.08); }
+.nf-card {
+    position:relative; border-radius:24px; padding:16px; display:flex; flex-direction:column; gap:14px;
+    min-height:196px; cursor:pointer; transition:transform 0.2s, box-shadow 0.2s;
+    box-shadow:0 10px 26px rgba(0,0,0,0.18);
+    clip-path:polygon(0 0, calc(100% - 92px) 0, calc(100% - 82px) 42px, 100% 42px, 100% 100%, 0 100%);
+}
+.nf-top { display:flex; align-items:center; gap:10px; padding-right:86px; }
+.nf-ava { width:34px; height:34px; border-radius:50%; overflow:hidden; background:rgba(0,0,0,0.2); display:flex; align-items:center; justify-content:center; font-size:0.72rem; font-weight:800; flex-shrink:0; }
+.nf-ava img { width:100%; height:100%; object-fit:cover; }
+.nf-creator { font-size:0.78rem; font-weight:700; line-height:1.2; }
+.nf-role { font-size:0.65rem; opacity:0.78; }
+.nf-mid { display:flex; align-items:center; gap:12px; margin:auto 0; }
+.nf-big-ico { width:42px; height:42px; border-radius:14px; background:rgba(0,0,0,0.14); display:flex; align-items:center; justify-content:center; font-size:1.25rem; flex-shrink:0; }
+.nf-title { font-size:1.08rem; font-weight:700; line-height:1.2; word-break:break-word; }
+.nf-sub { font-size:0.72rem; opacity:0.82; margin-top:3px; }
+.nf-foot { display:flex; align-items:center; justify-content:space-between; gap:6px; background:rgba(0,0,0,0.14); border-radius:999px; padding:5px 6px 5px 12px; }
+.nf-cat-lbl { font-size:0.72rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.nf-foot-acts { display:flex; align-items:center; gap:4px; flex-shrink:0; }
+.nf-mini-btn { width:28px; height:28px; border-radius:50%; border:none; background:rgba(255,255,255,0.22); color:inherit; display:inline-flex; align-items:center; justify-content:center; font-size:0.72rem; cursor:pointer; text-decoration:none; }
+.nf-mini-btn.del:hover { background:#ef4444; color:#fff; }
+
+.drv-move-banner { display:none; position:fixed; bottom:90px; left:50%; transform:translateX(-50%); z-index:10002; background:var(--card-solid); border:1.5px solid var(--lime-solid); color:var(--text); padding:10px 16px; border-radius:999px; font-size:0.78rem; font-weight:700; box-shadow:0 10px 30px rgba(0,0,0,0.45); align-items:center; gap:10px; max-width:92vw; }
+.drv-move-banner.active { display:flex; }
+
+.swatch-row { display:flex; gap:8px; flex-wrap:wrap; }
+.swatch-dot { width:28px; height:28px; border-radius:50%; border:2px solid transparent; cursor:pointer; transition:transform 0.15s; }
+.swatch-dot.active { border-color:#ffffff; transform:scale(1.15); box-shadow:0 0 0 2px rgba(184,248,59,0.6); }
+.ico-row { display:flex; gap:6px; flex-wrap:wrap; }
+.ico-opt { width:34px; height:34px; border-radius:10px; border:1px solid var(--card-border); background:var(--pill-bg); color:var(--text-muted); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; font-size:0.86rem; }
+.ico-opt.active { background:var(--lime-solid); color:var(--lime-ink); border-color:transparent; }
+
 .drv-modal { position:fixed; inset:0; background:rgba(0,0,0,0.76); backdrop-filter:blur(6px); z-index:10000; display:none; align-items:center; justify-content:center; padding:14px; }
 .drv-modal.active { display:flex; }
 .drv-modal-box { background:var(--card-solid); border:1px solid var(--card-border); border-radius:22px; width:100%; max-width:720px; max-height:90vh; display:flex; flex-direction:column; overflow:hidden; padding:18px; animation:iosFadeIn 0.2s ease; }
 @keyframes iosFadeIn { from{opacity:0;transform:scale(0.97)} to{opacity:1;transform:scale(1)} }
-@media (max-width:1100px) { .drv-grid { grid-template-columns:repeat(3,1fr); } }
+@media (max-width:1100px) { .drv-grid { grid-template-columns:repeat(2,1fr); } }
 @media (max-width:768px) {
     .s-card { padding:14px; border-radius:18px; }
     .s-card.drv-card { min-height:calc(100dvh - 220px); }
-    .drv-grid { grid-template-columns:1fr; gap:8px; }
-    .drv-btn { padding:8px 10px; font-size:0.72rem; }
-    .drv-btn .btn-lbl-hide { display:none; }
+    .drv-grid { grid-template-columns:1fr; gap:12px; }
+    .drv-btn { padding:8px 11px; font-size:0.72rem; }
+    .nf-card { min-height:178px; }
 }
 .f-grp { display:flex; flex-direction:column; gap:6px; margin-bottom:14px; }
 .f-grp label { font-size:0.68rem; font-weight:800; text-transform:uppercase; color:var(--text-muted); }
@@ -219,28 +253,67 @@
         <input type="file" id="drvFilePicker" multiple style="display:none;" onchange="uploadDriveFiles(this.files)">
     </div>
 
+    <div class="drv-cats" id="drvCatsBar">
+        @foreach(['All','Akta','NIB','Pajak','Kontrak','Umum'] as $catOpt)
+            <button type="button" class="drv-cat-pill {{ $catOpt === 'All' ? 'active' : '' }}" onclick="setDriveCategory('{{ $catOpt }}', this)">{{ $catOpt }}</button>
+        @endforeach
+    </div>
+
     <div class="drv-crumb" id="drvBreadcrumbs"></div>
 
     <div class="drv-drop" id="drvDropZone"
          ondragover="event.preventDefault();this.classList.add('drag')"
          ondragleave="this.classList.remove('drag')"
-         ondrop="event.preventDefault();this.classList.remove('drag');uploadDriveFiles(event.dataTransfer.files)">
+         ondrop="event.preventDefault();this.classList.remove('drag');if(!dragItemId && event.dataTransfer.files.length) uploadDriveFiles(event.dataTransfer.files);">
         <div class="drv-grid" id="drvGrid" style="flex:1;">
             <div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--text-muted);font-size:0.82rem;">Memuat drive...</div>
         </div>
     </div>
 </div>
 
-<!-- MODAL BUAT FOLDER / RENAME / HAPUS (iOS STYLE) -->
+<div class="drv-move-banner" id="drvMoveBanner">
+    <i class="fa-solid fa-arrows-up-down-left-right" style="color:var(--lime-solid);"></i>
+    <span id="drvMoveTxt">Tap folder tujuan / breadcrumb untuk memindahkan</span>
+    <button type="button" class="drv-btn" style="padding:4px 10px;font-size:0.7rem;" onclick="cancelMoveMode()">Batal</button>
+</div>
+
+<!-- MODAL BUAT FOLDER / CUSTOMIZE / HAPUS (iOS STYLE) -->
 <div class="drv-modal" id="drvPromptModal" onclick="if(event.target===this) closeDrvPrompt()">
-    <div class="drv-modal-box" style="max-width:400px;">
+    <div class="drv-modal-box" style="max-width:440px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
             <strong id="drvPromptTitle" style="color:var(--text);font-size:0.96rem;">Folder Baru</strong>
             <button type="button" onclick="closeDrvPrompt()" style="background:none;border:none;font-size:1.4rem;color:var(--text-muted);cursor:pointer;">&times;</button>
         </div>
         <form onsubmit="submitDrvPrompt(event)">
             <div class="f-grp" id="drvPromptInputWrap">
+                <label>Nama</label>
                 <input type="text" id="drvPromptInput" class="f-inp" placeholder="Masukkan nama..." autocomplete="off">
+            </div>
+            <div id="drvCustomFields" style="display:none;flex-direction:column;gap:12px;margin-bottom:14px;">
+                <div class="f-grp" style="margin:0;">
+                    <label>Kategori</label>
+                    <select id="drvCustomCat" class="f-inp">
+                        @foreach(['Umum','Akta','NIB','Pajak','Kontrak'] as $cOpt)
+                            <option value="{{ $cOpt }}">{{ $cOpt }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="f-grp" style="margin:0;">
+                    <label>Warna Kartu</label>
+                    <div class="swatch-row" id="drvSwatchRow">
+                        @foreach(['#b8f83b','#3f3f46','#10b981','#38bdf8','#f59e0b','#fb7185','#a78bfa'] as $sw)
+                            <button type="button" class="swatch-dot" data-color="{{ $sw }}" style="background:{{ $sw }};" onclick="pickSwatch('{{ $sw }}', this)"></button>
+                        @endforeach
+                    </div>
+                </div>
+                <div class="f-grp" style="margin:0;" id="drvIconPickerWrap">
+                    <label>Icon</label>
+                    <div class="ico-row" id="drvIconRow">
+                        @foreach(['fa-folder','fa-scale-balanced','fa-file-contract','fa-landmark','fa-shield-halved','fa-building','fa-briefcase','fa-receipt'] as $icOpt)
+                            <button type="button" class="ico-opt" data-icon="{{ $icOpt }}" onclick="pickDriveIcon('{{ $icOpt }}', this)"><i class="fa-solid {{ $icOpt }}"></i></button>
+                        @endforeach
+                    </div>
+                </div>
             </div>
             <div id="drvPromptDesc" style="display:none;font-size:0.84rem;color:var(--text-muted);margin-bottom:14px;"></div>
             <div style="display:flex;gap:8px;justify-content:flex-end;">
@@ -483,14 +556,34 @@ function validateSecurityForm() {
     return true;
 }
 
-// ===== LEGALITAS GOOGLE-DRIVE MANAGER =====
+// ===== LEGALITAS GOOGLE-DRIVE MANAGER (NOTCHED CARDS + DRAG & TOUCH MOVE + CUSTOMIZER) =====
 let currentDriveParent = null;
+let currentDriveCat = 'All';
 let drvSearchTimer = null;
+let dragItemId = null;
+let moveItemId = null;
+let selColor = '#b8f83b';
+let selIcon = 'fa-folder';
+let longPressTimer = null;
 const drvCsrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
 function debouncedLoadDrive() {
     clearTimeout(drvSearchTimer);
     drvSearchTimer = setTimeout(() => loadDrive(currentDriveParent), 240);
+}
+
+function setDriveCategory(cat, btn) {
+    currentDriveCat = cat;
+    document.querySelectorAll('.drv-cat-pill').forEach(p => p.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    loadDrive(currentDriveParent);
+}
+
+function isBrightColor(hex) {
+    hex = (hex || '#3f3f46').replace('#', '');
+    if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+    const r = parseInt(hex.substr(0,2),16)||0, g = parseInt(hex.substr(2,2),16)||0, b = parseInt(hex.substr(4,2),16)||0;
+    return (r * 0.299 + g * 0.587 + b * 0.114) > 155;
 }
 
 function fmtBytes(b) {
@@ -510,61 +603,120 @@ function fileIconClass(ext) {
     return 'fa-solid fa-file-lines';
 }
 
+function startMoveMode(id, name) {
+    moveItemId = id;
+    document.getElementById('drvMoveTxt').textContent = 'Tap folder tujuan / Breadcrumb untuk pindah: ' + name;
+    document.getElementById('drvMoveBanner').classList.add('active');
+    if (navigator.vibrate) navigator.vibrate(25);
+}
+
+function cancelMoveMode() {
+    moveItemId = null;
+    document.getElementById('drvMoveBanner').classList.remove('active');
+}
+
+async function executeMove(itemId, targetParentId) {
+    if (!itemId || itemId === targetParentId) return;
+    const res = await fetch('/dashboard/settings/legal/move/' + itemId, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' },
+        body: JSON.stringify({ parent_id: targetParentId })
+    });
+    const d = await res.json();
+    cancelMoveMode();
+    if (!d.ok) alert(d.message || 'Gagal memindahkan.');
+    loadDrive(currentDriveParent);
+}
+
+function onCrumbClick(targetId) {
+    if (moveItemId) { executeMove(moveItemId, targetId); return; }
+    loadDrive(targetId);
+}
+
+function onFolderCardClick(it) {
+    if (moveItemId) {
+        if (moveItemId !== it.id) executeMove(moveItemId, it.id);
+        return;
+    }
+    if (it.type === 'folder') loadDrive(it.id);
+    else previewDriveFile(it);
+}
+
 async function loadDrive(parentId = null) {
     currentDriveParent = parentId;
     const grid = document.getElementById('drvGrid');
     const crumbs = document.getElementById('drvBreadcrumbs');
     if (!grid) return;
     const q = (document.getElementById('drvSearchInput')?.value || '').trim();
-    const url = @json(route('settings.legal.list')) + '?parent_id=' + (parentId || '') + '&q=' + encodeURIComponent(q);
+    const url = @json(route('settings.legal.list')) + '?parent_id=' + (parentId || '') + '&q=' + encodeURIComponent(q) + '&category=' + encodeURIComponent(currentDriveCat);
 
     try {
         const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
         const d = await res.json();
         if (!d.ok) return;
 
-        let crumbHtml = `<button type="button" onclick="loadDrive(null)"><i class="fa-solid fa-hard-drive"></i> Drive Legalitas</button>`;
+        let crumbHtml = `<button type="button" onclick="onCrumbClick(null)" ondragover="event.preventDefault();this.classList.add('drop-over')" ondragleave="this.classList.remove('drop-over')" ondrop="event.preventDefault();this.classList.remove('drop-over');if(dragItemId) executeMove(dragItemId, null);"><i class="fa-solid fa-hard-drive"></i> Drive Legalitas</button>`;
         (d.breadcrumbs || []).forEach(b => {
-            crumbHtml += ` <span>/</span> <button type="button" onclick="loadDrive(${b.id})">${b.name}</button>`;
+            crumbHtml += ` <span>/</span> <button type="button" onclick="onCrumbClick(${b.id})" ondragover="event.preventDefault();this.classList.add('drop-over')" ondragleave="this.classList.remove('drop-over')" ondrop="event.preventDefault();this.classList.remove('drop-over');if(dragItemId) executeMove(dragItemId, ${b.id});">${b.name}</button>`;
         });
         if (crumbs) crumbs.innerHTML = crumbHtml;
 
         const items = d.items || [];
         if (!items.length) {
-            grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:34px 12px;color:var(--text-muted);font-size:0.82rem;">Folder kosong. Klik <strong>+ Folder</strong> atau <strong>+ Upload</strong> (bisa drag &amp; drop file ke sini).</div>`;
+            grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:44px 12px;color:var(--text-muted);font-size:0.84rem;">Folder kosong. Ketuk <strong>+ Folder</strong> atau <strong>+ Upload</strong> (bisa drag &amp; drop file ke sini).</div>`;
             return;
         }
 
         grid.innerHTML = items.map(it => {
-            if (it.type === 'folder') {
-                return `<div class="drv-item">
-                    <div class="drv-item-top" onclick="loadDrive(${it.id})">
-                        <div class="drv-ico folder"><i class="fa-solid fa-folder"></i></div>
+            const bg = it.color || (it.type === 'folder' ? '#b8f83b' : '#3f3f46');
+            const ink = isBrightColor(bg) ? '#111318' : '#ffffff';
+            const creator = it.created_by || 'Tim HVM';
+            const init = creator.substring(0,2).toUpperCase();
+            const avaHtml = it.creator_photo
+                ? `<img src="/uploads/teams/${it.creator_photo}" alt="${init}" onerror="this.style.display='none';this.parentElement.textContent='${init}'">`
+                : init;
+            const iconCls = it.type === 'folder' ? ('fa-solid ' + (it.icon || 'fa-folder')) : fileIconClass(it.file_ext);
+            const subTxt = it.type === 'folder'
+                ? `${it.child_count || 0} item • Folder`
+                : `${(it.file_ext || '').toUpperCase()} • ${fmtBytes(it.file_size)}`;
+            const safeName = String(it.name).replace(/'/g, "\\'");
+            const dropHandlers = it.type === 'folder'
+                ? `ondragover="event.preventDefault();if(dragItemId && dragItemId!==${it.id}) this.classList.add('drop-target')" ondragleave="this.classList.remove('drop-target')" ondrop="event.preventDefault();this.classList.remove('drop-target');if(dragItemId && dragItemId!==${it.id}) executeMove(dragItemId, ${it.id});"`
+                : '';
+
+            return `<div class="nf-wrap" draggable="true"
+                ondragstart="dragItemId=${it.id};this.classList.add('dragging')"
+                ondragend="dragItemId=null;this.classList.remove('dragging')"
+                ontouchstart="clearTimeout(longPressTimer);longPressTimer=setTimeout(()=>startMoveMode(${it.id},'${safeName}'),480)"
+                ontouchend="clearTimeout(longPressTimer)" ontouchmove="clearTimeout(longPressTimer)"
+                ${dropHandlers}>
+                <div class="nf-notch-acts">
+                    <button type="button" class="nf-circle-btn" title="Ubah Warna / Nama / Kategori" onclick='event.stopPropagation();openCustomizeModal(${JSON.stringify(it)})'><i class="fa-solid fa-sliders"></i></button>
+                    <button type="button" class="nf-circle-btn" title="Buka" onclick='event.stopPropagation();onFolderCardClick(${JSON.stringify(it)})'><i class="fa-solid fa-arrow-up-right-from-square"></i></button>
+                </div>
+                <div class="nf-card" style="background:${bg};color:${ink};" onclick='onFolderCardClick(${JSON.stringify(it)})'>
+                    <div class="nf-top">
+                        <div class="nf-ava">${avaHtml}</div>
                         <div style="min-width:0;">
-                            <div class="drv-name" title="${it.name}">${it.name}</div>
-                            <div class="drv-meta">${it.child_count || 0} item</div>
+                            <div class="nf-creator">${creator}</div>
+                            <div class="nf-role">${it.creator_role || 'HVM Team'}</div>
                         </div>
                     </div>
-                    <div class="drv-act">
-                        <button type="button" onclick="loadDrive(${it.id})"><i class="fa-solid fa-folder-open"></i></button>
-                        <button type="button" onclick="renameDriveItem(${it.id}, '${String(it.name).replace(/'/g, "\\'")}')"><i class="fa-solid fa-pen"></i></button>
-                        <button type="button" class="del" onclick="deleteDriveItem(${it.id}, '${String(it.name).replace(/'/g, "\\'")}')"><i class="fa-solid fa-trash"></i></button>
+                    <div class="nf-mid">
+                        <div class="nf-big-ico"><i class="${iconCls}"></i></div>
+                        <div style="min-width:0;">
+                            <div class="nf-title">${it.name}</div>
+                            <div class="nf-sub">${subTxt}</div>
+                        </div>
                     </div>
-                </div>`;
-            }
-            return `<div class="drv-item">
-                <div class="drv-item-top" onclick='previewDriveFile(${JSON.stringify(it)})'>
-                    <div class="drv-ico"><i class="${fileIconClass(it.file_ext)}"></i></div>
-                    <div style="min-width:0;">
-                        <div class="drv-name" title="${it.name}">${it.name}</div>
-                        <div class="drv-meta">${(it.file_ext || '').toUpperCase()} &bull; ${fmtBytes(it.file_size)}</div>
+                    <div class="nf-foot" onclick="event.stopPropagation()">
+                        <span class="nf-cat-lbl">${it.category || 'Umum'}</span>
+                        <div class="nf-foot-acts">
+                            <button type="button" class="nf-mini-btn" title="Pindah Folder" onclick="startMoveMode(${it.id}, '${safeName}')"><i class="fa-solid fa-arrows-up-down-left-right"></i></button>
+                            ${it.type === 'file' ? `<a href="${it.file_path}" download="${it.name}" class="nf-mini-btn" title="Download"><i class="fa-solid fa-download"></i></a>` : ''}
+                            <button type="button" class="nf-mini-btn del" title="Hapus" onclick="deleteDriveItem(${it.id}, '${safeName}')"><i class="fa-solid fa-trash"></i></button>
+                        </div>
                     </div>
-                </div>
-                <div class="drv-act">
-                    <button type="button" onclick='previewDriveFile(${JSON.stringify(it)})'><i class="fa-solid fa-eye"></i></button>
-                    <a href="${it.file_path}" download="${it.name}"><i class="fa-solid fa-download"></i></a>
-                    <button type="button" onclick="renameDriveItem(${it.id}, '${String(it.name).replace(/'/g, "\\'")}')"><i class="fa-solid fa-pen"></i></button>
-                    <button type="button" class="del" onclick="deleteDriveItem(${it.id}, '${String(it.name).replace(/'/g, "\\'")}')"><i class="fa-solid fa-trash"></i></button>
                 </div>
             </div>`;
         }).join('');
@@ -575,6 +727,17 @@ async function loadDrive(parentId = null) {
 
 let drvPromptAction = null;
 
+function pickSwatch(c, btn) {
+    selColor = c;
+    document.querySelectorAll('.swatch-dot').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+}
+function pickDriveIcon(ic, btn) {
+    selIcon = ic;
+    document.querySelectorAll('.ico-opt').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+}
+
 function closeDrvPrompt() {
     document.getElementById('drvPromptModal').classList.remove('active');
     drvPromptAction = null;
@@ -584,10 +747,15 @@ function openFolderModal() {
     drvPromptAction = { type: 'create_folder' };
     document.getElementById('drvPromptTitle').textContent = 'Buat Folder Baru';
     document.getElementById('drvPromptInputWrap').style.display = 'flex';
+    document.getElementById('drvCustomFields').style.display = 'flex';
+    document.getElementById('drvIconPickerWrap').style.display = 'flex';
     document.getElementById('drvPromptDesc').style.display = 'none';
     const inp = document.getElementById('drvPromptInput');
     inp.value = '';
     inp.placeholder = 'Contoh: Akta Perusahaan, NIB, Kontrak...';
+    document.getElementById('drvCustomCat').value = currentDriveCat !== 'All' ? currentDriveCat : 'Umum';
+    pickSwatch('#b8f83b', document.querySelector('.swatch-dot[data-color="#b8f83b"]'));
+    pickDriveIcon('fa-folder', document.querySelector('.ico-opt[data-icon="fa-folder"]'));
     const btn = document.getElementById('drvPromptSubmit');
     btn.textContent = 'Buat Folder';
     btn.style.background = 'var(--lime-solid)';
@@ -596,13 +764,20 @@ function openFolderModal() {
     setTimeout(() => inp.focus(), 60);
 }
 
-function renameDriveItem(id, oldName) {
-    drvPromptAction = { type: 'rename', id: id };
-    document.getElementById('drvPromptTitle').textContent = 'Ubah Nama';
+function openCustomizeModal(it) {
+    drvPromptAction = { type: 'rename', id: it.id };
+    document.getElementById('drvPromptTitle').textContent = it.type === 'folder' ? 'Edit Folder & Warna' : 'Edit File & Warna';
     document.getElementById('drvPromptInputWrap').style.display = 'flex';
+    document.getElementById('drvCustomFields').style.display = 'flex';
+    document.getElementById('drvIconPickerWrap').style.display = it.type === 'folder' ? 'flex' : 'none';
     document.getElementById('drvPromptDesc').style.display = 'none';
     const inp = document.getElementById('drvPromptInput');
-    inp.value = oldName;
+    inp.value = it.name;
+    document.getElementById('drvCustomCat').value = it.category || 'Umum';
+    const cVal = it.color || (it.type === 'folder' ? '#b8f83b' : '#3f3f46');
+    pickSwatch(cVal, document.querySelector(`.swatch-dot[data-color="${cVal}"]`));
+    const icVal = it.icon || 'fa-folder';
+    pickDriveIcon(icVal, document.querySelector(`.ico-opt[data-icon="${icVal}"]`));
     const btn = document.getElementById('drvPromptSubmit');
     btn.textContent = 'Simpan';
     btn.style.background = 'var(--lime-solid)';
@@ -615,6 +790,7 @@ function deleteDriveItem(id, name) {
     drvPromptAction = { type: 'delete', id: id };
     document.getElementById('drvPromptTitle').textContent = 'Hapus Item';
     document.getElementById('drvPromptInputWrap').style.display = 'none';
+    document.getElementById('drvCustomFields').style.display = 'none';
     const desc = document.getElementById('drvPromptDesc');
     desc.style.display = 'block';
     desc.textContent = 'Yakin hapus "' + name + '" beserta seluruh isinya?';
@@ -629,19 +805,20 @@ async function submitDrvPrompt(e) {
     e.preventDefault();
     if (!drvPromptAction) return;
     const val = (document.getElementById('drvPromptInput').value || '').trim();
+    const cat = document.getElementById('drvCustomCat').value;
     if (drvPromptAction.type === 'create_folder') {
         if (!val) return;
         await fetch(@json(route('settings.legal.folder')), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' },
-            body: JSON.stringify({ parent_id: currentDriveParent, name: val })
+            body: JSON.stringify({ parent_id: currentDriveParent, name: val, color: selColor, category: cat, icon: selIcon })
         });
     } else if (drvPromptAction.type === 'rename') {
         if (!val) return;
         await fetch('/dashboard/settings/legal/rename/' + drvPromptAction.id, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' },
-            body: JSON.stringify({ name: val })
+            body: JSON.stringify({ name: val, color: selColor, category: cat, icon: selIcon })
         });
     } else if (drvPromptAction.type === 'delete') {
         await fetch('/dashboard/settings/legal/' + drvPromptAction.id, {

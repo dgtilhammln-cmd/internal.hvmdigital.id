@@ -103,6 +103,7 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
         Route::post('/settings/legal/folder', [SettingsController::class, 'legalCreateFolder'])->name('settings.legal.folder');
         Route::post('/settings/legal/upload', [SettingsController::class, 'legalUpload'])->name('settings.legal.upload');
         Route::post('/settings/legal/rename/{id}', [SettingsController::class, 'legalRename'])->whereNumber('id')->name('settings.legal.rename');
+        Route::post('/settings/legal/move/{id}', [SettingsController::class, 'legalMove'])->whereNumber('id')->name('settings.legal.move');
         Route::delete('/settings/legal/{id}', [SettingsController::class, 'legalDestroy'])->whereNumber('id')->name('settings.legal.destroy');
     });
 });
