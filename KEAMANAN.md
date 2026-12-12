@@ -12,9 +12,10 @@ Dokumen ini merangkum seluruh mekanisme keamanan yang diterapkan pada `internal.
    - **Global Per-Account Lockout (Lintas IP):** Maksimal **10x gagal login** untuk akun yang sama dari **IP mana pun** (melindungi dari bot AI dengan rotasi proxy residensial). Jika tercapai, akun dikunci 15 menit dan dicatat di `security_logs` (`login_lockout`).
 2. **Validasi Status Akun Aktif**
    - Akun dengan `status = 'inactive'` langsung ditolak saat login maupun saat masih memiliki sesi/cookie aktif.
-3. **Password Hashing & Regenerasi Sesi**
+3. **Password Hashing, Regenerasi Sesi & 2FA TOTP (Super Admin)**
    - Password disimpan menggunakan `Hash::make()` (bcrypt) dan verifikasi via `Hash::check()`.
    - Setiap login sukses memanggil `$request->session()->regenerate()` untuk mencegah Session Fixation.
+   - **2FA Authenticator (RFC 6238 TOTP):** Super Admin dapat mengaktifkan kode 6 digit (Google/Microsoft Authenticator) di **Settings -> Keamanan**. Secret TOTP disimpan terenkripsi (`Crypt::encryptString`) di `teams.totp_secret` dan diverifikasi di `/login/2fa` (dengan limit 5 percobaan/5 menit + log `2fa_failed`).
 
 ---
 
@@ -52,8 +53,10 @@ Dokumen ini merangkum seluruh mekanisme keamanan yang diterapkan pada `internal.
 2. **Auto-Freeze Akun Internal**
    - Jika suatu akun melakukan **5x percobaan bypass (`403`) dalam 5 menit**, sistem otomatis membekukan akun (`status = 'inactive'`), menaikkan `token_version`, mencatat `auto_freeze`, dan memutus sesi seketika.
 3. **HTTP Security Headers Global (`App\Http\Middleware\SecurityHeaders`)**
-   - `X-Frame-Options: SAMEORIGIN` & `Content-Security-Policy` (`frame-ancestors 'self'`) untuk mencegah clickjacking & membatasi sumber skrip.
+   - `X-Frame-Options: SAMEORIGIN` & `Content-Security-Policy` (`frame-ancestors 'self'`, `object-src 'none'`, tanpa `'unsafe-eval'`, serta whitelist CDN ketat `unpkg.com`, `cdnjs.cloudflare.com`, `cdn.jsdelivr.net`).
    - `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, dan `Strict-Transport-Security` (saat HTTPS).
+4. **Penyimpanan Privat HVM Cloud (`storage/app/private/cloud_drive`)**
+   - File yang diunggah ke HVM Cloud disimpan di direktori privat di luar `public/` dan hanya bisa diakses lewat `GET /dashboard/cloud/file/{id}` (`CloudController::serve`) yang dilindungi middleware `auth.team` dan `page.access:cloud`. File lama di `/uploads/legal_drive/` otomatis dimigrasikan ke penyimpanan privat saat diakses.
 
 ---
 

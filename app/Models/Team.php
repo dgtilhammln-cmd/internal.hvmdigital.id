@@ -15,12 +15,14 @@ class Team extends Model
     protected $fillable = [
         'team_id', 'name', 'position', 'phone', 'jobdesk', 'education',
         'start_date', 'end_date', 'photo', 'id_card', 'email', 'password',
-        'role', 'allowed_pages', 'token_version', 'app_lock_type', 'app_lock_hash', 'status', 'whatsapp', 'domicile',
+        'role', 'allowed_pages', 'token_version', 'totp_secret', 'totp_enabled',
+        'app_lock_type', 'app_lock_hash', 'status', 'whatsapp', 'domicile',
     ];
 
     protected $casts = [
         'allowed_pages' => 'array',
+        'totp_enabled'  => 'boolean',
     ];
 
-    protected $hidden = ['password', 'app_lock_hash'];
+    protected $hidden = ['password', 'app_lock_hash', 'totp_secret'];
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Team;
 use App\Support\SecurityAudit;
+use App\Support\TotpService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
@@ -66,22 +67,17 @@ class AuthController extends Controller
             if ($team->password && Hash::check($pass, $team->password)) {
                 RateLimiter::clear($throttleKey);
                 RateLimiter::clear($accountKey);
-                $tv = (int) ($team->token_version ?? 1);
-                $request->session()->regenerate();
-                $request->session()->put([
-                    'admin'         => $team->name,
-                    'role'          => $team->role ?? 'admin',
-                    'team_id'       => $team->team_id,
-                    'token_version' => $tv,
-                    'hvm_locked'    => false,
-                ]);
-                Cookie::queue('hvm_stay_token', Crypt::encryptString(json_encode([
-                    'type' => 'team',
-                    'id'   => $team->team_id,
-                    'tv'   => $tv,
-                ])), 43200, '/', null, $request->isSecure(), true, false, 'lax');
 
-                return redirect()->route('dashboard');
+                if (($team->totp_enabled ?? false) && !empty($team->totp_secret)) {
+                    $request->session()->regenerate();
+                    $request->session()->put('pending_2fa', [
+                        'team_id'    => $team->team_id,
+                        'expires_at' => now()->addMinutes(5)->timestamp,
+                    ]);
+                    return redirect()->route('login.2fa');
+                }
+
+                return $this->completeTeamLogin($request, $team);
             }
 
             RateLimiter::hit($throttleKey, 60);
@@ -133,6 +129,76 @@ class AuthController extends Controller
         return back()
             ->withInput(['username' => $input])
             ->with('login_error', 'Akun tidak ditemukan. Periksa kembali email atau username Anda.');
+    }
+
+    public function show2fa(Request $request): View|RedirectResponse
+    {
+        $pending = $request->session()->get('pending_2fa');
+        if (!is_array($pending) || empty($pending['team_id']) || ($pending['expires_at'] ?? 0) < time()) {
+            $request->session()->forget('pending_2fa');
+            return redirect()->route('login');
+        }
+
+        return view('auth.totp');
+    }
+
+    public function verify2fa(Request $request): RedirectResponse
+    {
+        $pending = $request->session()->get('pending_2fa');
+        if (!is_array($pending) || empty($pending['team_id']) || ($pending['expires_at'] ?? 0) < time()) {
+            $request->session()->forget('pending_2fa');
+            return redirect()->route('login')->with('login_error', 'Sesi 2FA kedaluwarsa. Silakan login ulang.');
+        }
+
+        $teamId = (string) $pending['team_id'];
+        $rateKey = '2fa_verify:' . $teamId;
+        if (RateLimiter::tooManyAttempts($rateKey, 5)) {
+            $sec = RateLimiter::availableIn($rateKey);
+            return back()->with('totp_error', "Terlalu banyak percobaan 2FA. Coba lagi dalam {$sec} detik.");
+        }
+
+        $team = Team::where('team_id', $teamId)->first();
+        if (!$team || ($team->status ?? 'active') === 'inactive' || empty($team->totp_secret)) {
+            $request->session()->forget('pending_2fa');
+            return redirect()->route('login');
+        }
+
+        try {
+            $secret = Crypt::decryptString($team->totp_secret);
+        } catch (\Throwable $e) {
+            return back()->with('totp_error', 'Konfigurasi 2FA tidak valid.');
+        }
+
+        $code = (string) $request->input('code', '');
+        if (!TotpService::verifyCode($secret, $code, 1)) {
+            RateLimiter::hit($rateKey, 300);
+            SecurityAudit::log('2fa_failed', $team->team_id, $team->name, '/login/2fa', 'Kode 2FA Authenticator salah.', $request);
+            return back()->with('totp_error', 'Kode Authenticator salah atau kedaluwarsa.');
+        }
+
+        RateLimiter::clear($rateKey);
+        $request->session()->forget('pending_2fa');
+        return $this->completeTeamLogin($request, $team);
+    }
+
+    private function completeTeamLogin(Request $request, Team $team): RedirectResponse
+    {
+        $tv = (int) ($team->token_version ?? 1);
+        $request->session()->regenerate();
+        $request->session()->put([
+            'admin'         => $team->name,
+            'role'          => $team->role ?? 'admin',
+            'team_id'       => $team->team_id,
+            'token_version' => $tv,
+            'hvm_locked'    => false,
+        ]);
+        Cookie::queue('hvm_stay_token', Crypt::encryptString(json_encode([
+            'type' => 'team',
+            'id'   => $team->team_id,
+            'tv'   => $tv,
+        ])), 43200, '/', null, $request->isSecure(), true, false, 'lax');
+
+        return redirect()->route('dashboard');
     }
 
     public function logout(Request $request): RedirectResponse

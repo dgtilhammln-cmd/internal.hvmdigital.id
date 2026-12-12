@@ -6,6 +6,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class CloudController extends Controller
 {
@@ -61,6 +62,9 @@ class CloudController extends Controller
             $tm = $it->created_by ? ($teamsMap[$it->created_by] ?? null) : null;
             $it->creator_photo = $tm->photo ?? null;
             $it->creator_role = $tm->position ?? 'HVM Team';
+            if ($it->type === 'file') {
+                $it->file_path = route('cloud.file', ['id' => $it->id], false);
+            }
             return $it;
         });
 
@@ -111,7 +115,7 @@ class CloudController extends Controller
         }
 
         $parentId = $request->input('parent_id') ? (int) $request->input('parent_id') : null;
-        $dir = public_path('uploads/legal_drive');
+        $dir = storage_path('app/private/cloud_drive');
         if (!is_dir($dir)) {
             @mkdir($dir, 0755, true);
         }
@@ -133,7 +137,7 @@ class CloudController extends Controller
                 'parent_id'  => $parentId,
                 'type'       => 'file',
                 'name'       => mb_substr($origName, 0, 240),
-                'file_path'  => '/uploads/legal_drive/' . $storedName,
+                'file_path'  => 'private:' . $storedName,
                 'file_ext'   => $ext,
                 'file_size'  => $size,
                 'created_by' => (string) $request->session()->get('admin', ''),
@@ -195,6 +199,49 @@ class CloudController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    public function serve(Request $request, int $id): BinaryFileResponse
+    {
+        $item = DB::table('company_drive_items')->where('id', $id)->where('type', 'file')->first();
+        if (!$item || empty($item->file_path)) {
+            abort(404);
+        }
+
+        $privateDir = storage_path('app/private/cloud_drive');
+        if (!is_dir($privateDir)) {
+            @mkdir($privateDir, 0755, true);
+        }
+
+        if (str_starts_with((string) $item->file_path, 'private:')) {
+            $diskPath = $privateDir . DIRECTORY_SEPARATOR . basename(substr((string) $item->file_path, 8));
+        } else {
+            $legacyPath = public_path(ltrim((string) $item->file_path, '/'));
+            $filename = basename($legacyPath);
+            $migratedPath = $privateDir . DIRECTORY_SEPARATOR . $filename;
+            if (is_file($legacyPath) && @rename($legacyPath, $migratedPath)) {
+                DB::table('company_drive_items')->where('id', $id)->update(['file_path' => 'private:' . $filename]);
+                $diskPath = $migratedPath;
+            } elseif (is_file($migratedPath)) {
+                $diskPath = $migratedPath;
+            } else {
+                $diskPath = $legacyPath;
+            }
+        }
+
+        if (!is_file($diskPath)) {
+            abort(404);
+        }
+
+        $safeName = str_replace(['"', "\r", "\n"], '', basename((string) $item->name));
+        if ($request->boolean('dl')) {
+            return response()->download($diskPath, $safeName);
+        }
+
+        return response()->file($diskPath, [
+            'Content-Disposition' => 'inline; filename="' . $safeName . '"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function destroy(int $id): JsonResponse
     {
         $this->deleteRecursive($id);
@@ -212,7 +259,11 @@ class CloudController extends Controller
                 $this->deleteRecursive((int) $childId);
             }
         } elseif (!empty($item->file_path)) {
-            $fp = public_path(ltrim($item->file_path, '/'));
+            if (str_starts_with((string) $item->file_path, 'private:')) {
+                $fp = storage_path('app/private/cloud_drive/' . basename(substr((string) $item->file_path, 8)));
+            } else {
+                $fp = public_path(ltrim((string) $item->file_path, '/'));
+            }
             if (is_file($fp)) {
                 @unlink($fp);
             }

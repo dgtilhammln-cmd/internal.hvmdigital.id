@@ -175,6 +175,48 @@
     </form>
 </div>
 
+@if(session('role') === 'super_admin' && session('team_id'))
+<div class="s-card" style="margin-top:14px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <div>
+            <div style="font-size:0.92rem;font-weight:800;color:var(--text);"><i class="fa-solid fa-mobile-screen-button" style="color:var(--lime-solid);"></i> 2FA Authenticator (TOTP)</div>
+            <div style="font-size:0.72rem;color:var(--text-muted);">Lapisan wajib kode 6 digit Google / Microsoft Authenticator saat Super Admin login.</div>
+        </div>
+        @if(!empty($totpEnabled))
+            <span style="padding:4px 10px;border-radius:999px;background:rgba(184,248,59,0.16);color:var(--lime-solid);font-size:0.7rem;font-weight:800;">AKTIF</span>
+        @else
+            <span style="padding:4px 10px;border-radius:999px;background:var(--pill-bg);color:var(--text-muted);font-size:0.7rem;font-weight:700;">NONAKTIF</span>
+        @endif
+    </div>
+
+    @if(!empty($totpEnabled))
+        <form method="POST" action="{{ route('settings.2fa.disable') }}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            @csrf
+            <input type="text" name="code" class="f-inp" inputmode="numeric" maxlength="6" placeholder="Kode 6 digit" style="max-width:160px;" required>
+            <button type="submit" style="padding:10px 16px;border-radius:999px;border:1px solid rgba(248,113,113,0.4);background:rgba(248,113,113,0.12);color:#f87171;font-weight:700;font-size:0.78rem;cursor:pointer;">Nonaktifkan 2FA</button>
+        </form>
+    @elseif(!empty($totpPendingSecret))
+        <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:12px;border-radius:14px;background:var(--pill-bg);border:1px solid var(--card-border);">
+            <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data={{ urlencode($totpUri) }}" alt="QR 2FA" style="width:140px;height:140px;border-radius:12px;background:#fff;padding:6px;">
+            <div style="flex:1;min-width:200px;">
+                <div style="font-size:0.76rem;color:var(--text-muted);margin-bottom:6px;">Scan QR di aplikasi Authenticator, atau masukkan kunci manual:</div>
+                <div style="font-family:monospace;font-size:0.86rem;font-weight:800;color:var(--lime-solid);background:var(--card-bg);padding:6px 10px;border-radius:8px;display:inline-block;margin-bottom:10px;">{{ $totpPendingSecret }}</div>
+                <form method="POST" action="{{ route('settings.2fa.confirm') }}" style="display:flex;gap:8px;flex-wrap:wrap;">
+                    @csrf
+                    <input type="text" name="code" class="f-inp" inputmode="numeric" maxlength="6" placeholder="Masukkan 6 digit OTP" style="max-width:175px;" required>
+                    <button type="submit" class="btn-prim" style="padding:9px 18px;">Konfirmasi &amp; Aktifkan</button>
+                </form>
+            </div>
+        </div>
+    @else
+        <form method="POST" action="{{ route('settings.2fa.setup') }}">
+            @csrf
+            <button type="submit" class="btn-prim" style="padding:9px 18px;"><i class="fa-solid fa-qrcode"></i> Setup 2FA Authenticator</button>
+        </form>
+    @endif
+</div>
+@endif
+
 <div class="s-card" style="margin-top:14px;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
         <div>

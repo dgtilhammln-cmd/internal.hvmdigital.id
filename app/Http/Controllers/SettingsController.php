@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Services\AiClientService;
+use App\Support\TotpService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
@@ -25,20 +27,29 @@ class SettingsController extends Controller
         $internalSettings = DB::table('internal_settings')->pluck('setting_value', 'setting_key')->toArray();
 
         $lockType = 'none';
+        $totpEnabled = false;
         $teamId = $request->session()->get('team_id');
+        $teamEmail = $request->session()->get('admin', 'admin');
         if ($teamId) {
-            $team = DB::table('teams')->where('team_id', $teamId)->first(['app_lock_type', 'app_lock_hash']);
+            $team = DB::table('teams')->where('team_id', $teamId)->first(['app_lock_type', 'app_lock_hash', 'totp_enabled', 'email']);
             if ($team && !empty($team->app_lock_hash) && in_array($team->app_lock_type, ['pin', 'pattern'], true)) {
                 $lockType = $team->app_lock_type;
             }
+            $totpEnabled = (bool) ($team->totp_enabled ?? false);
+            if (!empty($team->email)) {
+                $teamEmail = $team->email;
+            }
         }
+
+        $totpPendingSecret = $request->session()->get('totp_setup_secret');
+        $totpUri = $totpPendingSecret ? TotpService::getOtpAuthUri('HVM Digital', $teamEmail, $totpPendingSecret) : null;
 
         $securityLogs = [];
         if ($activeTab === 'security' && \Illuminate\Support\Facades\Schema::hasTable('security_logs')) {
             $securityLogs = DB::table('security_logs')->orderByDesc('id')->limit(20)->get();
         }
 
-        return view('settings.index', compact('activeTab', 'aiSettings', 'internalSettings', 'lockType', 'securityLogs'));
+        return view('settings.index', compact('activeTab', 'aiSettings', 'internalSettings', 'lockType', 'securityLogs', 'totpEnabled', 'totpPendingSecret', 'totpUri'));
     }
 
     public function saveAi(Request $request): RedirectResponse
@@ -304,5 +315,80 @@ class SettingsController extends Controller
     private function lockCacheKey(Request $request, string $teamId): string
     {
         return 'hvm_lock_state:' . sha1($teamId . '|' . $request->ip());
+    }
+
+    public function setupTotp(Request $request): RedirectResponse
+    {
+        $teamId = $request->session()->get('team_id');
+        if (!$teamId || $request->session()->get('role') !== 'super_admin') {
+            return redirect()->route('settings.index', ['tab' => 'security'])
+                ->with('error_msg', '2FA Authenticator hanya tersedia untuk akun Super Admin.');
+        }
+
+        $request->session()->put('totp_setup_secret', TotpService::generateSecret(16));
+        return redirect()->route('settings.index', ['tab' => 'security']);
+    }
+
+    public function confirmTotp(Request $request): RedirectResponse
+    {
+        $teamId = $request->session()->get('team_id');
+        $secret = (string) $request->session()->get('totp_setup_secret', '');
+        $code = (string) $request->input('code', '');
+
+        if (!$teamId || $secret === '') {
+            return redirect()->route('settings.index', ['tab' => 'security'])
+                ->with('error_msg', 'Sesi setup 2FA tidak ditemukan. Silakan mulai ulang.');
+        }
+
+        if (!TotpService::verifyCode($secret, $code, 1)) {
+            return redirect()->route('settings.index', ['tab' => 'security'])
+                ->with('error_msg', 'Kode Authenticator tidak valid. Pastikan jam HP Anda sinkron.');
+        }
+
+        $curTv = (int) (DB::table('teams')->where('team_id', $teamId)->value('token_version') ?? 1);
+        $newTv = $curTv + 1;
+        DB::table('teams')->where('team_id', $teamId)->update([
+            'totp_secret'   => Crypt::encryptString($secret),
+            'totp_enabled'  => true,
+            'token_version' => $newTv,
+        ]);
+        $request->session()->put('token_version', $newTv);
+        $request->session()->forget('totp_setup_secret');
+
+        return redirect()->route('settings.index', ['tab' => 'security'])
+            ->with('popup', '2FA Authenticator berhasil diaktifkan!');
+    }
+
+    public function disableTotp(Request $request): RedirectResponse
+    {
+        $teamId = $request->session()->get('team_id');
+        if (!$teamId) {
+            return redirect()->route('settings.index', ['tab' => 'security']);
+        }
+
+        $team = DB::table('teams')->where('team_id', $teamId)->first(['totp_secret', 'totp_enabled']);
+        if (!$team || !$team->totp_enabled || empty($team->totp_secret)) {
+            return redirect()->route('settings.index', ['tab' => 'security']);
+        }
+
+        try {
+            $secret = Crypt::decryptString($team->totp_secret);
+        } catch (\Throwable $e) {
+            $secret = '';
+        }
+
+        $code = (string) $request->input('code', '');
+        if ($secret === '' || !TotpService::verifyCode($secret, $code, 1)) {
+            return redirect()->route('settings.index', ['tab' => 'security'])
+                ->with('error_msg', 'Masukkan kode 6 digit Authenticator yang benar untuk menonaktifkan 2FA.');
+        }
+
+        DB::table('teams')->where('team_id', $teamId)->update([
+            'totp_secret'  => null,
+            'totp_enabled' => false,
+        ]);
+
+        return redirect()->route('settings.index', ['tab' => 'security'])
+            ->with('popup', '2FA Authenticator dinonaktifkan.');
     }
 }

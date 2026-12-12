@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Team;
 use App\Support\PageAccess;
+use App\Support\TotpService;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -132,5 +134,103 @@ class SecurityHardeningTest extends TestCase
         $fresh = Team::find($staff->team_id);
         $this->assertSame('inactive', $fresh->status);
         $this->assertSame(2, (int) $fresh->token_version);
+    }
+
+    public function test_totp_2fa_challenge_and_verification_for_super_admin(): void
+    {
+        $secret = TotpService::generateSecret(16);
+        $email = 'super2fa9995@hvmdigital.id';
+        Team::create([
+            'team_id'       => '9995',
+            'name'          => 'Super 2FA',
+            'role'          => 'super_admin',
+            'status'        => 'active',
+            'email'         => $email,
+            'password'      => Hash::make('SuperPass99!'),
+            'totp_secret'   => Crypt::encryptString($secret),
+            'totp_enabled'  => true,
+            'token_version' => 1,
+        ]);
+
+        RateLimiter::clear(strtolower($email) . '|127.0.0.1');
+        RateLimiter::clear('login_acct:' . sha1(strtolower($email)));
+        RateLimiter::clear('2fa_verify:9995');
+
+        $res = $this->post('/login', ['username' => $email, 'password' => 'SuperPass99!']);
+        $res->assertRedirect('/login/2fa');
+        $this->assertNull(session('admin'));
+
+        // Wrong OTP fails
+        $this->post('/login/2fa', ['code' => '000000'])->assertRedirect();
+        $this->assertNull(session('admin'));
+
+        // Valid OTP completes login
+        $validCode = TotpService::codeAt($secret, (int) floor(time() / 30));
+        $okRes = $this->post('/login/2fa', ['code' => $validCode]);
+        $okRes->assertRedirect('/dashboard');
+        $this->assertSame('Super 2FA', session('admin'));
+    }
+
+    public function test_private_cloud_file_requires_cloud_permission(): void
+    {
+        $privateDir = storage_path('app/private/cloud_drive');
+        if (!is_dir($privateDir)) {
+            @mkdir($privateDir, 0755, true);
+        }
+        $fname = 'test_secret_' . bin2hex(random_bytes(4)) . '.txt';
+        $fpath = $privateDir . DIRECTORY_SEPARATOR . $fname;
+        file_put_contents($fpath, 'rahasia perusahaan');
+
+        $fileId = DB::table('company_drive_items')->insertGetId([
+            'type'       => 'file',
+            'name'       => 'Dokumen Rahasia.txt',
+            'file_path'  => 'private:' . $fname,
+            'file_ext'   => 'txt',
+            'file_size'  => 18,
+            'created_by' => 'Admin',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        try {
+            $deniedStaff = Team::create([
+                'team_id'       => '9996',
+                'name'          => 'No Cloud Staff',
+                'role'          => 'staff',
+                'status'        => 'active',
+                'allowed_pages' => ['clients'],
+                'token_version' => 1,
+            ]);
+            $this->withSession([
+                'admin'         => $deniedStaff->name,
+                'role'          => 'staff',
+                'team_id'       => $deniedStaff->team_id,
+                'token_version' => 1,
+            ])->get('/dashboard/cloud/file/' . $fileId)->assertStatus(403);
+
+            $allowedStaff = Team::create([
+                'team_id'       => '9997',
+                'name'          => 'Cloud Staff',
+                'role'          => 'staff',
+                'status'        => 'active',
+                'allowed_pages' => ['cloud'],
+                'token_version' => 1,
+            ]);
+            $this->withSession([
+                'admin'         => $allowedStaff->name,
+                'role'          => 'staff',
+                'team_id'       => $allowedStaff->team_id,
+                'token_version' => 1,
+            ])->get('/dashboard/cloud/file/' . $fileId)->assertOk();
+        } finally {
+            @unlink($fpath);
+        }
+    }
+
+    public function test_csp_has_no_unsafe_eval_and_blocks_objects(): void
+    {
+        $csp = (string) $this->get('/')->headers->get('Content-Security-Policy');
+        $this->assertStringNotContainsString("'unsafe-eval'", $csp);
+        $this->assertStringContainsString("object-src 'none'", $csp);
     }
 }

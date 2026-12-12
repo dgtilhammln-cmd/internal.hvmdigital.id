@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:15,1')->name('login.post');
+Route::get('/login/2fa', [AuthController::class, 'show2fa'])->name('login.2fa');
+Route::post('/login/2fa', [AuthController::class, 'verify2fa'])->middleware('throttle:10,1')->name('login.2fa.verify');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
@@ -48,6 +50,7 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
     Route::middleware(['page.access:cloud'])->group(function () {
         Route::get('/cloud', [CloudController::class, 'index'])->name('cloud.index');
         Route::get('/cloud/list', [CloudController::class, 'list'])->name('cloud.list');
+        Route::get('/cloud/file/{id}', [CloudController::class, 'serve'])->whereNumber('id')->name('cloud.file');
         Route::post('/cloud/folder', [CloudController::class, 'createFolder'])->name('cloud.folder');
         Route::post('/cloud/upload', [CloudController::class, 'upload'])->name('cloud.upload');
         Route::post('/cloud/rename/{id}', [CloudController::class, 'rename'])->whereNumber('id')->name('cloud.rename');
@@ -133,5 +136,8 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
         Route::post('/settings/ai/test', [SettingsController::class, 'testAi'])->name('settings.ai.test');
         Route::post('/settings/internal', [SettingsController::class, 'saveInternal'])->name('settings.internal.save');
         Route::post('/settings/security', [SettingsController::class, 'saveSecurity'])->name('settings.security.save');
+        Route::post('/settings/2fa/setup', [SettingsController::class, 'setupTotp'])->name('settings.2fa.setup');
+        Route::post('/settings/2fa/confirm', [SettingsController::class, 'confirmTotp'])->name('settings.2fa.confirm');
+        Route::post('/settings/2fa/disable', [SettingsController::class, 'disableTotp'])->name('settings.2fa.disable');
     });
 });
