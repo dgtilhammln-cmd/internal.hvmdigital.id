@@ -4,29 +4,54 @@
 
 @push('styles')
 <style>
-.mod-head { display:flex; justify-content:space-between; align-items:center; gap:14px; margin-bottom:20px; flex-wrap:wrap; }
-.mod-head h1 { font-size:1.6rem; font-weight:900; color:var(--text); }
+.mod-head { display:flex; justify-content:space-between; align-items:center; gap:14px; margin-bottom:18px; flex-wrap:wrap; }
+.mod-head h1 { font-size:1.6rem; font-weight:700; color:var(--text); letter-spacing:-0.3px; }
 .mod-head p { font-size:0.8rem; color:var(--text-muted); margin-top:3px; }
-.btn-prim { display:inline-flex; align-items:center; gap:8px; background:var(--lime-solid); color:var(--lime-ink); border:none; border-radius:999px; padding:10px 18px; font-size:0.8rem; font-weight:800; cursor:pointer; font-family:inherit; }
-.kpi-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:18px; }
-.kpi-box { background:var(--card-bg); border:1px solid var(--card-border); border-radius:20px; padding:16px 18px; box-shadow:var(--card-shadow); display:flex; align-items:center; gap:12px; }
-.kpi-ico { width:40px; height:40px; border-radius:13px; background:var(--lime-solid); color:var(--lime-ink); display:flex; align-items:center; justify-content:center; font-size:0.95rem; flex-shrink:0; }
-.kpi-val { font-size:1.3rem; font-weight:900; color:var(--text); }
-.kpi-lbl { font-size:0.68rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; }
-.filter-bar { background:var(--card-bg); border:1px solid var(--card-border); border-radius:20px; padding:14px 16px; box-shadow:var(--card-shadow); display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:18px; }
-.f-inp { background:var(--input-bg); border:1px solid var(--input-border); border-radius:12px; padding:9px 14px; color:var(--text); font-size:0.84rem; font-family:inherit; outline:none; }
+.btn-prim { display:inline-flex; align-items:center; gap:7px; background:var(--lime-solid); color:var(--lime-ink); border:none; border-radius:999px; padding:9px 16px; font-size:0.78rem; font-weight:800; cursor:pointer; font-family:inherit; white-space:nowrap; }
+.kpi-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px; }
+.kpi-box { background:var(--card-bg); border:1px solid var(--card-border); border-radius:16px; padding:12px 14px; box-shadow:var(--card-shadow); display:flex; align-items:center; gap:10px; }
+.kpi-ico { width:34px; height:34px; border-radius:10px; background:var(--lime-solid); color:var(--lime-ink); display:flex; align-items:center; justify-content:center; font-size:0.85rem; flex-shrink:0; }
+.kpi-val { font-size:1.15rem; font-weight:800; color:var(--text); line-height:1.1; }
+.kpi-lbl { font-size:0.62rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.4px; }
+
+.lead-toolbar { display:flex; align-items:center; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+.lead-search { flex:1; min-width:180px; position:relative; }
+.lead-search i { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:0.78rem; pointer-events:none; }
+.lead-search input { width:100%; background:var(--card-bg); border:1px solid var(--card-border); border-radius:999px; padding:9px 14px 9px 33px; color:var(--text); font-size:0.8rem; font-family:inherit; outline:none; }
+.stage-pills { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
+.stage-pills::-webkit-scrollbar { display:none; }
+.stage-pill { padding:7px 13px; border-radius:999px; border:1px solid var(--card-border); background:var(--card-bg); color:var(--text-muted); font-size:0.74rem; font-weight:700; text-decoration:none; white-space:nowrap; transition:0.15s; }
+.stage-pill.active { background:#ffffff; color:#111318; border-color:transparent; font-weight:800; }
+html[data-theme="light"] .stage-pill.active { background:#111318; color:#ffffff; }
+.f-inp { background:var(--input-bg); border:1px solid var(--input-border); border-radius:12px; padding:9px 14px; color:var(--text); font-size:0.84rem; font-family:inherit; outline:none; width:100%; }
+
 .p-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
-.p-card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:22px; padding:18px; box-shadow:var(--card-shadow); display:flex; flex-direction:column; gap:10px; min-width:0; }
-.p-top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
-.p-name { font-size:0.94rem; font-weight:800; color:var(--text); }
-.p-sub { font-size:0.72rem; color:var(--text-muted); }
-.p-badge { padding:4px 10px; border-radius:999px; font-size:0.65rem; font-weight:800; background:var(--pill-bg); color:var(--text); white-space:nowrap; }
-.p-badge.deal { background:var(--lime-solid); color:var(--lime-ink); }
-.p-badge.lost { background:rgba(255,90,90,0.14); color:var(--neon-red); }
-.p-actions { display:flex; gap:8px; margin-top:auto; padding-top:8px; border-top:1px solid var(--divider); }
-.p-btn { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:5px; padding:8px 10px; border-radius:12px; background:var(--pill-bg); border:1px solid var(--card-border); color:var(--text); font-size:0.72rem; font-weight:700; cursor:pointer; font-family:inherit; }
-.p-btn.sync { background:var(--lime-solid); color:var(--lime-ink); border-color:transparent; }
-.p-btn.del { flex:0 0 38px; color:var(--neon-red); }
+.lead-wrap { position:relative; padding-top:2px; min-width:0; }
+.lead-notch-btn { position:absolute; top:2px; right:0; width:40px; height:40px; border-radius:50%; border:1px solid var(--card-border); background:var(--card-solid); color:var(--text); display:inline-flex; align-items:center; justify-content:center; font-size:0.82rem; cursor:pointer; z-index:4; box-shadow:0 4px 12px rgba(0,0,0,0.22); transition:transform 0.15s, border-color 0.15s; }
+.lead-notch-btn:hover { transform:scale(1.07); border-color:var(--lime-solid); }
+.lead-card {
+    background:var(--card-bg); border:1px solid var(--card-border); border-radius:24px;
+    padding:18px; box-shadow:var(--card-shadow); display:flex; flex-direction:column; gap:14px; min-width:0;
+    clip-path:polygon(0 0, calc(100% - 54px) 0, calc(100% - 46px) 44px, 100% 44px, 100% 100%, 0 100%);
+    transition:border-color 0.2s, transform 0.2s; cursor:pointer;
+}
+.lead-card:hover { border-color:var(--lime-solid); transform:translateY(-2px); }
+.lead-ava { width:46px; height:46px; border-radius:50%; background:var(--pill-bg); border:1px solid var(--card-border); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.92rem; color:var(--text); flex-shrink:0; }
+.lead-title { font-size:1.12rem; font-weight:700; color:var(--text); line-height:1.22; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lead-sub { font-size:0.75rem; color:var(--text-muted); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lead-bottom { display:flex; justify-content:space-between; align-items:flex-end; gap:10px; margin-top:auto; }
+.lead-lbl { font-size:0.62rem; font-weight:700; color:var(--text-muted); margin-bottom:5px; }
+.lead-pills { display:flex; gap:5px; flex-wrap:wrap; align-items:center; }
+.lead-pill { background:var(--pill-bg); border:1px solid var(--card-border); color:var(--text); padding:4px 9px; border-radius:999px; font-size:0.66rem; font-weight:700; white-space:nowrap; text-decoration:none; display:inline-flex; align-items:center; gap:4px; }
+.lead-pill-btn { width:26px; height:26px; border-radius:50%; background:var(--pill-bg); border:1px solid var(--card-border); color:var(--text-muted); display:inline-flex; align-items:center; justify-content:center; font-size:0.68rem; cursor:pointer; text-decoration:none; }
+.lead-pill-btn.sync { width:auto; padding:0 9px; border-radius:999px; background:var(--lime-solid); color:var(--lime-ink); border-color:transparent; font-weight:800; font-size:0.64rem; gap:4px; }
+.lead-pill-btn.del:hover { color:var(--neon-red); border-color:var(--neon-red); }
+.lead-meter { text-align:right; flex-shrink:0; }
+.lead-meter-lbl { font-size:0.66rem; font-weight:700; color:var(--text); margin-bottom:5px; white-space:nowrap; }
+.dot-meter { display:flex; gap:4px; justify-content:flex-end; }
+.dot-m { width:9px; height:9px; border-radius:50%; background:rgba(255,255,255,0.12); }
+html[data-theme="light"] .dot-m { background:rgba(17,24,39,0.12); }
+
 .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.75); backdrop-filter:blur(6px); z-index:10000; display:none; align-items:center; justify-content:center; padding:18px; }
 .modal-overlay.active { display:flex; }
 .modal-box { background:var(--card-solid); border:1px solid var(--card-border); border-radius:22px; width:100%; max-width:540px; max-height:90vh; overflow-y:auto; padding:24px; }
@@ -37,7 +62,13 @@
 .f-grp label { font-size:0.65rem; font-weight:800; text-transform:uppercase; color:var(--text-muted); }
 .toast-msg { position:fixed; top:20px; right:20px; z-index:100001; background:#17181e; color:#fff; padding:12px 18px; border-radius:14px; font-size:0.82rem; font-weight:700; display:flex; align-items:center; gap:8px; }
 @media(max-width:1180px) { .p-grid { grid-template-columns:repeat(2,1fr); } .kpi-4 { grid-template-columns:repeat(2,1fr); } }
-@media(max-width:768px) { .p-grid { grid-template-columns:1fr; } .f-grid { grid-template-columns:1fr; } .f-grp.full { grid-column:span 1; } }
+@media(max-width:768px) {
+    .mod-head { display:none; }
+    .p-grid { grid-template-columns:1fr; gap:12px; }
+    .f-grid { grid-template-columns:1fr; }
+    .f-grp.full { grid-column:span 1; }
+    .kpi-4 { grid-template-columns:repeat(2,1fr); gap:8px; }
+}
 </style>
 @endpush
 
@@ -58,58 +89,80 @@
     <div class="kpi-box"><div class="kpi-ico"><i class="fa-solid fa-binoculars"></i></div><div><div class="kpi-val">{{ $totalProspects }}</div><div class="kpi-lbl">Total Prospek</div></div></div>
     <div class="kpi-box"><div class="kpi-ico"><i class="fa-solid fa-comments"></i></div><div><div class="kpi-val">{{ $negotiating }}</div><div class="kpi-lbl">Follow Up / Nego</div></div></div>
     <div class="kpi-box"><div class="kpi-ico"><i class="fa-solid fa-handshake"></i></div><div><div class="kpi-val">{{ $deals }}</div><div class="kpi-lbl">Deal</div></div></div>
-    <div class="kpi-box"><div class="kpi-ico"><i class="fa-solid fa-rotate"></i></div><div><div class="kpi-val">{{ $synced }}</div><div class="kpi-lbl">Synced to Client</div></div></div>
+    <div class="kpi-box"><div class="kpi-ico"><i class="fa-solid fa-rotate"></i></div><div><div class="kpi-val">{{ $synced }}</div><div class="kpi-lbl">Synced</div></div></div>
 </div>
 
-<form method="GET" action="{{ route('prospects.index') }}" class="filter-bar">
-    <input type="text" name="q" class="f-inp" style="flex:1 1 200px;" placeholder="Cari perusahaan, PIC, domain..." value="{{ $search }}">
-    <select name="status" class="f-inp" onchange="this.form.submit()">
-        <option value="">Semua Stage</option>
-        @foreach(['Prospecting','Follow Up','Negotiation','Deal','Lost'] as $st)
-            <option value="{{ $st }}" @selected($status === $st)>{{ $st }}</option>
+<div class="lead-toolbar">
+    <form method="GET" action="{{ route('prospects.index') }}" class="lead-search">
+        <input type="hidden" name="status" value="{{ $status }}">
+        <input type="hidden" name="tier" value="{{ $tier }}">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" name="q" placeholder="Cari perusahaan, PIC, domain..." value="{{ $search }}">
+    </form>
+    <div class="stage-pills">
+        <a href="{{ route('prospects.index', ['q' => $search]) }}" class="stage-pill {{ $status === '' ? 'active' : '' }}">All</a>
+        @foreach(['Deal' => '🔥 Deal', 'Negotiation' => 'Negotiation', 'Follow Up' => 'Follow Up', 'Prospecting' => 'Prospecting', 'Lost' => 'Lost'] as $stVal => $stLbl)
+            <a href="{{ route('prospects.index', ['status' => $stVal, 'q' => $search]) }}" class="stage-pill {{ $status === $stVal ? 'active' : '' }}">{{ $stLbl }}</a>
         @endforeach
-    </select>
-    <select name="tier" class="f-inp" onchange="this.form.submit()">
-        <option value="">Semua Tier</option>
-        @foreach(['UMKM','Perusahaan Menengah','Korporasi','Instansi / Pemerintah'] as $tr)
-            <option value="{{ $tr }}" @selected($tier === $tr)>{{ $tr }}</option>
-        @endforeach
-    </select>
-    <button type="submit" class="btn-prim" style="padding:9px 16px;">Filter</button>
-</form>
+    </div>
+    <button type="button" class="btn-prim" onclick="openProspectModal()"><i class="fa-solid fa-plus"></i> Prospek</button>
+</div>
 
 <div class="p-grid">
+    @php $dotColors = ['#f87171','#fb923c','#facc15','#a3e635','#4ade80']; @endphp
     @forelse($prospects as $p)
-        <div class="p-card">
-            <div class="p-top">
+        @php
+            $waClean = preg_replace('/[^0-9]/', '', (string) $p->wa);
+            if (str_starts_with($waClean, '0')) $waClean = '62' . substr($waClean, 1);
+            $dots = match($p->status) {
+                'Deal' => 5,
+                'Negotiation' => 4,
+                'Follow Up' => 3,
+                'Prospecting' => 2,
+                default => 1,
+            };
+            $stLabel = $p->status === 'Deal' ? '🔥 Deal' : $p->status;
+        @endphp
+        <div class="lead-wrap">
+            <button type="button" class="lead-notch-btn" title="Edit / Detail" onclick='editProspect(@json($p))'>
+                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            </button>
+            <div class="lead-card" onclick='editProspect(@json($p))'>
+                <div class="lead-ava">{{ strtoupper(substr((string) ($p->pic ?: $p->company_name), 0, 2)) }}</div>
+
                 <div style="min-width:0;">
-                    <div class="p-name">{{ $p->company_name }}</div>
-                    <div class="p-sub">{{ $p->pic ?: '-' }} {{ $p->jabatan ? '• '.$p->jabatan : '' }}</div>
+                    <div class="lead-title">{{ $p->company_name }}</div>
+                    <div class="lead-sub">{{ $p->pic ?: 'Tanpa PIC' }}{{ $p->jabatan ? ' (' . $p->jabatan . ')' : '' }}</div>
                 </div>
-                <span class="p-badge {{ $p->status === 'Deal' ? 'deal' : ($p->status === 'Lost' ? 'lost' : '') }}">{{ $p->status }}</span>
-            </div>
-            <div style="font-size:0.74rem;color:var(--text-muted);display:flex;gap:8px;flex-wrap:wrap;">
-                <span class="p-badge">{{ $p->tier }}</span>
-                @if($p->wa)<span class="p-badge"><i class="fa-brands fa-whatsapp"></i> {{ $p->wa }}</span>@endif
-            </div>
-            @if($p->catatan)
-                <div style="font-size:0.76rem;color:var(--text-muted);line-height:1.4;">{{ \Illuminate\Support\Str::limit($p->catatan, 90) }}</div>
-            @endif
-            <div class="p-actions">
-                <button type="button" class="p-btn" onclick='editProspect(@json($p))'><i class="fa-solid fa-pen"></i> Edit</button>
-                @if(!$p->is_synced)
-                    <form method="POST" action="{{ route('prospects.sync', $p->id) }}" style="display:contents;">
-                        @csrf
-                        <button type="submit" class="p-btn sync"><i class="fa-solid fa-user-check"></i> Jadi Client</button>
-                    </form>
-                @else
-                    <span class="p-btn" style="opacity:0.6;cursor:default;"><i class="fa-solid fa-check"></i> Synced</span>
-                @endif
-                <form method="POST" action="{{ route('prospects.destroy', $p->id) }}" onsubmit="return confirm('Hapus prospek ini?')" style="display:contents;">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="p-btn del"><i class="fa-solid fa-trash"></i></button>
-                </form>
+
+                <div class="lead-bottom" onclick="event.stopPropagation()">
+                    <div style="min-width:0;">
+                        <div class="lead-lbl">Tier &amp; Aksi</div>
+                        <div class="lead-pills">
+                            <span class="lead-pill">{{ $p->tier ?: 'UMKM' }}</span>
+                            @if($waClean)<a href="https://wa.me/{{ $waClean }}" target="_blank" class="lead-pill-btn" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>@endif
+                            @if(!$p->is_synced)
+                                <form method="POST" action="{{ route('prospects.sync', $p->id) }}" style="display:contents;">
+                                    @csrf
+                                    <button type="submit" class="lead-pill-btn sync" title="Jadikan Client"><i class="fa-solid fa-user-check"></i> Sync</button>
+                                </form>
+                            @endif
+                            <form method="POST" action="{{ route('prospects.destroy', $p->id) }}" onsubmit="return confirm('Hapus prospek ini?')" style="display:contents;">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="lead-pill-btn del" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="lead-meter">
+                        <div class="lead-meter-lbl">{{ $stLabel }}</div>
+                        <div class="dot-meter">
+                            @for($di = 0; $di < 5; $di++)
+                                <span class="dot-m" style="{{ $di < $dots ? 'background:' . $dotColors[$di] : '' }}"></span>
+                            @endfor
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     @empty
