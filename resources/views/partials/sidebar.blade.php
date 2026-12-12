@@ -11,8 +11,9 @@
     $isTeams = request()->routeIs('teams.*');
     $isSettings = request()->routeIs('settings.*');
     $isAiMeeting = request()->routeIs('ai.meeting.*');
-    $isMoreMobile = $isNeraca || $isProspects || $isInvoice || $isTeams || $isSettings || $isAiMeeting;
-    $pageTitle = $isOverview ? 'Overview' : ($isNeraca ? 'Neraca Keuangan' : ($isPerfOverview ? 'Performance' : ($isClients ? 'Clients' : ($isProspects ? 'Prospects' : ($isInvoice ? 'Invoice' : ($isTeams ? 'Teams' : ($isSettings ? 'Settings' : ($isAiMeeting ? 'AI Meeting' : 'Finance Payment'))))))));
+    $isCloud = request()->routeIs('cloud.*');
+    $isMoreMobile = $isNeraca || $isProspects || $isInvoice || $isTeams || $isSettings || $isAiMeeting || $isCloud;
+    $pageTitle = $isOverview ? 'Overview' : ($isNeraca ? 'Neraca Keuangan' : ($isPerfOverview ? 'Performance' : ($isClients ? 'Clients' : ($isProspects ? 'Prospects' : ($isInvoice ? 'Invoice' : ($isTeams ? 'Teams' : ($isSettings ? 'Settings' : ($isAiMeeting ? 'AI Meeting' : ($isCloud ? 'HVM Cloud' : 'Finance Payment')))))))));
 @endphp
 
 <!-- iOS Sticky Frosted Mobile Header -->
@@ -116,6 +117,11 @@
             <i class="fa-solid fa-microphone-lines nav-icon"></i>
             <span class="nav-text">AI Meeting</span>
         </a>
+        <a href="{{ route('cloud.index') }}" class="nav-item desktop-only-nav {{ $isCloud ? 'active' : '' }}"
+            title="HVM Cloud">
+            <i class="fa-solid fa-cloud nav-icon"></i>
+            <span class="nav-text">HVM Cloud</span>
+        </a>
 
         @if($isSuper)
             <a href="{{ route('settings.index') }}" class="nav-item desktop-only-nav {{ $isSettings ? 'active' : '' }}"
@@ -174,6 +180,8 @@
                     class="fa-solid fa-binoculars"></i><span>Prospects</span></a>
             <a href="{{ route('ai.meeting.index') }}" class="mms-tile"><i
                     class="fa-solid fa-microphone-lines"></i><span>AI Meeting</span></a>
+            <a href="{{ route('cloud.index') }}" class="mms-tile"><i
+                    class="fa-solid fa-cloud"></i><span>HVM Cloud</span></a>
             @if($isSuper)
                 <a href="{{ route('invoice.index') }}" class="mms-tile"><i
                         class="fa-solid fa-file-invoice"></i><span>Invoice</span></a>

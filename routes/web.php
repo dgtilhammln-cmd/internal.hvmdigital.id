@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClientController;
+use App\Http\Controllers\CloudController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\MeetingAiController;
@@ -38,6 +39,15 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
     Route::post('/ai-meeting/transcribe', [MeetingAiController::class, 'transcribeChunk'])->name('ai.meeting.transcribe');
     Route::post('/ai-meeting/analyze', [MeetingAiController::class, 'analyze'])->name('ai.meeting.analyze');
     Route::delete('/ai-meeting/{id}', [MeetingAiController::class, 'destroy'])->whereNumber('id')->name('ai.meeting.destroy');
+
+    // HVM Cloud
+    Route::get('/cloud', [CloudController::class, 'index'])->name('cloud.index');
+    Route::get('/cloud/list', [CloudController::class, 'list'])->name('cloud.list');
+    Route::post('/cloud/folder', [CloudController::class, 'createFolder'])->name('cloud.folder');
+    Route::post('/cloud/upload', [CloudController::class, 'upload'])->name('cloud.upload');
+    Route::post('/cloud/rename/{id}', [CloudController::class, 'rename'])->whereNumber('id')->name('cloud.rename');
+    Route::post('/cloud/move/{id}', [CloudController::class, 'move'])->whereNumber('id')->name('cloud.move');
+    Route::delete('/cloud/{id}', [CloudController::class, 'destroy'])->whereNumber('id')->name('cloud.destroy');
 
     // Clients
     Route::get('/clients', [ClientController::class, 'index'])->name('clients.index');
@@ -99,11 +109,5 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
         Route::post('/settings/ai/test', [SettingsController::class, 'testAi'])->name('settings.ai.test');
         Route::post('/settings/internal', [SettingsController::class, 'saveInternal'])->name('settings.internal.save');
         Route::post('/settings/security', [SettingsController::class, 'saveSecurity'])->name('settings.security.save');
-        Route::get('/settings/legal/list', [SettingsController::class, 'legalList'])->name('settings.legal.list');
-        Route::post('/settings/legal/folder', [SettingsController::class, 'legalCreateFolder'])->name('settings.legal.folder');
-        Route::post('/settings/legal/upload', [SettingsController::class, 'legalUpload'])->name('settings.legal.upload');
-        Route::post('/settings/legal/rename/{id}', [SettingsController::class, 'legalRename'])->whereNumber('id')->name('settings.legal.rename');
-        Route::post('/settings/legal/move/{id}', [SettingsController::class, 'legalMove'])->whereNumber('id')->name('settings.legal.move');
-        Route::delete('/settings/legal/{id}', [SettingsController::class, 'legalDestroy'])->whereNumber('id')->name('settings.legal.destroy');
     });
 });
