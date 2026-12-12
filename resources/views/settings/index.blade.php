@@ -74,6 +74,34 @@ html[data-theme="light"] .nf-circle-btn { background:#ffffff; color:#111318; bor
 .nf-mini-btn { width:32px; height:32px; border-radius:50%; border:1px solid rgba(128,128,128,0.28); background:transparent; color:inherit; display:inline-flex; align-items:center; justify-content:center; font-size:0.74rem; cursor:pointer; text-decoration:none; }
 .nf-mini-btn.del:hover { background:#ef4444; color:#fff; border-color:#ef4444; }
 
+/* FILE CARD WITH LIVE IMAGE / PDF THUMBNAIL PREVIEW */
+.df-card {
+    background:var(--card-solid); border:1px solid var(--card-border); border-radius:22px;
+    padding:12px; display:flex; flex-direction:column; gap:10px; min-width:0;
+    box-shadow:var(--card-shadow); transition:transform 0.2s, border-color 0.2s;
+    cursor:pointer; user-select:none; -webkit-user-select:none;
+}
+.df-card:hover { transform:translateY(-2px); border-color:var(--lime-solid); }
+.df-card.dragging { opacity:0.55; transform:scale(0.97); }
+.df-thumb {
+    position:relative; width:100%; height:132px; border-radius:14px; overflow:hidden;
+    background:var(--pill-bg); border:1px solid var(--card-border);
+    display:flex; align-items:center; justify-content:center;
+}
+.df-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+.df-thumb iframe { width:100%; height:100%; border:none; pointer-events:none; background:#fff; }
+.df-ext-badge {
+    position:absolute; top:8px; left:8px; padding:3px 8px; border-radius:999px;
+    background:rgba(0,0,0,0.68); color:#fff; font-size:0.62rem; font-weight:800; letter-spacing:0.4px;
+    backdrop-filter:blur(6px);
+}
+.df-cat-dot { position:absolute; top:8px; right:8px; width:10px; height:10px; border-radius:50%; border:1.5px solid #fff; }
+.df-info { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
+.df-name { font-size:0.84rem; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.df-meta { font-size:0.68rem; color:var(--text-muted); margin-top:2px; }
+.df-acts { display:flex; align-items:center; justify-content:space-between; gap:5px; padding-top:8px; border-top:1px solid var(--divider); }
+.df-cat-tag { font-size:0.66rem; font-weight:700; color:var(--text-muted); background:var(--pill-bg); padding:4px 9px; border-radius:999px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:95px; }
+
 .drv-move-banner { display:none; position:fixed; bottom:90px; left:50%; transform:translateX(-50%); z-index:10002; background:var(--card-solid); border:1.5px solid var(--lime-solid); color:var(--text); padding:10px 16px; border-radius:999px; font-size:0.78rem; font-weight:700; box-shadow:0 10px 30px rgba(0,0,0,0.45); align-items:center; gap:10px; max-width:92vw; }
 .drv-move-banner.active { display:flex; }
 
@@ -765,63 +793,100 @@ async function loadDrive(parentId = null) {
         }
 
         grid.innerHTML = items.map(it => {
-            const bg = it.color || (it.type === 'folder' ? '#b8f83b' : '#3f3f46');
-            const ink = isBrightColor(bg) ? '#111318' : '#ffffff';
-            const creator = it.created_by || 'Tim HVM';
-            const init = creator.substring(0,2).toUpperCase();
-            const avaHtml = it.creator_photo
-                ? `<img src="/uploads/teams/${it.creator_photo}" alt="${init}" onerror="this.style.display='none';this.parentElement.textContent='${init}'">`
-                : init;
-            const iconCls = it.type === 'folder' ? ('fa-solid ' + (it.icon || 'fa-folder')) : fileIconClass(it.file_ext);
-            const subTxt = it.type === 'folder'
-                ? `${it.child_count || 0} item • Folder`
-                : `${(it.file_ext || '').toUpperCase()} • ${fmtBytes(it.file_size)}`;
             const safeName = String(it.name).replace(/'/g, "\\'");
-            const dropHandlers = it.type === 'folder'
-                ? `ondragover="event.preventDefault();if(dragItemId && dragItemId!==${it.id}) this.classList.add('drop-target')" ondragleave="this.classList.remove('drop-target')" ondrop="event.preventDefault();this.classList.remove('drop-target');if(dragItemId && dragItemId!==${it.id}) executeMove(dragItemId, ${it.id});"`
-                : '';
+            if (it.type === 'folder') {
+                const bg = it.color || '#b8f83b';
+                const ink = isBrightColor(bg) ? '#111318' : '#ffffff';
+                const creator = it.created_by || 'Tim HVM';
+                const init = creator.substring(0,2).toUpperCase();
+                const avaHtml = it.creator_photo
+                    ? `<img src="/uploads/teams/${it.creator_photo}" alt="${init}" onerror="this.style.display='none';this.parentElement.textContent='${init}'">`
+                    : init;
+                const iconCls = 'fa-solid ' + (it.icon || 'fa-folder');
+                const subTxt = `${it.child_count || 0} item • Folder`;
 
-            return `<div class="nf-wrap" draggable="true" style="--nf-bg:${bg};"
+                return `<div class="nf-wrap" draggable="true" style="--nf-bg:${bg};"
+                    ondragstart="dragItemId=${it.id};this.classList.add('dragging')"
+                    ondragend="dragItemId=null;this.classList.remove('dragging')"
+                    ontouchstart="clearTimeout(longPressTimer);longPressTimer=setTimeout(()=>startMoveMode(${it.id},'${safeName}'),480)"
+                    ontouchend="clearTimeout(longPressTimer)" ontouchmove="clearTimeout(longPressTimer)"
+                    ondragover="event.preventDefault();if(dragItemId && dragItemId!==${it.id}) this.classList.add('drop-target')"
+                    ondragleave="this.classList.remove('drop-target')"
+                    ondrop="event.preventDefault();this.classList.remove('drop-target');if(dragItemId && dragItemId!==${it.id}) executeMove(dragItemId, ${it.id});">
+                    <div class="nf-notch-acts">
+                        <button type="button" class="nf-circle-btn" title="Edit Warna & Kategori" onclick='event.stopPropagation();openCustomizeModal(${JSON.stringify(it)})'><i class="fa-solid fa-sliders"></i></button>
+                        <button type="button" class="nf-circle-btn" title="Buka Folder" onclick='event.stopPropagation();onFolderCardClick(${JSON.stringify(it)})'><i class="fa-solid fa-arrow-up-right-from-square"></i></button>
+                    </div>
+                    <div class="nf-shell" style="color:${ink};" onclick='onFolderCardClick(${JSON.stringify(it)})'>
+                        <div class="nf-tab-head" style="background:${bg};">
+                            <div class="nf-ava">${avaHtml}</div>
+                            <div style="min-width:0;">
+                                <div class="nf-creator">${creator}</div>
+                                <div class="nf-role">${it.creator_role || 'HVM Team'}</div>
+                            </div>
+                        </div>
+                        <div class="nf-body" style="background:${bg};">
+                            <div class="nf-mid">
+                                <div class="nf-big-ico"><i class="${iconCls}"></i></div>
+                                <div style="min-width:0;">
+                                    <div class="nf-title">${it.name}</div>
+                                    <div class="nf-sub">${subTxt}</div>
+                                </div>
+                            </div>
+                            <div class="nf-foot-row" onclick="event.stopPropagation()">
+                                <div class="nf-status-pill" onclick='openCustomizeModal(${JSON.stringify(it)})'>
+                                    <span style="display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                                        <i class="fa-solid fa-tag" style="opacity:0.7;font-size:0.68rem;"></i> ${it.category || 'Umum'}
+                                    </span>
+                                    <i class="fa-solid fa-chevron-down" style="font-size:0.65rem;opacity:0.7;"></i>
+                                </div>
+                                <div class="nf-foot-acts">
+                                    <button type="button" class="nf-mini-btn" title="Pindah Folder" onclick="startMoveMode(${it.id}, '${safeName}')"><i class="fa-solid fa-arrows-up-down-left-right"></i></button>
+                                    <button type="button" class="nf-mini-btn del" title="Hapus" onclick="deleteDriveItem(${it.id}, '${safeName}')"><i class="fa-solid fa-trash"></i></button>
+                                    <button type="button" class="nf-white-btn" title="Buka Folder" onclick="loadDrive(${it.id})"><i class="fa-solid fa-folder-open"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }
+
+            // FILE CARD WITH LIVE IMAGE / PDF THUMBNAIL PREVIEW
+            const ext = (it.file_ext || '').toLowerCase();
+            const isImg = ['png','jpg','jpeg','webp'].includes(ext);
+            const isPdf = ext === 'pdf';
+            let thumbInner = `<i class="${fileIconClass(ext)}" style="font-size:2.4rem;color:var(--text-muted);"></i>`;
+            if (isImg) {
+                thumbInner = `<img src="${it.file_path}" alt="${it.name}" loading="lazy">`;
+            } else if (isPdf) {
+                thumbInner = `<iframe src="${it.file_path}#toolbar=0&navpanes=0&scrollbar=0" loading="lazy" title="${it.name}"></iframe>`;
+            }
+            const dotCol = it.color || '#3f3f46';
+
+            return `<div class="df-card" draggable="true"
                 ondragstart="dragItemId=${it.id};this.classList.add('dragging')"
                 ondragend="dragItemId=null;this.classList.remove('dragging')"
                 ontouchstart="clearTimeout(longPressTimer);longPressTimer=setTimeout(()=>startMoveMode(${it.id},'${safeName}'),480)"
                 ontouchend="clearTimeout(longPressTimer)" ontouchmove="clearTimeout(longPressTimer)"
-                ${dropHandlers}>
-                <div class="nf-notch-acts">
-                    <button type="button" class="nf-circle-btn" title="Edit Warna & Kategori" onclick='event.stopPropagation();openCustomizeModal(${JSON.stringify(it)})'><i class="fa-solid fa-sliders"></i></button>
-                    <button type="button" class="nf-circle-btn" title="Buka" onclick='event.stopPropagation();onFolderCardClick(${JSON.stringify(it)})'><i class="fa-solid fa-arrow-up-right-from-square"></i></button>
+                onclick='onFolderCardClick(${JSON.stringify(it)})'>
+                <div class="df-thumb">
+                    ${thumbInner}
+                    <span class="df-ext-badge">${ext.toUpperCase() || 'FILE'}</span>
+                    <span class="df-cat-dot" style="background:${dotCol};"></span>
                 </div>
-                <div class="nf-shell" style="color:${ink};" onclick='onFolderCardClick(${JSON.stringify(it)})'>
-                    <div class="nf-tab-head" style="background:${bg};">
-                        <div class="nf-ava">${avaHtml}</div>
-                        <div style="min-width:0;">
-                            <div class="nf-creator">${creator}</div>
-                            <div class="nf-role">${it.creator_role || 'HVM Team'}</div>
-                        </div>
+                <div class="df-info">
+                    <div style="min-width:0;">
+                        <div class="df-name" title="${it.name}">${it.name}</div>
+                        <div class="df-meta">${fmtBytes(it.file_size)} &bull; ${it.created_by || 'HVM'}</div>
                     </div>
-                    <div class="nf-body" style="background:${bg};">
-                        <div class="nf-mid">
-                            <div class="nf-big-ico"><i class="${iconCls}"></i></div>
-                            <div style="min-width:0;">
-                                <div class="nf-title">${it.name}</div>
-                                <div class="nf-sub">${subTxt}</div>
-                            </div>
-                        </div>
-                        <div class="nf-foot-row" onclick="event.stopPropagation()">
-                            <div class="nf-status-pill" onclick='openCustomizeModal(${JSON.stringify(it)})'>
-                                <span style="display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-                                    <i class="fa-solid fa-tag" style="opacity:0.7;font-size:0.68rem;"></i> ${it.category || 'Umum'}
-                                </span>
-                                <i class="fa-solid fa-chevron-down" style="font-size:0.65rem;opacity:0.7;"></i>
-                            </div>
-                            <div class="nf-foot-acts">
-                                <button type="button" class="nf-mini-btn" title="Pindah Folder" onclick="startMoveMode(${it.id}, '${safeName}')"><i class="fa-solid fa-arrows-up-down-left-right"></i></button>
-                                <button type="button" class="nf-mini-btn del" title="Hapus" onclick="deleteDriveItem(${it.id}, '${safeName}')"><i class="fa-solid fa-trash"></i></button>
-                                ${it.type === 'file'
-                                    ? `<a href="${it.file_path}" download="${it.name}" class="nf-white-btn" title="Download"><i class="fa-solid fa-download"></i></a>`
-                                    : `<button type="button" class="nf-white-btn" title="Buka Folder" onclick="loadDrive(${it.id})"><i class="fa-solid fa-folder-open"></i></button>`}
-                            </div>
-                        </div>
+                </div>
+                <div class="df-acts" onclick="event.stopPropagation()">
+                    <span class="df-cat-tag" onclick='openCustomizeModal(${JSON.stringify(it)})'>${it.category || 'Umum'}</span>
+                    <div style="display:flex;gap:4px;">
+                        <button type="button" class="nf-mini-btn" title="Edit Info" onclick='openCustomizeModal(${JSON.stringify(it)})'><i class="fa-solid fa-pen"></i></button>
+                        <button type="button" class="nf-mini-btn" title="Pindah" onclick="startMoveMode(${it.id}, '${safeName}')"><i class="fa-solid fa-arrows-up-down-left-right"></i></button>
+                        <a href="${it.file_path}" download="${it.name}" class="nf-mini-btn" title="Download"><i class="fa-solid fa-download"></i></a>
+                        <button type="button" class="nf-mini-btn del" title="Hapus" onclick="deleteDriveItem(${it.id}, '${safeName}')"><i class="fa-solid fa-trash"></i></button>
                     </div>
                 </div>
             </div>`;
