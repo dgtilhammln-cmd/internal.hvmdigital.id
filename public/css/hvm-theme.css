@@ -80,7 +80,7 @@ html[data-theme="light"] {
 html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
-    overflow-x: hidden;
+    overflow-x: clip;
     max-width: 100%;
 }
 
@@ -90,7 +90,7 @@ body {
     font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
     min-height: 100vh;
     min-height: 100dvh;
-    overflow-x: hidden;
+    overflow-x: clip;
     max-width: 100%;
 }
 
@@ -386,7 +386,7 @@ html[data-theme="light"] .toast {
     }
     .dashboard-wrapper {
         flex-direction: column;
-        overflow-x: hidden;
+        overflow-x: clip;
     }
     .mobile-app-bar {
         display: flex;
@@ -441,7 +441,7 @@ html[data-theme="light"] .toast {
         width: 100% !important;
         max-width: 100% !important;
         min-width: 0 !important;
-        overflow-x: hidden !important;
+        overflow-x: clip !important;
         padding: 14px 12px calc(106px + env(safe-area-inset-bottom, 0px)) !important;
     }
     .dashboard-wrapper:not(:has(.mobile-app-bar)) .main-content {

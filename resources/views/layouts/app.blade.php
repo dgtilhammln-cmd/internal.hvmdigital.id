@@ -27,7 +27,7 @@
     <link rel="stylesheet" href="{{ asset('css/hvm-theme.css') }}?v={{ filemtime(public_path('css/hvm-theme.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/sidebar.css') }}?v={{ filemtime(public_path('css/sidebar.css')) }}">
     <style>
-        html, body { touch-action: pan-x pan-y; overscroll-behavior-y: contain; }
+        html, body { touch-action: manipulation; }
         body.hvm-modal-open { overflow: hidden !important; overscroll-behavior: none !important; }
     </style>
     @stack('styles')

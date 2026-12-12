@@ -98,8 +98,9 @@ html[data-theme="light"] .nf-circle-btn { background:#ffffff; color:#111318; bor
 .df-acts { display:flex; align-items:center; justify-content:space-between; gap:5px; padding-top:8px; border-top:1px solid var(--divider); }
 .df-cat-tag { font-size:0.66rem; font-weight:700; color:var(--text-muted); background:var(--pill-bg); padding:4px 9px; border-radius:999px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:95px; }
 
-.drv-move-banner { display:none; position:fixed; bottom:90px; left:50%; transform:translateX(-50%); z-index:10002; background:var(--card-solid); border:1.5px solid var(--lime-solid); color:var(--text); padding:10px 16px; border-radius:999px; font-size:0.78rem; font-weight:700; box-shadow:0 10px 30px rgba(0,0,0,0.45); align-items:center; gap:10px; max-width:92vw; }
+.drv-move-banner { display:none; position:fixed; bottom:86px; left:50%; transform:translateX(-50%); z-index:10002; background:var(--card-solid); border:1.5px solid var(--lime-solid); color:var(--text); padding:10px 14px; border-radius:16px; font-size:0.76rem; font-weight:700; box-shadow:0 12px 32px rgba(0,0,0,0.45); align-items:center; justify-content:space-between; gap:10px; width:calc(100vw - 24px); max-width:440px; }
 .drv-move-banner.active { display:flex; }
+#drvMoveTxt { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
 .swatch-row { display:flex; gap:8px; flex-wrap:wrap; }
 .swatch-dot { width:28px; height:28px; border-radius:50%; border:2px solid transparent; cursor:pointer; transition:transform 0.15s; }
@@ -121,11 +122,37 @@ html[data-theme="light"] .nf-circle-btn { background:#ffffff; color:#111318; bor
 @keyframes iosFadeIn { from{opacity:0;transform:scale(0.97)} to{opacity:1;transform:scale(1)} }
 @media (max-width:1100px) { .drv-grid { grid-template-columns:repeat(2,1fr); } }
 @media (max-width:768px) {
-    .s-card { padding:14px; border-radius:18px; }
+    .s-card { padding:12px; border-radius:18px; }
     .s-card.drv-card { min-height:calc(100dvh - 185px); }
-    .drv-grid { grid-template-columns:1fr; gap:12px; }
+    .drv-drop { padding:10px; border-radius:16px; }
+    .drv-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
     .drv-btn { padding:8px 11px; font-size:0.72rem; }
     .btn-lbl-hide { display:none; }
+    /* 2-col compact notched folder card on mobile */
+    .nf-tab-head { width:calc(100% - 68px); min-height:46px; padding:10px 10px 6px; border-radius:18px 18px 0 0; gap:6px; }
+    .nf-tab-head::after { right:-18px; width:18px; height:18px; background:radial-gradient(circle at 100% 0, transparent 18px, var(--nf-bg) 18.5px); }
+    .nf-notch-acts { top:2px; right:2px; gap:4px; }
+    .nf-circle-btn { width:29px; height:29px; font-size:0.68rem; }
+    .nf-ava { width:26px; height:26px; font-size:0.62rem; }
+    .nf-creator { font-size:0.68rem; }
+    .nf-role { display:none; }
+    .nf-body { border-radius:0 18px 18px 18px; padding:8px 10px 10px; gap:10px; }
+    .nf-mid { gap:8px; padding:2px 0; }
+    .nf-big-ico { width:32px; height:32px; font-size:0.86rem; }
+    .nf-title { font-size:0.86rem; line-height:1.2; }
+    .nf-sub { font-size:0.62rem; }
+    .nf-foot-row { gap:4px; }
+    .nf-status-pill { padding:4px 7px; font-size:0.6rem; gap:4px; }
+    .nf-foot-acts { gap:3px; }
+    .nf-mini-btn { width:24px; height:24px; font-size:0.6rem; }
+    .nf-white-btn { width:28px; height:28px; font-size:0.66rem; }
+    /* 2-col compact file card on mobile */
+    .df-card { padding:9px; border-radius:16px; gap:7px; }
+    .df-thumb { height:96px; border-radius:11px; }
+    .df-name { font-size:0.75rem; }
+    .df-meta { font-size:0.6rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .df-acts { padding-top:6px; justify-content:flex-end; }
+    .df-cat-tag { display:none; }
     .drv-modal { padding:0; align-items:flex-end; }
     #drvPreviewModal .drv-modal-box { width:100vw !important; max-width:100vw !important; height:90dvh !important; max-height:90dvh !important; border-radius:22px 22px 0 0; padding:14px; }
     .drv-modal-box { border-radius:22px 22px 0 0; padding:16px 16px calc(20px + env(safe-area-inset-bottom, 0px)); }
@@ -150,7 +177,7 @@ html[data-theme="light"] .nf-circle-btn { background:#ffffff; color:#111318; bor
             <input type="text" id="drvSearchInput" placeholder="Cari file atau folder..." oninput="debouncedLoadDrive()">
         </div>
         <button type="button" class="drv-btn" onclick="openFolderModal()"><i class="fa-solid fa-folder-plus"></i> <span>Folder</span></button>
-        <button type="button" class="drv-btn" onclick="document.getElementById('drvFolderPicker').click()" title="Upload 1 Folder"><i class="fa-solid fa-folder-arrow-up"></i> <span class="btn-lbl-hide">Upload Folder</span></button>
+        <button type="button" class="drv-btn" onclick="document.getElementById('drvFolderPicker').click()" title="Upload 1 Folder"><i class="fa-solid fa-folder-tree"></i> <span class="btn-lbl-hide">Upload Folder</span></button>
         <button type="button" class="drv-btn prim" id="btnDrvUpload" onclick="document.getElementById('drvFilePicker').click()"><i class="fa-solid fa-cloud-arrow-up"></i> <span>Upload</span></button>
         <input type="file" id="drvFilePicker" multiple style="display:none;" onchange="uploadDriveFiles(this.files)">
         <input type="file" id="drvFolderPicker" webkitdirectory directory multiple style="display:none;" onchange="uploadDriveFiles(this.files)">
