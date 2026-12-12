@@ -293,11 +293,7 @@
             renderPinDots();
         };
         window.hvmSubmitPin = function() {
-            if (isCoolingDown) return;
-            if (pinVal.length < 4) {
-                setLockMsg('PIN minimal 4 angka', true);
-                return;
-            }
+            if (isCoolingDown || !pinVal.length) return;
             const attempt = pinVal;
             verifySecret(attempt, function() {
                 pinVal = '';
@@ -369,12 +365,11 @@
                 if (!drawing) return;
                 drawing = false;
                 renderPatLines(null);
-                if (nodes.length >= 4) {
+                if (nodes.length >= 2) {
                     const secret = nodes.join('-');
                     verifySecret(secret, resetPat);
                 } else {
-                    setLockMsg('Pola minimal 4 titik', true);
-                    setTimeout(resetPat, 350);
+                    resetPat();
                 }
             }
             patPad.addEventListener('pointerup', endPat);
