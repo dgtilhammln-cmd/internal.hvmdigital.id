@@ -264,8 +264,21 @@ html[data-theme="light"] .nf-circle-btn { background:#ffffff; color:#111318; bor
             <input type="text" id="drvSearchInput" placeholder="Cari file atau folder..." oninput="debouncedLoadDrive()">
         </div>
         <button type="button" class="drv-btn" onclick="openFolderModal()"><i class="fa-solid fa-folder-plus"></i> <span>Folder</span></button>
+        <button type="button" class="drv-btn" onclick="document.getElementById('drvFolderPicker').click()" title="Upload 1 Folder"><i class="fa-solid fa-folder-arrow-up"></i> <span class="btn-lbl-hide">Upload Folder</span></button>
         <button type="button" class="drv-btn prim" id="btnDrvUpload" onclick="document.getElementById('drvFilePicker').click()"><i class="fa-solid fa-cloud-arrow-up"></i> <span>Upload</span></button>
         <input type="file" id="drvFilePicker" multiple style="display:none;" onchange="uploadDriveFiles(this.files)">
+        <input type="file" id="drvFolderPicker" webkitdirectory directory multiple style="display:none;" onchange="uploadDriveFiles(this.files)">
+    </div>
+
+    <div id="drvUploadProgress" style="display:none;background:var(--pill-bg);border:1px solid var(--card-border);border-radius:14px;padding:10px 14px;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.76rem;font-weight:700;color:var(--text);margin-bottom:6px;">
+            <span id="drvProgLabel" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><i class="fa-solid fa-spinner fa-spin" style="color:var(--lime-solid);"></i> Mengunggah...</span>
+            <span id="drvProgPct" style="color:var(--lime-solid);font-variant-numeric:tabular-nums;flex-shrink:0;">0%</span>
+        </div>
+        <div style="height:6px;background:var(--card-bg);border-radius:999px;overflow:hidden;">
+            <div id="drvProgBar" style="height:100%;width:0%;background:var(--lime-solid);border-radius:999px;transition:width 0.18s ease;"></div>
+        </div>
+        <div id="drvProgEta" style="font-size:0.68rem;color:var(--text-muted);margin-top:5px;font-variant-numeric:tabular-nums;">Menghitung estimasi waktu...</div>
     </div>
 
     <div class="drv-cats" id="drvCatsBar">
@@ -830,51 +843,120 @@ async function submitDrvPrompt(e) {
     if (!drvPromptAction) return;
     const val = (document.getElementById('drvPromptInput').value || '').trim();
     const cat = document.getElementById('drvCustomCat').value;
-    if (drvPromptAction.type === 'create_folder') {
-        if (!val) return;
-        await fetch(@json(route('settings.legal.folder')), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' },
-            body: JSON.stringify({ parent_id: currentDriveParent, name: val, color: selColor, category: cat, icon: selIcon })
-        });
-    } else if (drvPromptAction.type === 'rename') {
-        if (!val) return;
-        await fetch('/dashboard/settings/legal/rename/' + drvPromptAction.id, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' },
-            body: JSON.stringify({ name: val, color: selColor, category: cat, icon: selIcon })
-        });
-    } else if (drvPromptAction.type === 'delete') {
-        await fetch('/dashboard/settings/legal/' + drvPromptAction.id, {
-            method: 'DELETE',
-            headers: { 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' }
-        });
+    const submitBtn = document.getElementById('drvPromptSubmit');
+    const origTxt = submitBtn ? submitBtn.textContent : 'Simpan';
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Proses...'; }
+    try {
+        if (drvPromptAction.type === 'create_folder') {
+            if (!val) return;
+            await fetch(@json(route('settings.legal.folder')), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' },
+                body: JSON.stringify({ parent_id: currentDriveParent, name: val, color: selColor, category: cat, icon: selIcon })
+            });
+        } else if (drvPromptAction.type === 'rename') {
+            if (!val) return;
+            await fetch('/dashboard/settings/legal/rename/' + drvPromptAction.id, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' },
+                body: JSON.stringify({ name: val, color: selColor, category: cat, icon: selIcon })
+            });
+        } else if (drvPromptAction.type === 'delete') {
+            await fetch('/dashboard/settings/legal/' + drvPromptAction.id, {
+                method: 'DELETE',
+                headers: { 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' }
+            });
+        }
+    } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origTxt; }
     }
     closeDrvPrompt();
     loadDrive(currentDriveParent);
 }
 
-async function uploadDriveFiles(fileList) {
+function fmtEta(sec) {
+    if (!isFinite(sec) || sec < 0) return 'Menghitung...';
+    sec = Math.ceil(sec);
+    if (sec < 60) return sec + ' detik';
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return m + ' menit ' + (s > 0 ? s + ' detik' : '');
+}
+
+function uploadDriveFiles(fileList) {
     if (!fileList || !fileList.length) return;
     const btn = document.getElementById('btnDrvUpload');
+    const progWrap = document.getElementById('drvUploadProgress');
+    const progLabel = document.getElementById('drvProgLabel');
+    const progPct = document.getElementById('drvProgPct');
+    const progBar = document.getElementById('drvProgBar');
+    const progEta = document.getElementById('drvProgEta');
+
+    const files = Array.from(fileList);
+    const totalSize = files.reduce((acc, f) => acc + (f.size || 0), 0);
+
     if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Upload...</span>'; }
+    if (progWrap) {
+        progWrap.style.display = 'block';
+        progLabel.innerHTML = `<i class="fa-solid fa-spinner fa-spin" style="color:var(--lime-solid);"></i> Mengunggah ${files.length} file (${fmtBytes(totalSize)})`;
+        progPct.textContent = '0%';
+        progBar.style.width = '0%';
+        progEta.textContent = 'Memulai unggahan...';
+    }
+
     const fd = new FormData();
     if (currentDriveParent) fd.append('parent_id', currentDriveParent);
-    Array.from(fileList).forEach(f => fd.append('files[]', f));
-    try {
-        const res = await fetch(@json(route('settings.legal.upload')), {
-            method: 'POST',
-            headers: { 'X-CSRF-TOKEN': drvCsrf, 'Accept': 'application/json' },
-            body: fd
-        });
-        const d = await res.json();
-        if (!d.ok) alert(d.message || 'Gagal upload file.');
-    } finally {
+    files.forEach(f => fd.append('files[]', f));
+
+    const startTime = Date.now();
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', @json(route('settings.legal.upload')), true);
+    xhr.setRequestHeader('X-CSRF-TOKEN', drvCsrf);
+    xhr.setRequestHeader('Accept', 'application/json');
+
+    xhr.upload.onprogress = function(e) {
+        if (!e.lengthComputable || !progWrap) return;
+        const pct = Math.min(99, Math.round((e.loaded / e.total) * 100));
+        const elapsedSec = Math.max(0.2, (Date.now() - startTime) / 1000);
+        const speedBps = e.loaded / elapsedSec;
+        const remainSec = speedBps > 0 ? (e.total - e.loaded) / speedBps : 0;
+        const speedStr = speedBps >= 1048576 ? (speedBps / 1048576).toFixed(1) + ' MB/s' : Math.round(speedBps / 1024) + ' KB/s';
+
+        progPct.textContent = pct + '%';
+        progBar.style.width = pct + '%';
+        progEta.textContent = `${fmtBytes(e.loaded)} / ${fmtBytes(e.total)} • ${speedStr} • Estimasi sisa: ${fmtEta(remainSec)}`;
+    };
+
+    xhr.onload = function() {
+        if (progWrap) {
+            progPct.textContent = '100%';
+            progBar.style.width = '100%';
+            progEta.textContent = 'Selesai diproses!';
+            setTimeout(() => { progWrap.style.display = 'none'; }, 1200);
+        }
+        try {
+            const d = JSON.parse(xhr.responseText || '{}');
+            if (!d.ok) alert(d.message || 'Gagal upload file.');
+        } catch (err) {}
+        cleanupUpload();
+    };
+
+    xhr.onerror = function() {
+        if (progWrap) progWrap.style.display = 'none';
+        alert('Koneksi upload terputus.');
+        cleanupUpload();
+    };
+
+    function cleanupUpload() {
         if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> <span>Upload</span>'; }
-        const picker = document.getElementById('drvFilePicker');
-        if (picker) picker.value = '';
+        const p1 = document.getElementById('drvFilePicker');
+        const p2 = document.getElementById('drvFolderPicker');
+        if (p1) p1.value = '';
+        if (p2) p2.value = '';
         loadDrive(currentDriveParent);
     }
+
+    xhr.send(fd);
 }
 
 function previewDriveFile(it) {
