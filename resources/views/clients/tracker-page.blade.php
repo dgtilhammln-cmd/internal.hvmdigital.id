@@ -281,6 +281,49 @@
             border-color: var(--card-border);
         }
 
+        /* SEO 9-KPI STRIP & B1-B12 MATRIX */
+        .seo-kpi-strip { display:grid; grid-template-columns:repeat(9, minmax(0, 1fr)); gap:8px; margin-bottom:14px; }
+        .seo-kpi-box { background:var(--pill-bg); border:1px solid var(--card-border); border-radius:14px; padding:10px 8px; text-align:center; min-width:0; }
+        .seo-kpi-lbl { font-size:0.62rem; font-weight:800; text-transform:uppercase; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .seo-kpi-val { font-size:1.15rem; font-weight:800; color:var(--text); margin-top:3px; line-height:1.1; }
+        .seo-kpi-box.c-blue { background:rgba(59,130,246,0.14); border-color:rgba(59,130,246,0.35); }
+        .seo-kpi-box.c-blue .seo-kpi-val { color:#60a5fa; }
+        .seo-kpi-box.c-green { background:rgba(34,197,94,0.14); border-color:rgba(34,197,94,0.35); }
+        .seo-kpi-box.c-green .seo-kpi-val { color:#4ade80; }
+        .seo-kpi-box.c-red { background:rgba(248,113,113,0.14); border-color:rgba(248,113,113,0.35); }
+        .seo-kpi-box.c-red .seo-kpi-val { color:#f87171; }
+        .seo-kpi-box.c-amber { background:rgba(245,158,11,0.14); border-color:rgba(245,158,11,0.35); }
+        .seo-kpi-box.c-amber .seo-kpi-val { color:#fbbf24; }
+        html[data-theme="light"] .seo-kpi-box.c-blue .seo-kpi-val { color:#1d4ed8; }
+        html[data-theme="light"] .seo-kpi-box.c-green .seo-kpi-val { color:#15803d; }
+        html[data-theme="light"] .seo-kpi-box.c-red .seo-kpi-val { color:#b91c1c; }
+        html[data-theme="light"] .seo-kpi-box.c-amber .seo-kpi-val { color:#b45309; }
+
+        .sheet-sticky-kw { position:sticky; left:0; z-index:2; background:var(--card-solid); min-width:190px; max-width:240px; border-right:1px solid var(--card-border); }
+        .sheet-tbl th.sheet-sticky-kw { background:var(--pill-bg); z-index:3; }
+        .m-num-inp { width:48px; text-align:center; padding:6px 4px; font-size:0.76rem; font-weight:700; border-radius:8px; background:var(--pill-bg); border:1px solid var(--card-border); color:var(--text); font-family:inherit; outline:none; }
+        .m-num-inp:focus { border-color:var(--lime-solid); background:var(--input-bg); }
+        .m-col-active { background:rgba(161,255,90,0.08) !important; }
+        .trend-pill { display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:999px; font-size:0.68rem; font-weight:800; white-space:nowrap; }
+        .tr-naik { background:rgba(34,197,94,0.16); color:#4ade80; }
+        .tr-stabil { background:rgba(56,189,248,0.16); color:#38bdf8; }
+        .tr-drop, .tr-deindex { background:rgba(248,113,113,0.16); color:#f87171; }
+        .tr-stagnan { background:rgba(245,158,11,0.16); color:#fbbf24; }
+        .tr-proses { background:var(--pill-bg); color:var(--text-muted); }
+        html[data-theme="light"] .tr-naik { background:#dcfce7; color:#15803d; }
+        html[data-theme="light"] .tr-stabil { background:#e0f2fe; color:#0369a1; }
+        html[data-theme="light"] .tr-drop, html[data-theme="light"] .tr-deindex { background:#fee2e2; color:#b91c1c; }
+        html[data-theme="light"] .tr-stagnan { background:#fef3c7; color:#b45309; }
+
+        .seo-legend-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; padding-top:12px; border-top:1px solid var(--divider); font-size:0.73rem; color:var(--text-muted); }
+        @media (max-width:1100px) { .seo-kpi-strip { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+        @media (max-width:768px) {
+            .seo-kpi-strip { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; }
+            .seo-kpi-val { font-size:0.96rem; }
+            .sheet-sticky-kw { min-width:145px; max-width:170px; }
+            .seo-legend-grid { grid-template-columns:1fr; gap:8px; }
+        }
+
         /* MONTH TIMELINE PILLS */
         .m-pills-bar {
             display: flex;
@@ -565,6 +608,43 @@
             document.getElementById('tpProgPct').textContent = pct + '%';
         }
 
+        function parsePosNum(val) {
+            const s = String(val ?? '').trim();
+            if (!s) return null;
+            if (s.includes('>')) return 101;
+            const n = parseInt(s.replace(/\D+/g, ''), 10);
+            return isNaN(n) ? null : n;
+        }
+
+        function analyzeKeywordMatrix(k, totalMonths) {
+            const startNum = parsePosNum(k.start_pos);
+            const vals = [];
+            for (let m = 1; m <= totalMonths; m++) {
+                const v = parsePosNum((k.monthly_pos || {})[String(m)]);
+                if (v !== null) vals.push({ m, v });
+            }
+            const lastNum = vals.length ? vals[vals.length - 1].v : parsePosNum(k.current_pos);
+            const prevNum = vals.length >= 2 ? vals[vals.length - 2].v : startNum;
+
+            let trend = 'Proses';
+            if (lastNum !== null) {
+                if (prevNum !== null && prevNum <= 100 && lastNum > 100) trend = 'Deindex';
+                else if (prevNum !== null && lastNum < prevNum) trend = 'Naik';
+                else if (prevNum !== null && lastNum > prevNum) trend = 'Drop';
+                else if (lastNum <= 10) trend = 'Stabil';
+                else trend = 'Stagnan';
+            }
+
+            return {
+                startNum,
+                lastNum,
+                lastLabel: lastNum === null ? '-' : (lastNum > 100 ? '>100' : String(lastNum)),
+                indexed: lastNum !== null && lastNum <= 100,
+                page1: lastNum !== null && lastNum >= 1 && lastNum <= 10,
+                trend,
+            };
+        }
+
         function renderWorkspace() {
             const root = document.getElementById('tpWorkspace');
             if (tpMode === 'seo' || tpMode === 'social') {
@@ -572,20 +652,56 @@
                 if (tpMonthIdx >= months.length) tpMonthIdx = Math.max(0, months.length - 1);
                 const m = months[tpMonthIdx] || { month: 1, label: 'Bulan 1', target_articles: 4, tasks: [], articles: [], report_url: '', notes: '' };
                 const kws = tpData.keywords || [];
+                const totalCols = Math.max(12, months.length);
 
                 let kwSection = '';
                 if (tpMode === 'seo') {
                     const defDomain = tpData.target_domain || tpClientWeb || '';
                     const defDay = Number(tpData.auto_check_day ?? (tpServiceStart ? (new Date(tpServiceStart).getDate() || 1) : 1));
+
+                    let kpi = { total: kws.length, indexed: 0, page1: 0, noIndex: 0, stabil: 0, naik: 0, drop: 0, stagnan: 0, deindex: 0 };
+                    const analyzed = kws.map(k => {
+                        const a = analyzeKeywordMatrix(k, totalCols);
+                        if ((k.kw_status || 'Aktif') === 'Aktif') {
+                            if (a.indexed) kpi.indexed++;
+                            if (a.page1) kpi.page1++;
+                            if (a.lastNum !== null && !a.indexed) kpi.noIndex++;
+                            if (a.trend === 'Stabil') kpi.stabil++;
+                            else if (a.trend === 'Naik') kpi.naik++;
+                            else if (a.trend === 'Drop') kpi.drop++;
+                            else if (a.trend === 'Stagnan') kpi.stagnan++;
+                            else if (a.trend === 'Deindex') kpi.deindex++;
+                        }
+                        return a;
+                    });
+
+                    const bHeaders = Array.from({ length: totalCols }, (_, i) => {
+                        const bNum = i + 1;
+                        return `<th style="text-align:center;min-width:56px;" class="${bNum === (tpMonthIdx + 1) ? 'm-col-active' : ''}">B${bNum}</th>`;
+                    }).join('');
+
                     kwSection = `
                 <div class="tp-canvas">
                     <div class="tp-sec-head">
-                        <div class="tp-sec-title"><i class="fa-solid fa-key" style="color:var(--lime-solid);"></i> Keywords &amp; Ranking <span class="tp-badge">${kws.length} Keyword</span></div>
+                        <div class="tp-sec-title"><i class="fa-solid fa-table-cells" style="color:var(--lime-solid);"></i> SEO Tracking Matrix (B1 - B${totalCols})</div>
                         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                            <button type="button" id="btnCheckSerp" class="tp-btn" style="padding:7px 13px;font-size:0.72rem;" onclick="checkSerpRankings()"><i class="fa-solid fa-magnifying-glass-chart" style="color:var(--lime-solid);"></i> Cek Ranking (Serper)</button>
+                            <button type="button" id="btnCheckSerp" class="tp-btn" style="padding:7px 13px;font-size:0.72rem;" onclick="checkSerpRankings()"><i class="fa-solid fa-magnifying-glass-chart" style="color:var(--lime-solid);"></i> Cek B${tpMonthIdx + 1} (Serper)</button>
                             <button type="button" class="tp-btn prim" style="padding:7px 13px;font-size:0.72rem;" onclick="addTpKeyword()"><i class="fa-solid fa-plus"></i> Tambah Keyword</button>
                         </div>
                     </div>
+
+                    <div class="seo-kpi-strip" id="seoKpiStrip">
+                        <div class="seo-kpi-box"><div class="seo-kpi-lbl">Total Keyword</div><div class="seo-kpi-val">${kpi.total}</div></div>
+                        <div class="seo-kpi-box c-blue"><div class="seo-kpi-lbl">Terindeks</div><div class="seo-kpi-val">${kpi.indexed}</div></div>
+                        <div class="seo-kpi-box c-green"><div class="seo-kpi-lbl">Page 1</div><div class="seo-kpi-val">${kpi.page1}</div></div>
+                        <div class="seo-kpi-box c-red"><div class="seo-kpi-lbl">No Index</div><div class="seo-kpi-val">${kpi.noIndex}</div></div>
+                        <div class="seo-kpi-box c-blue"><div class="seo-kpi-lbl">Stabil</div><div class="seo-kpi-val">${kpi.stabil}</div></div>
+                        <div class="seo-kpi-box c-green"><div class="seo-kpi-lbl">Naik</div><div class="seo-kpi-val">${kpi.naik}</div></div>
+                        <div class="seo-kpi-box c-red"><div class="seo-kpi-lbl">Drop</div><div class="seo-kpi-val">${kpi.drop}</div></div>
+                        <div class="seo-kpi-box c-amber"><div class="seo-kpi-lbl">Stagnan</div><div class="seo-kpi-val">${kpi.stagnan}</div></div>
+                        <div class="seo-kpi-box c-red"><div class="seo-kpi-lbl">Deindex</div><div class="seo-kpi-val">${kpi.deindex}</div></div>
+                    </div>
+
                     <div class="web-grid" style="margin-bottom:12px;gap:10px;">
                         <div>
                             <label class="f-lbl">Domain Target (Untuk Auto-SERP)</label>
@@ -593,48 +709,72 @@
                         </div>
                         <div style="display:flex;gap:10px;align-items:flex-end;">
                             <div style="flex:1;">
-                                <label class="f-lbl">Tanggal Auto-Cek Bulanan (1-28)</label>
+                                <label class="f-lbl">Tgl Auto-Cek Bulanan (1-28)</label>
                                 <input type="number" min="1" max="28" class="f-inp" value="${Math.min(28, Math.max(1, defDay))}" onchange="tpData.auto_check_day=Math.min(28,Math.max(1,Number(this.value||1)))">
                             </div>
                             <div style="font-size:0.7rem;color:var(--text-muted);padding-bottom:8px;">
-                                ${tpData.last_serp_sync ? 'Terakhir cek: ' + esc(tpData.last_serp_sync) : 'Belum auto-cek'}
+                                ${tpData.last_serp_sync ? 'Update: ' + esc(tpData.last_serp_sync) : 'Belum auto-cek'}
                             </div>
                         </div>
                     </div>
+
                     <div class="sheet-wrap">
                         <table class="sheet-tbl">
                             <thead>
                                 <tr>
-                                    <th style="width:40px;">#</th>
-                                    <th>Keyword Target</th>
-                                    <th style="width:110px;">Posisi Awal</th>
-                                    <th style="width:115px;">Posisi Kini</th>
-                                    <th style="width:110px;">Target</th>
-                                    <th style="width:125px;">Status</th>
-                                    <th style="width:46px;"></th>
+                                    <th style="width:36px;text-align:center;">No</th>
+                                    <th class="sheet-sticky-kw">Keyword</th>
+                                    <th style="width:74px;text-align:center;">Awal</th>
+                                    ${bHeaders}
+                                    <th style="width:82px;text-align:center;">Terakhir</th>
+                                    <th style="width:105px;text-align:center;">Trend</th>
+                                    <th style="width:108px;text-align:center;">Status</th>
+                                    <th style="width:42px;"></th>
                                 </tr>
                             </thead>
                             <tbody>
-                                ${kws.length ? kws.map((k, ki) => `
+                                ${kws.length ? kws.map((k, ki) => {
+                                    const an = analyzed[ki];
+                                    const trCls = 'tr-' + an.trend.toLowerCase();
+                                    const trIcon = an.trend === 'Naik' ? 'fa-arrow-trend-up' : (an.trend === 'Drop' || an.trend === 'Deindex' ? 'fa-arrow-trend-down' : (an.trend === 'Stabil' ? 'fa-fire' : (an.trend === 'Stagnan' ? 'fa-triangle-exclamation' : 'fa-spinner')));
+                                    const bCells = Array.from({ length: totalCols }, (_, bi) => {
+                                        const mKey = String(bi + 1);
+                                        const mVal = (k.monthly_pos && k.monthly_pos[mKey] !== undefined) ? k.monthly_pos[mKey] : '';
+                                        return `<td style="text-align:center;" class="${(bi === tpMonthIdx) ? 'm-col-active' : ''}"><input type="text" class="m-num-inp" value="${esc(mVal)}" placeholder="-" oninput="setMonthlyCell(${ki}, '${mKey}', this.value)"></td>`;
+                                    }).join('');
+                                    return `
                                     <tr>
-                                        <td style="color:var(--text-muted);font-weight:700;font-size:0.74rem;padding-left:12px;">${ki + 1}</td>
-                                        <td>
-                                            <input type="text" class="s-cell-inp" value="${esc(k.keyword || '')}" placeholder="Masukkan keyword..." oninput="tpData.keywords[${ki}].keyword=this.value">
-                                            ${k.matched_url ? `<div style="font-size:0.65rem;color:var(--text-muted);padding-left:9px;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><a href="${esc(k.matched_url)}" target="_blank" style="color:var(--text-muted);">${esc(k.matched_url)}</a></div>` : ''}
+                                        <td style="text-align:center;color:var(--text-muted);font-weight:700;font-size:0.74rem;">${ki + 1}</td>
+                                        <td class="sheet-sticky-kw">
+                                            <input type="text" class="s-cell-inp" style="font-weight:600;" value="${esc(k.keyword || '')}" placeholder="Keyword..." oninput="tpData.keywords[${ki}].keyword=this.value">
+                                            ${k.matched_url ? `<div style="font-size:0.62rem;color:var(--text-muted);padding-left:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><a href="${esc(k.matched_url)}" target="_blank" style="color:var(--text-muted);">${esc(k.matched_url)}</a></div>` : ''}
                                         </td>
-                                        <td><input type="text" class="s-cell-inp" value="${esc(k.start_pos || '')}" placeholder="#25" oninput="tpData.keywords[${ki}].start_pos=this.value"></td>
-                                        <td><input type="text" class="s-cell-inp" style="font-weight:700;" value="${esc(k.current_pos || '')}" placeholder="#3" oninput="tpData.keywords[${ki}].current_pos=this.value"></td>
-                                        <td><input type="text" class="s-cell-inp" value="${esc(k.target_pos || 'Page 1')}" placeholder="Page 1" oninput="tpData.keywords[${ki}].target_pos=this.value"></td>
+                                        <td style="text-align:center;"><input type="text" class="m-num-inp" value="${esc(k.start_pos || '')}" placeholder="100" oninput="tpData.keywords[${ki}].start_pos=this.value;refreshSeoMatrixSummary();"></td>
+                                        ${bCells}
+                                        <td style="text-align:center;font-weight:800;font-size:0.84rem;color:${an.page1 ? '#4ade80' : (an.lastNum > 100 ? '#f87171' : 'var(--text)')};" id="kwLast_${ki}">${an.lastLabel}</td>
+                                        <td style="text-align:center;" id="kwTrend_${ki}"><span class="trend-pill ${trCls}"><i class="fa-solid ${trIcon}"></i> ${an.trend}</span></td>
                                         <td>
-                                            <select class="s-cell-inp" onchange="tpData.keywords[${ki}].status=this.value">
-                                                ${['Proses', 'Naik', 'Page 1', 'Stabil'].map(st => `<option value="${st}" ${(k.status || 'Proses') === st ? 'selected' : ''}>${st}</option>`).join('')}
+                                            <select class="s-cell-inp" style="font-size:0.72rem;font-weight:700;padding:5px 6px;" onchange="tpData.keywords[${ki}].kw_status=this.value;refreshSeoMatrixSummary();">
+                                                <option value="Aktif" ${(k.kw_status || 'Aktif') === 'Aktif' ? 'selected' : ''}>Aktif</option>
+                                                <option value="Non Aktif" ${k.kw_status === 'Non Aktif' ? 'selected' : ''}>Non Aktif</option>
                                             </select>
                                         </td>
-                                        <td><button type="button" class="tp-btn danger" style="padding:5px 9px;" onclick="tpData.keywords.splice(${ki},1);renderWorkspace()">&times;</button></td>
-                                    </tr>
-                                `).join('') : '<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--text-muted);">Belum ada keyword. Klik "+ Tambah Keyword" untuk mulai.</td></tr>'}
+                                        <td><button type="button" class="tp-btn danger" style="padding:5px 8px;" onclick="tpData.keywords.splice(${ki},1);renderWorkspace()">&times;</button></td>
+                                    </tr>`;
+                                }).join('') : `<tr><td colspan="${totalCols + 7}" style="text-align:center;padding:22px;color:var(--text-muted);">Belum ada keyword. Klik "+ Tambah Keyword" untuk mulai.</td></tr>`}
                             </tbody>
                         </table>
+                    </div>
+
+                    <div class="seo-legend-grid">
+                        <div>
+                            <strong style="color:var(--text);display:block;margin-bottom:4px;">Keterangan Posisi Keyword</strong>
+                            <div><strong>1-10:</strong> Page 1 &bull; <strong>11-20:</strong> Page 2, dst &bull; <strong>&gt;100:</strong> Dalam proses optimasi</div>
+                        </div>
+                        <div>
+                            <strong style="color:var(--text);display:block;margin-bottom:4px;">Status Keyword</strong>
+                            <div><strong>Aktif:</strong> Sedang dioptimasi &bull; <strong>Non Aktif:</strong> Diganti / dihentikan di tengah periode</div>
+                        </div>
                     </div>
                 </div>`;
                 }
@@ -779,9 +919,51 @@
             calcLiveProgress();
         }
 
+        function setMonthlyCell(ki, mKey, val) {
+            if (!tpData.keywords[ki].monthly_pos) tpData.keywords[ki].monthly_pos = {};
+            tpData.keywords[ki].monthly_pos[mKey] = val;
+            refreshSeoMatrixSummary();
+        }
+
+        function refreshSeoMatrixSummary() {
+            const totalCols = Math.max(12, (tpData.months || []).length);
+            const kws = tpData.keywords || [];
+            let kpi = { total: kws.length, indexed: 0, page1: 0, noIndex: 0, stabil: 0, naik: 0, drop: 0, stagnan: 0, deindex: 0 };
+            kws.forEach((k, ki) => {
+                const an = analyzeKeywordMatrix(k, totalCols);
+                k.current_pos = an.lastLabel === '-' ? '' : an.lastLabel;
+                k.status = an.trend;
+                const lastEl = document.getElementById('kwLast_' + ki);
+                const trEl = document.getElementById('kwTrend_' + ki);
+                if (lastEl) {
+                    lastEl.textContent = an.lastLabel;
+                    lastEl.style.color = an.page1 ? '#4ade80' : (an.lastNum > 100 ? '#f87171' : 'var(--text)');
+                }
+                if (trEl) {
+                    const trIcon = an.trend === 'Naik' ? 'fa-arrow-trend-up' : (an.trend === 'Drop' || an.trend === 'Deindex' ? 'fa-arrow-trend-down' : (an.trend === 'Stabil' ? 'fa-fire' : (an.trend === 'Stagnan' ? 'fa-triangle-exclamation' : 'fa-spinner')));
+                    trEl.innerHTML = `<span class="trend-pill tr-${an.trend.toLowerCase()}"><i class="fa-solid ${trIcon}"></i> ${an.trend}</span>`;
+                }
+                if ((k.kw_status || 'Aktif') === 'Aktif') {
+                    if (an.indexed) kpi.indexed++;
+                    if (an.page1) kpi.page1++;
+                    if (an.lastNum !== null && !an.indexed) kpi.noIndex++;
+                    if (an.trend === 'Stabil') kpi.stabil++;
+                    else if (an.trend === 'Naik') kpi.naik++;
+                    else if (an.trend === 'Drop') kpi.drop++;
+                    else if (an.trend === 'Stagnan') kpi.stagnan++;
+                    else if (an.trend === 'Deindex') kpi.deindex++;
+                }
+            });
+            const strip = document.getElementById('seoKpiStrip');
+            if (strip) {
+                const vals = [kpi.total, kpi.indexed, kpi.page1, kpi.noIndex, kpi.stabil, kpi.naik, kpi.drop, kpi.stagnan, kpi.deindex];
+                strip.querySelectorAll('.seo-kpi-val').forEach((el, idx) => { el.textContent = vals[idx] ?? 0; });
+            }
+        }
+
         function addTpKeyword() {
             if (!tpData.keywords) tpData.keywords = [];
-            tpData.keywords.push({ keyword: '', start_pos: '', current_pos: '', target_pos: 'Page 1', status: 'Proses' });
+            tpData.keywords.push({ keyword: '', start_pos: '', current_pos: '', monthly_pos: {}, kw_status: 'Aktif', target_pos: 'Page 1', status: 'Proses' });
             renderWorkspace();
         }
 
@@ -840,7 +1022,7 @@
             fetch(`/dashboard/clients/${encodeURIComponent(tpClientId)}/tracker/${encodeURIComponent(tpServiceId)}/check-serp`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': tpCsrf, 'Accept': 'application/json' },
-                body: JSON.stringify({ target_domain: dom, tracker_data: tpData })
+                body: JSON.stringify({ target_domain: dom, active_month: tpMonthIdx + 1, tracker_data: tpData })
             })
             .then(r => r.json())
             .then(res => {

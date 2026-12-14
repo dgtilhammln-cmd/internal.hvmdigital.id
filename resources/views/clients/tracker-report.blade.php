@@ -78,33 +78,105 @@
     </div>
 
     @if($mode === 'seo')
-        @php $kws = $trackerData['keywords'] ?? []; @endphp
-        <h2><i class="fa-solid fa-key" style="color:#65a30d;"></i> Target Keywords ({{ count($kws) }})</h2>
+        @php
+            $kws = $trackerData['keywords'] ?? [];
+            $monthsAll = $trackerData['months'] ?? [];
+            $totalCols = max(12, count($monthsAll));
+            $parsePos = function ($val) {
+                $s = trim((string) ($val ?? ''));
+                if ($s === '') return null;
+                if (str_contains($s, '>')) return 101;
+                $n = preg_replace('/\D+/', '', $s);
+                return $n === '' ? null : (int) $n;
+            };
+            $kpi = ['total' => count($kws), 'indexed' => 0, 'page1' => 0, 'noIndex' => 0, 'stabil' => 0, 'naik' => 0, 'drop' => 0, 'stagnan' => 0, 'deindex' => 0];
+            $analyzed = [];
+            foreach ($kws as $kw) {
+                $startNum = $parsePos($kw['start_pos'] ?? '');
+                $mPos = is_array($kw['monthly_pos'] ?? null) ? $kw['monthly_pos'] : [];
+                $vals = [];
+                for ($m = 1; $m <= $totalCols; $m++) {
+                    $v = $parsePos($mPos[(string) $m] ?? '');
+                    if ($v !== null) $vals[] = $v;
+                }
+                $lastNum = count($vals) ? $vals[count($vals) - 1] : $parsePos($kw['current_pos'] ?? '');
+                $prevNum = count($vals) >= 2 ? $vals[count($vals) - 2] : $startNum;
+                $trend = 'Proses';
+                if ($lastNum !== null) {
+                    if ($prevNum !== null && $prevNum <= 100 && $lastNum > 100) $trend = 'Deindex';
+                    elseif ($prevNum !== null && $lastNum < $prevNum) $trend = 'Naik';
+                    elseif ($prevNum !== null && $lastNum > $prevNum) $trend = 'Drop';
+                    elseif ($lastNum <= 10) $trend = 'Stabil';
+                    else $trend = 'Stagnan';
+                }
+                $isActive = ($kw['kw_status'] ?? 'Aktif') === 'Aktif';
+                if ($isActive) {
+                    if ($lastNum !== null && $lastNum <= 100) $kpi['indexed']++;
+                    if ($lastNum !== null && $lastNum >= 1 && $lastNum <= 10) $kpi['page1']++;
+                    if ($lastNum !== null && $lastNum > 100) $kpi['noIndex']++;
+                    if ($trend === 'Stabil') $kpi['stabil']++;
+                    elseif ($trend === 'Naik') $kpi['naik']++;
+                    elseif ($trend === 'Drop') $kpi['drop']++;
+                    elseif ($trend === 'Stagnan') $kpi['stagnan']++;
+                    elseif ($trend === 'Deindex') $kpi['deindex']++;
+                }
+                $analyzed[] = [
+                    'lastLabel' => $lastNum === null ? '-' : ($lastNum > 100 ? '>100' : (string) $lastNum),
+                    'trend' => $trend,
+                    'kwStatus' => $kw['kw_status'] ?? 'Aktif',
+                ];
+            }
+        @endphp
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px;margin-bottom:14px;">
+            <div class="sum-box" style="text-align:center;padding:8px;"><div class="sum-lbl">Total</div><div class="sum-val">{{ $kpi['total'] }}</div></div>
+            <div class="sum-box" style="text-align:center;padding:8px;background:#eff6ff;border-color:#bfdbfe;"><div class="sum-lbl">Terindeks</div><div class="sum-val" style="color:#1d4ed8;">{{ $kpi['indexed'] }}</div></div>
+            <div class="sum-box" style="text-align:center;padding:8px;background:#f0fdf4;border-color:#bbf7d0;"><div class="sum-lbl">Page 1</div><div class="sum-val" style="color:#15803d;">{{ $kpi['page1'] }}</div></div>
+            <div class="sum-box" style="text-align:center;padding:8px;background:#fef2f2;border-color:#fecaca;"><div class="sum-lbl">No Index</div><div class="sum-val" style="color:#b91c1c;">{{ $kpi['noIndex'] }}</div></div>
+            <div class="sum-box" style="text-align:center;padding:8px;background:#eff6ff;border-color:#bfdbfe;"><div class="sum-lbl">Stabil</div><div class="sum-val" style="color:#0369a1;">{{ $kpi['stabil'] }}</div></div>
+            <div class="sum-box" style="text-align:center;padding:8px;background:#f0fdf4;border-color:#bbf7d0;"><div class="sum-lbl">Naik</div><div class="sum-val" style="color:#15803d;">{{ $kpi['naik'] }}</div></div>
+            <div class="sum-box" style="text-align:center;padding:8px;background:#fef2f2;border-color:#fecaca;"><div class="sum-lbl">Drop</div><div class="sum-val" style="color:#b91c1c;">{{ $kpi['drop'] }}</div></div>
+            <div class="sum-box" style="text-align:center;padding:8px;background:#fffbeb;border-color:#fde68a;"><div class="sum-lbl">Stagnan</div><div class="sum-val" style="color:#b45309;">{{ $kpi['stagnan'] }}</div></div>
+            <div class="sum-box" style="text-align:center;padding:8px;background:#fef2f2;border-color:#fecaca;"><div class="sum-lbl">Deindex</div><div class="sum-val" style="color:#b91c1c;">{{ $kpi['deindex'] }}</div></div>
+        </div>
+
+        <h2><i class="fa-solid fa-table-cells" style="color:#65a30d;"></i> Matriks Ranking Keyword (B1 - B{{ $totalCols }})</h2>
         @if(count($kws))
-            <table>
+            <table style="font-size:0.72rem;">
                 <thead>
                     <tr>
-                        <th>#</th>
+                        <th>No</th>
                         <th>Keyword</th>
-                        <th>Posisi Awal</th>
-                        <th>Posisi Sekarang</th>
-                        <th>Target</th>
-                        <th>Status</th>
+                        <th style="text-align:center;">Awal</th>
+                        @for($b = 1; $b <= $totalCols; $b++)
+                            <th style="text-align:center;">B{{ $b }}</th>
+                        @endfor
+                        <th style="text-align:center;">Terakhir</th>
+                        <th style="text-align:center;">Trend</th>
+                        <th style="text-align:center;">Status</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach($kws as $idx => $kw)
+                        @php $an = $analyzed[$idx]; $mp = is_array($kw['monthly_pos'] ?? null) ? $kw['monthly_pos'] : []; @endphp
                         <tr>
                             <td>{{ $idx + 1 }}</td>
                             <td><strong>{{ $kw['keyword'] ?? '-' }}</strong></td>
-                            <td>{{ $kw['start_pos'] ?: '-' }}</td>
-                            <td><strong>{{ $kw['current_pos'] ?: '-' }}</strong></td>
-                            <td>{{ $kw['target_pos'] ?: 'Page 1' }}</td>
-                            <td><span class="pill">{{ $kw['status'] ?? 'Proses' }}</span></td>
+                            <td style="text-align:center;">{{ $kw['start_pos'] ?: '-' }}</td>
+                            @for($b = 1; $b <= $totalCols; $b++)
+                                <td style="text-align:center;">{{ $mp[(string)$b] ?? '' }}</td>
+                            @endfor
+                            <td style="text-align:center;"><strong>{{ $an['lastLabel'] }}</strong></td>
+                            <td style="text-align:center;"><span class="pill">{{ $an['trend'] }}</span></td>
+                            <td style="text-align:center;">{{ $an['kwStatus'] }}</td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
+            <div class="sum-box" style="font-size:0.72rem;color:#4b5563;margin-bottom:16px;">
+                <strong>Keterangan Posisi:</strong> 1-10 = Page 1 &bull; 11-20 = Page 2, dst &bull; &gt;100 = Dalam proses optimasi<br>
+                <strong>Status Keyword:</strong> Aktif = Sedang dioptimasi &bull; Non Aktif = Diganti / tidak dioptimasi di tengah periode
+            </div>
         @else
             <p style="font-size:0.8rem;color:#6b7280;">Belum ada keyword yang ditambahkan.</p>
         @endif

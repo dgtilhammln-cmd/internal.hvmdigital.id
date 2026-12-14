@@ -180,7 +180,8 @@ class ServiceTrackerController extends Controller
         }
 
         $targetDomain = trim((string) ($request->input('target_domain') ?: ($payload['target_domain'] ?? $client->link_website ?? '')));
-        $res = $serp->syncKeywords($payload, $targetDomain, $apiKey);
+        $activeMonth = max(1, (int) $request->input('active_month', 1));
+        $res = $serp->syncKeywords($payload, $targetDomain, $apiKey, $activeMonth);
         if (!$res['ok']) {
             return response()->json(['ok' => false, 'message' => $res['message']], 422);
         }

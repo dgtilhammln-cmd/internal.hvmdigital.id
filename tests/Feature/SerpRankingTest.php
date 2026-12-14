@@ -68,10 +68,11 @@ class SerpRankingTest extends TestCase
             'role'  => 'super_admin',
         ])->postJson('/dashboard/clients/9998/tracker/svc_seo_test/check-serp', [
             'target_domain' => 'globalgenset.co.id',
+            'active_month'  => 1,
             'tracker_data'  => [
                 'keywords' => [
-                    ['keyword' => 'Distributor genset jakarta', 'start_pos' => '', 'current_pos' => '', 'target_pos' => 'Page 1', 'status' => 'Proses'],
-                    ['keyword' => 'Sewa genset murah', 'start_pos' => '', 'current_pos' => '', 'target_pos' => 'Page 1', 'status' => 'Proses'],
+                    ['keyword' => 'Distributor genset jakarta', 'start_pos' => '', 'current_pos' => '', 'monthly_pos' => [], 'kw_status' => 'Aktif', 'target_pos' => 'Page 1', 'status' => 'Proses'],
+                    ['keyword' => 'Sewa genset murah', 'start_pos' => '', 'current_pos' => '', 'monthly_pos' => [], 'kw_status' => 'Aktif', 'target_pos' => 'Page 1', 'status' => 'Proses'],
                 ],
                 'months' => [],
             ],
@@ -81,8 +82,10 @@ class SerpRankingTest extends TestCase
             ->assertJsonPath('ok', true)
             ->assertJsonPath('checked', 2)
             ->assertJsonPath('found', 1)
-            ->assertJsonPath('tracker_data.keywords.0.current_pos', '#4')
+            ->assertJsonPath('tracker_data.keywords.0.current_pos', '4')
+            ->assertJsonPath('tracker_data.keywords.0.monthly_pos.1', '4')
             ->assertJsonPath('tracker_data.keywords.0.status', 'Page 1')
-            ->assertJsonPath('tracker_data.keywords.1.current_pos', '>100');
+            ->assertJsonPath('tracker_data.keywords.1.current_pos', '>100')
+            ->assertJsonPath('tracker_data.keywords.1.monthly_pos.1', '>100');
     }
 }

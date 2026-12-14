@@ -62,7 +62,8 @@ class CheckSeoRankingsCommand extends Command
                 $domain = trim((string) ($data['target_domain'] ?? $client->link_website ?? ''));
                 if ($domain === '') continue;
 
-                $res = $serp->syncKeywords($data, $domain, $apiKey);
+                $activeMonth = !empty($s['start']) ? max(1, (int) \Carbon\Carbon::parse($s['start'])->diffInMonths(now()) + 1) : 1;
+                $res = $serp->syncKeywords($data, $domain, $apiKey, $activeMonth);
                 if (!$res['ok']) {
                     $this->warn("Gagal cek {$client->company_name}: {$res['message']}");
                     continue;

@@ -69,13 +69,17 @@ class SerpRankingService
         ];
     }
 
-    public function syncKeywords(array $trackerData, string $targetDomain, string $apiKey): array
+    public function syncKeywords(array $trackerData, string $targetDomain, string $apiKey, int $activeMonth = 1): array
     {
         $keywords = $trackerData['keywords'] ?? [];
         $checked = 0;
         $found = 0;
+        $mKey = (string) max(1, $activeMonth);
 
         foreach ($keywords as $i => $kw) {
+            if (($kw['kw_status'] ?? 'Aktif') === 'Non Aktif') {
+                continue;
+            }
             $term = trim((string) ($kw['keyword'] ?? ''));
             if ($term === '') {
                 continue;
@@ -88,14 +92,19 @@ class SerpRankingService
 
             $checked++;
             $pos = $result['position'];
+            $monthly = is_array($kw['monthly_pos'] ?? null) ? $kw['monthly_pos'] : [];
+            $numPos = $pos !== null ? $pos : 101;
+            $monthly[$mKey] = $pos !== null ? (string) $pos : '>100';
+            $keywords[$i]['monthly_pos'] = $monthly;
+
             $prevStartNum = (int) preg_replace('/\D+/', '', (string) ($kw['start_pos'] ?? ''));
 
             if ($pos !== null) {
                 $found++;
-                $keywords[$i]['current_pos'] = '#' . $pos;
+                $keywords[$i]['current_pos'] = (string) $pos;
                 $keywords[$i]['matched_url'] = $result['found_url'];
                 if (trim((string) ($kw['start_pos'] ?? '')) === '') {
-                    $keywords[$i]['start_pos'] = '#' . $pos;
+                    $keywords[$i]['start_pos'] = (string) $pos;
                 }
                 if ($pos <= 10) {
                     $keywords[$i]['status'] = 'Page 1';
@@ -107,6 +116,9 @@ class SerpRankingService
             } else {
                 $keywords[$i]['current_pos'] = '>100';
                 $keywords[$i]['matched_url'] = null;
+                if (trim((string) ($kw['start_pos'] ?? '')) === '') {
+                    $keywords[$i]['start_pos'] = '>100';
+                }
                 $keywords[$i]['status'] = 'Proses';
             }
 
