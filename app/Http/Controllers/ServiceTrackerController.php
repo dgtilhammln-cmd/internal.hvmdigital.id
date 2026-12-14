@@ -150,6 +150,10 @@ class ServiceTrackerController extends Controller
             ]
         );
 
+        if ($mode === 'seo' && is_array($payload['keywords'] ?? null)) {
+            $this->syncKeywordsToClientService($client, $serviceId, $payload['keywords']);
+        }
+
         return response()->json([
             'ok'           => true,
             'progress_pct' => $pct,
@@ -388,15 +392,21 @@ class ServiceTrackerController extends Controller
         $svcKws = $raw !== '' ? array_values(array_filter(array_map('trim', preg_split('/[\n,]+/', $raw) ?: []))) : [];
         $existing = $data['keywords'] ?? [];
         $byName = [];
+        $deduped = [];
         foreach ($existing as $k) {
-            if (!empty($k['keyword'])) {
-                $byName[strtolower(trim((string) $k['keyword']))] = $k;
-            }
+            $kwText = trim((string) ($k['keyword'] ?? ''));
+            if ($kwText === '') continue;
+            $lk = strtolower($kwText);
+            if (isset($byName[$lk])) continue;
+            $k['keyword'] = $kwText;
+            $byName[$lk] = true;
+            $deduped[] = $k;
         }
         foreach ($svcKws as $kw) {
             $lk = strtolower($kw);
             if (!isset($byName[$lk])) {
-                $existing[] = [
+                $byName[$lk] = true;
+                $deduped[] = [
                     'keyword' => $kw,
                     'start_pos' => '',
                     'current_pos' => '',
@@ -405,8 +415,40 @@ class ServiceTrackerController extends Controller
                 ];
             }
         }
-        $data['keywords'] = array_values($existing);
+        $data['keywords'] = $deduped;
         return $data;
+    }
+
+    private function syncKeywordsToClientService(Client $client, string $serviceId, array $keywords): void
+    {
+        $svcs = json_decode((string) ($client->services_json ?? '[]'), true);
+        if (!is_array($svcs) || !count($svcs)) return;
+
+        $cleanKws = [];
+        $seen = [];
+        foreach ($keywords as $k) {
+            $kw = trim((string) ($k['keyword'] ?? ''));
+            if ($kw === '') continue;
+            $lk = strtolower($kw);
+            if (isset($seen[$lk])) continue;
+            $seen[$lk] = true;
+            $cleanKws[] = $kw;
+        }
+
+        $changed = false;
+        foreach ($svcs as &$sv) {
+            if (($sv['id'] ?? '') === $serviceId) {
+                $sv['keywords'] = implode("\n", $cleanKws);
+                $changed = true;
+                break;
+            }
+        }
+        unset($sv);
+
+        if ($changed) {
+            $client->services_json = json_encode(array_values($svcs), JSON_UNESCAPED_UNICODE);
+            $client->save();
+        }
     }
 
     private function computeProgress(string $mode, array $data): int
