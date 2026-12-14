@@ -873,11 +873,10 @@
                 $statusLbl = !$isAct ? ($c->status ?: 'Off') : ($expSoon ? '⏳ Expiring' : '🔥 Active');
             @endphp
             <div class="lead-wrap">
-                <button type="button" class="lead-notch-btn" title="View Detail"
-                    onclick="openClientModal('view', '{{ $c->client_id }}')">
+                <a href="{{ route('clients.detail', $c->client_id) }}" class="lead-notch-btn" title="View Detail" style="text-decoration:none;">
                     <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                </button>
-                <div class="lead-shell" onclick="openClientModal('view', '{{ $c->client_id }}')">
+                </a>
+                <div class="lead-shell" onclick="window.location='{{ route('clients.detail', $c->client_id) }}'">
                     <div class="lead-tab-head">
                         <div class="lead-ava">
                             @if(!empty($c->logo_path))
@@ -1749,27 +1748,7 @@
         let stState = { clientId: null, serviceId: null, mode: 'seo', data: {}, activeMonthIdx: 0 };
 
         function openServiceTracker(clientId, serviceId) {
-            stState.clientId = clientId;
-            stState.serviceId = serviceId;
-            stState.activeMonthIdx = 0;
-            document.getElementById('stTitle').textContent = 'Memuat Tracker...';
-            document.getElementById('stSub').textContent = '';
-            document.getElementById('stBody').innerHTML = '<div style="text-align:center;padding:30px;color:var(--text-muted);font-size:0.82rem;">Memuat data tracker...</div>';
-            document.getElementById('stReportBtn').href = `/dashboard/clients/${encodeURIComponent(clientId)}/tracker/${encodeURIComponent(serviceId)}/report`;
-            document.getElementById('serviceTrackerModal').classList.add('active');
-
-            fetch(`/dashboard/clients/${encodeURIComponent(clientId)}/tracker/${encodeURIComponent(serviceId)}`)
-                .then(r => r.json())
-                .then(res => {
-                    if (!res.ok) return;
-                    stState.mode = res.mode || 'checklist';
-                    stState.data = res.tracker_data || {};
-                    document.getElementById('stTitle').textContent = (res.service?.type || 'Service') + ' Tracker';
-                    document.getElementById('stSub').textContent = (res.client?.company_name || '') + (res.service?.start ? ` • ${res.service.start} s/d ${res.service.end || '-'}` : '');
-                    document.getElementById('stMetaInfo').textContent = res.updated_by ? `Terakhir diupdate oleh ${res.updated_by}` : 'Belum pernah disimpan';
-                    updateTrackerProgressUI(res.progress_pct || 0);
-                    renderServiceTrackerBody();
-                });
+            window.location.href = `/dashboard/clients/${encodeURIComponent(clientId)}/tracker/${encodeURIComponent(serviceId)}/page`;
         }
 
         function updateTrackerProgressUI(pct) {

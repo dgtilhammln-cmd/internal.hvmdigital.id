@@ -1,0 +1,442 @@
+@extends('layouts.app')
+
+@section('title', ($service['type'] ?? 'Service') . ' Tracker - ' . $client->company_name . ' | HVM Digital')
+
+@push('styles')
+<style>
+.tp-crumb { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px; font-size:0.76rem; color:var(--text-muted); }
+.tp-crumb a { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:999px; background:var(--pill-bg); border:1px solid var(--card-border); color:var(--text); text-decoration:none; font-weight:700; transition:0.15s; }
+.tp-crumb a:hover { border-color:var(--lime-solid); }
+
+.tp-head-card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:22px; padding:18px 20px; box-shadow:var(--card-shadow); margin-bottom:14px; }
+.tp-head-top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+.tp-title { font-size:1.25rem; font-weight:800; color:var(--text); line-height:1.2; }
+.tp-sub { font-size:0.76rem; color:var(--text-muted); margin-top:3px; }
+.tp-acts { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.tp-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:9px 15px; border-radius:999px; border:1px solid var(--card-border); background:var(--pill-bg); color:var(--text); font-size:0.76rem; font-weight:700; text-decoration:none; cursor:pointer; font-family:inherit; transition:0.16s; white-space:nowrap; }
+.tp-btn.prim { background:var(--lime-solid); color:var(--lime-ink); border-color:transparent; font-weight:800; }
+.tp-btn.danger { background:rgba(248,113,113,0.14); border-color:rgba(248,113,113,0.35); color:#f87171; }
+html[data-theme="light"] .tp-btn.danger { background:#fee2e2; border-color:#fecaca; color:#991b1b; }
+
+.tp-svc-switch { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin-top:12px; padding-top:12px; border-top:1px solid var(--divider); }
+.tp-svc-switch::-webkit-scrollbar { display:none; }
+.tp-svc-pill { padding:6px 13px; border-radius:999px; border:1px solid var(--card-border); background:var(--pill-bg); color:var(--text-muted); font-size:0.73rem; font-weight:700; text-decoration:none; white-space:nowrap; }
+.tp-svc-pill.active { background:var(--lime-solid); color:var(--lime-ink); border-color:transparent; font-weight:800; }
+
+.tp-prog-row { display:flex; align-items:center; gap:10px; margin-top:12px; }
+.tp-prog-track { flex:1; height:8px; background:var(--pill-bg); border:1px solid var(--card-border); border-radius:999px; overflow:hidden; }
+.tp-prog-fill { height:100%; width:{{ $progressPct }}%; background:var(--lime-solid); border-radius:999px; transition:width 0.25s ease; }
+.tp-prog-pct { font-size:0.82rem; font-weight:800; color:var(--text); min-width:44px; text-align:right; }
+
+.tp-canvas { background:var(--card-bg); border:1px solid var(--card-border); border-radius:20px; padding:18px; box-shadow:var(--card-shadow); margin-bottom:14px; }
+.tp-sec-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+.tp-sec-title { font-size:0.88rem; font-weight:800; color:var(--text); display:flex; align-items:center; gap:8px; }
+.tp-badge { padding:2px 9px; border-radius:999px; font-size:0.68rem; font-weight:800; background:rgba(161,255,90,0.16); color:#a1ff5a; }
+html[data-theme="light"] .tp-badge { background:#ecfccb; color:#365314; border:1px solid #bef264; }
+
+/* MODERN SPREADSHEET TABLE */
+.sheet-wrap { overflow-x:auto; border:1px solid var(--card-border); border-radius:14px; background:var(--card-solid); }
+.sheet-tbl { width:100%; border-collapse:collapse; min-width:640px; }
+.sheet-tbl th { font-size:0.64rem; font-weight:800; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-muted); background:var(--pill-bg); padding:9px 10px; text-align:left; border-bottom:1px solid var(--card-border); }
+.sheet-tbl td { padding:6px 8px; border-bottom:1px solid var(--divider); vertical-align:middle; }
+.sheet-tbl tr:last-child td { border-bottom:none; }
+.sheet-tbl tr:hover td { background:rgba(255,255,255,0.02); }
+html[data-theme="light"] .sheet-tbl tr:hover td { background:rgba(0,0,0,0.02); }
+.s-cell-inp { width:100%; background:transparent; border:1px solid transparent; border-radius:8px; padding:7px 9px; color:var(--text); font-size:0.8rem; font-family:inherit; outline:none; transition:0.15s; }
+.s-cell-inp:focus { background:var(--input-bg); border-color:var(--lime-solid); }
+select.s-cell-inp { background:var(--pill-bg); border-color:var(--card-border); }
+
+/* MONTH TIMELINE PILLS */
+.m-pills-bar { display:flex; align-items:center; gap:6px; overflow-x:auto; scrollbar-width:none; padding-bottom:10px; margin-bottom:14px; border-bottom:1px solid var(--divider); }
+.m-pills-bar::-webkit-scrollbar { display:none; }
+.m-pill-wrap { display:inline-flex; align-items:center; border-radius:999px; border:1px solid var(--card-border); background:var(--pill-bg); overflow:hidden; flex-shrink:0; }
+.m-pill-wrap.active { background:var(--lime-solid); border-color:transparent; }
+.m-pill-btn { border:none; background:transparent; color:var(--text-muted); padding:7px 12px; font-size:0.73rem; font-weight:700; cursor:pointer; font-family:inherit; white-space:nowrap; }
+.m-pill-wrap.active .m-pill-btn { color:var(--lime-ink); font-weight:800; }
+.m-pill-del { border:none; background:transparent; color:#f87171; padding:6px 9px 6px 2px; font-size:0.76rem; font-weight:800; cursor:pointer; }
+.m-pill-wrap.active .m-pill-del { color:#991b1b; }
+
+.chk-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:8px; margin-bottom:14px; }
+.chk-item { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border-radius:12px; background:var(--pill-bg); border:1px solid var(--card-border); cursor:pointer; transition:0.15s; }
+.chk-item:hover { border-color:var(--lime-solid); }
+.chk-item label { display:flex; align-items:center; gap:9px; font-size:0.78rem; font-weight:600; color:var(--text); cursor:pointer; flex:1; min-width:0; }
+.chk-item input[type="checkbox"] { accent-color:#b8f83b; width:16px; height:16px; flex-shrink:0; }
+
+.web-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px; }
+.f-inp { width:100%; background:var(--input-bg); border:1px solid var(--input-border); border-radius:11px; padding:9px 12px; color:var(--text); font-size:0.82rem; font-family:inherit; outline:none; }
+.f-lbl { font-size:0.65rem; font-weight:800; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px; display:block; }
+
+.toast-msg { position:fixed; top:20px; right:20px; z-index:100001; background:#17181e; color:#fff; padding:12px 18px; border-radius:14px; font-size:0.82rem; font-weight:700; display:none; align-items:center; gap:8px; border:1px solid rgba(184,248,59,0.4); box-shadow:0 12px 30px rgba(0,0,0,0.4); }
+
+@media (max-width:768px) {
+    .tp-head-card, .tp-canvas { padding:14px; border-radius:18px; }
+    .tp-title { font-size:1.05rem; }
+    .tp-acts { width:100%; }
+    .tp-acts .tp-btn { flex:1; padding:8px 10px; font-size:0.73rem; }
+    .web-grid { grid-template-columns:1fr; }
+    .chk-grid { grid-template-columns:1fr; }
+}
+</style>
+@endpush
+
+@section('content')
+<div class="tp-crumb">
+    <a href="{{ route('clients.index') }}"><i class="fa-solid fa-users"></i> Clients</a>
+    <span>/</span>
+    <a href="{{ route('clients.detail', $client->client_id) }}">{{ $client->company_name }}</a>
+    <span>/</span>
+    <span>{{ $service['type'] ?? 'Tracker' }}</span>
+</div>
+
+<div class="tp-head-card">
+    <div class="tp-head-top">
+        <div style="min-width:0;">
+            <div class="tp-title">{{ $service['type'] ?? 'Service' }} Tracker &mdash; {{ $client->company_name }}</div>
+            <div class="tp-sub">
+                Periode: {{ $service['start'] ?? '-' }} s/d {{ $service['end'] ?? '-' }}
+                <span id="tpMetaStatus">&bull; {{ $updatedBy ? "Terakhir disimpan oleh {$updatedBy}" : 'Belum pernah disimpan' }}</span>
+            </div>
+        </div>
+        <div class="tp-acts">
+            <a href="{{ route('clients.tracker.report', [$client->client_id, $serviceId]) }}" target="_blank" class="tp-btn">
+                <i class="fa-solid fa-file-arrow-down"></i> Download Report
+            </a>
+            <button type="button" id="tpSaveBtn" class="tp-btn prim" onclick="saveTrackerPage()">
+                <i class="fa-solid fa-floppy-disk"></i> Simpan Progress
+            </button>
+        </div>
+    </div>
+
+    <div class="tp-prog-row">
+        <div class="tp-prog-track"><div class="tp-prog-fill" id="tpProgFill"></div></div>
+        <div class="tp-prog-pct" id="tpProgPct">{{ $progressPct }}%</div>
+    </div>
+
+    @if(count($allServices) > 1)
+        <div class="tp-svc-switch">
+            @foreach($allServices as $as)
+                @php $asId = $as['id'] ?? ''; @endphp
+                <a href="{{ route('clients.tracker.page', [$client->client_id, $asId]) }}" class="tp-svc-pill {{ $asId === $serviceId ? 'active' : '' }}">
+                    {{ $as['type'] ?? 'Service' }}
+                </a>
+            @endforeach
+        </div>
+    @endif
+</div>
+
+<div id="tpWorkspace"></div>
+<div class="toast-msg" id="tpToast"><i class="fa-solid fa-circle-check" style="color:#b8f83b;"></i> <span id="tpToastTxt">Tersimpan!</span></div>
+@endsection
+
+@push('scripts')
+<script>
+const tpCsrf = '{{ csrf_token() }}';
+const tpClientId = @json($client->client_id);
+const tpServiceId = @json($serviceId);
+const tpMode = @json($mode);
+let tpData = @json($trackerData);
+let tpMonthIdx = 0;
+
+function esc(str) {
+    return String(str ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function showTpToast(msg, isErr = false) {
+    const t = document.getElementById('tpToast');
+    document.getElementById('tpToastTxt').textContent = msg;
+    t.style.borderColor = isErr ? 'rgba(248,113,113,0.5)' : 'rgba(184,248,59,0.45)';
+    t.style.display = 'flex';
+    clearTimeout(window._tpT);
+    window._tpT = setTimeout(() => { t.style.display = 'none'; }, 3000);
+}
+
+function calcLiveProgress() {
+    let total = 0, done = 0;
+    if (tpMode === 'seo' || tpMode === 'social') {
+        (tpData.months || []).forEach(m => {
+            const tasks = m.tasks || [];
+            const arts = m.articles || [];
+            const hasAct = arts.length > 0 || !!(m.notes || '').trim() || tasks.some(t => !!t.done);
+            if (!hasAct && Number(m.month || 1) > 1) return;
+            tasks.forEach(t => { total++; if (t.done) done++; });
+            const tgt = Math.max(0, Number(m.target_articles ?? 0));
+            if (tgt > 0) { total += tgt; done += Math.min(tgt, arts.length); }
+        });
+    } else {
+        (tpData.groups || []).forEach(g => {
+            (g.items || []).forEach(it => { total++; if (it.done) done++; });
+        });
+    }
+    const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+    document.getElementById('tpProgFill').style.width = pct + '%';
+    document.getElementById('tpProgPct').textContent = pct + '%';
+}
+
+function renderWorkspace() {
+    const root = document.getElementById('tpWorkspace');
+    if (tpMode === 'seo' || tpMode === 'social') {
+        const months = tpData.months || [];
+        if (tpMonthIdx >= months.length) tpMonthIdx = Math.max(0, months.length - 1);
+        const m = months[tpMonthIdx] || { month: 1, label: 'Bulan 1', target_articles: 4, tasks: [], articles: [], report_url: '', notes: '' };
+        const kws = tpData.keywords || [];
+
+        let kwSection = '';
+        if (tpMode === 'seo') {
+            kwSection = `
+            <div class="tp-canvas">
+                <div class="tp-sec-head">
+                    <div class="tp-sec-title"><i class="fa-solid fa-key" style="color:var(--lime-solid);"></i> Spreadsheet Keywords &amp; Ranking <span class="tp-badge">${kws.length} Keyword</span></div>
+                    <button type="button" class="tp-btn prim" style="padding:7px 13px;font-size:0.72rem;" onclick="addTpKeyword()"><i class="fa-solid fa-plus"></i> Tambah Keyword</button>
+                </div>
+                <div class="sheet-wrap">
+                    <table class="sheet-tbl">
+                        <thead>
+                            <tr>
+                                <th style="width:40px;">#</th>
+                                <th>Keyword Target</th>
+                                <th style="width:110px;">Posisi Awal</th>
+                                <th style="width:115px;">Posisi Kini</th>
+                                <th style="width:110px;">Target</th>
+                                <th style="width:125px;">Status</th>
+                                <th style="width:46px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${kws.length ? kws.map((k, ki) => `
+                                <tr>
+                                    <td style="color:var(--text-muted);font-weight:700;font-size:0.74rem;padding-left:12px;">${ki + 1}</td>
+                                    <td><input type="text" class="s-cell-inp" value="${esc(k.keyword || '')}" placeholder="Masukkan keyword..." oninput="tpData.keywords[${ki}].keyword=this.value"></td>
+                                    <td><input type="text" class="s-cell-inp" value="${esc(k.start_pos || '')}" placeholder="#25" oninput="tpData.keywords[${ki}].start_pos=this.value"></td>
+                                    <td><input type="text" class="s-cell-inp" style="font-weight:700;" value="${esc(k.current_pos || '')}" placeholder="#3" oninput="tpData.keywords[${ki}].current_pos=this.value"></td>
+                                    <td><input type="text" class="s-cell-inp" value="${esc(k.target_pos || 'Page 1')}" placeholder="Page 1" oninput="tpData.keywords[${ki}].target_pos=this.value"></td>
+                                    <td>
+                                        <select class="s-cell-inp" onchange="tpData.keywords[${ki}].status=this.value">
+                                            ${['Proses','Naik','Page 1','Stabil'].map(st => `<option value="${st}" ${(k.status||'Proses')===st?'selected':''}>${st}</option>`).join('')}
+                                        </select>
+                                    </td>
+                                    <td><button type="button" class="tp-btn danger" style="padding:5px 9px;" onclick="tpData.keywords.splice(${ki},1);renderWorkspace()">&times;</button></td>
+                                </tr>
+                            `).join('') : '<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--text-muted);">Belum ada keyword. Klik "+ Tambah Keyword" untuk mulai.</td></tr>'}
+                        </tbody>
+                    </table>
+                </div>
+            </div>`;
+        }
+
+        const monthPills = months.map((mo, idx) => {
+            const isAct = idx === tpMonthIdx;
+            const artCount = (mo.articles || []).length;
+            const isRenewal = Number(mo.month || (idx + 1)) > 12;
+            return `
+            <div class="m-pill-wrap ${isAct ? 'active' : ''}">
+                <button type="button" class="m-pill-btn" onclick="tpMonthIdx=${idx};renderWorkspace()">
+                    ${esc(mo.label || ('Bulan ' + (idx + 1)))}${artCount ? ` (${artCount})` : ''}
+                </button>
+                ${isRenewal ? `<button type="button" class="m-pill-del" title="Hapus Bulan Renewal" onclick="removeRenewalMonth(${idx})">&times;</button>` : ''}
+            </div>`;
+        }).join('');
+
+        const artRows = (m.articles || []).map((a, ai) => `
+            <tr>
+                <td style="color:var(--text-muted);font-weight:700;font-size:0.74rem;padding-left:12px;">${ai + 1}</td>
+                <td><input type="text" class="s-cell-inp" value="${esc(a.title || '')}" placeholder="Judul Artikel / Konten..." oninput="tpData.months[${tpMonthIdx}].articles[${ai}].title=this.value"></td>
+                <td>
+                    <div style="display:flex;align-items:center;gap:4px;">
+                        <input type="url" class="s-cell-inp" value="${esc(a.url || '')}" placeholder="https://..." oninput="tpData.months[${tpMonthIdx}].articles[${ai}].url=this.value">
+                        ${a.url ? `<a href="${esc(a.url)}" target="_blank" class="tp-btn" style="padding:5px 8px;" title="Buka Link"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>` : ''}
+                    </div>
+                </td>
+                <td><input type="text" class="s-cell-inp" value="${esc(a.keyword || '')}" placeholder="Keyword..." oninput="tpData.months[${tpMonthIdx}].articles[${ai}].keyword=this.value"></td>
+                <td><input type="date" class="s-cell-inp" value="${esc(a.date || '')}" onchange="tpData.months[${tpMonthIdx}].articles[${ai}].date=this.value"></td>
+                <td><button type="button" class="tp-btn danger" style="padding:5px 9px;" onclick="tpData.months[${tpMonthIdx}].articles.splice(${ai},1);renderWorkspace()">&times;</button></td>
+            </tr>
+        `).join('');
+
+        root.innerHTML = `
+            ${kwSection}
+            <div class="tp-canvas">
+                <div class="m-pills-bar">
+                    ${monthPills}
+                    <button type="button" class="tp-btn" style="padding:6px 12px;font-size:0.72rem;flex-shrink:0;" onclick="addRenewalMonth()">
+                        <i class="fa-solid fa-plus"></i> Renewal
+                    </button>
+                </div>
+
+                <div class="tp-sec-head">
+                    <div class="tp-sec-title">
+                        <span>${esc(m.label || '')}</span>
+                        <span class="tp-badge">${(m.articles||[]).length} / ${Number(m.target_articles ?? 4)} Artikel</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <div style="display:flex;align-items:center;gap:6px;font-size:0.74rem;color:var(--text-muted);">
+                            <span>Target:</span>
+                            <input type="number" min="0" class="f-inp" style="width:68px;padding:5px 8px;text-align:center;" value="${Number(m.target_articles ?? 4)}" onchange="tpData.months[${tpMonthIdx}].target_articles=Number(this.value||0);calcLiveProgress();renderWorkspace();">
+                        </div>
+                        ${Number(m.month || 1) > 12 ? `<button type="button" class="tp-btn danger" style="padding:6px 11px;font-size:0.72rem;" onclick="removeRenewalMonth(${tpMonthIdx})"><i class="fa-solid fa-trash"></i> Hapus Bulan Ini</button>` : ''}
+                    </div>
+                </div>
+
+                <div class="chk-grid">
+                    ${(m.tasks || []).map((t, ti) => `
+                        <div class="chk-item">
+                            <label>
+                                <input type="checkbox" ${t.done ? 'checked' : ''} onchange="tpData.months[${tpMonthIdx}].tasks[${ti}].done=this.checked;calcLiveProgress();">
+                                <span>${esc(t.label || '')}</span>
+                            </label>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="tp-sec-head" style="margin-top:8px;">
+                    <div class="tp-sec-title" style="font-size:0.82rem;"><i class="fa-solid fa-newspaper" style="color:var(--lime-solid);"></i> Spreadsheet Link Artikel &amp; Judul</div>
+                    <button type="button" class="tp-btn prim" style="padding:6px 12px;font-size:0.72rem;" onclick="addTpArticle()"><i class="fa-solid fa-plus"></i> Tambah Artikel</button>
+                </div>
+
+                <div class="sheet-wrap" style="margin-bottom:14px;">
+                    <table class="sheet-tbl">
+                        <thead>
+                            <tr>
+                                <th style="width:40px;">#</th>
+                                <th>Judul Artikel / Konten</th>
+                                <th>URL Link Artikel</th>
+                                <th style="width:160px;">Keyword Target</th>
+                                <th style="width:140px;">Tgl Publish</th>
+                                <th style="width:46px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${artRows || '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-muted);">Belum ada artikel di bulan ini. Klik "+ Tambah Artikel".</td></tr>'}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="web-grid">
+                    <div>
+                        <label class="f-lbl">Link Report (GSC / Looker Studio)</label>
+                        <input type="text" class="f-inp" value="${esc(m.report_url || '')}" placeholder="https://..." oninput="tpData.months[${tpMonthIdx}].report_url=this.value">
+                    </div>
+                    <div>
+                        <label class="f-lbl">Catatan Bulan Ini</label>
+                        <input type="text" class="f-inp" value="${esc(m.notes || '')}" placeholder="Highlight hasil / kendala bulan ini..." oninput="tpData.months[${tpMonthIdx}].notes=this.value">
+                    </div>
+                </div>
+            </div>
+        `;
+    } else {
+        const meta = tpData.meta || {};
+        const groups = tpData.groups || [];
+        const metaCard = tpMode === 'web'
+            ? `<div class="tp-canvas">
+                <div class="tp-sec-head"><div class="tp-sec-title"><i class="fa-solid fa-globe" style="color:var(--lime-solid);"></i> Info Teknis &amp; Tracking Website</div></div>
+                <div class="web-grid">
+                    <div><label class="f-lbl">URL Live Website</label><input type="text" class="f-inp" value="${esc(meta.live_url || '')}" placeholder="https://..." oninput="tpData.meta.live_url=this.value"></div>
+                    <div><label class="f-lbl">GA4 Measurement ID</label><input type="text" class="f-inp" value="${esc(meta.ga4_id || '')}" placeholder="G-XXXXXXXXXX" oninput="tpData.meta.ga4_id=this.value"></div>
+                    <div><label class="f-lbl">GTM Container ID</label><input type="text" class="f-inp" value="${esc(meta.gtm_id || '')}" placeholder="GTM-XXXXXXX" oninput="tpData.meta.gtm_id=this.value"></div>
+                    <div><label class="f-lbl">Catatan Teknis</label><input type="text" class="f-inp" value="${esc(meta.notes || '')}" placeholder="Catatan tambahan..." oninput="tpData.meta.notes=this.value"></div>
+                </div>
+               </div>`
+            : `<div class="tp-canvas"><label class="f-lbl">Catatan / Link Layanan</label><input type="text" class="f-inp" value="${esc(meta.notes || '')}" oninput="tpData.meta.notes=this.value"></div>`;
+
+        root.innerHTML = metaCard + `<div class="web-grid">` + groups.map((g, gi) => {
+            const doneCnt = (g.items || []).filter(i => i.done).length;
+            const totCnt = (g.items || []).length;
+            return `
+            <div class="tp-canvas" style="margin-bottom:0;">
+                <div class="tp-sec-head">
+                    <div class="tp-sec-title">${esc(g.title || 'Checklist')} <span class="tp-badge">${doneCnt}/${totCnt}</span></div>
+                    <button type="button" class="tp-btn" style="padding:5px 10px;font-size:0.7rem;" onclick="addChecklistItem(${gi})"><i class="fa-solid fa-plus"></i> Item</button>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:7px;">
+                    ${(g.items || []).map((it, ii) => `
+                        <div class="chk-item">
+                            <label>
+                                <input type="checkbox" ${it.done ? 'checked' : ''} onchange="tpData.groups[${gi}].items[${ii}].done=this.checked;calcLiveProgress();renderWorkspace();">
+                                <span style="${it.done ? 'text-decoration:line-through;opacity:0.65;' : ''}">${esc(it.label || '')}</span>
+                            </label>
+                            <button type="button" onclick="tpData.groups[${gi}].items.splice(${ii},1);calcLiveProgress();renderWorkspace();" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.95rem;" title="Hapus">&times;</button>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>`;
+        }).join('') + `</div>`;
+    }
+    calcLiveProgress();
+}
+
+function addTpKeyword() {
+    if (!tpData.keywords) tpData.keywords = [];
+    tpData.keywords.push({ keyword: '', start_pos: '', current_pos: '', target_pos: 'Page 1', status: 'Proses' });
+    renderWorkspace();
+}
+
+function addTpArticle() {
+    const m = tpData.months[tpMonthIdx];
+    if (!m.articles) m.articles = [];
+    m.articles.push({ title: '', url: '', keyword: '', date: new Date().toISOString().slice(0,10) });
+    renderWorkspace();
+}
+
+function addRenewalMonth() {
+    const nextNum = (tpData.months || []).length + 1;
+    const tplTasks = (tpData.months?.[0]?.tasks || []).map(t => ({ label: t.label, done: false }));
+    tpData.months.push({
+        month: nextNum,
+        label: 'Bulan ' + nextNum + (nextNum > 12 ? ' (Renewal)' : ''),
+        target_articles: tpMode === 'social' ? 12 : 4,
+        tasks: tplTasks,
+        articles: [],
+        report_url: '',
+        notes: ''
+    });
+    tpMonthIdx = tpData.months.length - 1;
+    renderWorkspace();
+}
+
+function removeRenewalMonth(idx) {
+    const mo = tpData.months[idx];
+    if (!mo || Number(mo.month || 1) <= 12) return;
+    if (!confirm('Hapus "' + (mo.label || 'Bulan Renewal') + '"?')) return;
+    tpData.months.splice(idx, 1);
+    tpData.months.forEach((item, i) => {
+        item.month = i + 1;
+        if (i >= 12) item.label = 'Bulan ' + (i + 1) + ' (Renewal)';
+    });
+    tpMonthIdx = Math.max(0, Math.min(tpMonthIdx, tpData.months.length - 1));
+    renderWorkspace();
+}
+
+function addChecklistItem(gi) {
+    const lbl = prompt('Nama page / item checklist baru:');
+    if (!lbl || !lbl.trim()) return;
+    tpData.groups[gi].items.push({ label: lbl.trim(), done: false });
+    renderWorkspace();
+}
+
+function saveTrackerPage() {
+    const btn = document.getElementById('tpSaveBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+    fetch(`/dashboard/clients/${encodeURIComponent(tpClientId)}/tracker/${encodeURIComponent(tpServiceId)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': tpCsrf, 'Accept': 'application/json' },
+        body: JSON.stringify({ tracker_data: tpData })
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.ok) {
+            document.getElementById('tpMetaStatus').textContent = '• Tersimpan barusan oleh ' + (res.updated_by || 'Tim');
+            showTpToast('Progress tracker berhasil disimpan!');
+        } else {
+            showTpToast(res.message || 'Gagal menyimpan tracker.', true);
+        }
+    })
+    .catch(() => showTpToast('Koneksi gagal saat menyimpan.', true))
+    .finally(() => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan Progress';
+    });
+}
+
+renderWorkspace();
+</script>
+@endpush

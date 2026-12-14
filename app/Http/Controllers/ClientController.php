@@ -74,7 +74,19 @@ class ClientController extends Controller
         ));
     }
 
+    public function detailPage(Request $request, string $id): View
+    {
+        $detail = $this->buildClientDetailData($request, $id);
+        $detail['isSuper'] = $request->session()->get('role') === 'super_admin';
+        return view('clients.detail', $detail);
+    }
+
     public function show(Request $request, string $id): JsonResponse
+    {
+        return response()->json($this->buildClientDetailData($request, $id));
+    }
+
+    private function buildClientDetailData(Request $request, string $id): array
     {
         $isSuper = $request->session()->get('role') === 'super_admin';
         $client  = Client::findOrFail($id);
@@ -155,7 +167,7 @@ class ClientController extends Controller
                 ->toArray()
             : [];
 
-        return response()->json([
+        return [
             'data'             => $client,
             'history'          => $history,
             'total_all'        => $totalAll,
@@ -167,7 +179,7 @@ class ClientController extends Controller
             'services_data'    => $servicesData,
             'trackers_map'     => $trackersMap,
             'credentials_data' => json_decode((string) ($client->credentials_data ?? '{}'), true) ?: [],
-        ]);
+        ];
     }
 
     public function store(Request $request): RedirectResponse

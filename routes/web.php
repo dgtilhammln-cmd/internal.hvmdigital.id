@@ -63,9 +63,11 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
     Route::middleware(['page.access:clients'])->group(function () {
         Route::get('/clients', [ClientController::class, 'index'])->name('clients.index');
         Route::get('/clients/trackers/summary', [ServiceTrackerController::class, 'summary'])->name('clients.trackers.summary');
+        Route::get('/clients/{clientId}/tracker/{serviceId}/page', [ServiceTrackerController::class, 'page'])->name('clients.tracker.page');
         Route::get('/clients/{clientId}/tracker/{serviceId}', [ServiceTrackerController::class, 'show'])->name('clients.tracker.show');
         Route::post('/clients/{clientId}/tracker/{serviceId}', [ServiceTrackerController::class, 'save'])->name('clients.tracker.save');
         Route::get('/clients/{clientId}/tracker/{serviceId}/report', [ServiceTrackerController::class, 'report'])->name('clients.tracker.report');
+        Route::get('/clients/{id}/detail', [ClientController::class, 'detailPage'])->name('clients.detail');
         Route::get('/clients/{id}', [ClientController::class, 'show'])->name('clients.show');
         Route::post('/clients', [ClientController::class, 'store'])->name('clients.store');
         Route::put('/clients/{id}', [ClientController::class, 'update'])->name('clients.update');

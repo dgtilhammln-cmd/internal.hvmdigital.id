@@ -43,6 +43,47 @@ class ServiceTrackerController extends Controller
         return response()->json(['ok' => true, 'rows' => $rows]);
     }
 
+    public function page(Request $request, string $clientId, string $serviceId): View
+    {
+        $client = Client::where('client_id', $clientId)->firstOrFail();
+        $allServices = json_decode((string) ($client->services_data ?? '[]'), true) ?: [];
+        foreach ($allServices as $idx => &$svcItem) {
+            if (empty($svcItem['id'])) {
+                $svcItem['id'] = 'svc_' . $idx;
+            }
+        }
+        unset($svcItem);
+
+        $service = $this->findService($client, $serviceId);
+        $svcType = (string) ($service['type'] ?? 'Other');
+        $mode = $this->detectMode($svcType);
+
+        $row = Schema::hasTable('client_service_trackers')
+            ? DB::table('client_service_trackers')->where('client_id', $clientId)->where('service_id', $serviceId)->first()
+            : null;
+
+        $data = $row && !empty($row->tracker_data)
+            ? (json_decode($row->tracker_data, true) ?: [])
+            : $this->defaultData($mode, $service);
+
+        if ($mode === 'seo') {
+            $data = $this->syncSeoKeywords($data, $service);
+        }
+        $pct = $this->computeProgress($mode, $data);
+
+        return view('clients.tracker-page', [
+            'client'      => $client,
+            'allServices' => $allServices,
+            'service'     => $service,
+            'serviceId'   => $serviceId,
+            'mode'        => $mode,
+            'trackerData' => $data,
+            'progressPct' => $pct,
+            'updatedBy'   => $row->updated_by ?? null,
+            'updatedAt'   => $row->updated_at ?? null,
+        ]);
+    }
+
     public function show(Request $request, string $clientId, string $serviceId): JsonResponse
     {
         $client = Client::where('client_id', $clientId)->firstOrFail();
