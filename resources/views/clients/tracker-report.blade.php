@@ -490,7 +490,7 @@
     {{-- Toolbar --}}
     <div class="toolbar no-print">
         <div class="toolbar-left">
-            <a href="{{ route('clients.tracker', [$client->client_id, $service['id']]) }}" class="btn-back" title="Kembali ke Tracker">
+            <a href="{{ route('clients.tracker.page', [$client->client_id, $service['id']]) }}" class="btn-back" title="Kembali ke Tracker">
                 <i class="fa-solid fa-arrow-left"></i>
             </a>
             <div>
