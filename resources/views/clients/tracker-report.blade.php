@@ -601,28 +601,24 @@
             <section class="pdf-slide slide-green">
                 <img src="{{ asset('uploads/bagroundreport.webp') }}" alt="" class="slide-green-svg-bg" style="object-fit:cover;object-position:center;">
 
-                <div style="position:relative;z-index:2;height:100%;padding:48px 58px;display:flex;flex-direction:column;justify-content:space-between;max-width:700px;">
-                    <div class="brand-pill">
-                        <img src="{{ asset('uploads/logohvm.png') }}" alt="HVM Digital">
-                    </div>
+                {{-- Flush-left HVM Digital Pill matching reference --}}
+                <div style="position:absolute;top:62px;left:0;z-index:3;background:#0b0d0f;padding:12px 32px 12px 54px;border-radius:0 999px 999px 0;display:inline-flex;align-items:center;box-shadow:0 8px 22px rgba(0,0,0,0.18);">
+                    <img src="{{ asset('uploads/logohvm.png') }}" alt="HVM Digital" style="height:28px;width:auto;object-fit:contain;display:block;">
+                </div>
 
-                    <div style="margin-bottom: 14px;">
-                        <h1 class="cover-title">Report Monthly<br>{{ $mode === 'seo' ? 'Ranking SEO' : ($service['type'] ?? 'Service Progress') }}</h1>
-                        <div class="cover-client">{{ $client->company_name }}</div>
-                        <div class="cover-period">Periode: <span id="coverPeriodText">{{ $defaultPeriod }}</span></div>
-                        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px;">
-                            <div class="domain-pill" style="margin-top:0;">
-                                <i class="fa-solid fa-globe" style="color:#80ed99;"></i>
-                                <span id="coverDomainText">{{ $cleanDomain }}</span>
-                            </div>
-                            @if($mode === 'seo')
-                                <div style="display:inline-flex;align-items:center;gap:8px;background:rgba(17,19,24,0.22);border:1px solid rgba(255,255,255,0.35);color:#fff;padding:9px 16px;border-radius:999px;font-size:0.8rem;font-weight:700;">
-                                    <span>{{ $kpi['page1'] }}/{{ $kpi['total'] }} Page 1</span>
-                                    <span style="opacity:0.6;">&bull;</span>
-                                    <span>{{ $kpi['naik'] }} Naik</span>
-                                </div>
-                            @endif
-                        </div>
+                {{-- Main Typography Block matching reference position & scale --}}
+                <div style="position:relative;z-index:2;padding:144px 54px 0;max-width:740px;">
+                    <h1 style="font-size:4.25rem;font-weight:800;line-height:1.06;letter-spacing:-1.5px;color:#ffffff;margin:0;">
+                        Report Monthly<br>{{ $mode === 'seo' ? 'Ranking SEO' : ($service['type'] ?? 'Service Progress') }}
+                    </h1>
+                    <div style="font-size:1.82rem;font-weight:700;color:#ffffff;margin-top:20px;line-height:1.24;">
+                        {{ $client->company_name }}
+                    </div>
+                    <div style="font-size:1.82rem;font-weight:700;color:#ffffff;margin-top:2px;line-height:1.24;">
+                        Periode <span id="coverPeriodText">{{ $defaultPeriod }}</span>
+                    </div>
+                    <div style="display:inline-flex;align-items:center;background:#0b0d0f;color:#ffffff;padding:8px 26px;border-radius:999px;font-size:1.02rem;font-weight:500;margin-top:26px;box-shadow:0 6px 18px rgba(0,0,0,0.18);">
+                        <span id="coverDomainText">{{ $cleanDomain }}</span>
                     </div>
                 </div>
             </section>
