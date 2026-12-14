@@ -9,11 +9,21 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <style>
 * { margin:0; padding:0; box-sizing:border-box; font-family:'Montserrat', sans-serif; }
-body { background:#111; color:#fff; padding:24px 16px; min-height:100vh; display:flex; flex-direction:column; align-items:center; }
+body { background:#111; color:#fff; padding:24px 16px; min-height:100vh; display:flex; flex-direction:column; align-items:center; transition:background 0.2s, color 0.2s; }
+body.theme-light { background:#f1f5f9; color:#0f172a; }
 .bar { width:100%; max-width:794px; display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:20px; flex-wrap:wrap; }
 .btn-dl { background:#fff; color:#000; border:none; border-radius:10px; padding:10px 18px; font-family:inherit; font-size:0.84rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:8px; text-decoration:none; }
+body.theme-light .btn-dl { background:#111318; color:#fff; }
 .btn-pr { background:transparent; border:1px solid rgba(255,255,255,0.22); color:#ccc; border-radius:10px; padding:10px 18px; font-family:inherit; font-size:0.84rem; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:8px; text-decoration:none; }
 .btn-pr:hover { border-color:#fff; color:#fff; }
+body.theme-light .btn-pr { border-color:#cbd5e1; color:#334155; }
+body.theme-light .btn-pr:hover { border-color:#0f172a; color:#0f172a; }
+.theme-switch { display:inline-flex; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.16); border-radius:10px; padding:3px; gap:3px; }
+body.theme-light .theme-switch { background:#e2e8f0; border-color:#cbd5e1; }
+.theme-opt { border:none; background:transparent; color:#9ca3af; font-family:inherit; font-size:0.78rem; font-weight:700; padding:7px 12px; border-radius:7px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+.theme-opt.active { background:#fff; color:#111318; }
+body.theme-light .theme-opt { color:#475569; }
+body.theme-light .theme-opt.active { background:#111318; color:#fff; }
 
 .invoice-paper-dark {
     width:100%;
@@ -68,13 +78,64 @@ body { background:#111; color:#fff; padding:24px 16px; min-height:100vh; display
 }
 @media print {
     body { background:#000 !important; padding:0; }
+    body.theme-light { background:#fff !important; }
     .bar { display:none !important; }
     .invoice-paper-dark { box-shadow:none; border:none; border-radius:0; max-width:100%; }
 }
+
+/* Light Theme Overrides (Identical Layout) */
+.invoice-paper-dark.theme-light {
+    background:#ffffff;
+    color:#0f172a;
+    border:1px solid #e2e8f0;
+    box-shadow:0 20px 50px rgba(15,23,42,0.08);
+}
+.theme-light .inv-logo-wrap {
+    background:#111318;
+    padding:7px 14px;
+    border-radius:999px;
+    display:inline-flex;
+    align-items:center;
+}
+.theme-light .dark-inv-number,
+.theme-light .dark-inv-title,
+.theme-light .dark-inv-party-name,
+.theme-light .dark-inv-totals-grand,
+.theme-light .dark-inv-table td strong { color:#0f172a; }
+.theme-light .dark-inv-party-label,
+.theme-light .dark-inv-table th,
+.theme-light .dark-inv-payment-label,
+.theme-light .dark-inv-note-label { color:#64748b; }
+.theme-light .dark-inv-party-info,
+.theme-light .dark-inv-totals-line,
+.theme-light .dark-inv-payment-line,
+.theme-light .dark-inv-note-text { color:#475569; }
+.theme-light .dark-inv-table thead tr { border-bottom-color:#cbd5e1; }
+.theme-light .dark-inv-table tbody tr { border-bottom-color:#e2e8f0; }
+.theme-light .dark-inv-table td { color:#334155; }
+.theme-light .inv-desc-cell { color:#0f172a !important; }
+.theme-light .inv-subs-cell { color:#64748b !important; }
+.theme-light .dark-inv-totals-div { border-top-color:#cbd5e1; }
+.theme-light .dark-inv-status-badge.lunas { background:#dcfce7; color:#15803d; border-color:#bbf7d0; }
+.theme-light .dark-inv-status-badge.dp,
+.theme-light .dark-inv-status-badge.pelunasan { background:#fef3c7; color:#b45309; border-color:#fde68a; }
+.theme-light .dark-inv-status-badge.pending { background:#f1f5f9; color:#475569; border-color:#cbd5e1; }
+.theme-light .dark-inv-status-badge.overdue { background:#fee2e2; color:#b91c1c; border-color:#fecaca; }
+.theme-light .inv-accent-green { color:#15803d !important; }
+.theme-light .inv-accent-red { color:#dc2626 !important; }
+.theme-light .inv-dp-divider { border-top-color:rgba(15,23,42,0.12) !important; }
+.theme-light .inv-dp1-line { color:#0f766e !important; }
+.theme-light .inv-dp2-line { color:#b45309 !important; }
+.theme-light .inv-pay-val { color:#0f172a !important; }
+.theme-light .inv-pay-val.is-dp { color:#0f766e !important; }
+.theme-light .inv-qr-img { border-color:#e2e8f0 !important; }
+.theme-light .inv-sig-meta { color:#475569 !important; }
+.theme-light .inv-sig-name { color:#0f172a !important; }
 </style>
 </head>
-<body>
+<body class="{{ request('theme') === 'light' ? 'theme-light' : '' }}">
 @php
+    $initLight = request('theme') === 'light';
     $sub     = (float) $invoice->subtotal;
     $ppnPct  = (float) $invoice->ppn;
     $pphPct  = (float) $invoice->pph;
@@ -92,16 +153,26 @@ body { background:#111; color:#fff; padding:24px 16px; min-height:100vh; display
 
 <div class="bar">
     <a href="{{ route('invoice.index') }}" class="btn-pr"><i class="fa-solid fa-arrow-left"></i> Kembali</a>
-    <div style="display:flex;gap:8px;">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <div class="theme-switch" role="group" aria-label="Pilih Tema Invoice">
+            <button type="button" id="btnThemeDark" class="theme-opt {{ !$initLight ? 'active' : '' }}" onclick="setInvoiceTheme('dark')">
+                <i class="fa-solid fa-moon"></i> Dark
+            </button>
+            <button type="button" id="btnThemeLight" class="theme-opt {{ $initLight ? 'active' : '' }}" onclick="setInvoiceTheme('light')">
+                <i class="fa-solid fa-sun"></i> Light
+            </button>
+        </div>
         <button type="button" class="btn-dl" onclick="downloadPDF()"><i class="fa-solid fa-file-arrow-down"></i> Download PDF</button>
         <button type="button" class="btn-pr" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
     </div>
 </div>
 
-<div class="invoice-paper-dark" id="invoicePaper">
+<div class="invoice-paper-dark {{ $initLight ? 'theme-light' : '' }}" id="invoicePaper">
     <div class="dark-inv-body">
         <div class="dark-inv-logo-row">
-            <img src="/uploads/logohvm.png" style="height:36px;width:auto;object-fit:contain;" alt="HVM Digital">
+            <div class="inv-logo-wrap">
+                <img src="/uploads/logohvm.png" style="height:34px;width:auto;object-fit:contain;display:block;" alt="HVM Digital">
+            </div>
             <div class="dark-inv-number">{{ $displayNo }}</div>
         </div>
 
@@ -116,7 +187,7 @@ body { background:#111; color:#fff; padding:24px 16px; min-height:100vh; display
                 <div class="dark-inv-party-label">From</div>
                 <div class="dark-inv-party-name">HVM Digital</div>
                 @if($invoice->hvm_npwp)
-                    <div class="dark-inv-party-info" style="margin-top:2px;color:#a1ff5a;font-weight:600;">NPWP: {{ $invoice->hvm_npwp }}</div>
+                    <div class="dark-inv-party-info inv-accent-green" style="margin-top:2px;color:#a1ff5a;font-weight:600;">NPWP: {{ $invoice->hvm_npwp }}</div>
                 @endif
                 <div class="dark-inv-party-info">{{ $invoice->email ?: 'bisnis@hvmdigital.id' }}<br>{{ $invoice->contact ?: '0851-6261-2373' }}</div>
             </div>
@@ -153,10 +224,10 @@ body { background:#111; color:#fff; padding:24px 16px; min-height:100vh; display
                     $subs = $it['subs'] ?? '';
                 @endphp
                 <tr>
-                    <td style="color:#fff;">
+                    <td class="inv-desc-cell" style="color:#fff;">
                         {{ $name }}
                         @if($subs)
-                            <div style="font-size:0.75rem;color:#666;margin-top:4px;line-height:1.5;">{!! nl2br(e($subs)) !!}</div>
+                            <div class="inv-subs-cell" style="font-size:0.75rem;color:#666;margin-top:4px;line-height:1.5;">{!! nl2br(e($subs)) !!}</div>
                         @endif
                     </td>
                     <td>{{ $q }}</td>
@@ -165,7 +236,7 @@ body { background:#111; color:#fff; padding:24px 16px; min-height:100vh; display
                 </tr>
             @empty
                 <tr>
-                    <td style="color:#fff;">{{ $invoice->service_label ?: 'Layanan Digital' }}</td>
+                    <td class="inv-desc-cell" style="color:#fff;">{{ $invoice->service_label ?: 'Layanan Digital' }}</td>
                     <td>1</td>
                     <td>Rp {{ number_format($sub, 0, ',', '.') }}</td>
                     <td><strong>Rp {{ number_format($sub, 0, ',', '.') }}</strong></td>
@@ -178,13 +249,13 @@ body { background:#111; color:#fff; padding:24px 16px; min-height:100vh; display
             <div class="dark-inv-totals-box">
                 <div class="dark-inv-totals-line"><span>Subtotal</span><span>Rp {{ number_format($sub, 0, ',', '.') }}</span></div>
                 @if($ppnPct > 0)
-                    <div class="dark-inv-totals-line" style="color:{{ $invoice->ppn_bearer === 'client' ? '#a1ff5a' : '#ff8888' }};">
+                    <div class="dark-inv-totals-line {{ $invoice->ppn_bearer === 'client' ? 'inv-accent-green' : 'inv-accent-red' }}" style="color:{{ $invoice->ppn_bearer === 'client' ? '#a1ff5a' : '#ff8888' }};">
                         <span>PPN ({{ $ppnPct }}%)</span>
                         <span>{{ $invoice->ppn_bearer === 'client' ? '+' : '-' }} Rp {{ number_format($ppnVal, 0, ',', '.') }}</span>
                     </div>
                 @endif
                 @if($pphPct > 0)
-                    <div class="dark-inv-totals-line" style="color:{{ $invoice->pph_bearer === 'client' ? '#a1ff5a' : '#ff8888' }};">
+                    <div class="dark-inv-totals-line {{ $invoice->pph_bearer === 'client' ? 'inv-accent-green' : 'inv-accent-red' }}" style="color:{{ $invoice->pph_bearer === 'client' ? '#a1ff5a' : '#ff8888' }};">
                         <span>PPh ({{ $pphPct }}%)</span>
                         <span>{{ $invoice->pph_bearer === 'client' ? '+' : '-' }} Rp {{ number_format($pphVal, 0, ',', '.') }}</span>
                     </div>
@@ -192,9 +263,9 @@ body { background:#111; color:#fff; padding:24px 16px; min-height:100vh; display
                 <hr class="dark-inv-totals-div">
                 <div class="dark-inv-totals-grand"><span>Total</span><span>Rp {{ number_format((float) $invoice->total, 0, ',', '.') }}</span></div>
                 @if($invoice->pay_type === 'DP')
-                    <div style="margin-top:8px;padding-top:8px;border-top:1px dashed rgba(255,255,255,0.15);">
-                        <div class="dark-inv-totals-line" style="color:#4efdc4;font-weight:600;"><span>DP 1 ({{ $dpPct }}%)</span><span>Rp {{ number_format($dp1Val, 0, ',', '.') }}</span></div>
-                        <div class="dark-inv-totals-line" style="color:#ffb84d;font-weight:600;"><span>Pelunasan ({{ $dp2Pct }}%)</span><span>Rp {{ number_format($dp2Val, 0, ',', '.') }}</span></div>
+                    <div class="inv-dp-divider" style="margin-top:8px;padding-top:8px;border-top:1px dashed rgba(255,255,255,0.15);">
+                        <div class="dark-inv-totals-line inv-dp1-line" style="color:#4efdc4;font-weight:600;"><span>DP 1 ({{ $dpPct }}%)</span><span>Rp {{ number_format($dp1Val, 0, ',', '.') }}</span></div>
+                        <div class="dark-inv-totals-line inv-dp2-line" style="color:#ffb84d;font-weight:600;"><span>Pelunasan ({{ $dp2Pct }}%)</span><span>Rp {{ number_format($dp2Val, 0, ',', '.') }}</span></div>
                     </div>
                 @endif
             </div>
@@ -203,7 +274,7 @@ body { background:#111; color:#fff; padding:24px 16px; min-height:100vh; display
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap;">
             <div style="flex:1;min-width:220px;">
                 <div class="dark-inv-payment-label">PAYMENT DETAILS</div>
-                <div class="dark-inv-payment-line">Jenis Pembayaran: <strong style="color:{{ $invoice->pay_type === 'DP' ? '#4efdc4' : '#fff' }};">{{ $payTypeLabel }}</strong></div>
+                <div class="dark-inv-payment-line">Jenis Pembayaran: <strong class="inv-pay-val {{ $invoice->pay_type === 'DP' ? 'is-dp' : '' }}" style="color:{{ $invoice->pay_type === 'DP' ? '#4efdc4' : '#fff' }};">{{ $payTypeLabel }}</strong></div>
                 <div class="dark-inv-payment-line">Payment Method: Bank Transfer</div>
                 <div class="dark-inv-payment-line">Bank: {{ $invoice->bank ?: '-' }}</div>
                 <div class="dark-inv-payment-line">Account: {{ $invoice->rekening ?: '-' }}</div>
@@ -216,9 +287,9 @@ body { background:#111; color:#fff; padding:24px 16px; min-height:100vh; display
                 @endif
             </div>
             <div style="text-align:right;flex-shrink:0;">
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=https%3A%2F%2Fwa.me%2F6285179982373%3Ftext%3D{{ $waText }}" style="width:90px;height:90px;border-radius:4px;border:3px solid #fff;background:#fff;margin-bottom:8px;display:inline-block;" alt="QR">
-                <div style="font-size:0.72rem;color:#ccc;line-height:1.4;">
-                    <div style="color:#fff;">{{ $invoice->sig_name ?: 'HIVIA' }} | <span style="color:#a1ff5a;">{{ $invoice->sig_role ?: 'Public Relations' }}</span></div>
+                <img class="inv-qr-img" src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=https%3A%2F%2Fwa.me%2F6285179982373%3Ftext%3D{{ $waText }}" style="width:90px;height:90px;border-radius:4px;border:3px solid #fff;background:#fff;margin-bottom:8px;display:inline-block;" alt="QR">
+                <div class="inv-sig-meta" style="font-size:0.72rem;color:#ccc;line-height:1.4;">
+                    <div class="inv-sig-name" style="color:#fff;">{{ $invoice->sig_name ?: 'HIVIA' }} | <span class="inv-accent-green" style="color:#a1ff5a;">{{ $invoice->sig_role ?: 'Public Relations' }}</span></div>
                     <div style="font-size:0.68rem;margin-top:2px;">{{ $invoice->contact ?: '0851-6261-2373' }} | {{ $invoice->email ?: 'bisnis@hvmdigital.id' }}</div>
                 </div>
             </div>
@@ -227,13 +298,22 @@ body { background:#111; color:#fff; padding:24px 16px; min-height:100vh; display
 </div>
 
 <script>
+function setInvoiceTheme(theme) {
+    const isLight = theme === 'light';
+    document.body.classList.toggle('theme-light', isLight);
+    document.getElementById('invoicePaper').classList.toggle('theme-light', isLight);
+    document.getElementById('btnThemeDark').classList.toggle('active', !isLight);
+    document.getElementById('btnThemeLight').classList.toggle('active', isLight);
+}
+
 function downloadPDF() {
     const el = document.getElementById('invoicePaper');
+    const isLight = el.classList.contains('theme-light');
     const opt = {
         margin: 0,
         filename: 'Invoice to {{ addslashes((string) $invoice->client_name) }} - HVM Digital.pdf',
         image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#000000' },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: isLight ? '#ffffff' : '#000000' },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
     };
     html2pdf().from(el).set(opt).save();
