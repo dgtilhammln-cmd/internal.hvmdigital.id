@@ -6,7 +6,8 @@
     <title>SEO Report - {{ $client->company_name }} | HVM Digital</title>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css" rel="stylesheet">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
@@ -936,7 +937,7 @@ async function generatePdfReport() {
     const badge = document.getElementById('pdfSizeBadge');
     const slides = Array.from(document.querySelectorAll('#pdfReportRoot .pdf-slide'));
     if (!slides.length || typeof html2canvas === 'undefined' || typeof window.jspdf === 'undefined') {
-        window.print();
+        alert('Library PDF masih dimuat atau terblokir. Silakan refresh halaman lalu coba lagi.');
         return;
     }
     btn.disabled = true;
