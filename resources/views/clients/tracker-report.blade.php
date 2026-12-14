@@ -599,83 +599,29 @@
         <div id="pdfReportRoot">
             {{-- SLIDE 1: COVER --}}
             <section class="pdf-slide slide-green">
-                <svg class="slide-green-svg-bg" viewBox="0 0 1122 631" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-                    <defs>
-                        <radialGradient id="glow1" cx="78%" cy="62%" r="52%">
-                            <stop offset="0%" stop-color="#caff7a" stop-opacity="0.38"/>
-                            <stop offset="100%" stop-color="#00a84b" stop-opacity="0"/>
-                        </radialGradient>
-                    </defs>
-                    <rect width="1122" height="631" fill="url(#glow1)"/>
-                    <circle cx="1010" cy="95" r="170" fill="rgba(255,255,255,0.07)"/>
-                    <circle cx="960" cy="540" r="220" fill="rgba(255,255,255,0.06)"/>
-                    <g stroke="rgba(255,255,255,0.14)" stroke-width="1">
-                        <line x1="0" y1="510" x2="1122" y2="510"/>
-                        <line x1="0" y1="550" x2="1122" y2="550"/>
-                        <line x1="0" y1="590" x2="1122" y2="590"/>
-                        <line x1="180" y1="440" x2="40" y2="631"/>
-                        <line x1="360" y1="440" x2="270" y2="631"/>
-                        <line x1="540" y1="440" x2="510" y2="631"/>
-                        <line x1="720" y1="440" x2="760" y2="631"/>
-                        <line x1="900" y1="440" x2="1020" y2="631"/>
-                    </g>
-                </svg>
+                <img src="{{ asset('uploads/bagroundreport.webp') }}" alt="" class="slide-green-svg-bg" style="object-fit:cover;object-position:center;">
 
-                <div class="cover-layout">
-                    <div class="cover-left">
-                        <div class="brand-pill">
-                            <img src="{{ asset('uploads/logohvm.png') }}" alt="HVM Digital">
-                        </div>
+                <div style="position:relative;z-index:2;height:100%;padding:48px 58px;display:flex;flex-direction:column;justify-content:space-between;max-width:700px;">
+                    <div class="brand-pill">
+                        <img src="{{ asset('uploads/logohvm.png') }}" alt="HVM Digital">
+                    </div>
 
-                        <div style="margin-bottom: 12px;">
-                            <h1 class="cover-title">Report Monthly<br>{{ $mode === 'seo' ? 'Ranking SEO' : ($service['type'] ?? 'Service Progress') }}</h1>
-                            <div class="cover-client">{{ $client->company_name }}</div>
-                            <div class="cover-period">Periode: <span id="coverPeriodText">{{ $defaultPeriod }}</span></div>
-                            <div class="domain-pill">
+                    <div style="margin-bottom: 14px;">
+                        <h1 class="cover-title">Report Monthly<br>{{ $mode === 'seo' ? 'Ranking SEO' : ($service['type'] ?? 'Service Progress') }}</h1>
+                        <div class="cover-client">{{ $client->company_name }}</div>
+                        <div class="cover-period">Periode: <span id="coverPeriodText">{{ $defaultPeriod }}</span></div>
+                        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px;">
+                            <div class="domain-pill" style="margin-top:0;">
                                 <i class="fa-solid fa-globe" style="color:#80ed99;"></i>
                                 <span id="coverDomainText">{{ $cleanDomain }}</span>
                             </div>
-                        </div>
-                    </div>
-
-                    <div class="cover-glass-card">
-                        <div class="cgc-head">
-                            <span class="cgc-tag">{{ $mode === 'seo' ? 'SEO Highlights' : 'Service Summary' }}</span>
-                            <span style="font-size:0.72rem;font-weight:700;opacity:0.9;">Bulan ke-{{ $highestMonthFilled }}</span>
-                        </div>
-                        @if($mode === 'seo')
-                            <div class="cgc-stats">
-                                <div class="cgc-stat">
-                                    <div class="cgc-stat-v">{{ $kpi['page1'] }}</div>
-                                    <div class="cgc-stat-l">Page 1</div>
+                            @if($mode === 'seo')
+                                <div style="display:inline-flex;align-items:center;gap:8px;background:rgba(17,19,24,0.22);border:1px solid rgba(255,255,255,0.35);color:#fff;padding:9px 16px;border-radius:999px;font-size:0.8rem;font-weight:700;">
+                                    <span>{{ $kpi['page1'] }}/{{ $kpi['total'] }} Page 1</span>
+                                    <span style="opacity:0.6;">&bull;</span>
+                                    <span>{{ $kpi['naik'] }} Naik</span>
                                 </div>
-                                <div class="cgc-stat">
-                                    <div class="cgc-stat-v">{{ $kpi['naik'] }}</div>
-                                    <div class="cgc-stat-l">Naik</div>
-                                </div>
-                                <div class="cgc-stat">
-                                    <div class="cgc-stat-v">{{ $kpi['total'] }}</div>
-                                    <div class="cgc-stat-l">Keyword</div>
-                                </div>
-                            </div>
-                        @else
-                            <div class="cgc-stats">
-                                <div class="cgc-stat" style="grid-column:span 3;">
-                                    <div class="cgc-stat-v">{{ $progressPct }}%</div>
-                                    <div class="cgc-stat-l">Progress Keseluruhan</div>
-                                </div>
-                            </div>
-                        @endif
-                        <svg viewBox="0 0 360 110" width="100%" height="96" xmlns="http://www.w3.org/2000/svg">
-                            <rect x="16" y="64" width="32" height="36" rx="7" fill="rgba(255,255,255,0.45)"/>
-                            <rect x="64" y="48" width="32" height="52" rx="7" fill="rgba(255,255,255,0.62)"/>
-                            <rect x="112" y="34" width="32" height="66" rx="7" fill="rgba(255,255,255,0.8)"/>
-                            <rect x="160" y="16" width="32" height="84" rx="7" fill="#ffffff"/>
-                            <path d="M220 74 L260 54 L298 40 L342 18" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-                            <circle cx="342" cy="18" r="6" fill="#111318" stroke="#ffffff" stroke-width="3"/>
-                        </svg>
-                        <div style="font-size:0.72rem;font-weight:600;opacity:0.9;margin-top:6px;">
-                            Update per {{ $todayLabel }} &bull; Google Search Performance
+                            @endif
                         </div>
                     </div>
                 </div>
