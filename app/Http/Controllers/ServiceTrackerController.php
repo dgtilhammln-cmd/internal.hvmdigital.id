@@ -1,0 +1,352 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Client;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\View\View;
+
+class ServiceTrackerController extends Controller
+{
+    public function summary(Request $request): JsonResponse
+    {
+        $clients = Client::orderByDesc('client_id')->get(['client_id', 'company_name', 'status', 'services_data', 'pic_team']);
+        $trackers = Schema::hasTable('client_service_trackers')
+            ? DB::table('client_service_trackers')->get()->keyBy(fn ($r) => $r->client_id . '|' . $r->service_id)
+            : collect();
+
+        $rows = [];
+        foreach ($clients as $c) {
+            $svcs = json_decode((string) ($c->services_data ?? '[]'), true) ?: [];
+            foreach ($svcs as $idx => $s) {
+                $svcId = (string) ($s['id'] ?? ('svc_' . $idx));
+                $tr = $trackers[$c->client_id . '|' . $svcId] ?? null;
+                $rows[] = [
+                    'client_id'    => $c->client_id,
+                    'company_name' => $c->company_name,
+                    'pic_team'     => $c->pic_team ?: '-',
+                    'service_id'   => $svcId,
+                    'service_type' => $s['type'] ?? 'Service',
+                    'status'       => $s['status'] ?? 'Active',
+                    'start'        => $s['start'] ?? '',
+                    'end'          => $s['end'] ?? '',
+                    'progress_pct' => $tr ? (int) $tr->progress_pct : 0,
+                    'updated_by'   => $tr->updated_by ?? null,
+                    'updated_at'   => $tr->updated_at ?? null,
+                ];
+            }
+        }
+
+        return response()->json(['ok' => true, 'rows' => $rows]);
+    }
+
+    public function show(Request $request, string $clientId, string $serviceId): JsonResponse
+    {
+        $client = Client::where('client_id', $clientId)->firstOrFail();
+        $service = $this->findService($client, $serviceId);
+        $svcType = (string) ($service['type'] ?? 'Other');
+        $mode = $this->detectMode($svcType);
+
+        $row = Schema::hasTable('client_service_trackers')
+            ? DB::table('client_service_trackers')->where('client_id', $clientId)->where('service_id', $serviceId)->first()
+            : null;
+
+        $data = $row && !empty($row->tracker_data)
+            ? (json_decode($row->tracker_data, true) ?: [])
+            : $this->defaultData($mode, $service);
+
+        if ($mode === 'seo') {
+            $data = $this->syncSeoKeywords($data, $service);
+        }
+
+        $pct = $this->computeProgress($mode, $data);
+
+        return response()->json([
+            'ok'           => true,
+            'mode'         => $mode,
+            'progress_pct' => $pct,
+            'client'       => [
+                'client_id'    => $client->client_id,
+                'company_name' => $client->company_name,
+                'pic_team'     => $client->pic_team,
+                'link_website' => $client->link_website,
+            ],
+            'service'      => $service,
+            'tracker_data' => $data,
+            'updated_by'   => $row->updated_by ?? null,
+            'updated_at'   => $row->updated_at ?? null,
+        ]);
+    }
+
+    public function save(Request $request, string $clientId, string $serviceId): JsonResponse
+    {
+        $client = Client::where('client_id', $clientId)->firstOrFail();
+        $service = $this->findService($client, $serviceId);
+        $svcType = (string) ($service['type'] ?? 'Other');
+        $mode = $this->detectMode($svcType);
+
+        $payload = $request->input('tracker_data');
+        if (!is_array($payload)) {
+            return response()->json(['ok' => false, 'message' => 'Data tracker tidak valid.'], 422);
+        }
+
+        $pct = $this->computeProgress($mode, $payload);
+        $actor = (string) $request->session()->get('admin', 'Tim HVM');
+
+        DB::table('client_service_trackers')->updateOrInsert(
+            ['client_id' => $clientId, 'service_id' => $serviceId],
+            [
+                'service_type' => mb_substr($svcType, 0, 80),
+                'progress_pct' => $pct,
+                'tracker_data' => json_encode($payload, JSON_UNESCAPED_UNICODE),
+                'updated_by'   => mb_substr($actor, 0, 120),
+                'updated_at'   => now(),
+                'created_at'   => now(),
+            ]
+        );
+
+        return response()->json([
+            'ok'           => true,
+            'progress_pct' => $pct,
+            'updated_by'   => $actor,
+        ]);
+    }
+
+    public function report(Request $request, string $clientId, string $serviceId): View
+    {
+        $client = Client::where('client_id', $clientId)->firstOrFail();
+        $service = $this->findService($client, $serviceId);
+        $svcType = (string) ($service['type'] ?? 'Other');
+        $mode = $this->detectMode($svcType);
+
+        $row = Schema::hasTable('client_service_trackers')
+            ? DB::table('client_service_trackers')->where('client_id', $clientId)->where('service_id', $serviceId)->first()
+            : null;
+
+        $data = $row && !empty($row->tracker_data)
+            ? (json_decode($row->tracker_data, true) ?: [])
+            : $this->defaultData($mode, $service);
+
+        if ($mode === 'seo') {
+            $data = $this->syncSeoKeywords($data, $service);
+        }
+        $pct = $this->computeProgress($mode, $data);
+
+        return view('clients.tracker-report', [
+            'client'      => $client,
+            'service'     => $service,
+            'mode'        => $mode,
+            'trackerData' => $data,
+            'progressPct' => $pct,
+            'updatedBy'   => $row->updated_by ?? '-',
+            'updatedAt'   => $row->updated_at ?? null,
+        ]);
+    }
+
+    private function findService(Client $client, string $serviceId): array
+    {
+        $svcs = json_decode((string) ($client->services_data ?? '[]'), true) ?: [];
+        foreach ($svcs as $idx => $s) {
+            $id = (string) ($s['id'] ?? ('svc_' . $idx));
+            if ($id === $serviceId) {
+                $s['id'] = $id;
+                return $s;
+            }
+        }
+        return ['id' => $serviceId, 'type' => 'Service', 'status' => 'Active'];
+    }
+
+    private function detectMode(string $type): string
+    {
+        $l = strtolower($type);
+        if (str_contains($l, 'seo')) return 'seo';
+        if (str_contains($l, 'web')) return 'web';
+        if (str_contains($l, 'social') || str_contains($l, 'content') || str_contains($l, 'sosmed')) return 'social';
+        return 'checklist';
+    }
+
+    private function defaultData(string $mode, array $service): array
+    {
+        if ($mode === 'seo') {
+            $months = [];
+            for ($m = 1; $m <= 12; $m++) {
+                $months[] = [
+                    'month'           => $m,
+                    'label'           => "Bulan {$m}",
+                    'target_articles' => 4,
+                    'tasks'           => [
+                        ['label' => 'Riset Keyword & Search Intent', 'done' => false],
+                        ['label' => 'Audit On-Page & Meta Tag', 'done' => false],
+                        ['label' => 'Optimasi Technical & PageSpeed', 'done' => false],
+                        ['label' => 'Internal Linking & Schema Markup', 'done' => false],
+                        ['label' => 'Off-Page / Backlink Building', 'done' => false],
+                        ['label' => 'Evaluasi GSC & Laporan Bulanan', 'done' => false],
+                    ],
+                    'articles'        => [],
+                    'report_url'      => '',
+                    'notes'           => '',
+                ];
+            }
+            return $this->syncSeoKeywords([
+                'keywords' => [],
+                'months'   => $months,
+            ], $service);
+        }
+
+        if ($mode === 'web') {
+            return [
+                'meta' => ['live_url' => '', 'ga4_id' => '', 'gtm_id' => '', 'notes' => ''],
+                'groups' => [
+                    [
+                        'title' => '1. Domain, Hosting & Setup Awal',
+                        'items' => [
+                            ['label' => 'Aktivasi Domain & Nameserver', 'done' => false],
+                            ['label' => 'Setup DNS & Cloudflare Security', 'done' => false],
+                            ['label' => 'Setup Hosting & SSL (HTTPS)', 'done' => false],
+                            ['label' => 'Instalasi CMS / Framework & Tema', 'done' => false],
+                        ],
+                    ],
+                    [
+                        'title' => '2. Desain Tampilan & Halaman (Pages)',
+                        'items' => [
+                            ['label' => 'Desain UI/UX & Branding Warna', 'done' => false],
+                            ['label' => 'Page: Home / Beranda', 'done' => false],
+                            ['label' => 'Page: About / Profil Perusahaan', 'done' => false],
+                            ['label' => 'Page: Services / Layanan', 'done' => false],
+                            ['label' => 'Page: Produk / Katalog', 'done' => false],
+                            ['label' => 'Page: Portfolio / Galeri', 'done' => false],
+                            ['label' => 'Page: Blog / Artikel', 'done' => false],
+                            ['label' => 'Page: Contact / Lokasi & Maps', 'done' => false],
+                        ],
+                    ],
+                    [
+                        'title' => '3. Setup Konten & Fungsionalitas',
+                        'items' => [
+                            ['label' => 'Setup Konten & Copywriting', 'done' => false],
+                            ['label' => 'Setup Produk / Jasa & Harga', 'done' => false],
+                            ['label' => 'Integrasi Form Lead & Tombol WhatsApp', 'done' => false],
+                            ['label' => 'Optimasi Responsif Mobile & Speed', 'done' => false],
+                        ],
+                    ],
+                    [
+                        'title' => '4. Analytics, SEO & Integrasi AI/MCP',
+                        'items' => [
+                            ['label' => 'Setup GA4 (Google Analytics 4)', 'done' => false],
+                            ['label' => 'Setup GTM (Google Tag Manager)', 'done' => false],
+                            ['label' => 'Setup GSC (Google Search Console) & Sitemap', 'done' => false],
+                            ['label' => 'Setup Meta / TikTok Pixel', 'done' => false],
+                            ['label' => 'Setup MCP / Integrasi AI', 'done' => false],
+                            ['label' => 'QA Testing & Serah Terima Live', 'done' => false],
+                        ],
+                    ],
+                ],
+            ];
+        }
+
+        if ($mode === 'social') {
+            $months = [];
+            for ($m = 1; $m <= 12; $m++) {
+                $months[] = [
+                    'month'           => $m,
+                    'label'           => "Bulan {$m}",
+                    'target_articles' => 12,
+                    'tasks'           => [
+                        ['label' => 'Riset Tren & Content Plan Bulanan', 'done' => false],
+                        ['label' => 'Produksi Desain Feed / Carousel', 'done' => false],
+                        ['label' => 'Produksi Video / Reels / TikTok', 'done' => false],
+                        ['label' => 'Copywriting Caption & Hashtag', 'done' => false],
+                        ['label' => 'Scheduling, Posting & Insight Report', 'done' => false],
+                    ],
+                    'articles'        => [],
+                    'report_url'      => '',
+                    'notes'           => '',
+                ];
+            }
+            return ['months' => $months];
+        }
+
+        // Generic checklist (Ads, Design, Maintenance, etc.)
+        return [
+            'meta' => ['live_url' => '', 'notes' => ''],
+            'groups' => [
+                [
+                    'title' => 'Checklist Pengerjaan ' . ($service['type'] ?? 'Layanan'),
+                    'items' => [
+                        ['label' => 'Briefing & Kick-off Klien', 'done' => false],
+                        ['label' => 'Setup Aset & Akun / Tracking', 'done' => false],
+                        ['label' => 'Eksekusi / Produksi Utama', 'done' => false],
+                        ['label' => 'Review & Revisi Klien', 'done' => false],
+                        ['label' => 'Reporting & Evaluasi', 'done' => false],
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    private function syncSeoKeywords(array $data, array $service): array
+    {
+        $raw = trim((string) ($service['keywords'] ?? $service['notes'] ?? ''));
+        $svcKws = $raw !== '' ? array_values(array_filter(array_map('trim', preg_split('/[\n,]+/', $raw) ?: []))) : [];
+        $existing = $data['keywords'] ?? [];
+        $byName = [];
+        foreach ($existing as $k) {
+            if (!empty($k['keyword'])) {
+                $byName[strtolower(trim((string) $k['keyword']))] = $k;
+            }
+        }
+        foreach ($svcKws as $kw) {
+            $lk = strtolower($kw);
+            if (!isset($byName[$lk])) {
+                $existing[] = [
+                    'keyword' => $kw,
+                    'start_pos' => '',
+                    'current_pos' => '',
+                    'target_pos' => 'Page 1',
+                    'status' => 'Proses',
+                ];
+            }
+        }
+        $data['keywords'] = array_values($existing);
+        return $data;
+    }
+
+    private function computeProgress(string $mode, array $data): int
+    {
+        $total = 0;
+        $done = 0;
+
+        if ($mode === 'seo' || $mode === 'social') {
+            $months = $data['months'] ?? [];
+            foreach ($months as $m) {
+                $tasks = $m['tasks'] ?? [];
+                $articles = $m['articles'] ?? [];
+                $hasActivity = !empty($articles) || !empty($m['notes']) || collect($tasks)->contains(fn ($t) => !empty($t['done']));
+                if (!$hasActivity && ($m['month'] ?? 1) > 1) {
+                    continue; // Only count months that have started or Month 1
+                }
+                foreach ($tasks as $t) {
+                    $total++;
+                    if (!empty($t['done'])) $done++;
+                }
+                $targetArt = max(0, (int) ($m['target_articles'] ?? 0));
+                if ($targetArt > 0) {
+                    $total += $targetArt;
+                    $done += min($targetArt, count($articles));
+                }
+            }
+        } else {
+            foreach (($data['groups'] ?? []) as $g) {
+                foreach (($g['items'] ?? []) as $it) {
+                    $total++;
+                    if (!empty($it['done'])) $done++;
+                }
+            }
+        }
+
+        if ($total === 0) return 0;
+        return (int) min(100, round(($done / $total) * 100));
+    }
+}

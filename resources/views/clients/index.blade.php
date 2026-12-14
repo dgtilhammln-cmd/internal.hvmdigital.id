@@ -650,9 +650,12 @@
         }
         .ms-kv-lbl { font-size: 0.62rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.4px; }
         .ms-kv-val { font-size: 0.78rem; font-weight: 700; color: var(--text); margin-top: 2px; word-break: break-word; }
+        .st-kw-row { display:grid; grid-template-columns:1.5fr 0.7fr 0.7fr 0.8fr auto; gap:6px; align-items:center; }
         @media (max-width: 768px) {
             .ms-card { padding: 12px; }
             .ms-detail-grid { grid-template-columns: 1fr 1fr; gap: 6px; }
+            .st-kw-row { grid-template-columns: 1fr 1fr; }
+            .st-kw-row input:first-child { grid-column: span 2; }
         }
 
         .doc-item {
@@ -773,6 +776,9 @@
             <i class="fa-solid fa-magnifying-glass"></i>
             <input type="text" name="q" class="ios-search" placeholder="Cari client, PIC, kota..." value="{{ $search }}">
         </div>
+        <button type="button" class="ios-btn-sec" onclick="openAllTrackersModal()" title="Service Tracker">
+            <i class="fa-solid fa-list-check"></i> <span style="display:inline;">Tracker</span>
+        </button>
         <button type="button" class="ios-btn-sec {{ ($status !== '' || $picFilter !== '') ? 'has-filter' : '' }}"
             onclick="document.getElementById('clientFilterModal').classList.add('active')">
             <i class="fa-solid fa-sliders"></i> Filter
@@ -1199,6 +1205,69 @@
             </div>
         </div>
     </div>
+
+    <!-- MODAL ALL SERVICE TRACKERS OVERVIEW -->
+    <div class="modal-overlay" id="allTrackersModal" onclick="if(event.target===this) closeModal('allTrackersModal')">
+        <div class="modal-box" style="max-width:780px;">
+            <div class="m-head">
+                <div class="m-title-wrap">
+                    <div class="m-logo" style="background:rgba(184,248,59,0.14);color:var(--lime-solid);"><i class="fa-solid fa-list-check"></i></div>
+                    <div>
+                        <div style="font-size:1rem;font-weight:800;color:var(--text);">Service Tracker</div>
+                        <div style="font-size:0.72rem;color:var(--text-muted);">Pantau progres pengerjaan SEO, Web Dev &amp; layanan klien</div>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('allTrackersModal')" style="background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer;">&times;</button>
+            </div>
+            <div class="m-body" style="padding:14px 18px;">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;">
+                    <input type="text" id="atSearch" class="f-inp" placeholder="Cari klien atau layanan..." style="flex:1;min-width:160px;" oninput="renderAllTrackers()">
+                    <div style="display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;" id="atFilterPills">
+                        @foreach(['all'=>'Semua','seo'=>'SEO','web'=>'Web','social'=>'Sosmed/Content'] as $ak => $al)
+                            <button type="button" class="m-tab {{ $ak==='all' ? 'active' : '' }}" style="padding:6px 12px;font-size:0.72rem;" onclick="setAtFilter('{{ $ak }}', this)">{{ $al }}</button>
+                        @endforeach
+                    </div>
+                </div>
+                <div id="allTrackersList" style="display:flex;flex-direction:column;gap:8px;">
+                    <div style="text-align:center;padding:28px;color:var(--text-muted);font-size:0.82rem;">Memuat tracker...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL SERVICE TRACKER DETAIL (SEO / WEB / SOSMED) -->
+    <div class="modal-overlay" id="serviceTrackerModal" style="z-index:10020;" onclick="if(event.target===this) closeModal('serviceTrackerModal')">
+        <div class="modal-box" style="max-width:860px;">
+            <div class="m-head" style="gap:8px;">
+                <div class="m-title-wrap" style="min-width:0;flex:1;">
+                    <div class="m-logo" style="background:rgba(184,248,59,0.14);color:var(--lime-solid);"><i class="fa-solid fa-chart-simple"></i></div>
+                    <div style="min-width:0;">
+                        <div id="stTitle" style="font-size:0.98rem;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Service Tracker</div>
+                        <div id="stSub" style="font-size:0.72rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Memuat...</div>
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                    <a id="stReportBtn" href="#" target="_blank" class="c-btn" style="padding:6px 11px;font-size:0.72rem;text-decoration:none;"><i class="fa-solid fa-file-arrow-down"></i> <span class="hide-xs">Report</span></a>
+                    <button type="button" onclick="closeModal('serviceTrackerModal')" style="background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer;line-height:1;">&times;</button>
+                </div>
+            </div>
+            <div style="padding:8px 18px;border-bottom:1px solid var(--divider);display:flex;align-items:center;gap:10px;background:var(--pill-bg);">
+                <div style="flex:1;height:7px;background:var(--card-border);border-radius:999px;overflow:hidden;">
+                    <div id="stProgBar" style="height:100%;width:0%;background:var(--lime-solid);border-radius:999px;transition:width 0.25s ease;"></div>
+                </div>
+                <span id="stProgLbl" style="font-size:0.74rem;font-weight:800;color:var(--lime-solid);min-width:42px;text-align:right;">0%</span>
+            </div>
+            <div class="m-body" id="stBody" style="padding:14px 18px;">
+                <div style="text-align:center;padding:30px;color:var(--text-muted);font-size:0.82rem;">Memuat data tracker...</div>
+            </div>
+            <div style="padding:12px 18px;border-top:1px solid var(--divider);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <span id="stMetaInfo" style="font-size:0.7rem;color:var(--text-muted);"></span>
+                <button type="button" id="stSaveBtn" class="btn-prim" style="padding:9px 18px;font-size:0.78rem;" onclick="saveServiceTracker()">
+                    <i class="fa-solid fa-floppy-disk"></i> Simpan Progress
+                </button>
+            </div>
+        </div>
+    </div>
 @endsection
 
 @push('scripts')
@@ -1299,6 +1368,7 @@
             const rawKw = String(svc.keywords || svc.notes || '');
             const isSeo = curType === 'SEO';
             row.innerHTML = `
+            <input type="hidden" name="svc_id[]" value="${escapeHtmlAttr(svc.id || '')}">
             <div class="f-grp"><label>Layanan</label>
                 <select name="svc_type[]" class="f-inp" onchange="toggleServiceKeywordMode(this)">
                     ${types.map(t => `<option value="${t}" ${t === curType ? 'selected' : ''}>${t}</option>`).join('')}
@@ -1429,6 +1499,7 @@
                         if (el) el.value = val || '';
                     });
 
+                    const trMap = res.trackers_map || {};
                     document.getElementById('serviceRows').innerHTML = '';
                     if (svcs.length) {
                         svcs.forEach(s => addServiceRow(s));
@@ -1443,6 +1514,8 @@
                             return 'fa-layer-group';
                         };
                         document.getElementById('servicesViewContainer').innerHTML = svcs.map((s, sIdx) => {
+                            const svcId = s.id || ('svc_' + sIdx);
+                            const trPct = Number(trMap[svcId] ?? 0);
                             const kwRaw = String(s.keywords || '').trim();
                             const notesRaw = String(s.notes || '').trim();
                             const combinedRaw = kwRaw || notesRaw;
@@ -1483,6 +1556,7 @@
                                     <strong style="color:var(--text);font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtmlAttr(s.type || '-')}</strong>
                                 </div>
                                 <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                                    <span style="padding:2px 8px;border-radius:999px;background:rgba(184,248,59,0.14);color:var(--lime-solid);font-size:0.65rem;font-weight:800;">${trPct}%</span>
                                     <span class="st-pill ${s.status === 'Active' ? 'st-active' : 'st-other'}">${escapeHtmlAttr(s.status || 'Active')}</span>
                                     <i class="fa-solid fa-chevron-down ms-chev"></i>
                                 </div>
@@ -1493,6 +1567,9 @@
                                 ${s.price ? `<span style="padding:2px 8px;border-radius:999px;background:var(--card-bg);border:1px solid var(--card-border);font-size:0.65rem;font-weight:700;color:var(--text);">Rp ${escapeHtmlAttr(s.price)}</span>` : ''}
                                 ${kwList.length ? `<span style="padding:2px 8px;border-radius:999px;background:rgba(184,248,59,0.16);color:var(--lime-solid);font-size:0.65rem;font-weight:800;">${kwList.length} Keyword</span>` : ''}
                             </div>
+                            <div style="height:5px;background:var(--card-border);border-radius:999px;overflow:hidden;margin-top:8px;">
+                                <div style="height:100%;width:${trPct}%;background:var(--lime-solid);border-radius:999px;"></div>
+                            </div>
                             <div class="ms-detail-body" onclick="event.stopPropagation()">
                                 <div class="ms-detail-grid">
                                     <div class="ms-kv"><div class="ms-kv-lbl">Nilai Layanan</div><div class="ms-kv-val">${priceStr}</div></div>
@@ -1501,9 +1578,17 @@
                                 ${kwDetailHtml}
                                 ${notesDetailHtml}
                                 ${emptyDetailHint}
-                                <button type="button" class="c-btn" style="padding:7px 12px;font-size:0.74rem;" onclick="openClientModal('edit', currentClientId); setTimeout(()=>switchTab('services', document.querySelector('.m-tab[onclick*=\\'services\\']')), 120);">
-                                    <i class="fa-solid fa-pen"></i> Edit Detail Layanan
-                                </button>
+                                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                    <button type="button" class="btn-prim" style="padding:7px 13px;font-size:0.74rem;" onclick="openServiceTracker(currentClientId, '${escapeHtmlAttr(svcId)}')">
+                                        <i class="fa-solid fa-list-check"></i> Buka Tracker
+                                    </button>
+                                    <a href="/dashboard/clients/${encodeURIComponent(d.client_id)}/tracker/${encodeURIComponent(svcId)}/report" target="_blank" class="c-btn" style="padding:7px 12px;font-size:0.74rem;text-decoration:none;flex:0 0 auto;">
+                                        <i class="fa-solid fa-file-arrow-down"></i> Report
+                                    </a>
+                                    <button type="button" class="c-btn" style="padding:7px 12px;font-size:0.74rem;flex:0 0 auto;" onclick="openClientModal('edit', currentClientId); setTimeout(()=>switchTab('services', document.querySelector('.m-tab[onclick*=\\'services\\']')), 120);">
+                                        <i class="fa-solid fa-pen"></i> Edit
+                                    </button>
+                                </div>
                             </div>
                         </div>`;
                         }).join('');
@@ -1600,5 +1685,284 @@
         }
 
         setTimeout(() => { const t = document.getElementById('toastMsg'); if (t) t.style.display = 'none'; }, 3200);
+
+        // ===== ALL SERVICE TRACKERS OVERVIEW & INTERACTIVE TRACKER =====
+        let atRows = [];
+        let atFilter = 'all';
+
+        function openAllTrackersModal() {
+            document.getElementById('allTrackersModal').classList.add('active');
+            document.getElementById('allTrackersList').innerHTML = '<div style="text-align:center;padding:28px;color:var(--text-muted);font-size:0.82rem;">Memuat tracker...</div>';
+            fetch(@json(route('clients.trackers.summary')))
+                .then(r => r.json())
+                .then(res => {
+                    atRows = res.rows || [];
+                    renderAllTrackers();
+                })
+                .catch(() => {
+                    document.getElementById('allTrackersList').innerHTML = '<div style="text-align:center;padding:24px;color:var(--neon-red);font-size:0.82rem;">Gagal memuat data tracker.</div>';
+                });
+        }
+
+        function setAtFilter(f, btn) {
+            atFilter = f;
+            document.querySelectorAll('#atFilterPills button').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            renderAllTrackers();
+        }
+
+        function renderAllTrackers() {
+            const q = (document.getElementById('atSearch')?.value || '').trim().toLowerCase();
+            const list = document.getElementById('allTrackersList');
+            const filtered = atRows.filter(r => {
+                const t = String(r.service_type || '').toLowerCase();
+                if (atFilter === 'seo' && !t.includes('seo')) return false;
+                if (atFilter === 'web' && !t.includes('web')) return false;
+                if (atFilter === 'social' && !(t.includes('social') || t.includes('content') || t.includes('sosmed'))) return false;
+                if (q && !(`${r.company_name} ${r.service_type} ${r.pic_team}`.toLowerCase().includes(q))) return false;
+                return true;
+            });
+
+            if (!filtered.length) {
+                list.innerHTML = '<div style="text-align:center;padding:28px;color:var(--text-muted);font-size:0.82rem;">Tidak ada layanan ditemukan.</div>';
+                return;
+            }
+
+            list.innerHTML = filtered.map(r => `
+                <div onclick="openServiceTracker('${escapeHtmlAttr(r.client_id)}', '${escapeHtmlAttr(r.service_id)}')"
+                     style="cursor:pointer;background:var(--pill-bg);border:1px solid var(--card-border);border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                    <div style="min-width:0;flex:1;">
+                        <div style="font-size:0.84rem;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtmlAttr(r.company_name)}</div>
+                        <div style="font-size:0.72rem;color:var(--text-muted);margin-top:2px;">${escapeHtmlAttr(r.service_type)} &bull; ${escapeHtmlAttr(r.status)} ${r.pic_team && r.pic_team !== '-' ? '&bull; PIC: ' + escapeHtmlAttr(r.pic_team) : ''}</div>
+                        <div style="height:5px;background:var(--card-border);border-radius:999px;overflow:hidden;margin-top:7px;">
+                            <div style="height:100%;width:${r.progress_pct}%;background:var(--lime-solid);border-radius:999px;"></div>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                        <span style="font-size:0.76rem;font-weight:800;color:var(--lime-solid);">${r.progress_pct}%</span>
+                        <i class="fa-solid fa-chevron-right" style="font-size:0.7rem;color:var(--text-muted);"></i>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        let stState = { clientId: null, serviceId: null, mode: 'seo', data: {}, activeMonthIdx: 0 };
+
+        function openServiceTracker(clientId, serviceId) {
+            stState.clientId = clientId;
+            stState.serviceId = serviceId;
+            stState.activeMonthIdx = 0;
+            document.getElementById('stTitle').textContent = 'Memuat Tracker...';
+            document.getElementById('stSub').textContent = '';
+            document.getElementById('stBody').innerHTML = '<div style="text-align:center;padding:30px;color:var(--text-muted);font-size:0.82rem;">Memuat data tracker...</div>';
+            document.getElementById('stReportBtn').href = `/dashboard/clients/${encodeURIComponent(clientId)}/tracker/${encodeURIComponent(serviceId)}/report`;
+            document.getElementById('serviceTrackerModal').classList.add('active');
+
+            fetch(`/dashboard/clients/${encodeURIComponent(clientId)}/tracker/${encodeURIComponent(serviceId)}`)
+                .then(r => r.json())
+                .then(res => {
+                    if (!res.ok) return;
+                    stState.mode = res.mode || 'checklist';
+                    stState.data = res.tracker_data || {};
+                    document.getElementById('stTitle').textContent = (res.service?.type || 'Service') + ' Tracker';
+                    document.getElementById('stSub').textContent = (res.client?.company_name || '') + (res.service?.start ? ` • ${res.service.start} s/d ${res.service.end || '-'}` : '');
+                    document.getElementById('stMetaInfo').textContent = res.updated_by ? `Terakhir diupdate oleh ${res.updated_by}` : 'Belum pernah disimpan';
+                    updateTrackerProgressUI(res.progress_pct || 0);
+                    renderServiceTrackerBody();
+                });
+        }
+
+        function updateTrackerProgressUI(pct) {
+            document.getElementById('stProgBar').style.width = pct + '%';
+            document.getElementById('stProgLbl').textContent = pct + '%';
+        }
+
+        function renderServiceTrackerBody() {
+            const body = document.getElementById('stBody');
+            if (stState.mode === 'seo' || stState.mode === 'social') {
+                const months = stState.data.months || [];
+                if (stState.activeMonthIdx >= months.length) stState.activeMonthIdx = 0;
+                const m = months[stState.activeMonthIdx] || { month: 1, label: 'Bulan 1', target_articles: 4, tasks: [], articles: [], report_url: '', notes: '' };
+                const kws = stState.data.keywords || [];
+
+                let kwHtml = '';
+                if (stState.mode === 'seo') {
+                    kwHtml = `
+                    <div style="margin-bottom:14px;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+                            <div class="sec-title" style="margin:0;border:none;padding:0;">KEYWORDS &amp; RANKING (${kws.length})</div>
+                            <button type="button" class="c-btn" style="padding:4px 10px;font-size:0.7rem;flex:0 0 auto;" onclick="addTrackerKeyword()"><i class="fa-solid fa-plus"></i> Keyword</button>
+                        </div>
+                        <div style="display:flex;flex-direction:column;gap:6px;">
+                            ${kws.length ? kws.map((k, ki) => `
+                                <div class="st-kw-row" style="background:var(--pill-bg);border:1px solid var(--card-border);border-radius:12px;padding:8px 10px;">
+                                    <input type="text" class="f-inp" style="padding:6px 9px;font-size:0.75rem;" value="${escapeHtmlAttr(k.keyword || '')}" placeholder="Keyword" oninput="stState.data.keywords[${ki}].keyword=this.value">
+                                    <input type="text" class="f-inp" style="padding:6px 8px;font-size:0.72rem;" value="${escapeHtmlAttr(k.start_pos || '')}" placeholder="Awal" oninput="stState.data.keywords[${ki}].start_pos=this.value">
+                                    <input type="text" class="f-inp" style="padding:6px 8px;font-size:0.72rem;" value="${escapeHtmlAttr(k.current_pos || '')}" placeholder="Kini" oninput="stState.data.keywords[${ki}].current_pos=this.value">
+                                    <select class="f-inp" style="padding:6px 6px;font-size:0.72rem;" onchange="stState.data.keywords[${ki}].status=this.value">
+                                        ${['Proses','Naik','Page 1','Stabil'].map(st => `<option value="${st}" ${(k.status||'Proses')===st?'selected':''}>${st}</option>`).join('')}
+                                    </select>
+                                    <button type="button" class="c-btn del" style="padding:6px 8px;" onclick="stState.data.keywords.splice(${ki},1);renderServiceTrackerBody()">&times;</button>
+                                </div>
+                            `).join('') : '<div style="font-size:0.76rem;color:var(--text-muted);">Belum ada keyword. Tambah di sini atau di Services.</div>'}
+                        </div>
+                    </div>`;
+                }
+
+                const monthPills = months.map((mo, idx) => {
+                    const active = idx === stState.activeMonthIdx;
+                    const artDone = (mo.articles || []).length;
+                    return `<button type="button" class="m-tab ${active ? 'active' : ''}" style="padding:6px 12px;font-size:0.72rem;flex-shrink:0;" onclick="stState.activeMonthIdx=${idx};renderServiceTrackerBody()">${escapeHtmlAttr(mo.label || ('Bulan '+(idx+1)))} ${artDone ? `(${artDone})` : ''}</button>`;
+                }).join('');
+
+                const artRows = (m.articles || []).map((a, ai) => `
+                    <div style="background:var(--card-bg);border:1px solid var(--card-border);border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;gap:6px;">
+                        <div style="display:flex;gap:6px;align-items:center;">
+                            <input type="text" class="f-inp" style="flex:1;padding:7px 10px;font-size:0.76rem;" value="${escapeHtmlAttr(a.title || '')}" placeholder="Judul Artikel / Konten" oninput="stState.data.months[${stState.activeMonthIdx}].articles[${ai}].title=this.value">
+                            <input type="date" class="f-inp" style="width:130px;padding:7px 8px;font-size:0.72rem;" value="${escapeHtmlAttr(a.date || '')}" onchange="stState.data.months[${stState.activeMonthIdx}].articles[${ai}].date=this.value">
+                            <button type="button" class="c-btn del" style="padding:6px 9px;" onclick="stState.data.months[${stState.activeMonthIdx}].articles.splice(${ai},1);renderServiceTrackerBody()">&times;</button>
+                        </div>
+                        <div style="display:flex;gap:6px;align-items:center;">
+                            <input type="url" class="f-inp" style="flex:1;padding:7px 10px;font-size:0.74rem;" value="${escapeHtmlAttr(a.url || '')}" placeholder="https://..." oninput="stState.data.months[${stState.activeMonthIdx}].articles[${ai}].url=this.value">
+                            <input type="text" class="f-inp" style="width:130px;padding:7px 9px;font-size:0.72rem;" value="${escapeHtmlAttr(a.keyword || '')}" placeholder="Keyword" oninput="stState.data.months[${stState.activeMonthIdx}].articles[${ai}].keyword=this.value">
+                            ${a.url ? `<a href="${escapeHtmlAttr(a.url)}" target="_blank" class="c-btn" style="padding:7px 10px;flex:0 0 auto;" title="Buka Link"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>` : ''}
+                        </div>
+                    </div>
+                `).join('');
+
+                body.innerHTML = `
+                    ${kwHtml}
+                    <div style="display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid var(--divider);">
+                        ${monthPills}
+                        <button type="button" class="c-btn" style="padding:6px 11px;font-size:0.71rem;flex-shrink:0;" onclick="addTrackerRenewalMonth()"><i class="fa-solid fa-plus"></i> Renewal</button>
+                    </div>
+                    <div style="background:var(--pill-bg);border:1px solid var(--card-border);border-radius:14px;padding:12px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                            <strong style="font-size:0.88rem;color:var(--text);">${escapeHtmlAttr(m.label || '')}</strong>
+                            <div style="display:flex;align-items:center;gap:6px;font-size:0.72rem;color:var(--text-muted);">
+                                <span>Target Artikel/Konten:</span>
+                                <input type="number" min="0" class="f-inp" style="width:62px;padding:4px 8px;font-size:0.76rem;text-align:center;" value="${Number(m.target_articles ?? 4)}" onchange="stState.data.months[${stState.activeMonthIdx}].target_articles=Number(this.value||0)">
+                            </div>
+                        </div>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px;margin-bottom:12px;">
+                            ${(m.tasks || []).map((t, ti) => `
+                                <label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--card-bg);border:1px solid var(--card-border);font-size:0.75rem;cursor:pointer;">
+                                    <input type="checkbox" ${t.done ? 'checked' : ''} style="accent-color:#b8f83b;width:15px;height:15px;" onchange="stState.data.months[${stState.activeMonthIdx}].tasks[${ti}].done=this.checked">
+                                    <span style="color:var(--text);">${escapeHtmlAttr(t.label || '')}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+                            <div class="ms-kv-lbl">Link Artikel / Konten (${(m.articles||[]).length} / ${Number(m.target_articles ?? 4)})</div>
+                            <button type="button" class="btn-prim" style="padding:5px 11px;font-size:0.71rem;" onclick="addTrackerArticle()"><i class="fa-solid fa-plus"></i> Tambah Link</button>
+                        </div>
+                        <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;">
+                            ${artRows || '<div style="font-size:0.74rem;color:var(--text-muted);padding:6px 0;">Belum ada link artikel/konten di bulan ini.</div>'}
+                        </div>
+                        <div class="f-grid" style="gap:8px;">
+                            <div class="f-grp"><label>Link Report (GSC / Looker)</label><input type="text" class="f-inp" style="padding:8px 10px;font-size:0.76rem;" value="${escapeHtmlAttr(m.report_url || '')}" placeholder="https://..." oninput="stState.data.months[${stState.activeMonthIdx}].report_url=this.value"></div>
+                            <div class="f-grp"><label>Catatan Bulan Ini</label><input type="text" class="f-inp" style="padding:8px 10px;font-size:0.76rem;" value="${escapeHtmlAttr(m.notes || '')}" placeholder="Highlight progres..." oninput="stState.data.months[${stState.activeMonthIdx}].notes=this.value"></div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                const meta = stState.data.meta || {};
+                const groups = stState.data.groups || [];
+                const metaHtml = stState.mode === 'web'
+                    ? `<div class="f-grid" style="gap:8px;margin-bottom:12px;">
+                        <div class="f-grp"><label>URL Live Website</label><input type="text" class="f-inp" style="padding:8px 10px;font-size:0.76rem;" value="${escapeHtmlAttr(meta.live_url || '')}" placeholder="https://..." oninput="stState.data.meta.live_url=this.value"></div>
+                        <div class="f-grp"><label>GA4 Measurement ID</label><input type="text" class="f-inp" style="padding:8px 10px;font-size:0.76rem;" value="${escapeHtmlAttr(meta.ga4_id || '')}" placeholder="G-XXXXXXXXXX" oninput="stState.data.meta.ga4_id=this.value"></div>
+                        <div class="f-grp"><label>GTM Container ID</label><input type="text" class="f-inp" style="padding:8px 10px;font-size:0.76rem;" value="${escapeHtmlAttr(meta.gtm_id || '')}" placeholder="GTM-XXXXXXX" oninput="stState.data.meta.gtm_id=this.value"></div>
+                        <div class="f-grp"><label>Catatan Teknis</label><input type="text" class="f-inp" style="padding:8px 10px;font-size:0.76rem;" value="${escapeHtmlAttr(meta.notes || '')}" placeholder="Catatan..." oninput="stState.data.meta.notes=this.value"></div>
+                       </div>`
+                    : `<div class="f-grp" style="margin-bottom:12px;"><label>Catatan / Link</label><input type="text" class="f-inp" style="padding:8px 10px;font-size:0.76rem;" value="${escapeHtmlAttr(meta.notes || '')}" oninput="stState.data.meta.notes=this.value"></div>`;
+
+                body.innerHTML = metaHtml + groups.map((g, gi) => {
+                    const doneCnt = (g.items || []).filter(i => i.done).length;
+                    const totCnt = (g.items || []).length;
+                    return `
+                    <div style="background:var(--pill-bg);border:1px solid var(--card-border);border-radius:14px;padding:12px;margin-bottom:10px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                            <strong style="font-size:0.84rem;color:var(--text);">${escapeHtmlAttr(g.title || 'Checklist')}</strong>
+                            <div style="display:flex;align-items:center;gap:6px;">
+                                <span style="font-size:0.7rem;font-weight:800;color:var(--lime-solid);">${doneCnt}/${totCnt}</span>
+                                <button type="button" class="c-btn" style="padding:4px 9px;font-size:0.68rem;flex:0 0 auto;" onclick="addChecklistGroupItem(${gi})"><i class="fa-solid fa-plus"></i> Item</button>
+                            </div>
+                        </div>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px;">
+                            ${(g.items || []).map((it, ii) => `
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;border-radius:10px;background:var(--card-bg);border:1px solid var(--card-border);">
+                                    <label style="display:flex;align-items:center;gap:8px;font-size:0.75rem;color:var(--text);cursor:pointer;flex:1;min-width:0;">
+                                        <input type="checkbox" ${it.done ? 'checked' : ''} style="accent-color:#b8f83b;width:15px;height:15px;flex-shrink:0;" onchange="stState.data.groups[${gi}].items[${ii}].done=this.checked;renderServiceTrackerBody()">
+                                        <span style="${it.done ? 'text-decoration:line-through;opacity:0.7;' : ''}">${escapeHtmlAttr(it.label || '')}</span>
+                                    </label>
+                                    <button type="button" onclick="stState.data.groups[${gi}].items.splice(${ii},1);renderServiceTrackerBody()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.85rem;">&times;</button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+        }
+
+        function addTrackerKeyword() {
+            if (!stState.data.keywords) stState.data.keywords = [];
+            stState.data.keywords.push({ keyword: '', start_pos: '', current_pos: '', target_pos: 'Page 1', status: 'Proses' });
+            renderServiceTrackerBody();
+        }
+        function addTrackerArticle() {
+            const m = stState.data.months[stState.activeMonthIdx];
+            if (!m.articles) m.articles = [];
+            m.articles.push({ title: '', url: '', keyword: '', date: new Date().toISOString().slice(0,10) });
+            renderServiceTrackerBody();
+        }
+        function addTrackerRenewalMonth() {
+            const nextNum = (stState.data.months || []).length + 1;
+            const tplTasks = (stState.data.months?.[0]?.tasks || []).map(t => ({ label: t.label, done: false }));
+            stState.data.months.push({
+                month: nextNum,
+                label: 'Bulan ' + nextNum + (nextNum > 12 ? ' (Renewal)' : ''),
+                target_articles: stState.mode === 'social' ? 12 : 4,
+                tasks: tplTasks,
+                articles: [],
+                report_url: '',
+                notes: ''
+            });
+            stState.activeMonthIdx = stState.data.months.length - 1;
+            renderServiceTrackerBody();
+        }
+        function addChecklistGroupItem(gi) {
+            const lbl = prompt('Nama item / halaman baru:');
+            if (!lbl || !lbl.trim()) return;
+            stState.data.groups[gi].items.push({ label: lbl.trim(), done: false });
+            renderServiceTrackerBody();
+        }
+        function saveServiceTracker() {
+            const btn = document.getElementById('stSaveBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+            fetch(`/dashboard/clients/${encodeURIComponent(stState.clientId)}/tracker/${encodeURIComponent(stState.serviceId)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
+                body: JSON.stringify({ tracker_data: stState.data })
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (res.ok) {
+                    updateTrackerProgressUI(res.progress_pct || 0);
+                    document.getElementById('stMetaInfo').textContent = 'Tersimpan barusan oleh ' + (res.updated_by || 'Tim');
+                    if (currentClientId === stState.clientId) {
+                        openClientModal('view', currentClientId);
+                    }
+                    if (document.getElementById('allTrackersModal').classList.contains('active')) {
+                        openAllTrackersModal();
+                    }
+                }
+            })
+            .finally(() => {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan Progress';
+            });
+        }
     </script>
 @endpush

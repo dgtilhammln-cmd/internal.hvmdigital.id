@@ -140,6 +140,21 @@ class ClientController extends Controller
             }
         }
 
+        $servicesData = json_decode((string) ($client->services_data ?? '[]'), true) ?: [];
+        foreach ($servicesData as $idx => &$svcItem) {
+            if (empty($svcItem['id'])) {
+                $svcItem['id'] = 'svc_' . $idx;
+            }
+        }
+        unset($svcItem);
+
+        $trackersMap = \Illuminate\Support\Facades\Schema::hasTable('client_service_trackers')
+            ? \Illuminate\Support\Facades\DB::table('client_service_trackers')
+                ->where('client_id', $id)
+                ->pluck('progress_pct', 'service_id')
+                ->toArray()
+            : [];
+
         return response()->json([
             'data'             => $client,
             'history'          => $history,
@@ -149,7 +164,8 @@ class ClientController extends Controller
             'invoices'         => $invoices,
             'meetings'         => $meetings,
             'legal_docs'       => json_decode((string) ($client->legal_docs ?? '[]'), true) ?: [],
-            'services_data'    => json_decode((string) ($client->services_data ?? '[]'), true) ?: [],
+            'services_data'    => $servicesData,
+            'trackers_map'     => $trackersMap,
             'credentials_data' => json_decode((string) ($client->credentials_data ?? '{}'), true) ?: [],
         ]);
     }
@@ -290,6 +306,7 @@ class ClientController extends Controller
         $svcNames = [];
 
         if (is_array($svcTypes)) {
+            $svcIds      = $request->input('svc_id', []);
             $svcStarts   = $request->input('svc_start', []);
             $svcEnds     = $request->input('svc_end', []);
             $svcStatuses = $request->input('svc_status', []);
@@ -300,8 +317,9 @@ class ClientController extends Controller
             foreach ($svcTypes as $i => $t) {
                 $t = trim((string) $t);
                 if ($t === '') continue;
+                $svcId = trim((string) ($svcIds[$i] ?? ''));
                 $svcArr[] = [
-                    'id'       => uniqid('svc_'),
+                    'id'       => $svcId !== '' ? $svcId : uniqid('svc_'),
                     'type'     => $t,
                     'start'    => (string) ($svcStarts[$i] ?? ''),
                     'end'      => (string) ($svcEnds[$i] ?? ''),
