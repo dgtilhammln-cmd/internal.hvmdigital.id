@@ -281,23 +281,17 @@
             border-color: var(--card-border);
         }
 
-        /* SEO 9-KPI STRIP & B1-B12 MATRIX */
+        /* SEO 9-KPI STRIP & B1-B12 MATRIX (MINIMALIST MONOCHROME + SVG) */
         .seo-kpi-strip { display:grid; grid-template-columns:repeat(9, minmax(0, 1fr)); gap:8px; margin-bottom:14px; }
-        .seo-kpi-box { background:var(--pill-bg); border:1px solid var(--card-border); border-radius:14px; padding:10px 8px; text-align:center; min-width:0; }
-        .seo-kpi-lbl { font-size:0.62rem; font-weight:800; text-transform:uppercase; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .seo-kpi-val { font-size:1.15rem; font-weight:800; color:var(--text); margin-top:3px; line-height:1.1; }
-        .seo-kpi-box.c-blue { background:rgba(59,130,246,0.14); border-color:rgba(59,130,246,0.35); }
-        .seo-kpi-box.c-blue .seo-kpi-val { color:#60a5fa; }
-        .seo-kpi-box.c-green { background:rgba(34,197,94,0.14); border-color:rgba(34,197,94,0.35); }
-        .seo-kpi-box.c-green .seo-kpi-val { color:#4ade80; }
-        .seo-kpi-box.c-red { background:rgba(248,113,113,0.14); border-color:rgba(248,113,113,0.35); }
-        .seo-kpi-box.c-red .seo-kpi-val { color:#f87171; }
-        .seo-kpi-box.c-amber { background:rgba(245,158,11,0.14); border-color:rgba(245,158,11,0.35); }
-        .seo-kpi-box.c-amber .seo-kpi-val { color:#fbbf24; }
-        html[data-theme="light"] .seo-kpi-box.c-blue .seo-kpi-val { color:#1d4ed8; }
-        html[data-theme="light"] .seo-kpi-box.c-green .seo-kpi-val { color:#15803d; }
-        html[data-theme="light"] .seo-kpi-box.c-red .seo-kpi-val { color:#b91c1c; }
-        html[data-theme="light"] .seo-kpi-box.c-amber .seo-kpi-val { color:#b45309; }
+        .seo-kpi-box { background:var(--pill-bg); border:1px solid var(--card-border); border-radius:14px; padding:10px 10px; min-width:0; display:flex; flex-direction:column; gap:5px; transition:border-color 0.15s; }
+        .seo-kpi-box:hover { border-color:var(--card-border-h); }
+        .seo-kpi-top { display:flex; align-items:center; justify-content:space-between; gap:4px; }
+        .seo-kpi-lbl { font-size:0.6rem; font-weight:700; text-transform:uppercase; color:var(--text-muted); letter-spacing:0.35px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .seo-kpi-ico { width:14px; height:14px; flex-shrink:0; color:var(--text-muted); opacity:0.85; }
+        .seo-kpi-val { font-size:1.15rem; font-weight:800; color:var(--text); line-height:1.1; font-variant-numeric:tabular-nums; }
+        .seo-kpi-box.is-lime .seo-kpi-ico { color:var(--lime-solid); opacity:1; }
+        html[data-theme="light"] .seo-kpi-box.is-lime .seo-kpi-ico { color:#4d7c0f; }
+        .seo-kpi-box.is-warn .seo-kpi-ico { color:#f87171; opacity:1; }
 
         .sheet-sticky-kw { position:sticky; left:0; z-index:2; background:var(--card-solid); min-width:190px; max-width:240px; border-right:1px solid var(--card-border); }
         .sheet-tbl th.sheet-sticky-kw { background:var(--pill-bg); z-index:3; }
@@ -691,15 +685,42 @@
                     </div>
 
                     <div class="seo-kpi-strip" id="seoKpiStrip">
-                        <div class="seo-kpi-box"><div class="seo-kpi-lbl">Total Keyword</div><div class="seo-kpi-val">${kpi.total}</div></div>
-                        <div class="seo-kpi-box c-blue"><div class="seo-kpi-lbl">Terindeks</div><div class="seo-kpi-val">${kpi.indexed}</div></div>
-                        <div class="seo-kpi-box c-green"><div class="seo-kpi-lbl">Page 1</div><div class="seo-kpi-val">${kpi.page1}</div></div>
-                        <div class="seo-kpi-box c-red"><div class="seo-kpi-lbl">No Index</div><div class="seo-kpi-val">${kpi.noIndex}</div></div>
-                        <div class="seo-kpi-box c-blue"><div class="seo-kpi-lbl">Stabil</div><div class="seo-kpi-val">${kpi.stabil}</div></div>
-                        <div class="seo-kpi-box c-green"><div class="seo-kpi-lbl">Naik</div><div class="seo-kpi-val">${kpi.naik}</div></div>
-                        <div class="seo-kpi-box c-red"><div class="seo-kpi-lbl">Drop</div><div class="seo-kpi-val">${kpi.drop}</div></div>
-                        <div class="seo-kpi-box c-amber"><div class="seo-kpi-lbl">Stagnan</div><div class="seo-kpi-val">${kpi.stagnan}</div></div>
-                        <div class="seo-kpi-box c-red"><div class="seo-kpi-lbl">Deindex</div><div class="seo-kpi-val">${kpi.deindex}</div></div>
+                        <div class="seo-kpi-box">
+                            <div class="seo-kpi-top"><span class="seo-kpi-lbl">Total</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></div>
+                            <div class="seo-kpi-val">${kpi.total}</div>
+                        </div>
+                        <div class="seo-kpi-box">
+                            <div class="seo-kpi-top"><span class="seo-kpi-lbl">Terindeks</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></div>
+                            <div class="seo-kpi-val">${kpi.indexed}</div>
+                        </div>
+                        <div class="seo-kpi-box is-lime">
+                            <div class="seo-kpi-top"><span class="seo-kpi-lbl">Page 1</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></div>
+                            <div class="seo-kpi-val">${kpi.page1}</div>
+                        </div>
+                        <div class="seo-kpi-box ${kpi.noIndex > 0 ? 'is-warn' : ''}">
+                            <div class="seo-kpi-top"><span class="seo-kpi-lbl">No Index</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg></div>
+                            <div class="seo-kpi-val">${kpi.noIndex}</div>
+                        </div>
+                        <div class="seo-kpi-box">
+                            <div class="seo-kpi-top"><span class="seo-kpi-lbl">Stabil</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></div>
+                            <div class="seo-kpi-val">${kpi.stabil}</div>
+                        </div>
+                        <div class="seo-kpi-box is-lime">
+                            <div class="seo-kpi-top"><span class="seo-kpi-lbl">Naik</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
+                            <div class="seo-kpi-val">${kpi.naik}</div>
+                        </div>
+                        <div class="seo-kpi-box ${kpi.drop > 0 ? 'is-warn' : ''}">
+                            <div class="seo-kpi-top"><span class="seo-kpi-lbl">Drop</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg></div>
+                            <div class="seo-kpi-val">${kpi.drop}</div>
+                        </div>
+                        <div class="seo-kpi-box">
+                            <div class="seo-kpi-top"><span class="seo-kpi-lbl">Stagnan</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></div>
+                            <div class="seo-kpi-val">${kpi.stagnan}</div>
+                        </div>
+                        <div class="seo-kpi-box ${kpi.deindex > 0 ? 'is-warn' : ''}">
+                            <div class="seo-kpi-top"><span class="seo-kpi-lbl">Deindex</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+                            <div class="seo-kpi-val">${kpi.deindex}</div>
+                        </div>
                     </div>
 
                     <div class="web-grid" style="margin-bottom:12px;gap:10px;">
