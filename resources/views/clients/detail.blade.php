@@ -28,9 +28,30 @@
 .cd-pane { display:none; }
 .cd-pane.active { display:block; }
 
-.cd-svc-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px; }
+.cd-svc-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
 .cd-card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:20px; padding:18px; box-shadow:var(--card-shadow); }
-.cd-svc-card { border-left:4px solid var(--lime-solid); display:flex; flex-direction:column; gap:12px; }
+.cd-svc-card { display:flex; flex-direction:column; gap:10px; padding:16px 18px; transition:border-color 0.18s; }
+.cd-svc-card:hover { border-color:var(--card-border-h); }
+.svc-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.svc-head-l { display:flex; align-items:center; gap:9px; min-width:0; }
+.svc-ico { width:32px; height:32px; border-radius:10px; background:var(--pill-bg); border:1px solid var(--card-border); display:flex; align-items:center; justify-content:center; font-size:0.8rem; color:var(--text-muted); flex-shrink:0; }
+.svc-name { font-size:0.95rem; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.svc-head-r { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+.svc-pct { font-size:0.78rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums; }
+.svc-dot { width:7px; height:7px; border-radius:50%; display:inline-block; }
+.svc-dot.on { background:#22c55e; }
+.svc-dot.off { background:var(--text-dim); }
+.svc-prog { height:3px; background:var(--divider); border-radius:999px; overflow:hidden; }
+.svc-prog-fill { height:100%; background:var(--lime-solid); border-radius:999px; }
+.svc-meta-line { display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; font-size:0.74rem; color:var(--text-muted); }
+.svc-meta-line span { display:inline-flex; align-items:center; gap:5px; }
+.svc-kw-row { display:flex; flex-wrap:wrap; gap:4px; }
+.svc-kw-chip { padding:2px 8px; border-radius:999px; background:var(--pill-bg); border:1px solid var(--card-border); font-size:0.68rem; color:var(--text-soft); }
+.svc-foot { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:auto; padding-top:8px; border-top:1px solid var(--divider); }
+.svc-acts { display:flex; align-items:center; gap:6px; }
+.svc-link-btn { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:999px; border:1px solid var(--card-border); background:var(--pill-bg); color:var(--text); font-size:0.73rem; font-weight:700; text-decoration:none; transition:0.15s; }
+.svc-link-btn:hover { border-color:var(--lime-solid); }
+.svc-link-btn.main { background:var(--text); color:var(--bg); border-color:transparent; }
 
 .cd-pill { display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:999px; font-size:0.68rem; font-weight:800; background:var(--pill-bg); border:1px solid var(--card-border); color:var(--text); }
 .cd-pill.lime { background:rgba(161,255,90,0.16); border-color:rgba(161,255,90,0.35); color:#a1ff5a; }
@@ -121,76 +142,71 @@ html[data-theme="light"] .cd-pill.red { background:#fee2e2; border-color:#fecaca
                 @php
                     $svcId = $s['id'] ?? ('svc_' . $sIdx);
                     $svcType = $s['type'] ?? 'Service';
+                    $svcLow = strtolower($svcType);
+                    $svcIco = str_contains($svcLow, 'seo') ? 'fa-magnifying-glass-chart' : (str_contains($svcLow, 'web') ? 'fa-code' : (str_contains($svcLow, 'social') ? 'fa-hashtag' : (str_contains($svcLow, 'content') ? 'fa-clapperboard' : 'fa-layer-group')));
                     $trPct = (int) ($trackers_map[$svcId] ?? 0);
                     $kwRaw = trim((string) ($s['keywords'] ?? ''));
                     $notesRaw = trim((string) ($s['notes'] ?? ''));
-                    $isSeo = str_contains(strtolower($svcType), 'seo');
+                    $isSeo = str_contains($svcLow, 'seo');
                     $kwList = ($isSeo && ($kwRaw ?: $notesRaw)) ? array_values(array_filter(array_map('trim', preg_split('/[\n,]+/', $kwRaw ?: $notesRaw) ?: []))) : [];
                     $remDays = !empty($s['end']) ? (int) ceil((strtotime($s['end']) - time()) / 86400) : null;
+                    $isActiveSvc = ($s['status'] ?? 'Active') === 'Active';
+                    $startFmt = !empty($s['start']) ? date('d M Y', strtotime($s['start'])) : '-';
+                    $endFmt = !empty($s['end']) ? date('d M Y', strtotime($s['end'])) : '-';
                 @endphp
                 <div class="cd-card cd-svc-card">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                        <div style="font-size:1.02rem;font-weight:800;color:var(--text);">{{ $svcType }}</div>
-                        <div style="display:flex;gap:6px;align-items:center;">
-                            <span class="cd-pill lime">{{ $trPct }}%</span>
-                            <span class="cd-pill {{ ($s['status'] ?? 'Active') === 'Active' ? 'lime' : '' }}">{{ $s['status'] ?? 'Active' }}</span>
+                    <div class="svc-head">
+                        <div class="svc-head-l">
+                            <div class="svc-ico"><i class="fa-solid {{ $svcIco }}"></i></div>
+                            <div class="svc-name">{{ $svcType }}</div>
+                        </div>
+                        <div class="svc-head-r">
+                            <span style="display:inline-flex;align-items:center;gap:5px;font-size:0.7rem;font-weight:700;color:var(--text-muted);">
+                                <span class="svc-dot {{ $isActiveSvc ? 'on' : 'off' }}"></span> {{ $s['status'] ?? 'Active' }}
+                            </span>
+                            <span class="svc-pct">{{ $trPct }}%</span>
                         </div>
                     </div>
 
-                    <div style="height:7px;background:var(--pill-bg);border:1px solid var(--card-border);border-radius:999px;overflow:hidden;">
-                        <div style="height:100%;width:{{ $trPct }}%;background:var(--lime-solid);border-radius:999px;"></div>
-                    </div>
+                    <div class="svc-prog"><div class="svc-prog-fill" style="width:{{ $trPct }}%;"></div></div>
 
-                    <div class="cd-kv-grid" style="grid-template-columns:1fr 1fr;gap:8px;">
-                        <div class="cd-kv">
-                            <div class="cd-kv-lbl">Nilai Layanan</div>
-                            <div class="cd-kv-val">{{ !empty($s['price']) ? 'Rp ' . $s['price'] : 'Belum diisi' }}</div>
-                        </div>
-                        <div class="cd-kv">
-                            <div class="cd-kv-lbl">Periode Kontrak</div>
-                            <div class="cd-kv-val">{{ $s['start'] ?? '-' }} s/d {{ $s['end'] ?? '-' }}</div>
-                        </div>
-                    </div>
-
-                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <div class="svc-meta-line">
+                        <span><i class="fa-regular fa-calendar"></i> {{ $startFmt }} &ndash; {{ $endFmt }}</span>
                         @if($remDays !== null)
-                            <span class="cd-pill {{ $remDays < 0 ? 'red' : 'lime' }}">{{ $remDays < 0 ? 'Expired' : "Sisa {$remDays} hari" }}</span>
+                            <span style="color:{{ $remDays < 0 ? '#f87171' : 'var(--text-muted)' }};font-weight:600;">
+                                &bull; {{ $remDays < 0 ? 'Expired' : "Sisa {$remDays}h" }}
+                            </span>
                         @endif
-                        @if(count($kwList))
-                            <span class="cd-pill lime">{{ count($kwList) }} Keyword</span>
+                        @if(!empty($s['price']))
+                            <span>&bull; <strong style="color:var(--text);">Rp {{ $s['price'] }}</strong></span>
                         @endif
                     </div>
 
                     @if(count($kwList))
-                        <div>
-                            <div class="cd-kv-lbl" style="margin-bottom:6px;">Keywords SEO</div>
-                            <div style="display:flex;flex-wrap:wrap;gap:5px;">
-                                @foreach($kwList as $kIdx => $kw)
-                                    <span class="cd-pill">{{ $kIdx + 1 }}. {{ $kw }}</span>
-                                @endforeach
-                            </div>
+                        <div class="svc-kw-row">
+                            @foreach(array_slice($kwList, 0, 4) as $kw)
+                                <span class="svc-kw-chip">{{ $kw }}</span>
+                            @endforeach
+                            @if(count($kwList) > 4)
+                                <span class="svc-kw-chip">+{{ count($kwList) - 4 }} lainnya</span>
+                            @endif
                         </div>
                     @elseif($kwRaw !== '')
-                        <div class="cd-kv">
-                            <div class="cd-kv-lbl">Target / Deliverables</div>
-                            <div class="cd-kv-val" style="font-weight:500;">{{ $kwRaw }}</div>
-                        </div>
+                        <div style="font-size:0.74rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $kwRaw }}</div>
                     @endif
 
-                    @if($notesRaw !== '' && $notesRaw !== $kwRaw)
-                        <div class="cd-kv">
-                            <div class="cd-kv-lbl">Catatan</div>
-                            <div class="cd-kv-val" style="font-weight:500;">{{ $notesRaw }}</div>
+                    <div class="svc-foot">
+                        <span style="font-size:0.7rem;color:var(--text-muted);">
+                            {{ count($kwList) ? count($kwList) . ' Keyword' : ($notesRaw ? 'Ada catatan' : 'Siap dikelola') }}
+                        </span>
+                        <div class="svc-acts">
+                            <a href="{{ route('clients.tracker.report', [$data->client_id, $svcId]) }}" target="_blank" class="svc-link-btn" title="Download Report">
+                                <i class="fa-solid fa-file-arrow-down"></i> Report
+                            </a>
+                            <a href="{{ route('clients.tracker.page', [$data->client_id, $svcId]) }}" class="svc-link-btn main">
+                                Tracker <i class="fa-solid fa-arrow-right"></i>
+                            </a>
                         </div>
-                    @endif
-
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:6px;">
-                        <a href="{{ route('clients.tracker.page', [$data->client_id, $svcId]) }}" class="cd-btn prim">
-                            <i class="fa-solid fa-table-columns"></i> Buka Tracker Workspace
-                        </a>
-                        <a href="{{ route('clients.tracker.report', [$data->client_id, $svcId]) }}" target="_blank" class="cd-btn">
-                            <i class="fa-solid fa-file-arrow-down"></i> Report
-                        </a>
                     </div>
                 </div>
             @endforeach
