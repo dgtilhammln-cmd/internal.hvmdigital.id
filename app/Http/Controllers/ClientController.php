@@ -78,6 +78,7 @@ class ClientController extends Controller
     {
         $detail = $this->buildClientDetailData($request, $id);
         $detail['isSuper'] = $request->session()->get('role') === 'super_admin';
+        $detail['teams'] = Team::orderBy('name')->pluck('name')->all();
         return view('clients.detail', $detail);
     }
 
@@ -221,6 +222,10 @@ class ClientController extends Controller
         }
 
         $client->update($payload);
+
+        if ($request->input('redirect_to') === 'detail') {
+            return redirect()->route('clients.detail', $id)->with('popup', 'Data client berhasil diperbarui!');
+        }
 
         return redirect()->route('clients.index')->with('popup', 'Data client berhasil diperbarui!');
     }
