@@ -622,6 +622,37 @@
             border-radius: 14px;
             padding: 14px;
             margin-bottom: 10px;
+            cursor: pointer;
+            transition: border-color 0.18s, background 0.18s;
+        }
+        .ms-card:hover { border-color: var(--card-border-h); }
+        .ms-chev { font-size: 0.72rem; color: var(--text-muted); transition: transform 0.2s ease; }
+        .ms-card.open .ms-chev { transform: rotate(180deg); color: var(--lime-solid); }
+        .ms-detail-body {
+            display: none;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px dashed var(--divider);
+        }
+        .ms-card.open .ms-detail-body { display: block; }
+        .ms-detail-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .ms-kv {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 8px 10px;
+            min-width: 0;
+        }
+        .ms-kv-lbl { font-size: 0.62rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.4px; }
+        .ms-kv-val { font-size: 0.78rem; font-weight: 700; color: var(--text); margin-top: 2px; word-break: break-word; }
+        @media (max-width: 768px) {
+            .ms-card { padding: 12px; }
+            .ms-detail-grid { grid-template-columns: 1fr 1fr; gap: 6px; }
         }
 
         .doc-item {
@@ -1401,23 +1432,79 @@
                     document.getElementById('serviceRows').innerHTML = '';
                     if (svcs.length) {
                         svcs.forEach(s => addServiceRow(s));
-                        document.getElementById('servicesViewContainer').innerHTML = svcs.map(s => {
-                            const kwRaw = String(s.keywords || s.notes || '').trim();
-                            const kwList = (s.type === 'SEO' && kwRaw) ? kwRaw.split(/[\n,]+/).map(k => k.trim()).filter(Boolean) : [];
-                            const kwHtml = kwList.length
-                                ? `<div style="margin-top:8px;">
-                                    <span style="display:inline-block;padding:2px 8px;border-radius:999px;background:rgba(184,248,59,0.16);color:var(--lime-solid);font-size:0.68rem;font-weight:800;margin-bottom:6px;">${kwList.length} Keyword</span>
-                                    <div style="display:flex;flex-wrap:wrap;gap:5px;">${kwList.map((k, idx) => `<span style="padding:3px 9px;border-radius:999px;background:var(--pill-bg);border:1px solid var(--card-border);font-size:0.72rem;color:var(--text);">${idx + 1}. ${escapeHtmlAttr(k)}</span>`).join('')}</div>
+                        const svcIconFor = (t) => {
+                            const l = String(t || '').toLowerCase();
+                            if (l.includes('seo')) return 'fa-magnifying-glass-chart';
+                            if (l.includes('web')) return 'fa-code';
+                            if (l.includes('social')) return 'fa-hashtag';
+                            if (l.includes('ads')) return 'fa-bullseye';
+                            if (l.includes('design') || l.includes('brand')) return 'fa-pen-nib';
+                            if (l.includes('content')) return 'fa-clapperboard';
+                            return 'fa-layer-group';
+                        };
+                        document.getElementById('servicesViewContainer').innerHTML = svcs.map((s, sIdx) => {
+                            const kwRaw = String(s.keywords || '').trim();
+                            const notesRaw = String(s.notes || '').trim();
+                            const combinedRaw = kwRaw || notesRaw;
+                            const isSeoSvc = String(s.type || '').toLowerCase().includes('seo');
+                            const kwList = (isSeoSvc && combinedRaw) ? combinedRaw.split(/[\n,]+/).map(k => k.trim()).filter(Boolean) : [];
+                            const priceStr = s.price ? 'Rp ' + escapeHtmlAttr(s.price) : 'Belum diisi';
+
+                            let remBadge = '';
+                            if (s.end) {
+                                const diffDays = Math.ceil((new Date(s.end) - new Date()) / 86400000);
+                                if (!isNaN(diffDays)) {
+                                    remBadge = diffDays < 0
+                                        ? `<span style="padding:2px 8px;border-radius:999px;background:rgba(248,113,113,0.16);color:#f87171;font-size:0.65rem;font-weight:800;">Expired</span>`
+                                        : `<span style="padding:2px 8px;border-radius:999px;background:rgba(184,248,59,0.14);color:var(--lime-solid);font-size:0.65rem;font-weight:800;">Sisa ${diffDays} hari</span>`;
+                                }
+                            }
+
+                            const kwDetailHtml = kwList.length
+                                ? `<div style="margin-bottom:8px;">
+                                    <div class="ms-kv-lbl" style="margin-bottom:6px;">Keywords SEO (${kwList.length} Keyword)</div>
+                                    <div style="display:flex;flex-wrap:wrap;gap:5px;">${kwList.map((k, idx) => `<span style="padding:4px 9px;border-radius:999px;background:var(--card-bg);border:1px solid var(--card-border);font-size:0.72rem;color:var(--text);">${idx + 1}. ${escapeHtmlAttr(k)}</span>`).join('')}</div>
                                    </div>`
-                                : (kwRaw ? `<div style="font-size:0.76rem;color:var(--text);margin-top:6px;">${escapeHtmlAttr(kwRaw)}</div>` : '');
+                                : (kwRaw ? `<div class="ms-kv" style="margin-bottom:8px;"><div class="ms-kv-lbl">Target / Deliverables</div><div class="ms-kv-val" style="font-weight:500;">${escapeHtmlAttr(kwRaw)}</div></div>` : '');
+
+                            const notesDetailHtml = (notesRaw && notesRaw !== kwRaw)
+                                ? `<div class="ms-kv" style="margin-bottom:8px;"><div class="ms-kv-lbl">Catatan Layanan</div><div class="ms-kv-val" style="font-weight:500;">${escapeHtmlAttr(notesRaw)}</div></div>`
+                                : '';
+
+                            const emptyDetailHint = (!kwDetailHtml && !notesDetailHtml && !s.price)
+                                ? `<div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:8px;">Belum ada rincian nilai, keyword, atau catatan yang diinputkan untuk layanan ini.</div>`
+                                : '';
+
                             return `
-                        <div class="ms-card">
-                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                                <strong style="color:var(--text);">${s.type || '-'}</strong>
-                                <span class="st-pill ${s.status === 'Active' ? 'st-active' : 'st-other'}">${s.status || 'Active'}</span>
+                        <div class="ms-card ${sIdx === 0 ? 'open' : ''}" onclick="this.classList.toggle('open')">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                                <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                                    <i class="fa-solid ${svcIconFor(s.type)}" style="color:var(--lime-solid);font-size:0.86rem;flex-shrink:0;"></i>
+                                    <strong style="color:var(--text);font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtmlAttr(s.type || '-')}</strong>
+                                </div>
+                                <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                                    <span class="st-pill ${s.status === 'Active' ? 'st-active' : 'st-other'}">${escapeHtmlAttr(s.status || 'Active')}</span>
+                                    <i class="fa-solid fa-chevron-down ms-chev"></i>
+                                </div>
                             </div>
-                            <div style="font-size:0.78rem;color:var(--text-muted);">Periode: ${s.start || '-'} s/d ${s.end || '-'} ${s.price ? ' • Nilai: Rp ' + s.price : ''}</div>
-                            ${kwHtml}
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:0.75rem;color:var(--text-muted);">
+                                <span><i class="fa-regular fa-calendar" style="margin-right:4px;"></i>${escapeHtmlAttr(s.start || '-')} s/d ${escapeHtmlAttr(s.end || '-')}</span>
+                                ${remBadge}
+                                ${s.price ? `<span style="padding:2px 8px;border-radius:999px;background:var(--card-bg);border:1px solid var(--card-border);font-size:0.65rem;font-weight:700;color:var(--text);">Rp ${escapeHtmlAttr(s.price)}</span>` : ''}
+                                ${kwList.length ? `<span style="padding:2px 8px;border-radius:999px;background:rgba(184,248,59,0.16);color:var(--lime-solid);font-size:0.65rem;font-weight:800;">${kwList.length} Keyword</span>` : ''}
+                            </div>
+                            <div class="ms-detail-body" onclick="event.stopPropagation()">
+                                <div class="ms-detail-grid">
+                                    <div class="ms-kv"><div class="ms-kv-lbl">Nilai Layanan</div><div class="ms-kv-val">${priceStr}</div></div>
+                                    <div class="ms-kv"><div class="ms-kv-lbl">Periode Kontrak</div><div class="ms-kv-val">${escapeHtmlAttr(s.start || '-')} s/d ${escapeHtmlAttr(s.end || '-')}</div></div>
+                                </div>
+                                ${kwDetailHtml}
+                                ${notesDetailHtml}
+                                ${emptyDetailHint}
+                                <button type="button" class="c-btn" style="padding:7px 12px;font-size:0.74rem;" onclick="openClientModal('edit', currentClientId); setTimeout(()=>switchTab('services', document.querySelector('.m-tab[onclick*=\\'services\\']')), 120);">
+                                    <i class="fa-solid fa-pen"></i> Edit Detail Layanan
+                                </button>
+                            </div>
                         </div>`;
                         }).join('');
                     } else {
