@@ -992,8 +992,8 @@ function copyWaTemplate() {
 async function generatePdfReport() {
     const btn = document.getElementById('btnDownloadPdf');
     const badge = document.getElementById('pdfSizeBadge');
-    const el = document.getElementById('pdfReportRoot');
-    if (!el || typeof html2pdf === 'undefined') {
+    const slides = Array.from(document.querySelectorAll('#pdfReportRoot .pdf-slide'));
+    if (!slides.length || typeof html2canvas === 'undefined' || typeof window.jspdf === 'undefined') {
         window.print();
         return;
     }
@@ -1008,18 +1008,40 @@ async function generatePdfReport() {
     const cleanPeriod = rawPeriod.replace(/^\d{1,2}\s*[-–]\s*\d{1,2}\s+/, '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || @json(($idMonths[(int)$now->month] ?? $now->format('F')) . ' ' . $now->year);
     const filename = `${reportTitlePrefix} - ${cleanPeriod} (${safeCompany}).pdf`;
 
-    const opt = {
-        margin: 0,
-        filename: filename,
-        image: { type: 'jpeg', quality: 0.85 },
-        html2canvas: { scale: 1.5, useCORS: true, logging: false, windowWidth: 1122 },
-        jsPDF: { unit: 'mm', format: [297, 167], orientation: 'landscape', compress: true },
-        pagebreak: { mode: ['css', 'legacy'], after: '.pdf-slide' }
-    };
-
     try {
-        const worker = html2pdf().set(opt).from(el);
-        const blob = await worker.outputPdf('blob');
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ unit: 'mm', format: [297, 167], orientation: 'landscape', compress: true });
+
+        for (let i = 0; i < slides.length; i++) {
+            const slide = slides[i];
+            const canvas = await html2canvas(slide, {
+                scale: 1.5,
+                useCORS: true,
+                logging: false,
+                backgroundColor: '#ffffff',
+                width: 1122,
+                height: 631,
+                windowWidth: 1122,
+                windowHeight: 631,
+                scrollX: 0,
+                scrollY: 0,
+                onclone: (clonedDoc) => {
+                    const scroller = clonedDoc.querySelector('.preview-scroller');
+                    if (scroller) { scroller.style.overflow = 'visible'; scroller.style.padding = '0'; }
+                    const root = clonedDoc.getElementById('pdfReportRoot');
+                    if (root) { root.style.margin = '0'; root.style.gap = '0'; }
+                    clonedDoc.querySelectorAll('.pdf-slide').forEach(s => {
+                        s.style.margin = '0';
+                        s.style.boxShadow = 'none';
+                    });
+                }
+            });
+            const imgData = canvas.toDataURL('image/jpeg', 0.86);
+            if (i > 0) pdf.addPage([297, 167], 'landscape');
+            pdf.addImage(imgData, 'JPEG', 0, 0, 297, 167, undefined, 'FAST');
+        }
+
+        const blob = pdf.output('blob');
         const kb = Math.round(blob.size / 1024);
         badge.style.display = 'inline-block';
         badge.textContent = kb >= 1024 ? `${(kb / 1024).toFixed(2)} MB` : `${kb} KB (< 2MB)`;
