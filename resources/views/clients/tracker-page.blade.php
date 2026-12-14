@@ -1135,19 +1135,19 @@
                 return;
             }
             box.innerHTML = tpHistory.map(item => {
-                const actor = escHtml(item.actor || 'Tim HVM');
-                const initial = escHtml((item.actor || 'T').trim().charAt(0).toUpperCase());
+                const actor = esc(item.actor || 'Tim HVM');
+                const initial = esc((item.actor || 'T').trim().charAt(0).toUpperCase());
                 const ava = item.photo
-                    ? `<img src="${escHtml(item.photo)}" alt="${actor}" class="tp-hist-ava">`
+                    ? `<img src="${esc(item.photo)}" alt="${actor}" class="tp-hist-ava">`
                     : `<div class="tp-hist-init">${initial}</div>`;
                 return `
                     <div class="tp-hist-item">
                         ${ava}
                         <div class="tp-hist-meta">
                             <div class="tp-hist-actor">${actor}</div>
-                            <div class="tp-hist-act">${escHtml(item.action || 'Update')}</div>
+                            <div class="tp-hist-act">${esc(item.action || 'Update')}</div>
                         </div>
-                        <div class="tp-hist-time">${escHtml(item.label || item.timestamp || '')}</div>
+                        <div class="tp-hist-time">${esc(item.label || item.timestamp || '')}</div>
                     </div>
                 `;
             }).join('');
