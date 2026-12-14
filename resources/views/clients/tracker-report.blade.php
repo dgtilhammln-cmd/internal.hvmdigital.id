@@ -199,30 +199,65 @@
             display: flex; flex-direction: column; justify-content: space-between;
         }
         .brand-pill {
-            display: inline-flex; align-items: center; gap: 10px;
-            background: #111318; color: #ffffff;
-            padding: 9px 18px 9px 12px; border-radius: 999px;
-            width: fit-content; box-shadow: 0 8px 20px rgba(0,0,0,0.22);
+            display: inline-flex; align-items: center; justify-content: center;
+            background: #111318;
+            padding: 10px 20px; border-radius: 999px;
+            width: fit-content; box-shadow: 0 10px 24px rgba(0,0,0,0.22);
         }
-        .brand-pill img { width: 28px; height: 28px; object-fit: contain; border-radius: 6px; }
-        .brand-pill span { font-size: 0.92rem; font-weight: 800; letter-spacing: 0.4px; }
+        .brand-pill img { height: 24px; width: auto; object-fit: contain; display: block; }
+        .cover-layout {
+            position: relative; z-index: 2;
+            height: 100%; padding: 44px 56px;
+            display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 32px; align-items: center;
+        }
+        .cover-left {
+            height: 100%; display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .cover-glass-card {
+            background: rgba(17, 19, 24, 0.22);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.34);
+            border-radius: 24px;
+            padding: 26px 26px 22px;
+            box-shadow: 0 22px 45px rgba(0, 45, 20, 0.22);
+            color: #ffffff;
+        }
+        .cgc-head {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 18px;
+        }
+        .cgc-tag {
+            font-size: 0.66rem; font-weight: 800; text-transform: uppercase;
+            letter-spacing: 0.8px; background: rgba(255,255,255,0.18);
+            padding: 5px 11px; border-radius: 999px;
+        }
+        .cgc-stats {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+            margin-bottom: 18px;
+        }
+        .cgc-stat {
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 14px; padding: 12px 10px; text-align: center;
+        }
+        .cgc-stat-v { font-size: 1.55rem; font-weight: 900; line-height: 1.1; }
+        .cgc-stat-l { font-size: 0.62rem; font-weight: 700; opacity: 0.88; margin-top: 4px; text-transform: uppercase; }
         .cover-title {
-            font-size: 3.15rem; font-weight: 900; line-height: 1.08;
+            font-size: 3rem; font-weight: 900; line-height: 1.08;
             letter-spacing: -1px; color: #ffffff;
             text-shadow: 0 4px 18px rgba(0,0,0,0.12);
-            max-width: 660px;
         }
         .cover-client {
-            font-size: 1.7rem; font-weight: 700; color: #ffffff; margin-top: 18px;
+            font-size: 1.6rem; font-weight: 700; color: #ffffff; margin-top: 16px;
         }
         .cover-period {
-            font-size: 1.12rem; font-weight: 600; color: rgba(255,255,255,0.92); margin-top: 6px;
+            font-size: 1.05rem; font-weight: 600; color: rgba(255,255,255,0.92); margin-top: 5px;
         }
         .domain-pill {
             display: inline-flex; align-items: center; gap: 8px;
             background: #111318; color: #ffffff;
             padding: 10px 22px; border-radius: 999px;
-            font-size: 0.95rem; font-weight: 800; margin-top: 20px;
+            font-size: 0.92rem; font-weight: 800; margin-top: 18px;
             width: fit-content; box-shadow: 0 8px 22px rgba(0,0,0,0.22);
         }
 
@@ -243,15 +278,19 @@
             background: #ffffff;
             display: flex; flex-direction: column; justify-content: center;
         }
+        .slide-body.spacious {
+            padding: 36px 58px;
+            justify-content: center;
+        }
 
-        /* Page 2 Dark Matrix Card */
+        /* Page 2 Light Matrix Card */
         .matrix-card {
-            background: #0d1015;
-            color: #e5e7eb;
+            background: #ffffff;
+            color: #0f172a;
             border-radius: 16px;
             padding: 16px 18px;
-            border: 1px solid #1f2937;
-            box-shadow: 0 12px 28px rgba(0,0,0,0.16);
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
         }
         .matrix-header {
             display: flex; justify-content: space-between; align-items: center;
@@ -261,41 +300,42 @@
             display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; margin-bottom: 10px;
         }
         .mkpi {
-            background: #151921; border: 1px solid rgba(255,255,255,0.08);
+            background: #f8fafc; border: 1px solid #e2e8f0;
             border-radius: 8px; padding: 5px 4px; text-align: center;
         }
-        .mkpi-l { font-size: 0.52rem; font-weight: 700; text-transform: uppercase; color: #9ca3af; letter-spacing: 0.3px; }
-        .mkpi-v { font-size: 0.84rem; font-weight: 800; color: #fff; margin-top: 1px; }
+        .mkpi-l { font-size: 0.52rem; font-weight: 700; text-transform: uppercase; color: #64748b; letter-spacing: 0.3px; }
+        .mkpi-v { font-size: 0.84rem; font-weight: 800; color: #0f172a; margin-top: 1px; }
 
         .m-table { width: 100%; border-collapse: collapse; font-size: 0.62rem; }
         .m-table th {
-            background: #161b24; color: #9ca3af; font-weight: 800;
+            background: #f1f5f9; color: #475569; font-weight: 800;
             text-transform: uppercase; font-size: 0.54rem;
-            padding: 6px 4px; border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding: 6px 4px; border-bottom: 1px solid #cbd5e1;
             text-align: center;
         }
         .m-table th.tl, .m-table td.tl { text-align: left; padding-left: 7px; }
         .m-table td {
-            padding: 5px 4px; border-bottom: 1px solid rgba(255,255,255,0.06);
-            text-align: center; color: #d1d5db; font-weight: 600;
+            padding: 5px 4px; border-bottom: 1px solid #e2e8f0;
+            text-align: center; color: #334155; font-weight: 600;
         }
-        .pos-p1 { color: #80ed99; font-weight: 800; }
-        .pos-p2 { color: #fde047; font-weight: 700; }
-        .pos-low { color: #fca5a5; }
+        .m-table tbody tr:nth-child(even) { background: #f8fafc; }
+        .pos-p1 { color: #15803d; font-weight: 800; }
+        .pos-p2 { color: #a16207; font-weight: 700; }
+        .pos-low { color: #b91c1c; }
         .t-badge {
-            display: inline-block; padding: 2px 6px; border-radius: 999px;
+            display: inline-block; padding: 2px 7px; border-radius: 999px;
             font-size: 0.54rem; font-weight: 800;
         }
-        .t-naik, .t-stabil { background: rgba(74, 222, 128, 0.16); color: #86efac; }
-        .t-stagnan { background: rgba(250, 204, 21, 0.16); color: #fde047; }
-        .t-drop, .t-deindex { background: rgba(248, 113, 113, 0.16); color: #fca5a5; }
-        .t-proses { background: rgba(156, 163, 175, 0.16); color: #d1d5db; }
+        .t-naik, .t-stabil { background: #dcfce7; color: #15803d; }
+        .t-stagnan { background: #fef3c7; color: #b45309; }
+        .t-drop, .t-deindex { background: #fee2e2; color: #b91c1c; }
+        .t-proses { background: #f1f5f9; color: #475569; }
 
         .matrix-legend {
             display: flex; justify-content: space-between; align-items: center;
             flex-wrap: wrap; gap: 8px; margin-top: 9px; padding-top: 8px;
-            border-top: 1px solid rgba(255,255,255,0.07);
-            font-size: 0.56rem; color: #9ca3af;
+            border-top: 1px solid #e2e8f0;
+            font-size: 0.56rem; color: #64748b;
         }
 
         /* Page 3 Ranked List */
@@ -561,12 +601,14 @@
             <section class="pdf-slide slide-green">
                 <svg class="slide-green-svg-bg" viewBox="0 0 1122 631" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
                     <defs>
-                        <radialGradient id="glow1" cx="78%" cy="68%" r="48%">
-                            <stop offset="0%" stop-color="#b9ff66" stop-opacity="0.35"/>
+                        <radialGradient id="glow1" cx="78%" cy="62%" r="52%">
+                            <stop offset="0%" stop-color="#caff7a" stop-opacity="0.38"/>
                             <stop offset="100%" stop-color="#00a84b" stop-opacity="0"/>
                         </radialGradient>
                     </defs>
                     <rect width="1122" height="631" fill="url(#glow1)"/>
+                    <circle cx="1010" cy="95" r="170" fill="rgba(255,255,255,0.07)"/>
+                    <circle cx="960" cy="540" r="220" fill="rgba(255,255,255,0.06)"/>
                     <g stroke="rgba(255,255,255,0.14)" stroke-width="1">
                         <line x1="0" y1="510" x2="1122" y2="510"/>
                         <line x1="0" y1="550" x2="1122" y2="550"/>
@@ -577,73 +619,103 @@
                         <line x1="720" y1="440" x2="760" y2="631"/>
                         <line x1="900" y1="440" x2="1020" y2="631"/>
                     </g>
-                    {{-- Lightweight vector 3D-style SEO analytics graphic --}}
-                    <g transform="translate(725, 225)">
-                        <rect x="20" y="20" width="290" height="215" rx="22" fill="rgba(255,255,255,0.18)" stroke="rgba(255,255,255,0.45)" stroke-width="1.5"/>
-                        <rect x="44" y="46" width="110" height="14" rx="7" fill="rgba(255,255,255,0.75)"/>
-                        <rect x="44" y="70" width="70" height="9" rx="4.5" fill="rgba(255,255,255,0.45)"/>
-                        <rect x="48" y="160" width="26" height="45" rx="6" fill="#ffffff" fill-opacity="0.85"/>
-                        <rect x="86" y="138" width="26" height="67" rx="6" fill="#ffffff" fill-opacity="0.9"/>
-                        <rect x="124" y="114" width="26" height="91" rx="6" fill="#d8ff9c"/>
-                        <rect x="162" y="92" width="26" height="113" rx="6" fill="#ffffff"/>
-                        <circle cx="246" cy="140" r="38" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="14"/>
-                        <circle cx="246" cy="140" r="38" fill="none" stroke="#ffffff" stroke-width="14" stroke-dasharray="165 240" stroke-linecap="round"/>
-                        <path d="M48 124 L94 100 L138 82 L182 58" fill="none" stroke="#111318" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>
-                        <circle cx="182" cy="58" r="6" fill="#111318" opacity="0.85"/>
-                    </g>
                 </svg>
 
-                <div class="slide-green-content">
-                    <div class="brand-pill">
-                        <img src="{{ asset('uploads/icon.png') }}" alt="HVM" crossorigin="anonymous">
-                        <span>HVM DIGITAL</span>
+                <div class="cover-layout">
+                    <div class="cover-left">
+                        <div class="brand-pill">
+                            <img src="{{ asset('uploads/logohvm.png') }}" alt="HVM Digital">
+                        </div>
+
+                        <div style="margin-bottom: 12px;">
+                            <h1 class="cover-title">Report Monthly<br>{{ $mode === 'seo' ? 'Ranking SEO' : ($service['type'] ?? 'Service Progress') }}</h1>
+                            <div class="cover-client">{{ $client->company_name }}</div>
+                            <div class="cover-period">Periode: <span id="coverPeriodText">{{ $defaultPeriod }}</span></div>
+                            <div class="domain-pill">
+                                <i class="fa-solid fa-globe" style="color:#80ed99;"></i>
+                                <span id="coverDomainText">{{ $cleanDomain }}</span>
+                            </div>
+                        </div>
                     </div>
 
-                    <div style="margin-bottom: 18px;">
-                        <h1 class="cover-title">Report Monthly<br>{{ $mode === 'seo' ? 'Ranking SEO' : ($service['type'] ?? 'Service Progress') }}</h1>
-                        <div class="cover-client">{{ $client->company_name }}</div>
-                        <div class="cover-period">Periode: <span id="coverPeriodText">{{ $defaultPeriod }}</span></div>
-                        <div class="domain-pill">
-                            <i class="fa-solid fa-globe" style="color:#80ed99;"></i>
-                            <span id="coverDomainText">{{ $cleanDomain }}</span>
+                    <div class="cover-glass-card">
+                        <div class="cgc-head">
+                            <span class="cgc-tag">{{ $mode === 'seo' ? 'SEO Highlights' : 'Service Summary' }}</span>
+                            <span style="font-size:0.72rem;font-weight:700;opacity:0.9;">Bulan ke-{{ $highestMonthFilled }}</span>
+                        </div>
+                        @if($mode === 'seo')
+                            <div class="cgc-stats">
+                                <div class="cgc-stat">
+                                    <div class="cgc-stat-v">{{ $kpi['page1'] }}</div>
+                                    <div class="cgc-stat-l">Page 1</div>
+                                </div>
+                                <div class="cgc-stat">
+                                    <div class="cgc-stat-v">{{ $kpi['naik'] }}</div>
+                                    <div class="cgc-stat-l">Naik</div>
+                                </div>
+                                <div class="cgc-stat">
+                                    <div class="cgc-stat-v">{{ $kpi['total'] }}</div>
+                                    <div class="cgc-stat-l">Keyword</div>
+                                </div>
+                            </div>
+                        @else
+                            <div class="cgc-stats">
+                                <div class="cgc-stat" style="grid-column:span 3;">
+                                    <div class="cgc-stat-v">{{ $progressPct }}%</div>
+                                    <div class="cgc-stat-l">Progress Keseluruhan</div>
+                                </div>
+                            </div>
+                        @endif
+                        <svg viewBox="0 0 360 110" width="100%" height="96" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="16" y="64" width="32" height="36" rx="7" fill="rgba(255,255,255,0.45)"/>
+                            <rect x="64" y="48" width="32" height="52" rx="7" fill="rgba(255,255,255,0.62)"/>
+                            <rect x="112" y="34" width="32" height="66" rx="7" fill="rgba(255,255,255,0.8)"/>
+                            <rect x="160" y="16" width="32" height="84" rx="7" fill="#ffffff"/>
+                            <path d="M220 74 L260 54 L298 40 L342 18" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            <circle cx="342" cy="18" r="6" fill="#111318" stroke="#ffffff" stroke-width="3"/>
+                        </svg>
+                        <div style="font-size:0.72rem;font-weight:600;opacity:0.9;margin-top:6px;">
+                            Update per {{ $todayLabel }} &bull; Google Search Performance
                         </div>
                     </div>
                 </div>
             </section>
 
             @if($mode === 'seo')
-                {{-- SLIDE 2: PROGRESS KEYWORD GOOGLE (MATRIX) --}}
+                {{-- SLIDE 2: PROGRESS KEYWORD GOOGLE (LIGHT MATRIX) --}}
                 <section class="pdf-slide">
                     <div class="slide-topbar">
                         <h2>Progress Keyword Google</h2>
-                        <div style="font-size:0.78rem;font-weight:700;opacity:0.92;">{{ $client->company_name }} &bull; {{ $cleanDomain }}</div>
+                        <div style="font-size:0.78rem;font-weight:700;opacity:0.94;">{{ $client->company_name }} &bull; {{ $cleanDomain }}</div>
                     </div>
                     <div class="slide-body">
                         <div class="matrix-card">
                             <div class="matrix-header">
-                                <div style="display:flex;align-items:center;gap:10px;">
-                                    <img src="{{ asset('uploads/icon.png') }}" alt="HVM" crossorigin="anonymous" style="width:28px;height:28px;border-radius:7px;">
+                                <div style="display:flex;align-items:center;gap:12px;">
+                                    <div class="brand-pill" style="padding:7px 14px;box-shadow:none;">
+                                        <img src="{{ asset('uploads/logohvm.png') }}" alt="HVM Digital" style="height:18px;">
+                                    </div>
                                     <div>
-                                        <div style="font-size:0.84rem;font-weight:800;color:#fff;">SEO Tracking Matrix (B1 - B{{ $totalCols }})</div>
-                                        <div style="font-size:0.64rem;color:#9ca3af;">{{ $client->company_name }} &bull; {{ $cleanDomain }}</div>
+                                        <div style="font-size:0.86rem;font-weight:800;color:#0f172a;">SEO Tracking Matrix (B1 - B{{ $totalCols }})</div>
+                                        <div style="font-size:0.64rem;color:#64748b;">{{ $client->company_name }} &bull; {{ $cleanDomain }}</div>
                                     </div>
                                 </div>
-                                <div style="text-align:right;font-size:0.62rem;color:#9ca3af;">
-                                    <div>Start: <strong style="color:#e5e7eb;">{{ $service['start'] ?? '-' }}</strong></div>
-                                    <div>Update: <strong style="color:#80ed99;">{{ $todayLabel }}</strong></div>
+                                <div style="text-align:right;font-size:0.64rem;color:#64748b;">
+                                    <div>Start: <strong style="color:#0f172a;">{{ $service['start'] ?? '-' }}</strong></div>
+                                    <div>Update: <strong style="color:#15803d;">{{ $todayLabel }}</strong></div>
                                 </div>
                             </div>
 
                             <div class="matrix-kpi-strip">
                                 <div class="mkpi"><div class="mkpi-l">Total</div><div class="mkpi-v">{{ $kpi['total'] }}</div></div>
-                                <div class="mkpi"><div class="mkpi-l">Terindeks</div><div class="mkpi-v" style="color:#60a5fa;">{{ $kpi['indexed'] }}</div></div>
-                                <div class="mkpi"><div class="mkpi-l">Page 1</div><div class="mkpi-v" style="color:#80ed99;">{{ $kpi['page1'] }}</div></div>
-                                <div class="mkpi"><div class="mkpi-l">No Index</div><div class="mkpi-v" style="color:#f87171;">{{ $kpi['noIndex'] }}</div></div>
-                                <div class="mkpi"><div class="mkpi-l">Stabil</div><div class="mkpi-v" style="color:#93c5fd;">{{ $kpi['stabil'] }}</div></div>
-                                <div class="mkpi"><div class="mkpi-l">Naik</div><div class="mkpi-v" style="color:#86efac;">{{ $kpi['naik'] }}</div></div>
-                                <div class="mkpi"><div class="mkpi-l">Drop</div><div class="mkpi-v" style="color:#fca5a5;">{{ $kpi['drop'] }}</div></div>
-                                <div class="mkpi"><div class="mkpi-l">Stagnan</div><div class="mkpi-v" style="color:#fde047;">{{ $kpi['stagnan'] }}</div></div>
-                                <div class="mkpi"><div class="mkpi-l">Deindex</div><div class="mkpi-v" style="color:#f87171;">{{ $kpi['deindex'] }}</div></div>
+                                <div class="mkpi"><div class="mkpi-l">Terindeks</div><div class="mkpi-v" style="color:#1d4ed8;">{{ $kpi['indexed'] }}</div></div>
+                                <div class="mkpi"><div class="mkpi-l">Page 1</div><div class="mkpi-v" style="color:#15803d;">{{ $kpi['page1'] }}</div></div>
+                                <div class="mkpi"><div class="mkpi-l">No Index</div><div class="mkpi-v" style="color:#dc2626;">{{ $kpi['noIndex'] }}</div></div>
+                                <div class="mkpi"><div class="mkpi-l">Stabil</div><div class="mkpi-v" style="color:#0369a1;">{{ $kpi['stabil'] }}</div></div>
+                                <div class="mkpi"><div class="mkpi-l">Naik</div><div class="mkpi-v" style="color:#15803d;">{{ $kpi['naik'] }}</div></div>
+                                <div class="mkpi"><div class="mkpi-l">Drop</div><div class="mkpi-v" style="color:#dc2626;">{{ $kpi['drop'] }}</div></div>
+                                <div class="mkpi"><div class="mkpi-l">Stagnan</div><div class="mkpi-v" style="color:#b45309;">{{ $kpi['stagnan'] }}</div></div>
+                                <div class="mkpi"><div class="mkpi-l">Deindex</div><div class="mkpi-v" style="color:#dc2626;">{{ $kpi['deindex'] }}</div></div>
                             </div>
 
                             @if(count($kws))
@@ -677,7 +749,7 @@
                                             @endphp
                                             <tr>
                                                 <td>{{ $idx + 1 }}</td>
-                                                <td class="tl" style="color:#fff;font-weight:700;">{{ $kw['keyword'] ?? '-' }}</td>
+                                                <td class="tl" style="color:#0f172a;font-weight:700;">{{ $kw['keyword'] ?? '-' }}</td>
                                                 <td>{{ $kw['start_pos'] ?: '-' }}</td>
                                                 @for($b = 1; $b <= $totalCols; $b++)
                                                     @php
@@ -687,15 +759,15 @@
                                                     @endphp
                                                     <td class="{{ $vCls }}">{{ $v !== '' ? $v : '-' }}</td>
                                                 @endfor
-                                                <td style="font-weight:800;color:#fff;">{{ $an['lastLabel'] }}</td>
+                                                <td style="font-weight:800;color:#0f172a;">{{ $an['lastLabel'] }}</td>
                                                 <td><span class="t-badge {{ $tCls }}">{{ $an['trend'] }}</span></td>
-                                                <td style="color:{{ $an['kwStatus'] === 'Aktif' ? '#86efac' : '#9ca3af' }};">{{ $an['kwStatus'] }}</td>
+                                                <td style="color:{{ $an['kwStatus'] === 'Aktif' ? '#15803d' : '#64748b' }};font-weight:700;">{{ $an['kwStatus'] }}</td>
                                             </tr>
                                         @endforeach
                                     </tbody>
                                 </table>
                             @else
-                                <div style="padding:28px;text-align:center;color:#9ca3af;font-size:0.82rem;">Belum ada keyword yang ditambahkan.</div>
+                                <div style="padding:28px;text-align:center;color:#64748b;font-size:0.82rem;">Belum ada keyword yang ditambahkan.</div>
                             @endif
 
                             <div class="matrix-legend">
@@ -710,9 +782,9 @@
                 <section class="pdf-slide">
                     <div class="slide-topbar">
                         <h2>Progress Keyword Google</h2>
-                        <div style="font-size:0.78rem;font-weight:700;opacity:0.92;">Posisi Terkini per {{ $todayLabel }}</div>
+                        <div style="font-size:0.78rem;font-weight:700;opacity:0.94;">Posisi Terkini per {{ $todayLabel }}</div>
                     </div>
-                    <div class="slide-body" style="justify-content:flex-start;padding-top:34px;">
+                    <div class="slide-body spacious">
                         @if(count($kws))
                             <div class="ranked-list-wrap {{ count($kws) > 9 ? 'two-col' : '' }}">
                                 @foreach($kws as $idx => $kw)
@@ -757,12 +829,11 @@
             <section class="pdf-slide">
                 <div class="slide-topbar">
                     <h2>Action plan</h2>
-                    <div class="brand-pill" style="padding:6px 14px 6px 9px;box-shadow:none;">
-                        <img src="{{ asset('uploads/icon.png') }}" alt="HVM" crossorigin="anonymous" style="width:22px;height:22px;">
-                        <span style="font-size:0.78rem;">HVM DIGITAL</span>
+                    <div class="brand-pill" style="padding:7px 16px;box-shadow:none;">
+                        <img src="{{ asset('uploads/logohvm.png') }}" alt="HVM Digital" style="height:20px;">
                     </div>
                 </div>
-                <div class="slide-body" style="justify-content:flex-start;padding-top:34px;">
+                <div class="slide-body spacious">
                     <div id="apSlideList" class="ap-slide-list"></div>
                 </div>
             </section>
@@ -771,6 +842,8 @@
             <section class="pdf-slide slide-green">
                 <svg class="slide-green-svg-bg" viewBox="0 0 1122 631" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
                     <rect width="1122" height="631" fill="url(#glow1)"/>
+                    <circle cx="990" cy="110" r="175" fill="rgba(255,255,255,0.07)"/>
+                    <circle cx="920" cy="540" r="220" fill="rgba(255,255,255,0.06)"/>
                     <g stroke="rgba(255,255,255,0.14)" stroke-width="1">
                         <line x1="0" y1="510" x2="1122" y2="510"/>
                         <line x1="0" y1="550" x2="1122" y2="550"/>
@@ -781,28 +854,48 @@
                         <line x1="720" y1="440" x2="760" y2="631"/>
                         <line x1="900" y1="440" x2="1020" y2="631"/>
                     </g>
-                    <g transform="translate(725, 225)">
-                        <rect x="20" y="20" width="290" height="215" rx="22" fill="rgba(255,255,255,0.18)" stroke="rgba(255,255,255,0.45)" stroke-width="1.5"/>
-                        <rect x="44" y="46" width="110" height="14" rx="7" fill="rgba(255,255,255,0.75)"/>
-                        <rect x="48" y="160" width="26" height="45" rx="6" fill="#ffffff" fill-opacity="0.85"/>
-                        <rect x="86" y="138" width="26" height="67" rx="6" fill="#ffffff" fill-opacity="0.9"/>
-                        <rect x="124" y="114" width="26" height="91" rx="6" fill="#d8ff9c"/>
-                        <rect x="162" y="92" width="26" height="113" rx="6" fill="#ffffff"/>
-                        <circle cx="246" cy="140" r="38" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="14"/>
-                        <circle cx="246" cy="140" r="38" fill="none" stroke="#ffffff" stroke-width="14" stroke-dasharray="165 240" stroke-linecap="round"/>
-                    </g>
                 </svg>
 
-                <div class="slide-green-content">
-                    <div style="font-size:0.82rem;font-weight:700;opacity:0.85;">HVM Digital &bull; SEO Performance Report</div>
-                    <div class="ty-center">
-                        <div class="ty-heading">Thank You</div>
-                        <div class="brand-pill">
-                            <img src="{{ asset('uploads/icon.png') }}" alt="HVM" crossorigin="anonymous">
-                            <span>HVM DIGITAL</span>
+                <div class="cover-layout">
+                    <div class="cover-left">
+                        <div style="font-size:0.84rem;font-weight:700;opacity:0.9;">{{ $client->company_name }} &bull; {{ $cleanDomain }}</div>
+
+                        <div>
+                            <div class="ty-heading">Thank You</div>
+                            <div style="font-size:1.05rem;font-weight:500;color:rgba(255,255,255,0.92);margin-top:12px;max-width:480px;line-height:1.55;">
+                                Terima kasih atas kepercayaan Anda. Kami terus memantau dan mengoptimalkan performa website agar pertumbuhan bisnis tetap konsisten.
+                            </div>
+                            <div class="brand-pill" style="margin-top:24px;">
+                                <img src="{{ asset('uploads/logohvm.png') }}" alt="HVM Digital">
+                            </div>
+                        </div>
+
+                        <div style="font-size:0.76rem;font-weight:600;opacity:0.86;">Reported {{ $todayLabel }}</div>
+                    </div>
+
+                    <div class="cover-glass-card">
+                        <div class="cgc-head">
+                            <span class="cgc-tag">Next Milestone</span>
+                            <i class="fa-solid fa-circle-check" style="font-size:1.1rem;color:#ffffff;"></i>
+                        </div>
+                        <div style="font-size:1.15rem;font-weight:800;margin-bottom:14px;line-height:1.35;">
+                            Fokus Optimasi Periode Berikutnya
+                        </div>
+                        <div style="display:flex;flex-direction:column;gap:10px;font-size:0.8rem;font-weight:600;opacity:0.94;">
+                            <div style="display:flex;align-items:center;gap:9px;">
+                                <i class="fa-solid fa-arrow-trend-up"></i>
+                                <span>Menjaga stabilitas ranking Page 1 Google</span>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:9px;">
+                                <i class="fa-solid fa-magnifying-glass-chart"></i>
+                                <span>Mendorong keyword potensial naik ke Top 10</span>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:9px;">
+                                <i class="fa-solid fa-bolt"></i>
+                                <span>Penguatan kualitas konten &amp; otoritas domain</span>
+                            </div>
                         </div>
                     </div>
-                    <div style="font-size:0.76rem;font-weight:600;opacity:0.88;">{{ $client->company_name }} &bull; {{ $cleanDomain }}</div>
                 </div>
             </section>
         </div>
@@ -908,8 +1001,12 @@ async function generatePdfReport() {
     const oldHtml = btn.innerHTML;
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memproses PDF...';
 
-    const clientSlug = @json(preg_replace('/[^a-zA-Z0-9_-]+/', '_', $client->company_name));
-    const filename = `SEO_Report_${clientSlug}.pdf`;
+    const reportTitlePrefix = @json($mode === 'seo' ? 'SEO Monthly Report' : (($service['type'] ?? 'Service') . ' Monthly Report'));
+    const rawCompany = @json(trim((string) $client->company_name));
+    const safeCompany = rawCompany.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const rawPeriod = (document.getElementById('inpPeriod')?.value || '').trim();
+    const cleanPeriod = rawPeriod.replace(/^\d{1,2}\s*[-–]\s*\d{1,2}\s+/, '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || @json(($idMonths[(int)$now->month] ?? $now->format('F')) . ' ' . $now->year);
+    const filename = `${reportTitlePrefix} - ${cleanPeriod} (${safeCompany}).pdf`;
 
     const opt = {
         margin: 0,
