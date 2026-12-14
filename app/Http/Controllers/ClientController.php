@@ -79,6 +79,9 @@ class ClientController extends Controller
         $detail = $this->buildClientDetailData($request, $id);
         $detail['isSuper'] = $request->session()->get('role') === 'super_admin';
         $detail['teams'] = Team::orderBy('name')->pluck('name')->all();
+        $picName = trim((string) ($detail['data']->pic_team ?? ''));
+        $photo = $picName !== '' ? Team::where('name', $picName)->value('photo') : null;
+        $detail['picTeamPhoto'] = $photo ? (str_starts_with($photo, '/') || str_starts_with($photo, 'http') ? $photo : '/uploads/teams/' . ltrim($photo, '/')) : null;
         return view('clients.detail', $detail);
     }
 

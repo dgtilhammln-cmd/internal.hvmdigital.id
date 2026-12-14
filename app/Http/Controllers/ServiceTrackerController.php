@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Client;
+use App\Models\Team;
 use App\Services\SerpRankingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -72,6 +73,8 @@ class ServiceTrackerController extends Controller
         }
         $pct = $this->computeProgress($mode, $data);
 
+        $history = $this->enrichHistoryWithPhotos(is_array($data['history'] ?? null) ? $data['history'] : []);
+
         return view('clients.tracker-page', [
             'client'      => $client,
             'allServices' => $allServices,
@@ -80,6 +83,7 @@ class ServiceTrackerController extends Controller
             'mode'        => $mode,
             'trackerData' => $data,
             'progressPct' => $pct,
+            'history'     => $history,
             'updatedBy'   => $row->updated_by ?? null,
             'updatedAt'   => $row->updated_at ?? null,
         ]);
@@ -137,6 +141,9 @@ class ServiceTrackerController extends Controller
 
         $pct = $this->computeProgress($mode, $payload);
         $actor = (string) $request->session()->get('admin', 'Tim HVM');
+        $existingRow = DB::table('client_service_trackers')->where('client_id', $clientId)->where('service_id', $serviceId)->first();
+        $existingData = $existingRow && !empty($existingRow->tracker_data) ? (json_decode($existingRow->tracker_data, true) ?: []) : [];
+        $payload['history'] = $this->appendHistory($existingData, $actor, "Simpan Progress ({$pct}%)");
 
         DB::table('client_service_trackers')->updateOrInsert(
             ['client_id' => $clientId, 'service_id' => $serviceId],
@@ -158,6 +165,7 @@ class ServiceTrackerController extends Controller
             'ok'           => true,
             'progress_pct' => $pct,
             'updated_by'   => $actor,
+            'history'      => $this->enrichHistoryWithPhotos($payload['history']),
         ]);
     }
 
@@ -193,6 +201,7 @@ class ServiceTrackerController extends Controller
         $updatedData = $res['tracker_data'];
         $pct = $this->computeProgress($mode, $updatedData);
         $actor = (string) $request->session()->get('admin', 'Tim HVM');
+        $updatedData['history'] = $this->appendHistory($payload, $actor, "Auto-SERP Sync ({$res['checked']} keyword, {$res['found']} ditemukan)");
 
         DB::table('client_service_trackers')->updateOrInsert(
             ['client_id' => $clientId, 'service_id' => $serviceId],
@@ -212,6 +221,7 @@ class ServiceTrackerController extends Controller
             'found'        => $res['found'],
             'progress_pct' => $pct,
             'tracker_data' => $updatedData,
+            'history'      => $this->enrichHistoryWithPhotos($updatedData['history']),
         ]);
     }
 
@@ -449,6 +459,30 @@ class ServiceTrackerController extends Controller
             $client->services_json = json_encode(array_values($svcs), JSON_UNESCAPED_UNICODE);
             $client->save();
         }
+    }
+
+    private function appendHistory(array $existingData, string $actor, string $action): array
+    {
+        $history = is_array($existingData['history'] ?? null) ? $existingData['history'] : [];
+        array_unshift($history, [
+            'actor'     => $actor ?: 'Tim HVM',
+            'action'    => $action,
+            'timestamp' => now()->format('Y-m-d H:i:s'),
+            'label'     => now()->format('d M Y, H:i'),
+        ]);
+        return array_slice($history, 0, 50);
+    }
+
+    private function enrichHistoryWithPhotos(array $history): array
+    {
+        $photos = Team::pluck('photo', 'name')->all();
+        return array_map(function ($item) use ($photos) {
+            $actor = (string) ($item['actor'] ?? 'Tim HVM');
+            $raw = $photos[$actor] ?? null;
+            $photoUrl = $raw ? (str_starts_with($raw, '/') || str_starts_with($raw, 'http') ? $raw : '/uploads/teams/' . ltrim($raw, '/')) : null;
+            $item['photo'] = $photoUrl;
+            return $item;
+        }, $history);
     }
 
     private function computeProgress(string $mode, array $data): int

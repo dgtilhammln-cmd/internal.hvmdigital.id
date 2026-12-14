@@ -130,7 +130,16 @@ html[data-theme="light"] .cd-pill.red { background:#fee2e2; border-color:#fecaca
             <div class="cd-sub">
                 <span>#{{ $data->client_id }}</span>
                 @if(!empty($data->sector))<span>&bull; {{ $data->sector }}</span>@endif
-                @if(!empty($data->pic_team))<span class="cd-pill"><i class="fa-solid fa-user-tie"></i> PIC: {{ $data->pic_team }}</span>@endif
+                @if(!empty($data->pic_team))
+                    <span class="cd-pill" style="padding:3px 10px 3px 4px;cursor:pointer;" onclick="openEditClientModal()" title="PIC Tim HVM: {{ $data->pic_team }}">
+                        @if(!empty($picTeamPhoto))
+                            <img src="{{ $picTeamPhoto }}" alt="{{ $data->pic_team }}" style="width:20px;height:20px;border-radius:50%;object-fit:cover;border:1px solid var(--card-border);">
+                        @else
+                            <span style="width:20px;height:20px;border-radius:50%;background:var(--lime-solid);color:#09130a;font-size:0.62rem;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">{{ strtoupper(substr($data->pic_team, 0, 1)) }}</span>
+                        @endif
+                        <span>{{ $data->pic_team }}</span>
+                    </span>
+                @endif
                 <span class="cd-pill {{ ($data->status ?? 'Active') === 'Active' ? 'lime' : '' }}">{{ $data->status ?? 'Active' }}</span>
             </div>
         </div>

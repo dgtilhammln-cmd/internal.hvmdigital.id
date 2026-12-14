@@ -498,6 +498,20 @@
                 grid-template-columns: 1fr;
             }
         }
+
+        /* History Log Modal */
+        .tp-hist-backdrop { position:fixed; inset:0; z-index:9990; background:rgba(0,0,0,0.65); backdrop-filter:blur(6px); display:none; align-items:center; justify-content:center; padding:14px; }
+        .tp-hist-backdrop.open { display:flex; }
+        .tp-hist-modal { width:100%; max-width:460px; max-height:82vh; display:flex; flex-direction:column; background:var(--card-bg); border:1px solid var(--card-border); border-radius:20px; padding:18px; color:var(--text); box-shadow:0 24px 60px rgba(0,0,0,0.45); }
+        .tp-hist-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-bottom:10px; margin-bottom:12px; border-bottom:1px solid var(--divider); }
+        .tp-hist-list { overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:2px; }
+        .tp-hist-item { display:flex; align-items:center; gap:11px; padding:10px 12px; border-radius:14px; background:var(--pill-bg); border:1px solid var(--card-border); }
+        .tp-hist-ava { width:34px; height:34px; border-radius:50%; object-fit:cover; border:1px solid var(--card-border); flex-shrink:0; }
+        .tp-hist-init { width:34px; height:34px; border-radius:50%; background:var(--lime-solid); color:var(--lime-ink); font-size:0.78rem; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+        .tp-hist-meta { min-width:0; flex:1; }
+        .tp-hist-actor { font-size:0.8rem; font-weight:800; color:var(--text); }
+        .tp-hist-act { font-size:0.72rem; color:var(--text-muted); margin-top:2px; }
+        .tp-hist-time { font-size:0.66rem; font-weight:700; color:var(--text-muted); white-space:nowrap; }
     </style>
 @endpush
 
@@ -521,6 +535,9 @@
                 </div>
             </div>
             <div class="tp-acts">
+                <button type="button" class="tp-btn" onclick="openHistoryModal()" title="Riwayat Perubahan">
+                    <i class="fa-solid fa-clock-rotate-left"></i> Histori
+                </button>
                 <a href="{{ route('clients.tracker.report', [$client->client_id, $serviceId]) }}" target="_blank"
                     class="tp-btn">
                     <i class="fa-solid fa-file-arrow-down"></i> Download Report
@@ -554,6 +571,18 @@
     <div id="tpWorkspace"></div>
     <div class="toast-msg" id="tpToast"><i class="fa-solid fa-circle-check" style="color:#b8f83b;"></i> <span
             id="tpToastTxt">Tersimpan!</span></div>
+
+    <div id="tpHistoryModal" class="tp-hist-backdrop" onclick="if(event.target===this) closeHistoryModal()">
+        <div class="tp-hist-modal">
+            <div class="tp-hist-head">
+                <div style="font-size:0.92rem;font-weight:800;display:flex;align-items:center;gap:8px;">
+                    <i class="fa-solid fa-clock-rotate-left" style="color:var(--lime-solid);"></i> Riwayat Edit Tracker
+                </div>
+                <button type="button" class="tp-btn" style="padding:5px 10px;" onclick="closeHistoryModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="tpHistoryList" class="tp-hist-list"></div>
+        </div>
+    </div>
 @endsection
 
 @push('scripts')
@@ -1052,6 +1081,7 @@
                     return;
                 }
                 tpData = res.tracker_data || tpData;
+                if (Array.isArray(res.history)) tpHistory = res.history;
                 renderWorkspace();
                 showTpToast(`${res.checked || 0} keyword dicek (${res.found || 0} ditemukan di Top 100 Google)!`);
             })
@@ -1074,6 +1104,7 @@
                 .then(r => r.json())
                 .then(res => {
                     if (res.ok) {
+                        if (Array.isArray(res.history)) tpHistory = res.history;
                         document.getElementById('tpMetaStatus').textContent = '• Tersimpan barusan oleh ' + (res.updated_by || 'Tim');
                         showTpToast('Progress tracker berhasil disimpan!');
                     } else {
@@ -1085,6 +1116,41 @@
                     btn.disabled = false;
                     btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan Progress';
                 });
+        }
+
+        let tpHistory = @json($history ?? []);
+
+        function openHistoryModal() {
+            renderHistoryList();
+            document.getElementById('tpHistoryModal')?.classList.add('open');
+        }
+        function closeHistoryModal() {
+            document.getElementById('tpHistoryModal')?.classList.remove('open');
+        }
+        function renderHistoryList() {
+            const box = document.getElementById('tpHistoryList');
+            if (!box) return;
+            if (!tpHistory || !tpHistory.length) {
+                box.innerHTML = '<div style="text-align:center;padding:24px;font-size:0.78rem;color:var(--text-muted);">Belum ada riwayat perubahan tercatat.</div>';
+                return;
+            }
+            box.innerHTML = tpHistory.map(item => {
+                const actor = escHtml(item.actor || 'Tim HVM');
+                const initial = escHtml((item.actor || 'T').trim().charAt(0).toUpperCase());
+                const ava = item.photo
+                    ? `<img src="${escHtml(item.photo)}" alt="${actor}" class="tp-hist-ava">`
+                    : `<div class="tp-hist-init">${initial}</div>`;
+                return `
+                    <div class="tp-hist-item">
+                        ${ava}
+                        <div class="tp-hist-meta">
+                            <div class="tp-hist-actor">${actor}</div>
+                            <div class="tp-hist-act">${escHtml(item.action || 'Update')}</div>
+                        </div>
+                        <div class="tp-hist-time">${escHtml(item.label || item.timestamp || '')}</div>
+                    </div>
+                `;
+            }).join('');
         }
 
         renderWorkspace();
