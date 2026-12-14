@@ -104,6 +104,14 @@ input[type="file"].f-inp { padding:8px 10px; font-size:0.76rem; }
             </div>
         </div>
 
+        <div class="f-grp">
+            <label>Serper.dev API Key (SEO Auto-Ranking Google)</label>
+            <div style="position:relative;width:100%;">
+                <input type="password" name="serper_api_key" id="serperApiKeyInput" class="f-inp" style="padding-right:42px;" value="{{ $aiSettings['serper_api_key'] ?? '' }}" placeholder="Paste X-API-KEY dari serper.dev">
+                <button type="button" onclick="toggleSecretField('serperApiKeyInput', this)" aria-label="Show/Hide Key" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.9rem;padding:4px;"><i class="fa-regular fa-eye"></i></button>
+            </div>
+        </div>
+
         <div class="s-grid-2">
             <div class="f-grp"><label>Nama AI</label><input type="text" name="ai_name" class="f-inp" value="{{ $aiSettings['ai_name'] ?? 'Asisten HVM' }}"></div>
             <div class="f-grp"><label>Icon AI (Opsional)</label><input type="file" name="ai_icon" class="f-inp" accept="image/*"></div>

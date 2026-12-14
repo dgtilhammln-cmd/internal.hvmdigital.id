@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Client;
+use App\Services\SerpRankingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -153,6 +154,59 @@ class ServiceTrackerController extends Controller
             'ok'           => true,
             'progress_pct' => $pct,
             'updated_by'   => $actor,
+        ]);
+    }
+
+    public function checkSerp(Request $request, string $clientId, string $serviceId, SerpRankingService $serp): JsonResponse
+    {
+        $client = Client::where('client_id', $clientId)->firstOrFail();
+        $service = $this->findService($client, $serviceId);
+        $svcType = (string) ($service['type'] ?? 'Other');
+        $mode = $this->detectMode($svcType);
+
+        if ($mode !== 'seo') {
+            return response()->json(['ok' => false, 'message' => 'Auto-SERP hanya untuk layanan SEO.'], 422);
+        }
+
+        $apiKey = (string) DB::table('ai_settings')->where('setting_key', 'serper_api_key')->value('setting_value');
+        if (trim($apiKey) === '') {
+            return response()->json(['ok' => false, 'message' => 'Serper.dev API Key belum diisi di Settings -> AI Settings.'], 422);
+        }
+
+        $payload = $request->input('tracker_data');
+        if (!is_array($payload)) {
+            $row = DB::table('client_service_trackers')->where('client_id', $clientId)->where('service_id', $serviceId)->first();
+            $payload = $row && !empty($row->tracker_data) ? (json_decode($row->tracker_data, true) ?: []) : $this->defaultData($mode, $service);
+        }
+
+        $targetDomain = trim((string) ($request->input('target_domain') ?: ($payload['target_domain'] ?? $client->link_website ?? '')));
+        $res = $serp->syncKeywords($payload, $targetDomain, $apiKey);
+        if (!$res['ok']) {
+            return response()->json(['ok' => false, 'message' => $res['message']], 422);
+        }
+
+        $updatedData = $res['tracker_data'];
+        $pct = $this->computeProgress($mode, $updatedData);
+        $actor = (string) $request->session()->get('admin', 'Tim HVM');
+
+        DB::table('client_service_trackers')->updateOrInsert(
+            ['client_id' => $clientId, 'service_id' => $serviceId],
+            [
+                'service_type' => mb_substr($svcType, 0, 80),
+                'progress_pct' => $pct,
+                'tracker_data' => json_encode($updatedData, JSON_UNESCAPED_UNICODE),
+                'updated_by'   => mb_substr($actor, 0, 120),
+                'updated_at'   => now(),
+                'created_at'   => now(),
+            ]
+        );
+
+        return response()->json([
+            'ok'           => true,
+            'checked'      => $res['checked'],
+            'found'        => $res['found'],
+            'progress_pct' => $pct,
+            'tracker_data' => $updatedData,
         ]);
     }
 

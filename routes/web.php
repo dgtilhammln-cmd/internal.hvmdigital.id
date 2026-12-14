@@ -66,6 +66,7 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
         Route::get('/clients/{clientId}/tracker/{serviceId}/page', [ServiceTrackerController::class, 'page'])->name('clients.tracker.page');
         Route::get('/clients/{clientId}/tracker/{serviceId}', [ServiceTrackerController::class, 'show'])->name('clients.tracker.show');
         Route::post('/clients/{clientId}/tracker/{serviceId}', [ServiceTrackerController::class, 'save'])->name('clients.tracker.save');
+        Route::post('/clients/{clientId}/tracker/{serviceId}/check-serp', [ServiceTrackerController::class, 'checkSerp'])->name('clients.tracker.serp');
         Route::get('/clients/{clientId}/tracker/{serviceId}/report', [ServiceTrackerController::class, 'report'])->name('clients.tracker.report');
         Route::get('/clients/{id}/detail', [ClientController::class, 'detailPage'])->name('clients.detail');
         Route::get('/clients/{id}', [ClientController::class, 'show'])->name('clients.show');
