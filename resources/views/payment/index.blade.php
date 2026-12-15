@@ -126,6 +126,15 @@
 </div>
 
 <style>
+.inv-picker { position:relative; }
+.inv-dd { position:absolute; left:0; right:0; top:calc(100% + 5px); max-height:210px; overflow-y:auto; background:var(--card-solid, #151821); border:1px solid var(--card-border, rgba(255,255,255,0.14)); border-radius:14px; padding:5px; z-index:999; display:none; box-shadow:0 14px 36px rgba(0,0,0,0.4); }
+.inv-dd.open { display:block; }
+.inv-opt { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-radius:10px; cursor:pointer; font-size:0.75rem; color:var(--text); transition:background 0.12s; }
+.inv-opt:hover { background:var(--pill-bg, rgba(255,255,255,0.06)); }
+.inv-opt-l { min-width:0; }
+.inv-opt-no { font-weight:800; color:var(--text); }
+.inv-opt-cl { font-size:0.68rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.inv-opt-r { text-align:right; flex-shrink:0; font-size:0.7rem; font-weight:700; color:var(--neon-main, #a1ff5a); }
 @media (max-width: 768px) {
     .analytics-grid { display: none !important; }
     .stats-grid {
@@ -365,7 +374,14 @@
             @csrf
             <div class="form-grid">
                 <div class="form-group"><label>Trans ID Preview</label><input type="text" id="trans_id_field" class="form-input" readonly style="color:var(--neon-main);font-weight:bold;"></div>
-                <div class="form-group"><label>Invoice No. (Opsional)</label><input type="text" name="invoice_no" class="form-input" placeholder="INV-2024-001"></div>
+                <div class="form-group">
+                    <label>Invoice No. (Cari / Pilih)</label>
+                    <div class="inv-picker">
+                        <input type="text" name="invoice_no" id="add_inv_input" class="form-input" placeholder="Cari no invoice / client..." autocomplete="off"
+                            onfocus="openInvDd('add')" oninput="filterInvDd('add', this.value)">
+                        <div class="inv-dd" id="add_inv_dd"></div>
+                    </div>
+                </div>
                 <div class="form-group full">
                     <label>Client (Auto Fill)</label>
                     <input list="clients_list" id="search_client" class="form-input" onchange="fillClientData()" oninput="onClientInput()" placeholder="Ketik nama perusahaan...">
@@ -461,7 +477,14 @@
                     <input type="text" id="edit_in_amount_display" class="form-input rupiah-display" data-raw="edit_in_amount_raw" required placeholder="Rp 0" autocomplete="off">
                     <input type="hidden" name="amount" id="edit_in_amount_raw">
                 </div>
-                <div class="form-group"><label>Nomor Invoice (Opsional)</label><input type="text" name="invoice_no" id="edit_in_inv" class="form-input" placeholder="INV-202X-..."></div>
+                <div class="form-group">
+                    <label>Nomor Invoice (Cari / Pilih)</label>
+                    <div class="inv-picker">
+                        <input type="text" name="invoice_no" id="edit_in_inv" class="form-input" placeholder="Cari no invoice / client..." autocomplete="off"
+                            onfocus="openInvDd('edit')" oninput="filterInvDd('edit', this.value)">
+                        <div class="inv-dd" id="edit_inv_dd"></div>
+                    </div>
+                </div>
                 <div class="form-group"><label>Bukti Baru (Opsional)</label><input type="file" name="proof_file" class="form-input"></div>
                 <div class="form-group full"><label>Catatan</label><textarea name="notes" id="edit_in_notes" class="form-input" rows="3"></textarea></div>
             </div>
@@ -777,6 +800,59 @@ window.addEventListener('hvm:themechange', renderCashflowChart);
 @if(session('popup'))
 (function(){ var p=document.getElementById('popup'); document.getElementById('popupMsg').textContent=@json(session('popup')); p.classList.add('show'); setTimeout(function(){ p.classList.remove('show'); },4000); })();
 @endif
+
+const INVOICES_LIST = @json($invoicesData ?? []);
+function escInv(s){ return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function openInvDd(mode){
+    filterInvDd(mode, document.getElementById(mode === 'add' ? 'add_inv_input' : 'edit_in_inv')?.value || '');
+    document.getElementById(mode === 'add' ? 'add_inv_dd' : 'edit_inv_dd')?.classList.add('open');
+}
+function filterInvDd(mode, q){
+    const box = document.getElementById(mode === 'add' ? 'add_inv_dd' : 'edit_inv_dd');
+    if(!box) return;
+    const term = String(q || '').trim().toLowerCase();
+    const list = INVOICES_LIST.filter(inv => {
+        if(!term) return true;
+        return String(inv.inv_no || '').toLowerCase().includes(term) || String(inv.client_name || '').toLowerCase().includes(term);
+    }).slice(0, 30);
+    if(!list.length){
+        box.innerHTML = '<div style="padding:10px;text-align:center;font-size:0.72rem;color:var(--text-muted);">Invoice tidak ditemukan (tetap bisa ketik manual).</div>';
+        return;
+    }
+    box.innerHTML = list.map((inv, idx) => `
+        <div class="inv-opt" onmousedown="selectInvDd('${mode}', '${escInv(inv.inv_no)}')">
+            <div class="inv-opt-l">
+                <div class="inv-opt-no">${escInv(inv.inv_no)}</div>
+                <div class="inv-opt-cl">${escInv(inv.client_name || '-')} &bull; ${escInv(inv.status || 'Pending')}</div>
+            </div>
+            <div class="inv-opt-r">Rp ${Number(inv.total || 0).toLocaleString('id-ID')}</div>
+        </div>
+    `).join('');
+}
+function selectInvDd(mode, invNo){
+    const inp = document.getElementById(mode === 'add' ? 'add_inv_input' : 'edit_in_inv');
+    const dd  = document.getElementById(mode === 'add' ? 'add_inv_dd' : 'edit_inv_dd');
+    if(inp) inp.value = invNo;
+    if(dd) dd.classList.remove('open');
+    if(mode === 'add'){
+        const inv = INVOICES_LIST.find(x => String(x.inv_no) === String(invNo));
+        if(inv){
+            const sc = document.getElementById('search_client');
+            const fc = document.getElementById('field_company');
+            const fe = document.getElementById('field_email');
+            const am = document.querySelector('#incomeModal input[name="amount"]');
+            if(sc && inv.client_name) sc.value = inv.client_name;
+            if(fc && inv.client_name) fc.value = inv.client_name;
+            if(fe && inv.email) fe.value = inv.email;
+            if(am && inv.total) am.value = 'Rp ' + Number(inv.total).toLocaleString('id-ID');
+        }
+    }
+}
+document.addEventListener('click', function(e){
+    if(!e.target.closest('.inv-picker')){
+        document.querySelectorAll('.inv-dd').forEach(d => d.classList.remove('open'));
+    }
+});
 
 updateTransID();
 </script>

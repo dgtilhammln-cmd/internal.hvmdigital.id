@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Client;
 use App\Models\FinanceAuditLog;
+use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Spending;
 use Carbon\Carbon;
@@ -138,17 +139,21 @@ class PaymentController extends Controller
             $rows = $q->orderByDesc('spending_date')->get();
         }
 
-        // Autocomplete Clients
+        // Autocomplete Clients & Invoices
         $clientsData = Client::where('status', 'Active')
             ->orderBy('company_name')
             ->get(['email', 'company_name']);
+
+        $invoicesData = Invoice::orderByDesc('id')
+            ->limit(200)
+            ->get(['inv_no', 'client_name', 'total', 'service_label', 'status', 'email']);
 
         return view('payment.index', compact(
             'view', 'search', 'dateStart', 'dateEnd', 'filterPtype', 'filterCat', 'filterMin', 'filterMax',
             'totalIn', 'totalOut', 'realProfit', 'profitMargin', 'countIn', 'countOut',
             'chartLabels', 'chartIncome', 'chartExpense',
             'topClients', 'serviceBreakdown', 'expenseBreakdown', 'auditRows',
-            'rows', 'clientsData'
+            'rows', 'clientsData', 'invoicesData'
         ));
     }
 

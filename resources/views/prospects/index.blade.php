@@ -78,7 +78,24 @@ html[data-theme="light"] .dot-m { background:rgba(17,24,39,0.12); }
 .lead-team-chip { display:inline-flex; align-items:center; gap:5px; padding:3px 9px 3px 4px; border-radius:999px; background:var(--pill-bg); border:1px solid var(--card-border); font-size:0.65rem; font-weight:700; color:var(--text); max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lead-team-chip img { width:18px; height:18px; border-radius:50%; object-fit:cover; flex-shrink:0; }
 .lead-wrap.is-deal .lead-team-chip { background:rgba(11,19,5,0.14); border-color:rgba(11,19,5,0.18); color:#0b1305; }
-.team-filter-sel { background:var(--pill-bg); border:1px solid var(--card-border); color:var(--text); border-radius:999px; padding:7px 12px; font-size:0.74rem; font-weight:700; font-family:inherit; outline:none; cursor:pointer; }
+
+/* Apple-style Team Filter Popover */
+.team-dd-wrap { position:relative; flex-shrink:0; }
+.team-dd-btn { display:inline-flex; align-items:center; gap:7px; padding:8px 13px; border-radius:999px; border:1px solid var(--card-border); background:var(--card-bg); color:var(--text); font-size:0.76rem; font-weight:700; font-family:inherit; cursor:pointer; white-space:nowrap; transition:border-color 0.15s; }
+.team-dd-btn:hover, .team-dd-btn.active { border-color:var(--lime-solid); }
+.team-dd-btn img { width:18px; height:18px; border-radius:50%; object-fit:cover; }
+.team-dd-menu { position:absolute; top:calc(100% + 8px); left:0; min-width:210px; max-height:280px; overflow-y:auto; background:var(--card-solid); border:1px solid var(--card-border); border-radius:16px; padding:6px; box-shadow:0 16px 40px rgba(0,0,0,0.35); z-index:99; display:none; backdrop-filter:blur(12px); }
+.team-dd-menu.open { display:block; }
+.team-dd-opt { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-radius:11px; color:var(--text); font-size:0.76rem; font-weight:600; text-decoration:none; transition:background 0.12s; }
+.team-dd-opt:hover { background:var(--pill-bg); }
+.team-dd-opt.active { background:rgba(184,248,59,0.14); color:var(--lime-solid); font-weight:700; }
+html[data-theme="light"] .team-dd-opt.active { background:#ecfccb; color:#365314; }
+.team-dd-opt-l { display:flex; align-items:center; gap:8px; min-width:0; }
+.team-dd-opt-l img { width:20px; height:20px; border-radius:50%; object-fit:cover; flex-shrink:0; }
+@media (max-width:768px) {
+    .lead-search { flex:1 1 100%; }
+    .team-dd-menu { right:auto; left:0; }
+}
 
 .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.75); backdrop-filter:blur(6px); z-index:10000; display:none; align-items:center; justify-content:center; padding:18px; }
 .modal-overlay.active { display:flex; }
@@ -121,18 +138,49 @@ html[data-theme="light"] .dot-m { background:rgba(17,24,39,0.12); }
 </div>
 
 <div class="lead-toolbar">
-    <form method="GET" action="{{ route('prospects.index') }}" class="lead-search" style="gap:8px;">
+    <form method="GET" action="{{ route('prospects.index') }}" class="lead-search">
         <input type="hidden" name="status" value="{{ $status }}">
         <input type="hidden" name="tier" value="{{ $tier }}">
+        <input type="hidden" name="team" value="{{ $teamFilter }}">
         <i class="fa-solid fa-magnifying-glass"></i>
-        <input type="text" name="q" placeholder="Cari perusahaan, PIC, domain..." value="{{ $search }}" style="flex:1;min-width:120px;">
-        <select name="team" class="team-filter-sel" onchange="this.form.submit()" title="Filter PIC Tim">
-            <option value="">Semua Tim</option>
-            @foreach($teams as $tm)
-                <option value="{{ $tm->name }}" {{ $teamFilter === $tm->name ? 'selected' : '' }}>{{ $tm->name }}</option>
-            @endforeach
-        </select>
+        <input type="text" name="q" placeholder="Cari perusahaan, PIC, domain..." value="{{ $search }}">
     </form>
+
+    <div class="team-dd-wrap" id="teamDdWrap">
+        @php $activeTeamPhoto = $teamFilter !== '' ? ($teamPhotos[$teamFilter] ?? null) : null; @endphp
+        <button type="button" class="team-dd-btn {{ $teamFilter !== '' ? 'active' : '' }}" onclick="toggleTeamMenu(event)">
+            @if($activeTeamPhoto)
+                <img src="{{ $activeTeamPhoto }}" alt="{{ $teamFilter }}">
+            @else
+                <i class="fa-solid fa-users" style="font-size:0.72rem;color:var(--lime-solid);"></i>
+            @endif
+            <span>{{ $teamFilter !== '' ? $teamFilter : 'Semua Tim' }}</span>
+            <i class="fa-solid fa-chevron-down" style="font-size:0.62rem;opacity:0.7;"></i>
+        </button>
+        <div class="team-dd-menu" id="teamDdMenu">
+            <a href="{{ route('prospects.index', ['q' => $search, 'status' => $status, 'tier' => $tier]) }}" class="team-dd-opt {{ $teamFilter === '' ? 'active' : '' }}">
+                <span class="team-dd-opt-l"><i class="fa-solid fa-layer-group" style="width:20px;text-align:center;"></i> Semua Tim</span>
+                @if($teamFilter === '')<i class="fa-solid fa-check" style="font-size:0.7rem;"></i>@endif
+            </a>
+            @foreach($teams as $tm)
+                @php
+                    $tPh = !empty($tm->photo) ? ((str_starts_with($tm->photo, '/') || str_starts_with($tm->photo, 'http')) ? $tm->photo : '/uploads/teams/' . ltrim($tm->photo, '/')) : null;
+                @endphp
+                <a href="{{ route('prospects.index', ['q' => $search, 'status' => $status, 'tier' => $tier, 'team' => $tm->name]) }}" class="team-dd-opt {{ $teamFilter === $tm->name ? 'active' : '' }}">
+                    <span class="team-dd-opt-l">
+                        @if($tPh)
+                            <img src="{{ $tPh }}" alt="{{ $tm->name }}">
+                        @else
+                            <span style="width:20px;height:20px;border-radius:50%;background:var(--pill-bg);border:1px solid var(--card-border);font-size:0.62rem;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">{{ strtoupper(substr($tm->name, 0, 1)) }}</span>
+                        @endif
+                        <span>{{ $tm->name }}</span>
+                    </span>
+                    @if($teamFilter === $tm->name)<i class="fa-solid fa-check" style="font-size:0.7rem;"></i>@endif
+                </a>
+            @endforeach
+        </div>
+    </div>
+
     <div class="stage-pills">
         <a href="{{ route('prospects.index', ['q' => $search, 'team' => $teamFilter]) }}" class="stage-pill {{ $status === '' ? 'active' : '' }}">All</a>
         @foreach(['Deal' => '🔥 Deal', 'Negotiation' => 'Negotiation', 'Follow Up' => 'Follow Up', 'Prospecting' => 'Prospecting', 'Lost' => 'Lost'] as $stVal => $stLbl)
@@ -280,6 +328,16 @@ function editProspect(p){
     document.getElementById('pm_catatan').value = p.catatan || '';
     document.getElementById('prospectModal').classList.add('active');
 }
+function toggleTeamMenu(e) {
+    e.stopPropagation();
+    document.getElementById('teamDdMenu')?.classList.toggle('open');
+}
+document.addEventListener('click', function(e) {
+    const wrap = document.getElementById('teamDdWrap');
+    if (wrap && !wrap.contains(e.target)) {
+        document.getElementById('teamDdMenu')?.classList.remove('open');
+    }
+});
 setTimeout(() => { const t = document.getElementById('toastMsg'); if(t) t.remove(); }, 3500);
 </script>
 @endpush

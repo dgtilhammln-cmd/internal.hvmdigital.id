@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\BankAccount;
 use App\Models\Client;
 use App\Models\Invoice;
+use App\Models\Payment;
 use App\Models\Prospect;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class InvoiceController extends Controller
@@ -74,7 +76,10 @@ class InvoiceController extends Controller
             $total += ($pphBearer === 'client') ? $pphVal : -$pphVal;
         }
 
-        Invoice::updateOrCreate(
+        $existingInv = Invoice::find($id);
+        $prevStatus  = $existingInv?->status;
+
+        $savedInv = Invoice::updateOrCreate(
             ['id' => $id],
             [
                 'inv_no'          => $invNo,
@@ -107,14 +112,31 @@ class InvoiceController extends Controller
             ]
         );
 
-        return redirect()->route('invoice.index')->with('popup', "Invoice $invNo berhasil disimpan!");
+        $syncedMsg = '';
+        if ($savedInv->status === 'Lunas' && $prevStatus !== 'Lunas') {
+            if ($this->syncInvoiceToIncome($savedInv, $invDate)) {
+                $syncedMsg = ' & otomatis masuk ke Payment Income!';
+            }
+        }
+
+        return redirect()->route('invoice.index')->with('popup', "Invoice $invNo berhasil disimpan!" . $syncedMsg);
     }
 
     public function updateStatus(Request $request, string $id): RedirectResponse
     {
         $inv = Invoice::findOrFail($id);
-        $inv->update(['status' => (string) $request->input('status', 'Pending')]);
-        return redirect()->route('invoice.index')->with('popup', "Status invoice {$inv->inv_no} diperbarui!");
+        $prevStatus = $inv->status;
+        $newStatus  = (string) $request->input('status', 'Pending');
+        $inv->update(['status' => $newStatus]);
+
+        $syncedMsg = '';
+        if ($newStatus === 'Lunas' && $prevStatus !== 'Lunas') {
+            if ($this->syncInvoiceToIncome($inv, date('Y-m-d'))) {
+                $syncedMsg = ' & otomatis masuk ke Payment Income!';
+            }
+        }
+
+        return redirect()->route('invoice.index')->with('popup', "Status invoice {$inv->inv_no} diperbarui!" . $syncedMsg);
     }
 
     public function destroy(string $id): RedirectResponse
@@ -201,5 +223,58 @@ class InvoiceController extends Controller
             if ($n > $maxSeq) $maxSeq = $n;
         }
         return $prefix . str_pad((string) ($maxSeq + 1), 3, '0', STR_PAD_LEFT);
+    }
+
+    private function syncInvoiceToIncome(Invoice $inv, string $payDate): bool
+    {
+        $invNo = trim((string) $inv->inv_no);
+        if ($invNo === '' || Payment::where('invoice_no', $invNo)->exists()) {
+            return false;
+        }
+
+        $ts = strtotime($payDate) ?: time();
+        $romans = [1=>'I',2=>'II',3=>'III',4=>'IV',5=>'V',6=>'VI',7=>'VII',8=>'VIII',9=>'IX',10=>'X',11=>'XI',12=>'XII'];
+        $rom = $romans[(int) date('n', $ts)] ?? 'I';
+        $year = (int) date('Y', $ts);
+        $prefix = "HVM/$rom/$year/";
+        $last = Payment::where('payment_id', 'like', $prefix . '%')->orderByDesc('payment_id')->value('payment_id');
+        $seq = $last ? str_pad(((int) substr($last, -3)) + 1, 3, '0', STR_PAD_LEFT) : '001';
+        $payId = $prefix . $seq;
+
+        $clientEmail = '';
+        if (!empty($inv->client_ref_id)) {
+            $clientEmail = (string) (Client::where('client_id', $inv->client_ref_id)->value('email') ?? '');
+        }
+        if ($clientEmail === '' && !empty($inv->client_name)) {
+            $clientEmail = (string) (Client::where('company_name', $inv->client_name)->value('email') ?? '');
+        }
+        if ($clientEmail === '') {
+            $clientEmail = trim((string) ($inv->email ?? ''));
+        }
+
+        $amount = (float) $inv->total;
+        Payment::create([
+            'payment_id'   => $payId,
+            'email'        => $clientEmail,
+            'company_name' => (string) $inv->client_name,
+            'amount'       => $amount,
+            'payment_date' => date('Y-m-d', $ts),
+            'service_type' => trim((string) ($inv->service_label ?: 'General')),
+            'payment_type' => $inv->pay_type === 'Pelunasan' ? 'Recurring' : 'New Client',
+            'proof'        => null,
+            'notes'        => 'Auto-sync dari Invoice ' . $invNo,
+            'invoice_no'   => $invNo,
+        ]);
+
+        try {
+            DB::table('notifications')->insert([
+                'type'    => 'payment',
+                'title'   => 'Pemasukan Otomatis (Invoice Lunas)',
+                'message' => 'Invoice ' . $invNo . ' lunas: Rp ' . number_format($amount) . ' dari ' . $inv->client_name,
+            ]);
+        } catch (\Throwable $e) {
+        }
+
+        return true;
     }
 }
