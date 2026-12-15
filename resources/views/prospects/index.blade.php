@@ -60,6 +60,26 @@ html[data-theme="light"] .stage-pill.active { background:#111318; color:#ffffff;
 .dot-m { width:9px; height:9px; border-radius:50%; background:rgba(255,255,255,0.12); }
 html[data-theme="light"] .dot-m { background:rgba(17,24,39,0.12); }
 
+/* Neon Green Deal Card */
+.lead-wrap.is-deal .lead-tab-head { background:var(--lime-solid); }
+.lead-wrap.is-deal .lead-tab-head::after { background:radial-gradient(circle at 100% 0, transparent 24px, var(--lime-solid) 24.5px); }
+.lead-wrap.is-deal .lead-body { background:var(--lime-solid); }
+.lead-wrap.is-deal .lead-title,
+.lead-wrap.is-deal .lead-meter-lbl { color:#0b1305; }
+.lead-wrap.is-deal .lead-sub,
+.lead-wrap.is-deal .lead-lbl { color:rgba(11,19,5,0.72); }
+.lead-wrap.is-deal .lead-ava { background:rgba(11,19,5,0.14); border-color:rgba(11,19,5,0.18); color:#0b1305; }
+.lead-wrap.is-deal .lead-pill { background:rgba(11,19,5,0.12); border-color:rgba(11,19,5,0.16); color:#0b1305; }
+.lead-wrap.is-deal .lead-pill-btn { background:rgba(11,19,5,0.12); border-color:rgba(11,19,5,0.16); color:#0b1305; }
+.lead-wrap.is-deal .lead-pill-btn.sync { background:#0b1305; color:var(--lime-solid); }
+.lead-wrap.is-deal .dot-meter { background:rgba(11,19,5,0.14); border-color:rgba(11,19,5,0.18); }
+.lead-wrap.is-deal .lead-notch-btn { background:#0b1305; color:var(--lime-solid); border-color:transparent; }
+
+.lead-team-chip { display:inline-flex; align-items:center; gap:5px; padding:3px 9px 3px 4px; border-radius:999px; background:var(--pill-bg); border:1px solid var(--card-border); font-size:0.65rem; font-weight:700; color:var(--text); max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lead-team-chip img { width:18px; height:18px; border-radius:50%; object-fit:cover; flex-shrink:0; }
+.lead-wrap.is-deal .lead-team-chip { background:rgba(11,19,5,0.14); border-color:rgba(11,19,5,0.18); color:#0b1305; }
+.team-filter-sel { background:var(--pill-bg); border:1px solid var(--card-border); color:var(--text); border-radius:999px; padding:7px 12px; font-size:0.74rem; font-weight:700; font-family:inherit; outline:none; cursor:pointer; }
+
 .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.75); backdrop-filter:blur(6px); z-index:10000; display:none; align-items:center; justify-content:center; padding:18px; }
 .modal-overlay.active { display:flex; }
 .modal-box { background:var(--card-solid); border:1px solid var(--card-border); border-radius:22px; width:100%; max-width:540px; max-height:90vh; overflow-y:auto; padding:24px; }
@@ -101,16 +121,22 @@ html[data-theme="light"] .dot-m { background:rgba(17,24,39,0.12); }
 </div>
 
 <div class="lead-toolbar">
-    <form method="GET" action="{{ route('prospects.index') }}" class="lead-search">
+    <form method="GET" action="{{ route('prospects.index') }}" class="lead-search" style="gap:8px;">
         <input type="hidden" name="status" value="{{ $status }}">
         <input type="hidden" name="tier" value="{{ $tier }}">
         <i class="fa-solid fa-magnifying-glass"></i>
-        <input type="text" name="q" placeholder="Cari perusahaan, PIC, domain..." value="{{ $search }}">
+        <input type="text" name="q" placeholder="Cari perusahaan, PIC, domain..." value="{{ $search }}" style="flex:1;min-width:120px;">
+        <select name="team" class="team-filter-sel" onchange="this.form.submit()" title="Filter PIC Tim">
+            <option value="">Semua Tim</option>
+            @foreach($teams as $tm)
+                <option value="{{ $tm->name }}" {{ $teamFilter === $tm->name ? 'selected' : '' }}>{{ $tm->name }}</option>
+            @endforeach
+        </select>
     </form>
     <div class="stage-pills">
-        <a href="{{ route('prospects.index', ['q' => $search]) }}" class="stage-pill {{ $status === '' ? 'active' : '' }}">All</a>
+        <a href="{{ route('prospects.index', ['q' => $search, 'team' => $teamFilter]) }}" class="stage-pill {{ $status === '' ? 'active' : '' }}">All</a>
         @foreach(['Deal' => '🔥 Deal', 'Negotiation' => 'Negotiation', 'Follow Up' => 'Follow Up', 'Prospecting' => 'Prospecting', 'Lost' => 'Lost'] as $stVal => $stLbl)
-            <a href="{{ route('prospects.index', ['status' => $stVal, 'q' => $search]) }}" class="stage-pill {{ $status === $stVal ? 'active' : '' }}">{{ $stLbl }}</a>
+            <a href="{{ route('prospects.index', ['status' => $stVal, 'q' => $search, 'team' => $teamFilter]) }}" class="stage-pill {{ $status === $stVal ? 'active' : '' }}">{{ $stLbl }}</a>
         @endforeach
     </div>
     <button type="button" class="btn-prim" onclick="openProspectModal()"><i class="fa-solid fa-plus"></i> Prospek</button>
@@ -130,14 +156,26 @@ html[data-theme="light"] .dot-m { background:rgba(17,24,39,0.12); }
                 default => 1,
             };
             $stLabel = $p->status === 'Deal' ? '🔥 Deal' : $p->status;
+            $isDeal = $p->status === 'Deal';
+            $tmPhoto = $p->pic_team ? ($teamPhotos[$p->pic_team] ?? null) : null;
         @endphp
-        <div class="lead-wrap">
-            <button type="button" class="lead-notch-btn" title="Edit / Detail" onclick='editProspect(@json($p))'>
+        <div class="lead-wrap {{ $isDeal ? 'is-deal' : '' }}">
+            <a href="{{ route('prospects.detail', $p->id) }}" class="lead-notch-btn" title="Buka Detail Prospek" style="text-decoration:none;">
                 <i class="fa-solid fa-arrow-up-right-from-square"></i>
-            </button>
-            <div class="lead-shell" onclick='editProspect(@json($p))'>
-                <div class="lead-tab-head">
+            </a>
+            <div class="lead-shell" onclick="window.location.href='{{ route('prospects.detail', $p->id) }}'">
+                <div class="lead-tab-head" style="justify-content:space-between;">
                     <div class="lead-ava">{{ strtoupper(substr((string) ($p->pic ?: $p->company_name), 0, 2)) }}</div>
+                    @if(!empty($p->pic_team))
+                        <span class="lead-team-chip" title="PIC Tim: {{ $p->pic_team }}">
+                            @if($tmPhoto)
+                                <img src="{{ $tmPhoto }}" alt="{{ $p->pic_team }}">
+                            @else
+                                <span style="width:18px;height:18px;border-radius:50%;background:{{ $isDeal ? '#0b1305' : 'var(--lime-solid)' }};color:{{ $isDeal ? 'var(--lime-solid)' : '#09130a' }};font-size:0.58rem;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">{{ strtoupper(substr($p->pic_team, 0, 1)) }}</span>
+                            @endif
+                            <span>{{ $p->pic_team }}</span>
+                        </span>
+                    @endif
                 </div>
                 <div class="lead-body">
                     <div style="min-width:0;">
@@ -198,6 +236,14 @@ html[data-theme="light"] .dot-m { background:rgba(17,24,39,0.12); }
                 <div class="f-grp"><label>Domain / Website</label><input type="text" name="domain" id="pm_domain" class="f-inp"></div>
                 <div class="f-grp"><label>Tier</label><select name="tier" id="pm_tier" class="f-inp"><option value="UMKM">UMKM</option><option value="Perusahaan Menengah">Perusahaan Menengah</option><option value="Korporasi">Korporasi</option><option value="Instansi / Pemerintah">Instansi / Pemerintah</option></select></div>
                 <div class="f-grp"><label>Stage</label><select name="status" id="pm_status" class="f-inp"><option value="Prospecting">Prospecting</option><option value="Follow Up">Follow Up</option><option value="Negotiation">Negotiation</option><option value="Deal">Deal</option><option value="Lost">Lost</option></select></div>
+                <div class="f-grp full"><label>PIC Tim HVM (Pemilik Data)</label>
+                    <select name="pic_team" id="pm_pic_team" class="f-inp">
+                        <option value="">-- Pilih PIC Tim --</option>
+                        @foreach($teams as $tm)
+                            <option value="{{ $tm->name }}">{{ $tm->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
                 <div class="f-grp full"><label>Link Pitch Deck</label><input type="text" name="link_deck" id="pm_deck" class="f-inp"></div>
                 <div class="f-grp full"><label>Alamat</label><input type="text" name="alamat" id="pm_alamat" class="f-inp"></div>
                 <div class="f-grp full"><label>Catatan</label><textarea name="catatan" id="pm_catatan" class="f-inp" rows="2"></textarea></div>
@@ -228,6 +274,7 @@ function editProspect(p){
     document.getElementById('pm_domain').value = p.domain || '';
     document.getElementById('pm_tier').value = p.tier || 'UMKM';
     document.getElementById('pm_status').value = p.status || 'Prospecting';
+    document.getElementById('pm_pic_team').value = p.pic_team || '';
     document.getElementById('pm_deck').value = p.link_deck || '';
     document.getElementById('pm_alamat').value = p.alamat || '';
     document.getElementById('pm_catatan').value = p.catatan || '';

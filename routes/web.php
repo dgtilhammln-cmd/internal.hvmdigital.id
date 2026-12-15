@@ -80,10 +80,13 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
     // Prospects
     Route::middleware(['page.access:prospects'])->group(function () {
         Route::get('/prospects', [ProspectController::class, 'index'])->name('prospects.index');
+        Route::get('/prospects/{id}/detail', [ProspectController::class, 'detailPage'])->whereNumber('id')->name('prospects.detail');
         Route::post('/prospects', [ProspectController::class, 'store'])->name('prospects.store');
-        Route::put('/prospects/{id}', [ProspectController::class, 'update'])->name('prospects.update');
-        Route::post('/prospects/{id}/sync', [ProspectController::class, 'syncToClient'])->name('prospects.sync');
-        Route::delete('/prospects/{id}', [ProspectController::class, 'destroy'])->name('prospects.destroy');
+        Route::put('/prospects/{id}', [ProspectController::class, 'update'])->whereNumber('id')->name('prospects.update');
+        Route::post('/prospects/{id}/sync', [ProspectController::class, 'syncToClient'])->whereNumber('id')->name('prospects.sync');
+        Route::post('/prospects/{id}/meetings', [ProspectController::class, 'storeMeeting'])->whereNumber('id')->name('prospects.meetings.store');
+        Route::delete('/prospects/{id}/meetings/{eventId}', [ProspectController::class, 'destroyMeeting'])->whereNumber(['id', 'eventId'])->name('prospects.meetings.destroy');
+        Route::delete('/prospects/{id}', [ProspectController::class, 'destroy'])->whereNumber('id')->name('prospects.destroy');
     });
 
     // Teams (viewable by allowed accounts; edit/delete/broadcast strictly super_admin)
