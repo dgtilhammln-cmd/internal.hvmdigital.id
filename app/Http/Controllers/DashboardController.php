@@ -128,13 +128,27 @@ class DashboardController extends Controller
                 ->toArray();
         }
 
-        $expiringClients = Client::whereNotNull('contract_end')
+        $allowedClientIds = Team::allowedClientIdsForSession($request);
+        $clientScope = function ($query) use ($allowedClientIds) {
+            if ($allowedClientIds !== null) {
+                if (empty($allowedClientIds)) {
+                    $query->whereRaw('1 = 0');
+                } else {
+                    $query->whereIn('client_id', $allowedClientIds);
+                }
+            }
+            return $query;
+        };
+
+        $expiringClients = $clientScope(Client::whereNotNull('contract_end'))
             ->get(['client_id', 'company_name', 'contract_end'])
             ->toArray();
 
-        $clientsList   = Client::orderBy('company_name')->get(['client_id', 'company_name']);
+        $clientsList   = $clientScope(Client::orderBy('company_name'))->get(['client_id', 'company_name']);
         $prospectsList = Schema::hasTable('prospects')
-            ? Prospect::orderBy('company_name')->get(['id', 'company_name'])
+            ? (Team::isOwnProspectsOnly($request)
+                ? Prospect::where('pic_team', (string) $request->session()->get('admin', ''))->orderBy('company_name')->get(['id', 'company_name'])
+                : Prospect::orderBy('company_name')->get(['id', 'company_name']))
             : collect();
         $teamsList     = Schema::hasTable('teams')
             ? Team::orderBy('name')->get(['team_id', 'name', 'position', 'role', 'photo', 'id_card', 'whatsapp', 'email'])
@@ -145,12 +159,12 @@ class DashboardController extends Controller
         $conversionRate = $meetingsDone > 0 ? min(100, round(($dealsCount / $meetingsDone) * 100, 1)) : 0;
 
         // Active Services Breakdown
-        $activeClientsTotal = Client::where('status', 'Active')->count();
+        $activeClientsTotal = $clientScope(Client::where('status', 'Active'))->count();
         $services = [
-            ['label' => 'Web Dev',      'count' => Client::where('status', 'Active')->where('contract_type', 'like', '%Web%')->count(),     'icon' => 'fa-code'],
-            ['label' => 'Social Media', 'count' => Client::where('status', 'Active')->where('contract_type', 'like', '%Social%')->count(),  'icon' => 'fa-hashtag'],
-            ['label' => 'SEO',          'count' => Client::where('status', 'Active')->where('contract_type', 'like', '%SEO%')->count(),     'icon' => 'fa-magnifying-glass-chart'],
-            ['label' => 'Content',      'count' => Client::where('status', 'Active')->where('contract_type', 'like', '%Content%')->count(), 'icon' => 'fa-clapperboard'],
+            ['label' => 'Web Dev',      'count' => $clientScope(Client::where('status', 'Active')->where('contract_type', 'like', '%Web%'))->count(),     'icon' => 'fa-code'],
+            ['label' => 'Social Media', 'count' => $clientScope(Client::where('status', 'Active')->where('contract_type', 'like', '%Social%'))->count(),  'icon' => 'fa-hashtag'],
+            ['label' => 'SEO',          'count' => $clientScope(Client::where('status', 'Active')->where('contract_type', 'like', '%SEO%'))->count(),     'icon' => 'fa-magnifying-glass-chart'],
+            ['label' => 'Content',      'count' => $clientScope(Client::where('status', 'Active')->where('contract_type', 'like', '%Content%'))->count(), 'icon' => 'fa-clapperboard'],
         ];
 
         // 7-day trend for mini Bento progress chart

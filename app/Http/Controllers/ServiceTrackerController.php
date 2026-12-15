@@ -15,7 +15,16 @@ class ServiceTrackerController extends Controller
 {
     public function summary(Request $request): JsonResponse
     {
-        $clients = Client::orderByDesc('client_id')->get(['client_id', 'company_name', 'status', 'services_data', 'pic_team']);
+        $allowedIds = Team::allowedClientIdsForSession($request);
+        $q = Client::orderByDesc('client_id');
+        if ($allowedIds !== null) {
+            if (empty($allowedIds)) {
+                $q->whereRaw('1 = 0');
+            } else {
+                $q->whereIn('client_id', $allowedIds);
+            }
+        }
+        $clients = $q->get(['client_id', 'company_name', 'status', 'services_data', 'pic_team']);
         $trackers = Schema::hasTable('client_service_trackers')
             ? DB::table('client_service_trackers')->get()->keyBy(fn ($r) => $r->client_id . '|' . $r->service_id)
             : collect();
@@ -47,6 +56,7 @@ class ServiceTrackerController extends Controller
 
     public function page(Request $request, string $clientId, string $serviceId): View
     {
+        if (!Team::canAccessClient($request, $clientId)) abort(403, 'Anda tidak memiliki akses ke client ini.');
         $client = Client::where('client_id', $clientId)->firstOrFail();
         $allServices = json_decode((string) ($client->services_data ?? '[]'), true) ?: [];
         foreach ($allServices as $idx => &$svcItem) {
@@ -91,6 +101,7 @@ class ServiceTrackerController extends Controller
 
     public function show(Request $request, string $clientId, string $serviceId): JsonResponse
     {
+        if (!Team::canAccessClient($request, $clientId)) abort(403, 'Anda tidak memiliki akses ke client ini.');
         $client = Client::where('client_id', $clientId)->firstOrFail();
         $service = $this->findService($client, $serviceId);
         $svcType = (string) ($service['type'] ?? 'Other');
@@ -129,6 +140,7 @@ class ServiceTrackerController extends Controller
 
     public function save(Request $request, string $clientId, string $serviceId): JsonResponse
     {
+        if (!Team::canAccessClient($request, $clientId)) abort(403, 'Anda tidak memiliki akses ke client ini.');
         $client = Client::where('client_id', $clientId)->firstOrFail();
         $service = $this->findService($client, $serviceId);
         $svcType = (string) ($service['type'] ?? 'Other');
@@ -171,6 +183,7 @@ class ServiceTrackerController extends Controller
 
     public function checkSerp(Request $request, string $clientId, string $serviceId, SerpRankingService $serp): JsonResponse
     {
+        if (!Team::canAccessClient($request, $clientId)) abort(403, 'Anda tidak memiliki akses ke client ini.');
         $client = Client::where('client_id', $clientId)->firstOrFail();
         $service = $this->findService($client, $serviceId);
         $svcType = (string) ($service['type'] ?? 'Other');
@@ -227,6 +240,7 @@ class ServiceTrackerController extends Controller
 
     public function report(Request $request, string $clientId, string $serviceId): View
     {
+        if (!Team::canAccessClient($request, $clientId)) abort(403, 'Anda tidak memiliki akses ke client ini.');
         $client = Client::where('client_id', $clientId)->firstOrFail();
         $service = $this->findService($client, $serviceId);
         $svcType = (string) ($service['type'] ?? 'Other');

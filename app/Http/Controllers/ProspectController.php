@@ -20,7 +20,13 @@ class ProspectController extends Controller
         $tier       = trim((string) $request->query('tier', ''));
         $teamFilter = trim((string) $request->query('team', ''));
 
+        $ownOnly = Team::isOwnProspectsOnly($request);
+        $actorName = (string) $request->session()->get('admin', '');
+
         $q = Prospect::query();
+        if ($ownOnly) {
+            $q->where('pic_team', $actorName);
+        }
         if ($search !== '') {
             $q->where(function ($sub) use ($search) {
                 $sub->where('company_name', 'like', "%$search%")
@@ -35,10 +41,14 @@ class ProspectController extends Controller
 
         $prospects = $q->orderByDesc('updated_at')->get();
 
-        $totalProspects = Prospect::count();
-        $negotiating    = Prospect::whereIn('status', ['Follow Up', 'Negotiation'])->count();
-        $deals          = Prospect::where('status', 'Deal')->count();
-        $synced         = Prospect::where('is_synced', true)->count();
+        $baseStats = Prospect::query();
+        if ($ownOnly) {
+            $baseStats->where('pic_team', $actorName);
+        }
+        $totalProspects = (clone $baseStats)->count();
+        $negotiating    = (clone $baseStats)->whereIn('status', ['Follow Up', 'Negotiation'])->count();
+        $deals          = (clone $baseStats)->where('status', 'Deal')->count();
+        $synced         = (clone $baseStats)->where('is_synced', true)->count();
 
         $teams = Team::orderBy('name')->get(['name', 'photo']);
         $teamPhotos = [];
@@ -57,9 +67,12 @@ class ProspectController extends Controller
         ));
     }
 
-    public function detailPage(int $id): View
+    public function detailPage(Request $request, int $id): View
     {
         $prospect = Prospect::findOrFail($id);
+        if (Team::isOwnProspectsOnly($request) && $prospect->pic_team !== (string) $request->session()->get('admin', '')) {
+            abort(403, 'Anda hanya dapat mengakses prospek milik Anda sendiri.');
+        }
         $teams = Team::orderBy('name')->pluck('name')->all();
         $picName = trim((string) ($prospect->pic_team ?? ''));
         $photo = $picName !== '' ? Team::where('name', $picName)->value('photo') : null;
@@ -84,11 +97,15 @@ class ProspectController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $picTeam = trim((string) $request->input('pic_team', '')) ?: null;
+        if (Team::isOwnProspectsOnly($request)) {
+            $picTeam = (string) $request->session()->get('admin', '');
+        }
         Prospect::create([
             'company_name' => trim((string) $request->input('company_name')),
             'pic'          => trim((string) $request->input('pic', '')),
             'jabatan'      => trim((string) $request->input('jabatan', '')),
-            'pic_team'     => trim((string) $request->input('pic_team', '')) ?: null,
+            'pic_team'     => $picTeam,
             'wa'           => trim((string) $request->input('wa', '')),
             'alamat'       => trim((string) $request->input('alamat', '')),
             'domain'       => trim((string) $request->input('domain', '')),
@@ -115,6 +132,9 @@ class ProspectController extends Controller
     public function update(Request $request, int $id): RedirectResponse
     {
         $prospect = Prospect::findOrFail($id);
+        if (Team::isOwnProspectsOnly($request) && $prospect->pic_team !== (string) $request->session()->get('admin', '')) {
+            abort(403, 'Anda hanya dapat mengedit prospek milik Anda sendiri.');
+        }
         $prospect->update([
             'company_name' => trim((string) $request->input('company_name')),
             'pic'          => trim((string) $request->input('pic', '')),
@@ -137,9 +157,12 @@ class ProspectController extends Controller
         return redirect()->route('prospects.index')->with('popup', 'Data prospek berhasil diperbarui!');
     }
 
-    public function syncToClient(int $id): RedirectResponse
+    public function syncToClient(Request $request, int $id): RedirectResponse
     {
         $prospect = Prospect::findOrFail($id);
+        if (Team::isOwnProspectsOnly($request) && $prospect->pic_team !== (string) $request->session()->get('admin', '')) {
+            abort(403);
+        }
 
         if (!$prospect->is_synced) {
             $maxId = Client::selectRaw('MAX(CAST(client_id AS UNSIGNED)) AS m')->value('m');
@@ -168,6 +191,9 @@ class ProspectController extends Controller
     public function storeMeeting(Request $request, int $id): RedirectResponse
     {
         $prospect = Prospect::findOrFail($id);
+        if (Team::isOwnProspectsOnly($request) && $prospect->pic_team !== (string) $request->session()->get('admin', '')) {
+            abort(403);
+        }
         if (!Schema::hasTable('events')) {
             return redirect()->route('prospects.detail', $id)->with('popup', 'Tabel kalender events belum tersedia.');
         }
@@ -220,9 +246,13 @@ class ProspectController extends Controller
         return redirect()->route('prospects.detail', $id)->with('popup', 'Jadwal/dokumentasi meeting dihapus.');
     }
 
-    public function destroy(int $id): RedirectResponse
+    public function destroy(Request $request, int $id): RedirectResponse
     {
-        Prospect::where('id', $id)->delete();
+        $prospect = Prospect::findOrFail($id);
+        if (Team::isOwnProspectsOnly($request) && $prospect->pic_team !== (string) $request->session()->get('admin', '')) {
+            abort(403);
+        }
+        $prospect->delete();
         return redirect()->route('prospects.index')->with('popup', 'Prospek berhasil dihapus.');
     }
 }

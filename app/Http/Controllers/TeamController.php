@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Client;
 use App\Models\Team;
 use App\Support\PageAccess;
 use Illuminate\Http\JsonResponse;
@@ -34,8 +35,9 @@ class TeamController extends Controller
         $nextId = str_pad(((int) $maxId) + 1, 4, '0', STR_PAD_LEFT);
         $pageOptions = PageAccess::PAGES;
         $defaultStaffPages = PageAccess::defaultStaffKeys();
+        $allClients = Client::orderBy('company_name')->get(['client_id', 'company_name', 'status']);
 
-        return view('teams.index', compact('teams', 'isSuper', 'nextId', 'search', 'pageOptions', 'defaultStaffPages'));
+        return view('teams.index', compact('teams', 'isSuper', 'nextId', 'search', 'pageOptions', 'defaultStaffPages', 'allClients'));
     }
 
     public function meetings(Request $request): JsonResponse
@@ -82,25 +84,33 @@ class TeamController extends Controller
         if ($role !== 'super_admin' && $request->boolean('allowed_pages_submitted')) {
             $allowedPages = PageAccess::sanitize((array) $request->input('allowed_pages', []));
         }
+        $clientScope = ($role !== 'super_admin' && $request->input('client_access_scope') === 'selected') ? 'selected' : 'all';
+        $allowedClients = $clientScope === 'selected'
+            ? array_values(array_unique(array_filter(array_map('strval', (array) $request->input('allowed_clients', [])))))
+            : [];
+        $prospectScope = ($role !== 'super_admin' && $request->input('prospect_scope') === 'own') ? 'own' : 'all';
 
         Team::create([
-            'team_id'       => $teamId,
-            'name'          => trim((string) $request->input('name')),
-            'position'      => trim((string) $request->input('position', '')),
-            'phone'         => trim((string) $request->input('phone', '')),
-            'jobdesk'       => trim((string) $request->input('jobdesk', '')),
-            'education'     => trim((string) $request->input('education', '')),
-            'start_date'    => $request->input('start_date') ?: null,
-            'end_date'      => $request->input('end_date') ?: null,
-            'whatsapp'      => trim((string) $request->input('whatsapp', '')),
-            'domicile'      => trim((string) $request->input('domicile', '')),
-            'email'         => trim((string) $request->input('email', '')),
-            'password'      => Hash::make($pass !== '' ? $pass : 'hvm12345'),
-            'role'          => $role,
-            'allowed_pages' => $allowedPages,
-            'status'        => $status,
-            'photo'         => $photo,
-            'id_card'       => $idCard,
+            'team_id'             => $teamId,
+            'name'                => trim((string) $request->input('name')),
+            'position'            => trim((string) $request->input('position', '')),
+            'phone'               => trim((string) $request->input('phone', '')),
+            'jobdesk'             => trim((string) $request->input('jobdesk', '')),
+            'education'           => trim((string) $request->input('education', '')),
+            'start_date'          => $request->input('start_date') ?: null,
+            'end_date'            => $request->input('end_date') ?: null,
+            'whatsapp'            => trim((string) $request->input('whatsapp', '')),
+            'domicile'            => trim((string) $request->input('domicile', '')),
+            'email'               => trim((string) $request->input('email', '')),
+            'password'            => Hash::make($pass !== '' ? $pass : 'hvm12345'),
+            'role'                => $role,
+            'allowed_pages'       => $allowedPages,
+            'client_access_scope' => $clientScope,
+            'allowed_clients'     => $allowedClients,
+            'prospect_scope'      => $prospectScope,
+            'status'              => $status,
+            'photo'               => $photo,
+            'id_card'             => $idCard,
         ]);
 
         return redirect()->route('teams.index')->with('popup', 'Anggota tim berhasil ditambahkan!');
@@ -133,8 +143,16 @@ class TeamController extends Controller
 
         if ($role === 'super_admin') {
             $data['allowed_pages'] = null;
+            $data['client_access_scope'] = 'all';
+            $data['allowed_clients'] = [];
+            $data['prospect_scope'] = 'all';
         } elseif ($request->boolean('allowed_pages_submitted')) {
             $data['allowed_pages'] = PageAccess::sanitize((array) $request->input('allowed_pages', []));
+            $data['client_access_scope'] = $request->input('client_access_scope') === 'selected' ? 'selected' : 'all';
+            $data['allowed_clients'] = $data['client_access_scope'] === 'selected'
+                ? array_values(array_unique(array_filter(array_map('strval', (array) $request->input('allowed_clients', [])))))
+                : [];
+            $data['prospect_scope'] = $request->input('prospect_scope') === 'own' ? 'own' : 'all';
         }
 
         $newPass = trim((string) $request->input('password', ''));

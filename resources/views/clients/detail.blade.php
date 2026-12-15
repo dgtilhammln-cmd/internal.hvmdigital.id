@@ -368,6 +368,23 @@ html[data-theme="light"] .cd-pill.red { background:#fee2e2; border-color:#fecaca
             <div class="cd-kv-val cd-view-only">{{ $data->notes ?: '-' }}</div>
             <textarea class="cd-inp cd-edit-only" name="notes" rows="2" placeholder="Catatan umum / akses">{{ $data->notes }}</textarea>
         </div>
+        @if($isSuper && isset($restrictedTeams) && $restrictedTeams->count())
+            <div class="cd-kv cd-edit-only" style="margin-top:10px;">
+                <input type="hidden" name="visible_teams_submitted" value="1">
+                <div class="cd-kv-head">
+                    <div class="cd-kv-lbl"><svg class="cd-kv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> Tampilkan Client Ini ke Akun Terbatas (BD)</div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+                    @foreach($restrictedTeams as $rt)
+                        @php $hasVis = is_array($rt->allowed_clients) && in_array((string) $data->client_id, array_map('strval', $rt->allowed_clients), true); @endphp
+                        <label style="display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid var(--card-border);background:var(--card-bg);font-size:0.74rem;font-weight:600;cursor:pointer;">
+                            <input type="checkbox" name="visible_to_teams[]" value="{{ $rt->team_id }}" {{ $hasVis ? 'checked' : '' }} style="accent-color:#b8f83b;">
+                            <span>{{ $rt->name }}</span>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
+        @endif
     </div>
 </div>
 

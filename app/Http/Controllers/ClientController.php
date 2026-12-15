@@ -22,7 +22,16 @@ class ClientController extends Controller
         $status  = trim((string) $request->query('status', ''));
         $picFilter = trim((string) $request->query('pic', ''));
 
+        $allowedIds = Team::allowedClientIdsForSession($request);
+
         $q = Client::query();
+        if ($allowedIds !== null) {
+            if (empty($allowedIds)) {
+                $q->whereRaw('1 = 0');
+            } else {
+                $q->whereIn('client_id', $allowedIds);
+            }
+        }
         if ($search !== '') {
             $q->where(function ($sub) use ($search) {
                 $sub->where('company_name', 'like', "%$search%")
@@ -42,14 +51,23 @@ class ClientController extends Controller
 
         $clients = $q->orderByDesc('created_at')->get();
 
-        $totalClients     = Client::count();
-        $activeClients    = Client::where('status', 'Active')->count();
-        $expiringSoon     = Client::where('status', 'Active')
+        $baseStats = Client::query();
+        if ($allowedIds !== null) {
+            if (empty($allowedIds)) {
+                $baseStats->whereRaw('1 = 0');
+            } else {
+                $baseStats->whereIn('client_id', $allowedIds);
+            }
+        }
+
+        $totalClients     = (clone $baseStats)->count();
+        $activeClients    = (clone $baseStats)->where('status', 'Active')->count();
+        $expiringSoon     = (clone $baseStats)->where('status', 'Active')
             ->whereNotNull('contract_end')
             ->where('contract_end', '!=', '0000-00-00')
             ->whereBetween('contract_end', [date('Y-m-d'), date('Y-m-d', strtotime('+30 days'))])
             ->count();
-        $suspendedClients = Client::where('status', '!=', 'Active')->count();
+        $suspendedClients = (clone $baseStats)->where('status', '!=', 'Active')->count();
 
         $maxId  = Client::selectRaw('MAX(CAST(client_id AS UNSIGNED)) AS m')->value('m');
         $autoId = str_pad(((int) $maxId) + 1, 4, '0', STR_PAD_LEFT);
@@ -76,17 +94,26 @@ class ClientController extends Controller
 
     public function detailPage(Request $request, string $id): View
     {
+        if (!Team::canAccessClient($request, $id)) {
+            abort(403, 'Anda tidak memiliki akses ke client ini.');
+        }
         $detail = $this->buildClientDetailData($request, $id);
         $detail['isSuper'] = $request->session()->get('role') === 'super_admin';
         $detail['teams'] = Team::orderBy('name')->pluck('name')->all();
         $picName = trim((string) ($detail['data']->pic_team ?? ''));
         $photo = $picName !== '' ? Team::where('name', $picName)->value('photo') : null;
         $detail['picTeamPhoto'] = $photo ? (str_starts_with($photo, '/') || str_starts_with($photo, 'http') ? $photo : '/uploads/teams/' . ltrim($photo, '/')) : null;
+        $detail['restrictedTeams'] = $detail['isSuper']
+            ? Team::where('client_access_scope', 'selected')->where('role', '!=', 'super_admin')->orderBy('name')->get(['team_id', 'name', 'allowed_clients'])
+            : collect();
         return view('clients.detail', $detail);
     }
 
     public function show(Request $request, string $id): JsonResponse
     {
+        if (!Team::canAccessClient($request, $id)) {
+            abort(403, 'Anda tidak memiliki akses ke client ini.');
+        }
         return response()->json($this->buildClientDetailData($request, $id));
     }
 
@@ -216,6 +243,9 @@ class ClientController extends Controller
 
     public function update(Request $request, string $id): RedirectResponse
     {
+        if (!Team::canAccessClient($request, $id)) {
+            abort(403, 'Anda tidak memiliki akses ke client ini.');
+        }
         $client  = Client::findOrFail($id);
         $payload = $this->buildClientPayload($request);
 
@@ -226,6 +256,20 @@ class ClientController extends Controller
 
         $client->update($payload);
 
+        if ($request->session()->get('role') === 'super_admin' && $request->boolean('visible_teams_submitted')) {
+            $grantIds = array_map('strval', (array) $request->input('visible_to_teams', []));
+            $restricted = Team::where('client_access_scope', 'selected')->where('role', '!=', 'super_admin')->get();
+            foreach ($restricted as $rt) {
+                $cur = is_array($rt->allowed_clients) ? array_map('strval', $rt->allowed_clients) : [];
+                if (in_array((string) $rt->team_id, $grantIds, true)) {
+                    if (!in_array((string) $id, $cur, true)) $cur[] = (string) $id;
+                } else {
+                    $cur = array_values(array_filter($cur, fn($cid) => $cid !== (string) $id));
+                }
+                $rt->update(['allowed_clients' => array_values(array_unique($cur))]);
+            }
+        }
+
         if ($request->input('redirect_to') === 'detail') {
             return redirect()->route('clients.detail', $id)->with('popup', 'Data client berhasil diperbarui!');
         }
@@ -233,8 +277,11 @@ class ClientController extends Controller
         return redirect()->route('clients.index')->with('popup', 'Data client berhasil diperbarui!');
     }
 
-    public function destroy(string $id): RedirectResponse
+    public function destroy(Request $request, string $id): RedirectResponse
     {
+        if (!Team::canAccessClient($request, $id)) {
+            abort(403, 'Anda tidak memiliki akses ke client ini.');
+        }
         $client = Client::find($id);
         if ($client && !empty($client->logo_path)) {
             $fp = public_path(ltrim($client->logo_path, '/'));
@@ -248,6 +295,9 @@ class ClientController extends Controller
 
     public function addLegalDoc(Request $request, string $id): JsonResponse
     {
+        if (!Team::canAccessClient($request, $id)) {
+            abort(403, 'Anda tidak memiliki akses ke client ini.');
+        }
         $client = Client::findOrFail($id);
         $docs   = json_decode((string) ($client->legal_docs ?? '[]'), true);
         if (!is_array($docs)) $docs = [];
@@ -298,8 +348,11 @@ class ClientController extends Controller
         return response()->json(['ok' => true, 'doc' => $doc]);
     }
 
-    public function deleteLegalDoc(string $id, string $docId): JsonResponse
+    public function deleteLegalDoc(Request $request, string $id, string $docId): JsonResponse
     {
+        if (!Team::canAccessClient($request, $id)) {
+            abort(403, 'Anda tidak memiliki akses ke client ini.');
+        }
         $client = Client::findOrFail($id);
         $docs   = json_decode((string) ($client->legal_docs ?? '[]'), true);
         if (!is_array($docs)) $docs = [];

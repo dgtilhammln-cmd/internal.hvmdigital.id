@@ -200,6 +200,39 @@
                         @endforeach
                     </div>
                 </div>
+                <div class="f-grp full" id="tmDataScopeBox" style="border-top:1px solid var(--divider);padding-top:12px;">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+                        <div>
+                            <label>Akses Data Client</label>
+                            <select name="client_access_scope" id="tm_client_scope" class="f-inp" onchange="toggleClientScopeBox()">
+                                <option value="all">Semua Client (Default)</option>
+                                <option value="selected">Hanya Client Terpilih (BD / Terbatas)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Akses Data Prospek</label>
+                            <select name="prospect_scope" id="tm_prospect_scope" class="f-inp">
+                                <option value="all">Semua Prospek</option>
+                                <option value="own">Hanya Prospek Milik Sendiri (PIC Tim)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="tmAllowedClientsWrap" style="display:none;background:var(--pill-bg);border:1px solid var(--card-border);border-radius:14px;padding:10px 12px;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                            <span style="font-size:0.7rem;font-weight:800;text-transform:uppercase;color:var(--text-muted);">Pilih Client yang Boleh Dilihat</span>
+                            <input type="text" id="tmClientSearch" placeholder="Cari client..." oninput="filterClientChecks(this.value)" style="background:var(--card-bg);border:1px solid var(--card-border);border-radius:999px;padding:4px 10px;font-size:0.72rem;color:var(--text);outline:none;width:160px;">
+                        </div>
+                        <div id="tmClientsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:6px;max-height:165px;overflow-y:auto;">
+                            @foreach($allClients as $ac)
+                                <label class="tm-client-lbl" data-name="{{ strtolower($ac->company_name . ' ' . $ac->client_id) }}" style="display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:10px;border:1px solid var(--card-border);background:var(--card-bg);cursor:pointer;font-size:0.72rem;font-weight:600;color:var(--text);text-transform:none;">
+                                    <input type="checkbox" name="allowed_clients[]" value="{{ $ac->client_id }}" class="tm-client-chk" style="accent-color:#b8f83b;width:14px;height:14px;flex-shrink:0;">
+                                    <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">#{{ $ac->client_id }} {{ $ac->company_name }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                        <div style="font-size:0.66rem;color:var(--text-muted);margin-top:6px;">Kosongkan semua jika tim BD baru tidak boleh melihat client deal sebelumnya.</div>
+                    </div>
+                </div>
                 <div class="f-grp full"><label>Job Description</label><textarea name="jobdesk" id="tm_job" class="f-inp" rows="3"></textarea></div>
             </div>
             <button type="submit" class="btn-prim" style="width:100%;justify-content:center;margin-top:16px;"><i class="fa-solid fa-floppy-disk"></i> Simpan Data</button>
@@ -347,6 +380,10 @@ function openTeamModal() {
     document.getElementById('teamForm').reset();
     document.getElementById('tm_id').value = '{{ $nextId }}';
     setPageChecks('default');
+    document.getElementById('tm_client_scope').value = 'all';
+    document.getElementById('tm_prospect_scope').value = 'all';
+    setClientChecks([]);
+    toggleClientScopeBox();
     syncPageAccessRoleState();
     document.getElementById('teamModal').classList.add('active');
 }
@@ -370,13 +407,38 @@ function editTeam(t) {
     document.getElementById('tm_job').value = t.jobdesk || '';
     if (t.role === 'super_admin') {
         setPageChecks('all');
-    } else if (Array.isArray(t.allowed_pages)) {
-        setPageChecks('list', t.allowed_pages);
+        document.getElementById('tm_client_scope').value = 'all';
+        document.getElementById('tm_prospect_scope').value = 'all';
+        setClientChecks([]);
     } else {
-        setPageChecks('default');
+        if (Array.isArray(t.allowed_pages)) {
+            setPageChecks('list', t.allowed_pages);
+        } else {
+            setPageChecks('default');
+        }
+        document.getElementById('tm_client_scope').value = t.client_access_scope || 'all';
+        document.getElementById('tm_prospect_scope').value = t.prospect_scope || 'all';
+        setClientChecks(Array.isArray(t.allowed_clients) ? t.allowed_clients : []);
     }
+    toggleClientScopeBox();
     syncPageAccessRoleState();
     document.getElementById('teamModal').classList.add('active');
+}
+function setClientChecks(ids) {
+    const set = new Set((ids || []).map(String));
+    document.querySelectorAll('.tm-client-chk').forEach(chk => { chk.checked = set.has(String(chk.value)); });
+}
+function toggleClientScopeBox() {
+    const isSel = document.getElementById('tm_client_scope')?.value === 'selected';
+    const wrap = document.getElementById('tmAllowedClientsWrap');
+    if (wrap) wrap.style.display = isSel ? 'block' : 'none';
+}
+function filterClientChecks(q) {
+    const term = String(q || '').trim().toLowerCase();
+    document.querySelectorAll('.tm-client-lbl').forEach(lbl => {
+        const nm = lbl.getAttribute('data-name') || '';
+        lbl.style.display = (!term || nm.includes(term)) ? 'flex' : 'none';
+    });
 }
 function viewDetail(t) {
     document.getElementById('vdTitle').textContent = t.name + ' (#' + t.team_id + ')';
