@@ -7,6 +7,7 @@ use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Prospect;
+use App\Models\Team;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,28 @@ class InvoiceController extends Controller
         $search = trim((string) $request->query('q', ''));
         $status = trim((string) $request->query('status', ''));
 
-        $q = Invoice::query();
+        $allowedIds = Team::allowedClientIdsForSession($request);
+        $allowedCompanies = Team::allowedClientCompaniesForSession($request);
+
+        $applyInvScope = function ($query) use ($allowedIds, $allowedCompanies) {
+            if ($allowedIds !== null) {
+                if (empty($allowedIds) && empty($allowedCompanies)) {
+                    $query->whereRaw('1 = 0');
+                } else {
+                    $query->where(function ($sub) use ($allowedIds, $allowedCompanies) {
+                        if (!empty($allowedIds)) {
+                            $sub->whereIn('client_ref_id', $allowedIds);
+                        }
+                        if (!empty($allowedCompanies)) {
+                            $sub->orWhereIn('client_name', $allowedCompanies);
+                        }
+                    });
+                }
+            }
+            return $query;
+        };
+
+        $q = $applyInvScope(Invoice::query());
         if ($search !== '') {
             $q->where(function ($sub) use ($search) {
                 $sub->where('inv_no', 'like', "%$search%")
@@ -33,13 +55,20 @@ class InvoiceController extends Controller
 
         $invoices = $q->orderByDesc('inv_date')->orderByDesc('created_at')->get();
         $banks    = BankAccount::orderBy('id')->get();
-        $clients  = Client::orderBy('company_name')->get(['client_id', 'company_name', 'email']);
-        $prospects = Prospect::orderBy('company_name')->get(['id', 'company_name']);
+        $clientsQ = Client::orderBy('company_name');
+        if ($allowedIds !== null) {
+            empty($allowedIds) ? $clientsQ->whereRaw('1 = 0') : $clientsQ->whereIn('client_id', $allowedIds);
+        }
+        $clients  = $clientsQ->get(['client_id', 'company_name', 'email']);
+        $prospects = Team::isOwnProspectsOnly($request)
+            ? Prospect::where('pic_team', (string) $request->session()->get('admin', ''))->orderBy('company_name')->get(['id', 'company_name'])
+            : Prospect::orderBy('company_name')->get(['id', 'company_name']);
 
-        $totalInvoices = Invoice::count();
-        $unpaidTotal   = (int) Invoice::whereIn('status', ['Pending', 'Overdue'])->sum('total');
-        $paidTotal     = (int) Invoice::where('status', 'Lunas')->sum('total');
-        $dpCount       = Invoice::whereIn('status', ['DP', 'Pelunasan'])->count();
+        $baseStats     = $applyInvScope(Invoice::query());
+        $totalInvoices = (clone $baseStats)->count();
+        $unpaidTotal   = (int) (clone $baseStats)->whereIn('status', ['Pending', 'Overdue'])->sum('total');
+        $paidTotal     = (int) (clone $baseStats)->where('status', 'Lunas')->sum('total');
+        $dpCount       = (clone $baseStats)->whereIn('status', ['DP', 'Pelunasan'])->count();
 
         $nextNo = $this->generateNextNo(date('Y-m-d'));
 
@@ -125,6 +154,7 @@ class InvoiceController extends Controller
     public function updateStatus(Request $request, string $id): RedirectResponse
     {
         $inv = Invoice::findOrFail($id);
+        if (!Team::canAccessInvoice($request, $inv)) abort(403);
         $prevStatus = $inv->status;
         $newStatus  = (string) $request->input('status', 'Pending');
         $inv->update(['status' => $newStatus]);
@@ -139,15 +169,18 @@ class InvoiceController extends Controller
         return redirect()->route('invoice.index')->with('popup', "Status invoice {$inv->inv_no} diperbarui!" . $syncedMsg);
     }
 
-    public function destroy(string $id): RedirectResponse
+    public function destroy(Request $request, string $id): RedirectResponse
     {
-        Invoice::where('id', $id)->delete();
+        $inv = Invoice::findOrFail($id);
+        if (!Team::canAccessInvoice($request, $inv)) abort(403);
+        $inv->delete();
         return redirect()->route('invoice.index')->with('popup', 'Invoice dihapus.');
     }
 
-    public function pdf(string $id): View
+    public function pdf(Request $request, string $id): View
     {
         $invoice = Invoice::findOrFail($id);
+        if (!Team::canAccessInvoice($request, $invoice)) abort(403);
         $items   = json_decode((string) ($invoice->items_json ?? '[]'), true) ?: [];
         return view('invoice.pdf', compact('invoice', 'items'));
     }
@@ -155,6 +188,7 @@ class InvoiceController extends Controller
     public function duplicate(Request $request, string $id): RedirectResponse
     {
         $src  = Invoice::findOrFail($id);
+        if (!Team::canAccessInvoice($request, $src)) abort(403);
         $mode = (string) $request->input('mode', 'copy');
 
         $newId  = 'inv_' . substr(md5(uniqid('', true)), 0, 12);
@@ -178,9 +212,22 @@ class InvoiceController extends Controller
         return redirect()->route('invoice.index')->with('popup', "Invoice $newNo berhasil dibuat!");
     }
 
-    public function export(): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function export(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
     {
-        $rows = Invoice::orderByDesc('inv_date')->get();
+        $allowedIds = Team::allowedClientIdsForSession($request);
+        $allowedCompanies = Team::allowedClientCompaniesForSession($request);
+        $q = Invoice::orderByDesc('inv_date');
+        if ($allowedIds !== null) {
+            if (empty($allowedIds) && empty($allowedCompanies)) {
+                $q->whereRaw('1 = 0');
+            } else {
+                $q->where(function ($sub) use ($allowedIds, $allowedCompanies) {
+                    if (!empty($allowedIds)) $sub->whereIn('client_ref_id', $allowedIds);
+                    if (!empty($allowedCompanies)) $sub->orWhereIn('client_name', $allowedCompanies);
+                });
+            }
+        }
+        $rows = $q->get();
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
             fputcsv($out, ['No. Invoice', 'Klien', 'Layanan', 'Tanggal', 'Jatuh Tempo', 'Subtotal', 'PPN %', 'PPh %', 'Total', 'Jenis Bayar', 'Status']);

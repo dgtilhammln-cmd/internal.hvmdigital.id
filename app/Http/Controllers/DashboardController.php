@@ -34,14 +34,29 @@ class DashboardController extends Controller
         ];
         $monthLabel = $monthNames[$selectedMonth] ?? date('F');
 
+        $allowedClientIds = Team::allowedClientIdsForSession($request);
+        $allowedCompanies = Team::allowedClientCompaniesForSession($request);
+        $payScope = function ($query) use ($allowedCompanies) {
+            if ($allowedCompanies !== null) {
+                empty($allowedCompanies) ? $query->whereRaw('1 = 0') : $query->whereIn('company_name', $allowedCompanies);
+            }
+            return $query;
+        };
+        $clientScope = function ($query) use ($allowedClientIds) {
+            if ($allowedClientIds !== null) {
+                empty($allowedClientIds) ? $query->whereRaw('1 = 0') : $query->whereIn('client_id', $allowedClientIds);
+            }
+            return $query;
+        };
+
         $monthlyTarget = 40000000.0;
-        $achieved = (float) Payment::whereYear('payment_date', $selectedYear)
-            ->whereMonth('payment_date', (int) $selectedMonth)
+        $achieved = (float) $payScope(Payment::whereYear('payment_date', $selectedYear)
+            ->whereMonth('payment_date', (int) $selectedMonth))
             ->sum('amount');
 
         $prevDate = Carbon::createFromDate($selectedYear, (int) $selectedMonth, 1)->subMonth();
-        $prevAchieved = (float) Payment::whereYear('payment_date', $prevDate->year)
-            ->whereMonth('payment_date', $prevDate->month)
+        $prevAchieved = (float) $payScope(Payment::whereYear('payment_date', $prevDate->year)
+            ->whereMonth('payment_date', $prevDate->month))
             ->sum('amount');
         $revDiffPct = $prevAchieved > 0
             ? round((($achieved - $prevAchieved) / $prevAchieved) * 100, 2)
@@ -80,19 +95,28 @@ class DashboardController extends Controller
         }
 
         // Clients & Deals
-        $newClients = Client::whereYear('created_at', $selectedYear)
-            ->whereMonth('created_at', (int) $selectedMonth)
+        $newClients = $clientScope(Client::whereYear('created_at', $selectedYear)
+            ->whereMonth('created_at', (int) $selectedMonth))
             ->count();
+
+        $hiddenCompanies = Team::hiddenClientCompaniesForSession($request);
+        $ownProspectsOnly = Team::isOwnProspectsOnly($request);
 
         $prospectDeals = 0;
         if (Schema::hasTable('prospects')) {
-            $prospectDeals = DB::table('prospects')
+            $pq = DB::table('prospects')
                 ->where(function ($q) {
                     $q->where('status', 'Deal')->orWhere('deal_status', 'Deal');
                 })
                 ->whereYear('updated_at', $selectedYear)
-                ->whereMonth('updated_at', (int) $selectedMonth)
-                ->count();
+                ->whereMonth('updated_at', (int) $selectedMonth);
+            if ($ownProspectsOnly) {
+                $pq->where('pic_team', $userName);
+            }
+            if (!empty($hiddenCompanies)) {
+                $pq->whereNotIn('company_name', $hiddenCompanies);
+            }
+            $prospectDeals = $pq->count();
         }
         $dealsCount = max($newClients, $prospectDeals);
 
@@ -101,10 +125,22 @@ class DashboardController extends Controller
         $upcomingMeetings = collect();
         $calendarEvents   = [];
 
+        $applyEventScope = function ($query) use ($hiddenCompanies, $ownProspectsOnly, $userName) {
+            if (!empty($hiddenCompanies)) {
+                $query->where(function ($q) use ($hiddenCompanies) {
+                    $q->whereNull('target_name')->orWhereNotIn('target_name', $hiddenCompanies);
+                });
+            }
+            if ($ownProspectsOnly && $userName !== '') {
+                $query->where('teams_involved', 'like', '%' . $userName . '%');
+            }
+            return $query;
+        };
+
         if (Schema::hasTable('events')) {
-            $meetingsDone = DB::table('events')
+            $meetingsDone = $applyEventScope(DB::table('events')
                 ->whereYear('event_date', $selectedYear)
-                ->whereMonth('event_date', (int) $selectedMonth)
+                ->whereMonth('event_date', (int) $selectedMonth))
                 ->count();
 
             $dateFrom = date('Y-m-d', strtotime('-1 day'));
@@ -114,31 +150,19 @@ class DashboardController extends Controller
                 ['id', 'title', 'target_name', 'event_date', 'time_start', 'meeting_mode', 'location'],
                 $evCols
             ));
-            $upcomingMeetings = DB::table('events')
-                ->whereBetween('event_date', [$dateFrom, $dateTo])
+            $upcomingMeetings = $applyEventScope(DB::table('events')
+                ->whereBetween('event_date', [$dateFrom, $dateTo]))
                 ->orderBy('event_date')
                 ->orderBy('time_start')
                 ->limit(4)
                 ->get($select);
 
-            $calendarEvents = DB::table('events')
+            $calendarEvents = $applyEventScope(DB::table('events'))
                 ->orderBy('event_date')
                 ->orderBy('time_start')
                 ->get()
                 ->toArray();
         }
-
-        $allowedClientIds = Team::allowedClientIdsForSession($request);
-        $clientScope = function ($query) use ($allowedClientIds) {
-            if ($allowedClientIds !== null) {
-                if (empty($allowedClientIds)) {
-                    $query->whereRaw('1 = 0');
-                } else {
-                    $query->whereIn('client_id', $allowedClientIds);
-                }
-            }
-            return $query;
-        };
 
         $expiringClients = $clientScope(Client::whereNotNull('contract_end'))
             ->get(['client_id', 'company_name', 'contract_end'])
@@ -174,7 +198,7 @@ class DashboardController extends Controller
         }
         $startDay = $endDay->copy()->subDays(6);
 
-        $dailyIn = Payment::whereBetween('payment_date', [$startDay->format('Y-m-d'), $endDay->format('Y-m-d')])
+        $dailyIn = $payScope(Payment::whereBetween('payment_date', [$startDay->format('Y-m-d'), $endDay->format('Y-m-d')]))
             ->selectRaw('payment_date AS d, COALESCE(SUM(amount), 0) AS total')
             ->groupBy('payment_date')
             ->pluck('total', 'd');
@@ -234,6 +258,19 @@ class DashboardController extends Controller
         $q = DB::table('events')
             ->whereYear('event_date', $y)
             ->whereMonth('event_date', $m);
+
+        $hiddenCompanies = Team::hiddenClientCompaniesForSession($request);
+        if (!empty($hiddenCompanies)) {
+            $q->where(function ($sub) use ($hiddenCompanies) {
+                $sub->whereNull('target_name')->orWhereNotIn('target_name', $hiddenCompanies);
+            });
+        }
+        if (Team::isOwnProspectsOnly($request)) {
+            $actor = (string) $request->session()->get('admin', '');
+            if ($actor !== '') {
+                $q->where('teams_involved', 'like', '%' . $actor . '%');
+            }
+        }
 
         if (!$isGallery) {
             $q->whereNotNull('location')->whereRaw("TRIM(location) != ''");

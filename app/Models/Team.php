@@ -61,6 +61,51 @@ class Team extends Model
         return $allowed === null || in_array((string) $clientId, $allowed, true);
     }
 
+    /**
+     * Returns null if user can see ALL clients' financial/invoice data,
+     * or an array of allowed company_name strings if scope === 'selected'.
+     */
+    public static function allowedClientCompaniesForSession(Request $request): ?array
+    {
+        $ids = self::allowedClientIdsForSession($request);
+        if ($ids === null) {
+            return null;
+        }
+        if (empty($ids)) {
+            return [];
+        }
+        return Client::whereIn('client_id', $ids)->pluck('company_name')->filter()->values()->all();
+    }
+
+    /**
+     * Returns company names of clients hidden from the current restricted session.
+     */
+    public static function hiddenClientCompaniesForSession(Request $request): array
+    {
+        $ids = self::allowedClientIdsForSession($request);
+        if ($ids === null) {
+            return [];
+        }
+        $q = Client::query();
+        if (!empty($ids)) {
+            $q->whereNotIn('client_id', $ids);
+        }
+        return $q->pluck('company_name')->filter()->values()->all();
+    }
+
+    public static function canAccessInvoice(Request $request, Invoice $inv): bool
+    {
+        $ids = self::allowedClientIdsForSession($request);
+        if ($ids === null) {
+            return true;
+        }
+        if (!empty($inv->client_ref_id) && in_array((string) $inv->client_ref_id, $ids, true)) {
+            return true;
+        }
+        $companies = self::allowedClientCompaniesForSession($request) ?? [];
+        return in_array((string) $inv->client_name, $companies, true);
+    }
+
     public static function isOwnProspectsOnly(Request $request): bool
     {
         if ($request->session()->get('role') === 'super_admin') {

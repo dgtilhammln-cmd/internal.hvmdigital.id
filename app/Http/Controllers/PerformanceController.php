@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Client;
 use App\Models\Payment;
 use App\Models\Spending;
+use App\Models\Team;
 use DateInterval;
 use DatePeriod;
 use DateTime;
@@ -32,13 +33,28 @@ class PerformanceController extends Controller
             $endDate   = date('Y-m-t', strtotime("$endY-$endM-01"));
         }
 
+        $allowedIds = Team::allowedClientIdsForSession($request);
+        $allowedCompanies = Team::allowedClientCompaniesForSession($request);
+        $payScope = function ($query) use ($allowedCompanies) {
+            if ($allowedCompanies !== null) {
+                empty($allowedCompanies) ? $query->whereRaw('1 = 0') : $query->whereIn('company_name', $allowedCompanies);
+            }
+            return $query;
+        };
+        $clientScope = function ($query) use ($allowedIds) {
+            if ($allowedIds !== null) {
+                empty($allowedIds) ? $query->whereRaw('1 = 0') : $query->whereIn('client_id', $allowedIds);
+            }
+            return $query;
+        };
+
         // Aggregated monthly queries (6 queries total instead of 4 * N months)
-        $payMonthly = Payment::whereBetween('payment_date', [$startDate, $endDate])
+        $payMonthly = $payScope(Payment::whereBetween('payment_date', [$startDate, $endDate]))
             ->selectRaw("DATE_FORMAT(payment_date, '%Y-%m') AS ym, COALESCE(SUM(amount), 0) AS total")
             ->groupBy('ym')
             ->pluck('total', 'ym');
 
-        $payTypes = Payment::whereBetween('payment_date', [$startDate, $endDate])
+        $payTypes = $payScope(Payment::whereBetween('payment_date', [$startDate, $endDate]))
             ->selectRaw("DATE_FORMAT(payment_date, '%Y-%m') AS ym, payment_type, COUNT(*) AS cnt")
             ->groupBy('ym', 'payment_type')
             ->get()
@@ -49,7 +65,7 @@ class PerformanceController extends Controller
             ->groupBy('ym')
             ->pluck('total', 'ym');
 
-        $clientMonthly = Client::whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
+        $clientMonthly = $clientScope(Client::whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59']))
             ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') AS ym, COUNT(*) AS cnt")
             ->groupBy('ym')
             ->pluck('cnt', 'ym');
@@ -108,10 +124,10 @@ class PerformanceController extends Controller
             }
         }
 
-        $rtActive  = Client::where('status', 'Active')->count();
-        $rtSuspend = Client::where(function ($q) {
+        $rtActive  = $clientScope(Client::where('status', 'Active'))->count();
+        $rtSuspend = $clientScope(Client::where(function ($q) {
             $q->where('status', 'Suspended')->orWhere('contract_end', '<', now());
-        })->count();
+        }))->count();
 
         $totalProfit  = $totalOmzet - $totalExpense;
         $avgMargin    = $totalOmzet > 0 ? round(($totalProfit / $totalOmzet) * 100, 1) : 0;

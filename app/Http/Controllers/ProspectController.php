@@ -22,10 +22,14 @@ class ProspectController extends Controller
 
         $ownOnly = Team::isOwnProspectsOnly($request);
         $actorName = (string) $request->session()->get('admin', '');
+        $hiddenCompanies = Team::hiddenClientCompaniesForSession($request);
 
         $q = Prospect::query();
         if ($ownOnly) {
             $q->where('pic_team', $actorName);
+        }
+        if (!empty($hiddenCompanies)) {
+            $q->whereNotIn('company_name', $hiddenCompanies);
         }
         if ($search !== '') {
             $q->where(function ($sub) use ($search) {
@@ -44,6 +48,9 @@ class ProspectController extends Controller
         $baseStats = Prospect::query();
         if ($ownOnly) {
             $baseStats->where('pic_team', $actorName);
+        }
+        if (!empty($hiddenCompanies)) {
+            $baseStats->whereNotIn('company_name', $hiddenCompanies);
         }
         $totalProspects = (clone $baseStats)->count();
         $negotiating    = (clone $baseStats)->whereIn('status', ['Follow Up', 'Negotiation'])->count();
@@ -70,8 +77,8 @@ class ProspectController extends Controller
     public function detailPage(Request $request, int $id): View
     {
         $prospect = Prospect::findOrFail($id);
-        if (Team::isOwnProspectsOnly($request) && $prospect->pic_team !== (string) $request->session()->get('admin', '')) {
-            abort(403, 'Anda hanya dapat mengakses prospek milik Anda sendiri.');
+        if (!$this->canAccessProspect($request, $prospect)) {
+            abort(403, 'Anda tidak memiliki akses ke prospek ini.');
         }
         $teams = Team::orderBy('name')->pluck('name')->all();
         $picName = trim((string) ($prospect->pic_team ?? ''));
@@ -132,8 +139,8 @@ class ProspectController extends Controller
     public function update(Request $request, int $id): RedirectResponse
     {
         $prospect = Prospect::findOrFail($id);
-        if (Team::isOwnProspectsOnly($request) && $prospect->pic_team !== (string) $request->session()->get('admin', '')) {
-            abort(403, 'Anda hanya dapat mengedit prospek milik Anda sendiri.');
+        if (!$this->canAccessProspect($request, $prospect)) {
+            abort(403, 'Anda tidak memiliki akses ke prospek ini.');
         }
         $prospect->update([
             'company_name' => trim((string) $request->input('company_name')),
@@ -160,7 +167,7 @@ class ProspectController extends Controller
     public function syncToClient(Request $request, int $id): RedirectResponse
     {
         $prospect = Prospect::findOrFail($id);
-        if (Team::isOwnProspectsOnly($request) && $prospect->pic_team !== (string) $request->session()->get('admin', '')) {
+        if (!$this->canAccessProspect($request, $prospect)) {
             abort(403);
         }
 
@@ -191,7 +198,7 @@ class ProspectController extends Controller
     public function storeMeeting(Request $request, int $id): RedirectResponse
     {
         $prospect = Prospect::findOrFail($id);
-        if (Team::isOwnProspectsOnly($request) && $prospect->pic_team !== (string) $request->session()->get('admin', '')) {
+        if (!$this->canAccessProspect($request, $prospect)) {
             abort(403);
         }
         if (!Schema::hasTable('events')) {
@@ -249,10 +256,22 @@ class ProspectController extends Controller
     public function destroy(Request $request, int $id): RedirectResponse
     {
         $prospect = Prospect::findOrFail($id);
-        if (Team::isOwnProspectsOnly($request) && $prospect->pic_team !== (string) $request->session()->get('admin', '')) {
+        if (!$this->canAccessProspect($request, $prospect)) {
             abort(403);
         }
         $prospect->delete();
         return redirect()->route('prospects.index')->with('popup', 'Prospek berhasil dihapus.');
+    }
+
+    private function canAccessProspect(Request $request, Prospect $prospect): bool
+    {
+        if (Team::isOwnProspectsOnly($request) && $prospect->pic_team !== (string) $request->session()->get('admin', '')) {
+            return false;
+        }
+        $hiddenCompanies = Team::hiddenClientCompaniesForSession($request);
+        if (!empty($hiddenCompanies) && in_array((string) $prospect->company_name, $hiddenCompanies, true)) {
+            return false;
+        }
+        return true;
     }
 }

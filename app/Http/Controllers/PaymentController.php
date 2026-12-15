@@ -7,6 +7,7 @@ use App\Models\FinanceAuditLog;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Spending;
+use App\Models\Team;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,8 +29,21 @@ class PaymentController extends Controller
         $filterMin   = is_numeric($request->query('amin')) ? (int) $request->query('amin') : '';
         $filterMax   = is_numeric($request->query('amax')) ? (int) $request->query('amax') : '';
 
+        $allowedIds = Team::allowedClientIdsForSession($request);
+        $allowedCompanies = Team::allowedClientCompaniesForSession($request);
+        $payScope = function ($query) use ($allowedCompanies) {
+            if ($allowedCompanies !== null) {
+                if (empty($allowedCompanies)) {
+                    $query->whereRaw('1 = 0');
+                } else {
+                    $query->whereIn('company_name', $allowedCompanies);
+                }
+            }
+            return $query;
+        };
+
         // Single-pass aggregate stats
-        $payAgg = Payment::whereBetween('payment_date', [$dateStart, $dateEnd])
+        $payAgg = $payScope(Payment::whereBetween('payment_date', [$dateStart, $dateEnd]))
             ->selectRaw('COALESCE(SUM(amount), 0) AS total, COUNT(*) AS cnt')
             ->first();
         $expAgg = Spending::whereBetween('spending_date', [$dateStart, $dateEnd])
@@ -50,7 +64,7 @@ class PaymentController extends Controller
         $chartStart = Carbon::parse($dateEnd)->subDays(6)->format('Y-m-d');
         $effectiveChartStart = max($chartStart, $dateStart);
 
-        $dailyIn = Payment::whereBetween('payment_date', [$effectiveChartStart, $dateEnd])
+        $dailyIn = $payScope(Payment::whereBetween('payment_date', [$effectiveChartStart, $dateEnd]))
             ->selectRaw('payment_date AS d, COALESCE(SUM(amount), 0) AS total')
             ->groupBy('payment_date')
             ->pluck('total', 'd');
@@ -75,7 +89,7 @@ class PaymentController extends Controller
         }
 
         // Top 5 Clients
-        $topClients = Payment::whereBetween('payment_date', [$dateStart, $dateEnd])
+        $topClients = $payScope(Payment::whereBetween('payment_date', [$dateStart, $dateEnd]))
             ->selectRaw('company_name, SUM(amount) AS total, COUNT(*) AS trx')
             ->groupBy('company_name')
             ->orderByDesc('total')
@@ -84,7 +98,7 @@ class PaymentController extends Controller
 
         // Service Breakdown
         $serviceBreakdown = [];
-        $svcRows = Payment::whereBetween('payment_date', [$dateStart, $dateEnd])
+        $svcRows = $payScope(Payment::whereBetween('payment_date', [$dateStart, $dateEnd]))
             ->selectRaw('service_type, SUM(amount) AS total')
             ->groupBy('service_type')
             ->orderByDesc('total')
@@ -112,7 +126,7 @@ class PaymentController extends Controller
 
         // Main Table Query
         if ($view === 'income') {
-            $q = Payment::whereBetween('payment_date', [$dateStart, $dateEnd]);
+            $q = $payScope(Payment::whereBetween('payment_date', [$dateStart, $dateEnd]));
             if ($search !== '') {
                 $q->where(function ($sub) use ($search) {
                     $sub->where('payment_id', 'like', "%$search%")
@@ -140,13 +154,24 @@ class PaymentController extends Controller
         }
 
         // Autocomplete Clients & Invoices
-        $clientsData = Client::where('status', 'Active')
-            ->orderBy('company_name')
-            ->get(['email', 'company_name']);
+        $clientsQ = Client::where('status', 'Active')->orderBy('company_name');
+        if ($allowedIds !== null) {
+            empty($allowedIds) ? $clientsQ->whereRaw('1 = 0') : $clientsQ->whereIn('client_id', $allowedIds);
+        }
+        $clientsData = $clientsQ->get(['email', 'company_name']);
 
-        $invoicesData = Invoice::orderByDesc('id')
-            ->limit(200)
-            ->get(['inv_no', 'client_name', 'total', 'service_label', 'status', 'email']);
+        $invQ = Invoice::orderByDesc('id')->limit(200);
+        if ($allowedIds !== null) {
+            if (empty($allowedIds) && empty($allowedCompanies)) {
+                $invQ->whereRaw('1 = 0');
+            } else {
+                $invQ->where(function ($sub) use ($allowedIds, $allowedCompanies) {
+                    if (!empty($allowedIds)) $sub->whereIn('client_ref_id', $allowedIds);
+                    if (!empty($allowedCompanies)) $sub->orWhereIn('client_name', $allowedCompanies);
+                });
+            }
+        }
+        $invoicesData = $invQ->get(['inv_no', 'client_name', 'total', 'service_label', 'status', 'email']);
 
         return view('payment.index', compact(
             'view', 'search', 'dateStart', 'dateEnd', 'filterPtype', 'filterCat', 'filterMin', 'filterMax',
