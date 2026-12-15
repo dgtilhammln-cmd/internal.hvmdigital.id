@@ -42,11 +42,18 @@ class PaymentController extends Controller
             return $query;
         };
 
+        $expScope = function ($query) use ($allowedIds) {
+            if ($allowedIds !== null) {
+                $query->whereRaw('1 = 0');
+            }
+            return $query;
+        };
+
         // Single-pass aggregate stats
         $payAgg = $payScope(Payment::whereBetween('payment_date', [$dateStart, $dateEnd]))
             ->selectRaw('COALESCE(SUM(amount), 0) AS total, COUNT(*) AS cnt')
             ->first();
-        $expAgg = Spending::whereBetween('spending_date', [$dateStart, $dateEnd])
+        $expAgg = $expScope(Spending::whereBetween('spending_date', [$dateStart, $dateEnd]))
             ->selectRaw('COALESCE(SUM(amount), 0) AS total, COUNT(*) AS cnt')
             ->first();
 
@@ -69,7 +76,7 @@ class PaymentController extends Controller
             ->groupBy('payment_date')
             ->pluck('total', 'd');
 
-        $dailyOut = Spending::whereBetween('spending_date', [$effectiveChartStart, $dateEnd])
+        $dailyOut = $expScope(Spending::whereBetween('spending_date', [$effectiveChartStart, $dateEnd]))
             ->selectRaw('spending_date AS d, COALESCE(SUM(amount), 0) AS total')
             ->groupBy('spending_date')
             ->pluck('total', 'd');
@@ -114,7 +121,7 @@ class PaymentController extends Controller
         arsort($serviceBreakdown);
 
         // Expense Breakdown
-        $expenseBreakdown = Spending::whereBetween('spending_date', [$dateStart, $dateEnd])
+        $expenseBreakdown = $expScope(Spending::whereBetween('spending_date', [$dateStart, $dateEnd]))
             ->selectRaw('type, SUM(amount) AS total')
             ->groupBy('type')
             ->orderByDesc('total')
@@ -139,7 +146,7 @@ class PaymentController extends Controller
             if ($filterMax !== '')   $q->where('amount', '<=', $filterMax);
             $rows = $q->orderByDesc('payment_date')->get();
         } else {
-            $q = Spending::whereBetween('spending_date', [$dateStart, $dateEnd]);
+            $q = $expScope(Spending::whereBetween('spending_date', [$dateStart, $dateEnd]));
             if ($search !== '') {
                 $q->where(function ($sub) use ($search) {
                     $sub->where('detail', 'like', "%$search%")

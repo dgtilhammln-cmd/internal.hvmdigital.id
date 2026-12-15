@@ -60,7 +60,11 @@ class PerformanceController extends Controller
             ->get()
             ->groupBy('ym');
 
-        $expMonthly = Spending::whereBetween('spending_date', [$startDate, $endDate])
+        $expQuery = Spending::whereBetween('spending_date', [$startDate, $endDate]);
+        if ($allowedIds !== null) {
+            $expQuery->whereRaw('1 = 0');
+        }
+        $expMonthly = $expQuery
             ->selectRaw("DATE_FORMAT(spending_date, '%Y-%m') AS ym, COALESCE(SUM(amount), 0) AS total")
             ->groupBy('ym')
             ->pluck('total', 'ym');

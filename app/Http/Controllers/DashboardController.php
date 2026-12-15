@@ -73,9 +73,11 @@ class DashboardController extends Controller
             ? DB::table('notifications')->orderByDesc('notif_id')->limit(8)->get()
             : collect();
 
-        $expenseMonth = (float) Spending::whereYear('spending_date', $selectedYear)
-            ->whereMonth('spending_date', (int) $selectedMonth)
-            ->sum('amount');
+        $expenseMonth = $allowedClientIds !== null
+            ? 0.0
+            : (float) Spending::whereYear('spending_date', $selectedYear)
+                ->whereMonth('spending_date', (int) $selectedMonth)
+                ->sum('amount');
 
         $targetPct = min(100, $monthlyTarget > 0 ? round(($achieved / $monthlyTarget) * 100, 1) : 0);
         $targetGap = max(0, $monthlyTarget - $achieved);
@@ -203,10 +205,12 @@ class DashboardController extends Controller
             ->groupBy('payment_date')
             ->pluck('total', 'd');
 
-        $dailyOut = Spending::whereBetween('spending_date', [$startDay->format('Y-m-d'), $endDay->format('Y-m-d')])
-            ->selectRaw('spending_date AS d, COALESCE(SUM(amount), 0) AS total')
-            ->groupBy('spending_date')
-            ->pluck('total', 'd');
+        $dailyOut = $allowedClientIds !== null
+            ? collect()
+            : Spending::whereBetween('spending_date', [$startDay->format('Y-m-d'), $endDay->format('Y-m-d')])
+                ->selectRaw('spending_date AS d, COALESCE(SUM(amount), 0) AS total')
+                ->groupBy('spending_date')
+                ->pluck('total', 'd');
 
         $trendLabels = $trendIn = $trendOut = [];
         for ($i = 6; $i >= 0; $i--) {
