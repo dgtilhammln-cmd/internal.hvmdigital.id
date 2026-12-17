@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\McpAuditLog;
+use App\Models\Payment;
+use App\Models\Spending;
 use App\Services\AiClientService;
 use App\Services\InvoiceMailService;
+use App\Services\McpToolExecutor;
 use App\Services\MidtransPaymentLinkService;
 use App\Support\TotpService;
 use Illuminate\Http\JsonResponse;
@@ -25,8 +29,9 @@ class SettingsController extends Controller
 
         $activeTab = in_array($request->query('tab'), ['ai', 'internal', 'security'], true) ? $request->query('tab') : 'ai';
 
+        $mcpCreds = app(McpToolExecutor::class)->ensureCredentials();
         $aiSettings = DB::table('ai_settings')->pluck('setting_value', 'setting_key')->toArray();
-        foreach (['midtrans_server_key', 'midtrans_client_key', 'smtp_password'] as $encKey) {
+        foreach (['midtrans_server_key', 'midtrans_client_key', 'smtp_password', 'mcp_bearer_token'] as $encKey) {
             if (!empty($aiSettings[$encKey])) {
                 try {
                     $aiSettings[$encKey] = Crypt::decryptString($aiSettings[$encKey]);
@@ -59,7 +64,20 @@ class SettingsController extends Controller
             $securityLogs = DB::table('security_logs')->orderByDesc('id')->limit(20)->get();
         }
 
-        return view('settings.index', compact('activeTab', 'aiSettings', 'internalSettings', 'lockType', 'securityLogs', 'totpEnabled', 'totpPendingSecret', 'totpUri'));
+        $mcpPendingPayments = [];
+        $mcpPendingSpendings = [];
+        $mcpAuditLogs = [];
+        if ($activeTab === 'ai' && \Illuminate\Support\Facades\Schema::hasTable('mcp_audit_logs')) {
+            $mcpPendingPayments = Payment::where('approval_status', 'draft_pending_review')->orderByDesc('payment_date')->limit(15)->get();
+            $mcpPendingSpendings = Spending::where('approval_status', 'draft_pending_review')->orderByDesc('spending_date')->limit(15)->get();
+            $mcpAuditLogs = McpAuditLog::orderByDesc('id')->limit(20)->get();
+        }
+
+        return view('settings.index', compact(
+            'activeTab', 'aiSettings', 'internalSettings', 'lockType', 'securityLogs',
+            'totpEnabled', 'totpPendingSecret', 'totpUri', 'mcpCreds',
+            'mcpPendingPayments', 'mcpPendingSpendings', 'mcpAuditLogs'
+        ));
     }
 
     public function saveAi(Request $request): RedirectResponse
@@ -85,6 +103,8 @@ class SettingsController extends Controller
             'smtp_from_address'        => trim((string) $request->input('smtp_from_address', 'bisnis@hvmdigital.id')) ?: 'bisnis@hvmdigital.id',
             'smtp_from_name'           => trim((string) $request->input('smtp_from_name', 'HVM Digital')) ?: 'HVM Digital',
             'smtp_admin_cc'            => trim((string) $request->input('smtp_admin_cc', '')),
+            'mcp_enabled'              => $request->input('mcp_enabled') === '1' ? '1' : '0',
+            'mcp_safe_amount_limit'    => (string) max(0, (int) preg_replace('/\D+/', '', (string) $request->input('mcp_safe_amount_limit', '5000000'))),
         ];
         $mtServer = trim((string) $request->input('midtrans_server_key', ''));
         $mtClient = trim((string) $request->input('midtrans_client_key', ''));
@@ -183,6 +203,31 @@ class SettingsController extends Controller
         $recipient = $testTo !== '' ? $testTo : ($cfg['admin_cc'] ?: $cfg['from_address']);
         $res = $mailer->testConnection($cfg, $recipient);
         return response()->json($res, $res['ok'] ? 200 : 422);
+    }
+
+    public function regenerateMcp(McpToolExecutor $mcp): RedirectResponse
+    {
+        $mcp->regenerateCredentials();
+        return redirect()->route('settings.index', ['tab' => 'ai'])->with('popup', 'Secret URL & Bearer Token MCP berhasil di-regenerate!');
+    }
+
+    public function reviewMcpTx(Request $request, string $type, string $id): RedirectResponse
+    {
+        $decision = $request->input('decision') === 'approve' ? 'approved' : 'void';
+        $model = $type === 'payment'
+            ? Payment::where('payment_id', $id)->firstOrFail()
+            : Spending::findOrFail((int) $id);
+
+        if ($decision === 'approved') {
+            $model->update(['approval_status' => 'approved']);
+            $msg = 'Transaksi MCP disetujui dan masuk ke saldo keuangan!';
+        } else {
+            $model->update(['approval_status' => 'void']);
+            $model->delete();
+            $msg = 'Transaksi MCP ditolak & di-void (soft delete).';
+        }
+
+        return redirect()->route('settings.index', ['tab' => 'ai'])->with('popup', $msg);
     }
 
     public function saveInternal(Request $request): RedirectResponse

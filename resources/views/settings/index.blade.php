@@ -217,6 +217,47 @@ input[type="file"].f-inp { padding:8px 10px; font-size:0.76rem; }
             </div>
         </div>
 
+        <div style="margin:18px 0 12px;padding-top:14px;border-top:1px solid var(--divider);">
+            <div style="font-size:0.84rem;font-weight:800;color:var(--text);margin-bottom:4px;display:flex;align-items:center;gap:7px;">
+                <i class="fa-solid fa-microphone-lines" style="color:var(--lime-solid);"></i> Voice-to-MCP Gateway (Secret URL &amp; Guardrails)
+            </div>
+            <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:10px;">
+                Endpoint acak tersembunyi untuk Claude / Gemini MCP (JSON-RPC 2.0). Dilengkapi Fuzzy Match, Resi Konfirmasi, Batas Nominal Aman, Soft Delete, &amp; Audit Log.
+            </div>
+            <div class="s-grid-2">
+                <div class="f-grp">
+                    <label>Status MCP Gateway</label>
+                    <select name="mcp_enabled" class="f-inp">
+                        <option value="0" @selected(($aiSettings['mcp_enabled'] ?? '0') !== '1')>Nonaktif</option>
+                        <option value="1" @selected(($aiSettings['mcp_enabled'] ?? '0') === '1')>Aktif (Terima Request MCP)</option>
+                    </select>
+                </div>
+                <div class="f-grp">
+                    <label>Batas Nominal Aman / Auto-Review (Rp)</label>
+                    <input type="number" name="mcp_safe_amount_limit" class="f-inp" min="0" step="100000" value="{{ $aiSettings['mcp_safe_amount_limit'] ?? '5000000' }}" placeholder="5000000">
+                </div>
+            </div>
+            <div class="f-grp">
+                <label>Secret MCP Endpoint URL (Mustahil Ditebak)</label>
+                @php $mcpUrl = url('/api/gw/' . ($mcpCreds['slug'] ?? '')); @endphp
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <input type="text" id="mcpSecretUrlInput" class="f-inp" style="flex:1;min-width:220px;font-family:monospace;font-size:0.75rem;" value="{{ $mcpUrl }}" readonly>
+                    <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('mcpSecretUrlInput').value);this.textContent='Copied!';setTimeout(()=>this.textContent='Copy URL',1500)" style="padding:10px 14px;border-radius:12px;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text);font-weight:700;font-size:0.76rem;cursor:pointer;">Copy URL</button>
+                </div>
+            </div>
+            <div class="f-grp">
+                <label>MCP Bearer Token (Authorization: Bearer ...)</label>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <div style="position:relative;flex:1;min-width:220px;">
+                        <input type="password" id="mcpTokenInput" class="f-inp" style="padding-right:42px;font-family:monospace;font-size:0.75rem;" value="{{ $mcpCreds['token'] ?? '' }}" readonly>
+                        <button type="button" onclick="toggleSecretField('mcpTokenInput', this)" aria-label="Show/Hide Token" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.9rem;padding:4px;"><i class="fa-regular fa-eye"></i></button>
+                    </div>
+                    <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('mcpTokenInput').value);this.textContent='Copied!';setTimeout(()=>this.textContent='Copy Token',1500)" style="padding:10px 14px;border-radius:12px;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text);font-weight:700;font-size:0.76rem;cursor:pointer;">Copy Token</button>
+                    <button type="submit" form="mcpRegenForm" onclick="return confirm('Regenerate Secret URL & Token MCP? URL/Token lama tidak akan berlaku lagi.')" style="padding:10px 14px;border-radius:12px;border:1px solid rgba(248,113,113,0.35);background:rgba(248,113,113,0.12);color:#f87171;font-weight:700;font-size:0.76rem;cursor:pointer;"><i class="fa-solid fa-rotate"></i> Regenerate</button>
+                </div>
+            </div>
+        </div>
+
         <div id="aiTestResult" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:12px;font-size:0.78rem;font-weight:700;"></div>
 
         <div class="s-actions-row">
@@ -230,6 +271,60 @@ input[type="file"].f-inp { padding:8px 10px; font-size:0.76rem; }
         </div>
     </form>
 </div>
+<form id="mcpRegenForm" method="POST" action="{{ route('settings.mcp.regenerate') }}" style="display:none;">@csrf</form>
+
+@if((isset($mcpPendingPayments) && $mcpPendingPayments->count()) || (isset($mcpPendingSpendings) && $mcpPendingSpendings->count()))
+<div class="s-card" style="margin-top:16px;">
+    <div style="font-size:0.88rem;font-weight:800;color:var(--text);margin-bottom:10px;display:flex;align-items:center;gap:8px;">
+        <i class="fa-solid fa-shield-halved" style="color:#fbbf24;"></i> Transaksi MCP Menunggu Persetujuan (&gt; Batas Aman)
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+        @foreach($mcpPendingPayments as $pp)
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;border:1px solid var(--card-border);background:var(--pill-bg);">
+                <div style="font-size:0.78rem;">
+                    <strong>[INCOME] {{ $pp->company_name }}</strong> &bull; Rp {{ number_format($pp->amount, 0, ',', '.') }}
+                    <div style="font-size:0.7rem;color:var(--text-muted);">{{ $pp->payment_id }} &bull; {{ $pp->notes }}</div>
+                </div>
+                <div style="display:flex;gap:6px;">
+                    <form method="POST" action="{{ route('settings.mcp.review', ['type' => 'payment', 'id' => $pp->payment_id]) }}">@csrf<input type="hidden" name="decision" value="approve"><button type="submit" style="padding:6px 12px;border-radius:9px;border:none;background:#b8f83b;color:#111;font-weight:800;font-size:0.72rem;cursor:pointer;">Setujui</button></form>
+                    <form method="POST" action="{{ route('settings.mcp.review', ['type' => 'payment', 'id' => $pp->payment_id]) }}">@csrf<input type="hidden" name="decision" value="void"><button type="submit" style="padding:6px 12px;border-radius:9px;border:1px solid rgba(248,113,113,0.4);background:transparent;color:#f87171;font-weight:700;font-size:0.72rem;cursor:pointer;">Void</button></form>
+                </div>
+            </div>
+        @endforeach
+        @foreach($mcpPendingSpendings as $ps)
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;border:1px solid var(--card-border);background:var(--pill-bg);">
+                <div style="font-size:0.78rem;">
+                    <strong>[EXPENSE] {{ $ps->vendor }}</strong> &bull; Rp {{ number_format($ps->amount, 0, ',', '.') }}
+                    <div style="font-size:0.7rem;color:var(--text-muted);">EXP-{{ $ps->id }} &bull; {{ $ps->detail }}</div>
+                </div>
+                <div style="display:flex;gap:6px;">
+                    <form method="POST" action="{{ route('settings.mcp.review', ['type' => 'spending', 'id' => $ps->id]) }}">@csrf<input type="hidden" name="decision" value="approve"><button type="submit" style="padding:6px 12px;border-radius:9px;border:none;background:#b8f83b;color:#111;font-weight:800;font-size:0.72rem;cursor:pointer;">Setujui</button></form>
+                    <form method="POST" action="{{ route('settings.mcp.review', ['type' => 'spending', 'id' => $ps->id]) }}">@csrf<input type="hidden" name="decision" value="void"><button type="submit" style="padding:6px 12px;border-radius:9px;border:1px solid rgba(248,113,113,0.4);background:transparent;color:#f87171;font-weight:700;font-size:0.72rem;cursor:pointer;">Void</button></form>
+                </div>
+            </div>
+        @endforeach
+    </div>
+</div>
+@endif
+
+@if(isset($mcpAuditLogs) && $mcpAuditLogs->count())
+<div class="s-card" style="margin-top:16px;">
+    <div style="font-size:0.88rem;font-weight:800;color:var(--text);margin-bottom:10px;display:flex;align-items:center;gap:8px;">
+        <i class="fa-solid fa-clock-rotate-left" style="color:var(--lime-solid);"></i> Riwayat Audit MCP (20 Terakhir)
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px;">
+        @foreach($mcpAuditLogs as $ml)
+            <div style="padding:8px 10px;border-radius:10px;border:1px solid var(--card-border);background:var(--pill-bg);font-size:0.73rem;">
+                <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                    <strong>{{ $ml->tool_name }} <span style="opacity:0.65;">({{ $ml->status }})</span></strong>
+                    <span style="color:var(--text-muted);">{{ $ml->created_at ? $ml->created_at->format('d M Y H:i') : '' }} &bull; {{ $ml->client_ip }}</span>
+                </div>
+                <div style="color:var(--text-muted);margin-top:2px;">{{ $ml->receipt_text }}</div>
+            </div>
+        @endforeach
+    </div>
+</div>
+@endif
 @elseif($activeTab === 'security')
 <div class="s-card">
     <form method="POST" action="{{ route('settings.security.save') }}" id="securityForm" onsubmit="return validateSecurityForm()">
