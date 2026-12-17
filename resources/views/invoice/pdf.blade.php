@@ -932,8 +932,14 @@
             const { jsPDF } = window.jspdf;
             const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
             const pageW = pdf.internal.pageSize.getWidth();
+            const pageH = pdf.internal.pageSize.getHeight();
             const imgW = pageW;
             const imgH = (canvas.height * imgW) / canvas.width;
+
+            if (!isLight) {
+                pdf.setFillColor(0, 0, 0);
+                pdf.rect(0, 0, pageW, pageH, 'F');
+            }
 
             pdf.addImage(canvas.toDataURL('image/jpeg', 0.94), 'JPEG', 0, 0, imgW, imgH, undefined, 'FAST');
 
