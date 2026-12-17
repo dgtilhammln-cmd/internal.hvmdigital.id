@@ -74,7 +74,7 @@ class SettingsController extends Controller
             'ai_name'                => (string) $request->input('ai_name', 'Asisten HVM'),
             'ai_persona'             => (string) $request->input('ai_persona', ''),
             'midtrans_is_production' => $request->input('midtrans_is_production') === '1' ? '1' : '0',
-            'midtrans_finish_url'    => trim((string) $request->input('midtrans_finish_url', 'https://hvmdigital.id')) ?: 'https://hvmdigital.id',
+            'midtrans_finish_url'    => trim((string) $request->input('midtrans_finish_url', '')) ?: 'https://wa.me/6285179982373?text=Halo%20HVM%20Digital%2C%20pembayaran%20invoice%20saya%20sudah%20berhasil.',
         ];
         $mtServer = trim((string) $request->input('midtrans_server_key', ''));
         $mtClient = trim((string) $request->input('midtrans_client_key', ''));

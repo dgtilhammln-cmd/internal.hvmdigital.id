@@ -9,8 +9,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
-* { margin:0; padding:0; box-sizing:border-box; font-family:'Montserrat', sans-serif; }
-body { background:#111; color:#fff; padding:24px 16px; min-height:100vh; display:flex; flex-direction:column; align-items:center; transition:background 0.2s, color 0.2s; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Montserrat', sans-serif; background:#111; color:#fff; padding:24px 16px; min-height:100vh; display:flex; flex-direction:column; align-items:center; transition:background 0.2s, color 0.2s; }
 body.theme-light { background:#f1f5f9; color:#0f172a; }
 .bar { width:100%; max-width:794px; display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:20px; flex-wrap:wrap; }
 .btn-dl { background:#fff; color:#000; border:none; border-radius:10px; padding:10px 18px; font-family:inherit; font-size:0.84rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:8px; text-decoration:none; }

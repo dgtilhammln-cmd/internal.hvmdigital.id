@@ -35,7 +35,8 @@ class MidtransPaymentLinkService
         $isProd    = ($rows['midtrans_is_production'] ?? '0') === '1';
         $serverKey = $decryptSafe($rows['midtrans_server_key'] ?? '');
         $clientKey = $decryptSafe($rows['midtrans_client_key'] ?? '');
-        $finishUrl = trim((string) ($rows['midtrans_finish_url'] ?? 'https://hvmdigital.id')) ?: 'https://hvmdigital.id';
+        $defaultFinish = 'https://wa.me/6285179982373?text=Halo%20HVM%20Digital%2C%20pembayaran%20invoice%20saya%20sudah%20berhasil.';
+        $finishUrl = trim((string) ($rows['midtrans_finish_url'] ?? $defaultFinish)) ?: $defaultFinish;
 
         return [
             'is_production' => $isProd,

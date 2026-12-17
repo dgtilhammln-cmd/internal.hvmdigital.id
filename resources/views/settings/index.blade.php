@@ -135,7 +135,7 @@ input[type="file"].f-inp { padding:8px 10px; font-size:0.76rem; }
                 </div>
                 <div class="f-grp">
                     <label>Finish Redirect URL</label>
-                    <input type="text" name="midtrans_finish_url" class="f-inp" value="{{ $aiSettings['midtrans_finish_url'] ?? 'https://hvmdigital.id' }}" placeholder="https://hvmdigital.id">
+                    <input type="text" name="midtrans_finish_url" class="f-inp" value="{{ $aiSettings['midtrans_finish_url'] ?? 'https://wa.me/6285179982373?text=Halo%20HVM%20Digital%2C%20pembayaran%20invoice%20saya%20sudah%20berhasil.' }}" placeholder="https://wa.me/6285179982373?text=...">
                 </div>
             </div>
             <div class="s-grid-2">
