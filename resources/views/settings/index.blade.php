@@ -118,12 +118,53 @@ input[type="file"].f-inp { padding:8px 10px; font-size:0.76rem; }
         </div>
         <div class="f-grp"><label>Fokus / Persona AI</label><textarea name="ai_persona" class="f-inp" rows="2" placeholder="Fokus ekstrak data bisnis, karakter PIC, & peluang closing">{{ $aiSettings['ai_persona'] ?? '' }}</textarea></div>
 
+        <div style="margin:18px 0 12px;padding-top:14px;border-top:1px solid var(--divider);">
+            <div style="font-size:0.84rem;font-weight:800;color:var(--text);margin-bottom:4px;display:flex;align-items:center;gap:7px;">
+                <i class="fa-solid fa-credit-card" style="color:var(--lime-solid);"></i> Midtrans Payment Link (Encrypted)
+            </div>
+            <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:10px;">
+                Webhook URL untuk Dashboard Midtrans: <code style="color:var(--lime-solid);">{{ url('/api/webhooks/midtrans') }}</code>
+            </div>
+            <div class="s-grid-2">
+                <div class="f-grp">
+                    <label>Environment Midtrans</label>
+                    <select name="midtrans_is_production" id="mtEnvSelect" class="f-inp">
+                        <option value="0" @selected(($aiSettings['midtrans_is_production'] ?? '0') !== '1')>Sandbox (Testing)</option>
+                        <option value="1" @selected(($aiSettings['midtrans_is_production'] ?? '0') === '1')>Production (Live)</option>
+                    </select>
+                </div>
+                <div class="f-grp">
+                    <label>Finish Redirect URL</label>
+                    <input type="text" name="midtrans_finish_url" class="f-inp" value="{{ $aiSettings['midtrans_finish_url'] ?? 'https://hvmdigital.id' }}" placeholder="https://hvmdigital.id">
+                </div>
+            </div>
+            <div class="s-grid-2">
+                <div class="f-grp">
+                    <label>Midtrans Server Key</label>
+                    <div style="position:relative;width:100%;">
+                        <input type="password" name="midtrans_server_key" id="mtServerKeyInput" class="f-inp" style="padding-right:42px;" value="{{ $aiSettings['midtrans_server_key'] ?? '' }}" placeholder="SB-Mid-server-... / Mid-server-...">
+                        <button type="button" onclick="toggleSecretField('mtServerKeyInput', this)" aria-label="Show/Hide Key" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.9rem;padding:4px;"><i class="fa-regular fa-eye"></i></button>
+                    </div>
+                </div>
+                <div class="f-grp">
+                    <label>Midtrans Client Key (Opsional)</label>
+                    <div style="position:relative;width:100%;">
+                        <input type="password" name="midtrans_client_key" id="mtClientKeyInput" class="f-inp" style="padding-right:42px;" value="{{ $aiSettings['midtrans_client_key'] ?? '' }}" placeholder="SB-Mid-client-... / Mid-client-...">
+                        <button type="button" onclick="toggleSecretField('mtClientKeyInput', this)" aria-label="Show/Hide Key" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.9rem;padding:4px;"><i class="fa-regular fa-eye"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div id="aiTestResult" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:12px;font-size:0.78rem;font-weight:700;"></div>
 
         <div class="s-actions-row">
-            <button type="submit" class="btn-prim"><i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan AI</button>
+            <button type="submit" class="btn-prim"><i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan</button>
             <button type="button" id="btnTestAi" onclick="testAiConnection()" style="padding:11px 18px;border-radius:999px;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text);font-weight:700;font-size:0.8rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
                 <i class="fa-solid fa-plug-circle-check"></i> Test Koneksi AI
+            </button>
+            <button type="button" id="btnTestMidtrans" onclick="testMidtransConnection()" style="padding:11px 18px;border-radius:999px;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text);font-weight:700;font-size:0.8rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+                <i class="fa-solid fa-credit-card"></i> Test Midtrans
             </button>
         </div>
     </form>
@@ -357,6 +398,47 @@ async function testAiConnection() {
     } finally {
         btn.disabled = false;
         btn.innerHTML = '<i class="fa-solid fa-plug-circle-check"></i> Test Koneksi AI';
+    }
+}
+
+async function testMidtransConnection() {
+    const btn = document.getElementById('btnTestMidtrans');
+    const resBox = document.getElementById('aiTestResult');
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menguji Midtrans...';
+    resBox.style.display = 'none';
+    try {
+        const res = await fetch('{{ route("settings.midtrans.test") }}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
+            body: JSON.stringify({
+                midtrans_server_key: document.getElementById('mtServerKeyInput')?.value || '',
+                midtrans_is_production: document.getElementById('mtEnvSelect')?.value || '0'
+            })
+        });
+        const d = await res.json();
+        resBox.style.display = 'block';
+        if (res.ok && d.ok) {
+            resBox.style.background = 'rgba(184,248,59,0.14)';
+            resBox.style.border = '1px solid rgba(184,248,59,0.35)';
+            resBox.style.color = '#b8f83b';
+            resBox.innerHTML = '<i class="fa-solid fa-circle-check"></i> ' + d.message;
+        } else {
+            resBox.style.background = 'rgba(248,113,113,0.14)';
+            resBox.style.border = '1px solid rgba(248,113,113,0.35)';
+            resBox.style.color = '#f87171';
+            resBox.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> ' + (d.message || 'Gagal terhubung ke Midtrans');
+        }
+    } catch (e) {
+        resBox.style.display = 'block';
+        resBox.style.background = 'rgba(248,113,113,0.14)';
+        resBox.style.border = '1px solid rgba(248,113,113,0.35)';
+        resBox.style.color = '#f87171';
+        resBox.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> Koneksi ke server gagal.';
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-credit-card"></i> Test Midtrans';
     }
 }
 

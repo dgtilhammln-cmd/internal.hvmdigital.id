@@ -463,6 +463,30 @@
                             <td style="white-space:nowrap;">
                                 <a href="{{ route('invoice.pdf', $inv->id) }}" target="_blank" class="c-btn"
                                     title="Lihat Invoice / PDF"><i class="fa-solid fa-eye"></i> Lihat</a>
+                                @php
+                                    $waPayload = json_encode([
+                                        'inv_no' => $inv->inv_no,
+                                        'client' => $inv->client_name,
+                                        'total' => $inv->total,
+                                        'due' => $inv->due_date,
+                                        'url' => $inv->payment_link_url,
+                                    ]);
+                                @endphp
+                                <button type="button" class="c-btn" data-wa="{{ $waPayload }}"
+                                    onclick="copyInvoiceWa(JSON.parse(this.dataset.wa))"
+                                    title="Copy Pesan WA"><i class="fa-brands fa-whatsapp"></i></button>
+                                @if($inv->status !== 'Lunas' && ($inv->payment_status ?? 'unpaid') !== 'paid')
+                                    @if(($inv->payment_status ?? 'unpaid') === 'expired' || empty($inv->payment_link_url))
+                                        <form method="POST" action="{{ route('invoice.regenerate_link', $inv->id) }}" style="display:inline;">
+                                            @csrf
+                                            <button type="submit" class="c-btn" title="Generate / Regenerate Payment Link"><i class="fa-solid fa-link"></i></button>
+                                        </form>
+                                    @endif
+                                    <form method="POST" action="{{ route('invoice.mark_paid', $inv->id) }}" onsubmit="return confirm('Tandai invoice {{ $inv->inv_no }} lunas manual?')" style="display:inline;">
+                                        @csrf
+                                        <button type="submit" class="c-btn" title="Tandai Lunas Manual"><i class="fa-solid fa-check-double"></i></button>
+                                    </form>
+                                @endif
                                 <a href="{{ route('invoice.edit', $inv->id) }}" class="c-btn" title="Edit"><i
                                         class="fa-solid fa-pen"></i></a>
                                 <form method="POST" action="{{ route('invoice.duplicate', $inv->id) }}" style="display:inline;">
@@ -832,6 +856,18 @@
                             } catch (e) { addInvItem('', 1, 0); }
 
                             document.getElementById('invModal').classList.add('active');
+                        }
+
+                        function copyInvoiceWa(d) {
+                            const rp = 'Rp ' + Math.round(Number(d.total || 0)).toLocaleString('id-ID');
+                            let msg = `Halo Tim ${d.client || ''},\n\nBerikut kami kirimkan tagihan Invoice *${d.inv_no}* sebesar *${rp}*` + (d.due ? ` (Jatuh tempo: ${d.due}).` : '.');
+                            if (d.url) {
+                                msg += `\n\nUntuk pembayaran instan via Virtual Account / QRIS / GoPay, silakan klik link resmi berikut:\n${d.url}`;
+                            }
+                            msg += `\n\nTerima kasih,\nHVM Digital`;
+                            navigator.clipboard?.writeText(msg).then(() => {
+                                alert('Pesan WhatsApp berhasil disalin!');
+                            });
                         }
 
                         setTimeout(() => { const t = document.getElementById('toastMsg'); if (t) t.style.display = 'none'; }, 3200);

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\AiClientService;
+use App\Services\MidtransPaymentLinkService;
 use App\Support\TotpService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -24,6 +25,14 @@ class SettingsController extends Controller
         $activeTab = in_array($request->query('tab'), ['ai', 'internal', 'security'], true) ? $request->query('tab') : 'ai';
 
         $aiSettings = DB::table('ai_settings')->pluck('setting_value', 'setting_key')->toArray();
+        foreach (['midtrans_server_key', 'midtrans_client_key'] as $encKey) {
+            if (!empty($aiSettings[$encKey])) {
+                try {
+                    $aiSettings[$encKey] = Crypt::decryptString($aiSettings[$encKey]);
+                } catch (\Throwable $e) {
+                }
+            }
+        }
         $internalSettings = DB::table('internal_settings')->pluck('setting_value', 'setting_key')->toArray();
 
         $lockType = 'none';
@@ -62,9 +71,15 @@ class SettingsController extends Controller
             'stt_provider'   => (string) $request->input('stt_provider', 'groq'),
             'stt_api_key'    => (string) $request->input('stt_api_key', ''),
             'serper_api_key' => (string) $request->input('serper_api_key', ''),
-            'ai_name'        => (string) $request->input('ai_name', 'Asisten HVM'),
-            'ai_persona'     => (string) $request->input('ai_persona', ''),
+            'ai_name'                => (string) $request->input('ai_name', 'Asisten HVM'),
+            'ai_persona'             => (string) $request->input('ai_persona', ''),
+            'midtrans_is_production' => $request->input('midtrans_is_production') === '1' ? '1' : '0',
+            'midtrans_finish_url'    => trim((string) $request->input('midtrans_finish_url', 'https://hvmdigital.id')) ?: 'https://hvmdigital.id',
         ];
+        $mtServer = trim((string) $request->input('midtrans_server_key', ''));
+        $mtClient = trim((string) $request->input('midtrans_client_key', ''));
+        $fields['midtrans_server_key'] = $mtServer !== '' ? Crypt::encryptString($mtServer) : '';
+        $fields['midtrans_client_key'] = $mtClient !== '' ? Crypt::encryptString($mtClient) : '';
 
         if ($request->hasFile('ai_icon') && $request->file('ai_icon')->isValid()) {
             $ext = strtolower($request->file('ai_icon')->getClientOriginalExtension());
@@ -122,6 +137,18 @@ class SettingsController extends Controller
                 'message' => $e->getMessage(),
             ], 502);
         }
+    }
+
+    public function testMidtrans(Request $request, MidtransPaymentLinkService $midtrans): JsonResponse
+    {
+        $serverKey = trim((string) $request->input('midtrans_server_key', ''));
+        $isProd    = $request->input('midtrans_is_production') === '1';
+        if ($serverKey === '') {
+            $cfg = $midtrans->getConfig();
+            $serverKey = $cfg['server_key'];
+        }
+        $res = $midtrans->testConnection($serverKey, $isProd);
+        return response()->json($res, $res['ok'] ? 200 : 422);
     }
 
     public function saveInternal(Request $request): RedirectResponse

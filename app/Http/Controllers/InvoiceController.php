@@ -8,6 +8,7 @@ use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Prospect;
 use App\Models\Team;
+use App\Services\MidtransPaymentLinkService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -197,8 +198,18 @@ class InvoiceController extends Controller
 
         $syncedMsg = '';
         if ($savedInv->status === 'Lunas' && $prevStatus !== 'Lunas') {
-            if ($this->syncInvoiceToIncome($savedInv, $invDate)) {
+            $savedInv->update([
+                'payment_status' => 'paid',
+                'payment_method' => $savedInv->payment_method ?: 'manual_transfer',
+                'paid_at'        => $savedInv->paid_at ?: now(),
+            ]);
+            if ($this->syncInvoiceToIncomePublic($savedInv, $invDate, 'manual_transfer')) {
                 $syncedMsg = ' & otomatis masuk ke Payment Income!';
+            }
+        } elseif ($savedInv->status !== 'Lunas' && empty($savedInv->payment_link_url)) {
+            $mtRes = app(MidtransPaymentLinkService::class)->createPaymentLink($savedInv);
+            if ($mtRes['ok']) {
+                $syncedMsg = ' & Payment Link Midtrans dibuat!';
             }
         }
 
@@ -250,6 +261,33 @@ class InvoiceController extends Controller
         }
 
         return redirect()->route('invoice.index')->with('popup', "Status invoice {$inv->inv_no} diperbarui!" . $syncedMsg);
+    }
+
+    public function regenerateLink(Request $request, string $id, MidtransPaymentLinkService $midtrans): RedirectResponse
+    {
+        $inv = Invoice::findOrFail($id);
+        if (!Team::canAccessInvoice($request, $inv)) abort(403);
+        if ($inv->status === 'Lunas' || $inv->payment_status === 'paid') {
+            return redirect()->route('invoice.index')->with('popup', 'Invoice sudah lunas.');
+        }
+        $res = $midtrans->createPaymentLink($inv, true);
+        return redirect()->route('invoice.index')->with('popup', $res['ok']
+            ? "Payment Link baru untuk {$inv->inv_no} berhasil dibuat!"
+            : ($res['message'] ?? 'Gagal membuat Payment Link.'));
+    }
+
+    public function markPaidManual(Request $request, string $id): RedirectResponse
+    {
+        $inv = Invoice::findOrFail($id);
+        if (!Team::canAccessInvoice($request, $inv)) abort(403);
+        $inv->update([
+            'status'         => 'Lunas',
+            'payment_status' => 'paid',
+            'payment_method' => 'manual_transfer',
+            'paid_at'        => now(),
+        ]);
+        $synced = $this->syncInvoiceToIncomePublic($inv, date('Y-m-d'), 'manual_transfer');
+        return redirect()->route('invoice.index')->with('popup', "Invoice {$inv->inv_no} ditandai Lunas Manual" . ($synced ? ' & masuk ke Payment Income!' : '!'));
     }
 
     public function destroy(Request $request, string $id): RedirectResponse
@@ -355,7 +393,12 @@ class InvoiceController extends Controller
         return $prefix . str_pad((string) ($maxSeq + 1), 3, '0', STR_PAD_LEFT);
     }
 
-    private function syncInvoiceToIncome(Invoice $inv, string $payDate): bool
+    public function syncInvoiceToIncomePublic(Invoice $inv, string $payDate, string $method = 'manual_transfer'): bool
+    {
+        return $this->syncInvoiceToIncome($inv, $payDate, $method);
+    }
+
+    private function syncInvoiceToIncome(Invoice $inv, string $payDate, string $method = 'manual_transfer'): bool
     {
         $invNo = trim((string) $inv->inv_no);
         if ($invNo === '' || Payment::where('invoice_no', $invNo)->exists()) {
@@ -392,7 +435,7 @@ class InvoiceController extends Controller
             'service_type' => trim((string) ($inv->service_label ?: 'General')),
             'payment_type' => $inv->pay_type === 'Pelunasan' ? 'Recurring' : 'New Client',
             'proof'        => null,
-            'notes'        => 'Auto-sync dari Invoice ' . $invNo,
+            'notes'        => 'Auto-sync dari Invoice ' . $invNo . ' (' . $method . ')',
             'invoice_no'   => $invNo,
         ]);
 

@@ -466,6 +466,19 @@
                         <div class="pv-pinfo" id="pv_sig_role"></div>
                     </div>
                 </div>
+                <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.2);">
+                    <div class="pv-plbl" style="margin-bottom:6px;">Pembayaran Instan (VA / E-Wallet / QRIS)</div>
+                    <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                        @foreach(['mandiri.webp' => 'Mandiri', 'bni.png' => 'BNI', 'bri.jpg' => 'BRI', 'permata.webp' => 'Permata', 'cimb.jpg' => 'CIMB', 'bsi.png' => 'BSI', 'gopay.webp' => 'GoPay'] as $fn => $alt)
+                            <span style="background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:3px 6px;height:22px;display:inline-flex;align-items:center;">
+                                <img src="/uploads/bank_logos/{{ $fn }}" alt="{{ $alt }}" style="height:12px;width:auto;object-fit:contain;display:block;">
+                            </span>
+                        @endforeach
+                        <span style="background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:3px 7px;height:22px;display:inline-flex;align-items:center;gap:3px;font-size:0.56rem;font-weight:900;color:#0f172a;">
+                            <i class="fa-solid fa-qrcode"></i> QRIS
+                        </span>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

@@ -6,7 +6,8 @@
 <title>Invoice {{ $invoice->inv_no }} | HVM Digital</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 * { margin:0; padding:0; box-sizing:border-box; font-family:'Montserrat', sans-serif; }
 body { background:#111; color:#fff; padding:24px 16px; min-height:100vh; display:flex; flex-direction:column; align-items:center; transition:background 0.2s, color 0.2s; }
@@ -131,6 +132,40 @@ body.theme-light .theme-opt.active { background:#111318; color:#fff; }
 .theme-light .inv-qr-img { border-color:#e2e8f0 !important; }
 .theme-light .inv-sig-meta { color:#475569 !important; }
 .theme-light .inv-sig-name { color:#0f172a !important; }
+
+/* Instant Payment & Bank Logos Footer */
+.inv-instant-box {
+    margin-top:16px; padding:12px 14px; border-radius:12px;
+    border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.04);
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+}
+.theme-light .inv-instant-box { border-color:#e2e8f0; background:#f8fafc; }
+.inv-pay-btn {
+    display:inline-flex; align-items:center; gap:7px; padding:9px 16px;
+    border-radius:999px; background:#ffffff; color:#0f172a;
+    font-size:0.74rem; font-weight:800; text-decoration:none; white-space:nowrap;
+}
+.theme-light .inv-pay-btn { background:#111318; color:#ffffff; }
+.inv-methods-bar {
+    margin-top:18px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.1);
+}
+.theme-light .inv-methods-bar { border-top-color:#e2e8f0; }
+.inv-methods-lbl {
+    font-size:0.58rem; font-weight:700; text-transform:uppercase; letter-spacing:0.6px;
+    color:#777; margin-bottom:8px;
+}
+.theme-light .inv-methods-lbl { color:#64748b; }
+.inv-methods-logos { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.inv-bank-chip {
+    background:#ffffff; border:1px solid #e2e8f0; border-radius:7px;
+    padding:4px 8px; height:26px; display:inline-flex; align-items:center; justify-content:center;
+}
+.inv-bank-chip img { height:14px; width:auto; object-fit:contain; display:block; }
+.inv-qris-chip {
+    background:#ffffff; border:1px solid #e2e8f0; border-radius:7px;
+    padding:4px 9px; height:26px; display:inline-flex; align-items:center; gap:4px;
+    font-size:0.62rem; font-weight:900; color:#0f172a; letter-spacing:0.5px;
+}
 </style>
 </head>
 <body class="{{ request('theme') === 'light' ? 'theme-light' : '' }}">
@@ -287,11 +322,42 @@ body.theme-light .theme-opt.active { background:#111318; color:#fff; }
                 @endif
             </div>
             <div style="text-align:right;flex-shrink:0;">
-                <img class="inv-qr-img" src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=https%3A%2F%2Fwa.me%2F6285179982373%3Ftext%3D{{ $waText }}" style="width:90px;height:90px;border-radius:4px;border:3px solid #fff;background:#fff;margin-bottom:8px;display:inline-block;" alt="QR">
+                @php
+                    $qrTarget = (!empty($invoice->payment_link_url) && $invoice->status !== 'Lunas')
+                        ? $invoice->payment_link_url
+                        : ('https://wa.me/6285179982373?text=' . $waText);
+                @endphp
+                <img class="inv-qr-img" src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data={{ rawurlencode($qrTarget) }}" style="width:90px;height:90px;border-radius:4px;border:3px solid #fff;background:#fff;margin-bottom:8px;display:inline-block;" alt="QR">
                 <div class="inv-sig-meta" style="font-size:0.72rem;color:#ccc;line-height:1.4;">
                     <div class="inv-sig-name" style="color:#fff;">{{ $invoice->sig_name ?: 'HIVIA' }} | <span style="opacity:0.75;">{{ $invoice->sig_role ?: 'Public Relations' }}</span></div>
                     <div style="font-size:0.68rem;margin-top:2px;">{{ $invoice->contact ?: '0851-6261-2373' }} | {{ $invoice->email ?: 'bisnis@hvmdigital.id' }}</div>
                 </div>
+            </div>
+        </div>
+
+        @if(!empty($invoice->payment_link_url) && $invoice->status !== 'Lunas')
+            <div class="inv-instant-box">
+                <div>
+                    <div class="dark-inv-payment-label" style="margin-bottom:3px;">PEMBAYARAN INSTAN (VA / QRIS / GOPAY)</div>
+                    <div class="dark-inv-payment-line" style="margin-bottom:0;font-size:0.7rem;">Klik tombol atau scan QR untuk checkout otomatis via Midtrans:</div>
+                </div>
+                <a id="btnPayNowPdf" href="{{ $invoice->payment_link_url }}" target="_blank" rel="noopener" class="inv-pay-btn">
+                    <i class="fa-solid fa-bolt"></i> Bayar Sekarang
+                </a>
+            </div>
+        @endif
+
+        <div class="inv-methods-bar">
+            <div class="inv-methods-lbl">Mendukung Pembayaran Virtual Account, E-Wallet &amp; QRIS</div>
+            <div class="inv-methods-logos">
+                <span class="inv-bank-chip"><img src="/uploads/bank_logos/mandiri.webp" alt="Mandiri"></span>
+                <span class="inv-bank-chip"><img src="/uploads/bank_logos/bni.png" alt="BNI"></span>
+                <span class="inv-bank-chip"><img src="/uploads/bank_logos/bri.jpg" alt="BRI"></span>
+                <span class="inv-bank-chip"><img src="/uploads/bank_logos/permata.webp" alt="Permata"></span>
+                <span class="inv-bank-chip"><img src="/uploads/bank_logos/cimb.jpg" alt="CIMB Niaga"></span>
+                <span class="inv-bank-chip"><img src="/uploads/bank_logos/bsi.png" alt="BSI"></span>
+                <span class="inv-bank-chip"><img src="/uploads/bank_logos/gopay.webp" alt="GoPay"></span>
+                <span class="inv-qris-chip"><i class="fa-solid fa-qrcode"></i> QRIS</span>
             </div>
         </div>
     </div>
@@ -306,17 +372,55 @@ function setInvoiceTheme(theme) {
     document.getElementById('btnThemeLight').classList.toggle('active', isLight);
 }
 
-function downloadPDF() {
+async function downloadPDF() {
     const el = document.getElementById('invoicePaper');
     const isLight = el.classList.contains('theme-light');
-    const opt = {
-        margin: 0,
-        filename: 'Invoice to {{ addslashes((string) $invoice->client_name) }} - HVM Digital.pdf',
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: isLight ? '#ffffff' : '#000000' },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-    };
-    html2pdf().from(el).set(opt).save();
+    if (typeof html2canvas === 'undefined' || typeof window.jspdf === 'undefined') {
+        window.print();
+        return;
+    }
+
+    const payBtn = document.getElementById('btnPayNowPdf');
+    let linkRect = null;
+    if (payBtn) {
+        const pRect = el.getBoundingClientRect();
+        const bRect = payBtn.getBoundingClientRect();
+        linkRect = {
+            xRatio: (bRect.left - pRect.left) / pRect.width,
+            yRatio: (bRect.top - pRect.top) / pRect.height,
+            wRatio: bRect.width / pRect.width,
+            hRatio: bRect.height / pRect.height,
+            url: payBtn.getAttribute('href')
+        };
+    }
+
+    const canvas = await html2canvas(el, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: isLight ? '#ffffff' : '#000000',
+        scrollX: 0,
+        scrollY: 0
+    });
+
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+    const pageW = pdf.internal.pageSize.getWidth();
+    const imgW = pageW;
+    const imgH = (canvas.height * imgW) / canvas.width;
+
+    pdf.addImage(canvas.toDataURL('image/jpeg', 0.94), 'JPEG', 0, 0, imgW, imgH, undefined, 'FAST');
+
+    if (linkRect && linkRect.url) {
+        pdf.link(
+            linkRect.xRatio * imgW,
+            linkRect.yRatio * imgH,
+            linkRect.wRatio * imgW,
+            linkRect.hRatio * imgH,
+            { url: linkRect.url }
+        );
+    }
+
+    pdf.save('Invoice to {{ addslashes((string) $invoice->client_name) }} - HVM Digital.pdf');
 }
 </script>
 </body>

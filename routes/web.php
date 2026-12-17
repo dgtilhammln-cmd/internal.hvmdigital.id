@@ -135,6 +135,8 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
         Route::get('/invoice/export', [InvoiceController::class, 'export'])->name('invoice.export');
         Route::post('/invoice', [InvoiceController::class, 'store'])->name('invoice.store');
         Route::post('/invoice/{id}/status', [InvoiceController::class, 'updateStatus'])->name('invoice.status');
+        Route::post('/invoice/{id}/regenerate-link', [InvoiceController::class, 'regenerateLink'])->name('invoice.regenerate_link');
+        Route::post('/invoice/{id}/mark-paid', [InvoiceController::class, 'markPaidManual'])->name('invoice.mark_paid');
         Route::post('/invoice/{id}/duplicate', [InvoiceController::class, 'duplicate'])->name('invoice.duplicate');
         Route::delete('/invoice/{id}', [InvoiceController::class, 'destroy'])->name('invoice.destroy');
         Route::get('/invoice/{id}/pdf', [InvoiceController::class, 'pdf'])->name('invoice.pdf');
@@ -147,6 +149,7 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
         Route::post('/settings/ai', [SettingsController::class, 'saveAi'])->name('settings.ai.save');
         Route::post('/settings/ai/test', [SettingsController::class, 'testAi'])->name('settings.ai.test');
+        Route::post('/settings/midtrans/test', [SettingsController::class, 'testMidtrans'])->name('settings.midtrans.test');
         Route::post('/settings/internal', [SettingsController::class, 'saveInternal'])->name('settings.internal.save');
         Route::post('/settings/security', [SettingsController::class, 'saveSecurity'])->name('settings.security.save');
         Route::post('/settings/2fa/setup', [SettingsController::class, 'setupTotp'])->name('settings.2fa.setup');

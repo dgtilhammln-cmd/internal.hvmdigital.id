@@ -17,5 +17,12 @@ class Invoice extends Model
         'subtotal', 'ppn', 'ppn_bearer', 'pph', 'pph_bearer', 'total', 'status',
         'bank', 'rekening', 'atas_nama', 'pay_type', 'dp1_pct', 'sig_name',
         'sig_role', 'contact', 'email', 'note', 'items_json',
+        'midtrans_order_id', 'payment_link_url', 'payment_link_expired_at',
+        'payment_status', 'payment_method', 'paid_at',
+    ];
+
+    protected $casts = [
+        'payment_link_expired_at' => 'datetime',
+        'paid_at'                 => 'datetime',
     ];
 }
