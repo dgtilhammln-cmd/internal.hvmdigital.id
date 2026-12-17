@@ -157,36 +157,16 @@
         }
 
         .inv-pill-row:hover {
-            border-color: var(--lime-solid);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(148, 163, 184, 0.12) 100%);
+            border-color: rgba(184, 248, 59, 0.45);
             transform: translateY(-1px);
             box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
         }
 
         html[data-theme="light"] .inv-pill-row:hover {
-            background: #14171f;
-            border-color: #14171f;
-            color: #ffffff;
-        }
-
-        html[data-theme="light"] .inv-pill-row:hover .inv-comp,
-        html[data-theme="light"] .inv-pill-row:hover .inv-amt {
-            color: #ffffff;
-        }
-
-        html[data-theme="light"] .inv-pill-row:hover .inv-sub {
-            color: #94a3b8;
-        }
-
-        html[data-theme="light"] .inv-pill-row:hover .inv-status-sel {
-            background: #ffffff;
-            color: #0f172a;
-            border-color: #ffffff;
-        }
-
-        html[data-theme="light"] .inv-pill-row:hover .c-btn {
-            background: rgba(255, 255, 255, 0.12);
-            border-color: rgba(255, 255, 255, 0.18);
-            color: #ffffff;
+            background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 58%, #e2e8f0 100%);
+            border-color: #cbd5e1;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
         }
 
         .inv-left {
@@ -274,7 +254,8 @@
             border-color: #bbf7d0;
         }
 
-        .inv-status-sel.st-dp, .inv-status-sel.st-pelunasan {
+        .inv-status-sel.st-dp,
+        .inv-status-sel.st-pelunasan {
             background: rgba(251, 191, 36, 0.14);
             color: #fbbf24;
             border-color: rgba(251, 191, 36, 0.35);
@@ -358,13 +339,31 @@
             -webkit-overflow-scrolling: touch;
             max-width: 100%;
         }
-        .filter-chips-row::-webkit-scrollbar { display: none; }
+
+        .filter-chips-row::-webkit-scrollbar {
+            display: none;
+        }
 
         @media (max-width: 980px) {
-            .kpi-4 { grid-template-columns: repeat(2, 1fr); }
-            .filter-bar { padding: 12px; gap: 10px; border-radius: 18px; }
-            .filter-search-row { flex: 1 1 100%; }
-            .filter-chips-row { width: 100%; padding-bottom: 2px; }
+            .kpi-4 {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .filter-bar {
+                padding: 12px;
+                gap: 10px;
+                border-radius: 18px;
+            }
+
+            .filter-search-row {
+                flex: 1 1 100%;
+            }
+
+            .filter-chips-row {
+                width: 100%;
+                padding-bottom: 2px;
+            }
+
             .inv-pill-row {
                 display: flex;
                 flex-direction: column;
@@ -373,6 +372,7 @@
                 padding: 13px 14px;
                 gap: 10px;
             }
+
             .inv-meta-mobile {
                 display: flex;
                 align-items: center;
@@ -380,16 +380,40 @@
                 gap: 10px;
                 padding-top: 2px;
             }
-            .inv-amt-wrap { text-align: left; }
-            .inv-acts { justify-content: flex-start; border-top: 1px solid var(--divider); padding-top: 9px; }
+
+            .inv-amt-wrap {
+                text-align: left;
+            }
+
+            .inv-acts {
+                justify-content: flex-start;
+                border-top: 1px solid var(--divider);
+                padding-top: 9px;
+            }
         }
 
         @media (max-width: 600px) {
-            .kpi-4 { grid-template-columns: 1fr 1fr; gap: 10px; }
-            .kpi-box { padding: 12px; border-radius: 16px; }
-            .kpi-val { font-size: 1rem; }
-            .inv-comp { font-size: 0.84rem; }
-            .inv-amt { font-size: 0.88rem; }
+            .kpi-4 {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+
+            .kpi-box {
+                padding: 12px;
+                border-radius: 16px;
+            }
+
+            .kpi-val {
+                font-size: 1rem;
+            }
+
+            .inv-comp {
+                font-size: 0.84rem;
+            }
+
+            .inv-amt {
+                font-size: 0.88rem;
+            }
         }
 
         .c-btn {
@@ -583,14 +607,16 @@
             <a href="{{ route('invoice.export') }}" class="btn-sec"><i class="fa-solid fa-download"></i> Export CSV</a>
             <button type="button" class="btn-sec" onclick="document.getElementById('bankModal').classList.add('active')"><i
                     class="fa-solid fa-building-columns"></i> Rekening PT</button>
-            <a href="{{ route('invoice.create') }}" class="btn-prim" style="text-decoration:none;"><i class="fa-solid fa-plus"></i> Buat
+            <a href="{{ route('invoice.create') }}" class="btn-prim" style="text-decoration:none;"><i
+                    class="fa-solid fa-plus"></i> Buat
                 Invoice</a>
         </div>
     </div>
 
     @if(session('popup'))
         <div class="toast-msg" id="toastMsg"><i class="fa-solid fa-circle-check" style="color:#b8f83b"></i>
-            {{ session('popup') }}</div>
+            {{ session('popup') }}
+        </div>
     @endif
 
     <div class="kpi-4">
@@ -632,9 +658,11 @@
         </div>
         <input type="hidden" name="status" value="{{ $status }}">
         <div class="filter-chips-row">
-            <a href="{{ route('invoice.index', ['q' => $search]) }}" class="st-chip {{ $status === '' ? 'active' : '' }}">Semua</a>
+            <a href="{{ route('invoice.index', ['q' => $search]) }}"
+                class="st-chip {{ $status === '' ? 'active' : '' }}">Semua</a>
             @foreach(['Pending', 'DP', 'Pelunasan', 'Lunas', 'Overdue'] as $st)
-                <a href="{{ route('invoice.index', ['q' => $search, 'status' => $st]) }}" class="st-chip {{ $status === $st ? 'active' : '' }}">{{ $st }}</a>
+                <a href="{{ route('invoice.index', ['q' => $search, 'status' => $st]) }}"
+                    class="st-chip {{ $status === $st ? 'active' : '' }}">{{ $st }}</a>
             @endforeach
         </div>
     </form>
@@ -660,7 +688,9 @@
                             <div class="inv-comp">
                                 {{ $inv->client_name }}
                                 @if($inv->pay_type && $inv->pay_type !== 'Lunas')
-                                    <span style="font-size:0.64rem;font-weight:700;opacity:0.7;margin-left:4px;">({{ $inv->pay_type }} {{ $inv->dp1_pct }}%)</span>
+                                    <span
+                                        style="font-size:0.64rem;font-weight:700;opacity:0.7;margin-left:4px;">({{ $inv->pay_type }}
+                                        {{ $inv->dp1_pct }}%)</span>
                                 @endif
                             </div>
                             <div class="inv-sub">
@@ -679,7 +709,8 @@
 
                         <form method="POST" action="{{ route('invoice.status', $inv->id) }}">
                             @csrf
-                            <select name="status" class="inv-status-sel {{ $stCls }}" onchange="this.form.submit()" aria-label="Status Invoice">
+                            <select name="status" class="inv-status-sel {{ $stCls }}" onchange="this.form.submit()"
+                                aria-label="Status Invoice">
                                 @foreach(['Pending', 'DP', 'Pelunasan', 'Lunas', 'Overdue'] as $st)
                                     <option value="{{ $st }}" @selected($inv->status === $st)>{{ $st }}</option>
                                 @endforeach
@@ -688,16 +719,17 @@
                     </div>
 
                     <div class="inv-acts">
-                        <a href="{{ route('invoice.pdf', $inv->id) }}" target="_blank" class="c-btn" title="Lihat Invoice / PDF">
+                        <a href="{{ route('invoice.pdf', $inv->id) }}" target="_blank" class="c-btn"
+                            title="Lihat Invoice / PDF">
                             <i class="fa-solid fa-eye"></i> Lihat
                         </a>
                         @php
                             $waPayload = json_encode([
                                 'inv_no' => $inv->inv_no,
                                 'client' => $inv->client_name,
-                                'total'  => $inv->total,
-                                'due'    => $inv->due_date,
-                                'url'    => $inv->payment_link_url,
+                                'total' => $inv->total,
+                                'due' => $inv->due_date,
+                                'url' => $inv->payment_link_url,
                             ]);
                         @endphp
                         <button type="button" class="c-btn" data-wa="{{ $waPayload }}"
@@ -707,11 +739,14 @@
                         @if($inv->status !== 'Lunas' && ($inv->payment_status ?? 'unpaid') !== 'paid')
                             <form method="POST" action="{{ route('invoice.regenerate_link', $inv->id) }}" style="display:inline;">
                                 @csrf
-                                <button type="submit" class="c-btn" title="{{ empty($inv->payment_link_url) ? 'Generate Payment Link' : 'Regenerate Payment Link Baru' }}">
+                                <button type="submit" class="c-btn"
+                                    title="{{ empty($inv->payment_link_url) ? 'Generate Payment Link' : 'Regenerate Payment Link Baru' }}">
                                     <i class="fa-solid fa-link"></i>
                                 </button>
                             </form>
-                            <form method="POST" action="{{ route('invoice.mark_paid', $inv->id) }}" onsubmit="return confirm('Tandai invoice {{ $inv->inv_no }} lunas manual?')" style="display:inline;">
+                            <form method="POST" action="{{ route('invoice.mark_paid', $inv->id) }}"
+                                onsubmit="return confirm('Tandai invoice {{ $inv->inv_no }} lunas manual?')"
+                                style="display:inline;">
                                 @csrf
                                 <button type="submit" class="c-btn" title="Tandai Lunas Manual">
                                     <i class="fa-solid fa-check-double"></i>
@@ -724,23 +759,27 @@
                         <form method="POST" action="{{ route('invoice.duplicate', $inv->id) }}" style="display:inline;">
                             @csrf
                             <input type="hidden" name="mode" value="copy">
-                            <button type="submit" class="c-btn" title="Duplikasi Invoice"><i class="fa-solid fa-copy"></i></button>
+                            <button type="submit" class="c-btn" title="Duplikasi Invoice"><i
+                                    class="fa-solid fa-copy"></i></button>
                         </form>
                         @if($inv->pay_type === 'DP' || $inv->status === 'DP')
                             <form method="POST" action="{{ route('invoice.duplicate', $inv->id) }}" style="display:inline;">
                                 @csrf
                                 <input type="hidden" name="mode" value="pelunasan">
-                                <button type="submit" class="c-btn" title="Buat Invoice Pelunasan"><i class="fa-solid fa-file-invoice-dollar"></i></button>
+                                <button type="submit" class="c-btn" title="Buat Invoice Pelunasan"><i
+                                        class="fa-solid fa-file-invoice-dollar"></i></button>
                             </form>
                         @endif
-                        <form method="POST" action="{{ route('invoice.destroy', $inv->id) }}" onsubmit="return confirm('Hapus invoice {{ $inv->inv_no }}?')" style="display:inline;">
+                        <form method="POST" action="{{ route('invoice.destroy', $inv->id) }}"
+                            onsubmit="return confirm('Hapus invoice {{ $inv->inv_no }}?')" style="display:inline;">
                             @csrf @method('DELETE')
                             <button type="submit" class="c-btn del" title="Hapus"><i class="fa-solid fa-trash"></i></button>
                         </form>
                     </div>
                 </div>
             @empty
-                <div style="background:var(--card-bg);border:1px solid var(--card-border);border-radius:20px;text-align:center;padding:34px;color:var(--text-muted);font-size:0.84rem;">
+                <div
+                    style="background:var(--card-bg);border:1px solid var(--card-border);border-radius:20px;text-align:center;padding:34px;color:var(--text-muted);font-size:0.84rem;">
                     Belum ada invoice.
                 </div>
             @endforelse
@@ -830,7 +869,8 @@
                             </div>
                         </div>
                         <div class="tot-line" style="border-top:1px solid var(--divider);padding-top:8px;font-size:1rem;">
-                            <strong>TOTAL</strong><strong id="lblTotal">Rp 0</strong></div>
+                            <strong>TOTAL</strong><strong id="lblTotal">Rp 0</strong>
+                        </div>
                     </div>
 
                     <div class="sec-title">PEMBAYARAN, SKEMA DP &amp; REKENING</div>
@@ -841,7 +881,8 @@
                                 @foreach($banks as $b)
                                     <option
                                         value="{{ $b->bank_name }}|{{ $b->account_number }}|{{ $b->account_name }}|{{ $b->npwp ?? '' }}">
-                                        {{ $b->bank_name }} - {{ $b->account_number }} ({{ $b->account_name }})</option>
+                                        {{ $b->bank_name }} - {{ $b->account_number }} ({{ $b->account_name }})
+                                    </option>
                                 @endforeach
                             </select>
                         </div>
@@ -910,7 +951,8 @@
                             style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--divider);font-size:0.84rem;">
                             <div><strong>{{ $b->bank_name }}</strong> &mdash; {{ $b->account_number }}
                                 <div style="font-size:0.74rem;color:var(--text-muted);">a.n. {{ $b->account_name }}
-                                    {{ $b->npwp ? '| NPWP: ' . $b->npwp : '' }}</div>
+                                    {{ $b->npwp ? '| NPWP: ' . $b->npwp : '' }}
+                                </div>
                             </div>
                             <form method="POST" action="{{ route('invoice.bank.destroy', $b->id) }}">@csrf
                                 @method('DELETE')<button type="submit" class="c-btn del"><i
@@ -936,165 +978,165 @@
 @endsection
 
             @push('scripts')
-                    <script>
-                        const clientsList = @json($clients);
-                        const prospectsList = @json($prospects);
-                        let curClientSrc = 'Client';
+                <script>
+                    const clientsList = @json($clients);
+                    const prospectsList = @json($prospects);
+                    let curClientSrc = 'Client';
 
-                        function switchClientSrc(src) {
-                            curClientSrc = src;
-                            document.getElementById('swClient').classList.toggle('active', src === 'Client');
-                            document.getElementById('swProspect').classList.toggle('active', src === 'Prospect');
-                            document.getElementById('swManual').classList.toggle('active', src === 'manual');
-                            const sel = document.getElementById('clientSelect');
-                            if (src === 'manual') {
-                                sel.style.display = 'none';
-                                document.getElementById('inv_ref_type').value = '';
-                                document.getElementById('inv_ref_id').value = '';
-                                return;
-                            }
-                            sel.style.display = 'block';
-                            const arr = src === 'Client' ? clientsList : prospectsList;
-                            sel.innerHTML = `<option value="">-- Pilih ${src} --</option>` + arr.map(x => `<option value="${src === 'Client' ? x.client_id : x.id}" data-name="${x.company_name}" data-email="${x.email || ''}">${x.company_name}</option>`).join('');
+                    function switchClientSrc(src) {
+                        curClientSrc = src;
+                        document.getElementById('swClient').classList.toggle('active', src === 'Client');
+                        document.getElementById('swProspect').classList.toggle('active', src === 'Prospect');
+                        document.getElementById('swManual').classList.toggle('active', src === 'manual');
+                        const sel = document.getElementById('clientSelect');
+                        if (src === 'manual') {
+                            sel.style.display = 'none';
+                            document.getElementById('inv_ref_type').value = '';
+                            document.getElementById('inv_ref_id').value = '';
+                            return;
                         }
+                        sel.style.display = 'block';
+                        const arr = src === 'Client' ? clientsList : prospectsList;
+                        sel.innerHTML = `<option value="">-- Pilih ${src} --</option>` + arr.map(x => `<option value="${src === 'Client' ? x.client_id : x.id}" data-name="${x.company_name}" data-email="${x.email || ''}">${x.company_name}</option>`).join('');
+                    }
 
-                        function onSelectCompany(sel) {
-                            const opt = sel.options[sel.selectedIndex];
-                            if (!opt || !opt.value) return;
-                            document.getElementById('inv_ref_type').value = curClientSrc;
-                            document.getElementById('inv_ref_id').value = opt.value;
-                            document.getElementById('inv_client').value = opt.getAttribute('data-name') || '';
-                        }
+                    function onSelectCompany(sel) {
+                        const opt = sel.options[sel.selectedIndex];
+                        if (!opt || !opt.value) return;
+                        document.getElementById('inv_ref_type').value = curClientSrc;
+                        document.getElementById('inv_ref_id').value = opt.value;
+                        document.getElementById('inv_client').value = opt.getAttribute('data-name') || '';
+                    }
 
-                        function addInvItem(desc = '', qty = 1, price = 0) {
-                            const d = document.createElement('div');
-                            d.className = 'item-row';
-                            d.innerHTML = `
-                <input type="text" class="f-inp it-desc" placeholder="Deskripsi layanan..." value="${desc}" required>
-                <input type="number" class="f-inp it-qty" value="${qty}" min="1" oninput="recalcInvTotals()">
-                <input type="number" class="f-inp it-price" value="${price}" min="0" oninput="recalcInvTotals()">
-                <button type="button" onclick="this.parentElement.remove();recalcInvTotals();" class="c-btn del" style="padding:8px;">&times;</button>`;
-                            document.getElementById('itemsWrap').appendChild(d);
-                            recalcInvTotals();
-                        }
+                    function addInvItem(desc = '', qty = 1, price = 0) {
+                        const d = document.createElement('div');
+                        d.className = 'item-row';
+                        d.innerHTML = `
+                            <input type="text" class="f-inp it-desc" placeholder="Deskripsi layanan..." value="${desc}" required>
+                            <input type="number" class="f-inp it-qty" value="${qty}" min="1" oninput="recalcInvTotals()">
+                            <input type="number" class="f-inp it-price" value="${price}" min="0" oninput="recalcInvTotals()">
+                            <button type="button" onclick="this.parentElement.remove();recalcInvTotals();" class="c-btn del" style="padding:8px;">&times;</button>`;
+                        document.getElementById('itemsWrap').appendChild(d);
+                        recalcInvTotals();
+                    }
 
-                        function recalcInvTotals() {
-                            let sub = 0;
-                            document.querySelectorAll('#itemsWrap .item-row').forEach(r => {
-                                const q = parseFloat(r.querySelector('.it-qty').value || 0);
-                                const p = parseFloat(r.querySelector('.it-price').value || 0);
-                                sub += q * p;
+                    function recalcInvTotals() {
+                        let sub = 0;
+                        document.querySelectorAll('#itemsWrap .item-row').forEach(r => {
+                            const q = parseFloat(r.querySelector('.it-qty').value || 0);
+                            const p = parseFloat(r.querySelector('.it-price').value || 0);
+                            sub += q * p;
+                        });
+                        const ppn = parseFloat(document.getElementById('inv_ppn').value || 0);
+                        const ppnB = document.getElementById('inv_ppn_bearer').value;
+                        const pph = parseFloat(document.getElementById('inv_pph').value || 0);
+                        const pphB = document.getElementById('inv_pph_bearer').value;
+                        const ppnVal = Math.round(sub * ppn / 100);
+                        const pphVal = Math.round(sub * pph / 100);
+                        let tot = sub;
+                        if (ppn > 0) tot += (ppnB === 'client') ? ppnVal : -ppnVal;
+                        if (pph > 0) tot += (pphB === 'client') ? pphVal : -pphVal;
+
+                        document.getElementById('lblSub').textContent = 'Rp ' + sub.toLocaleString('id-ID');
+                        document.getElementById('lblTotal').textContent = 'Rp ' + tot.toLocaleString('id-ID');
+
+                        const pct = Math.min(100, Math.max(1, parseInt(document.getElementById('inv_dp1_pct').value || 50)));
+                        const dp1 = Math.round(tot * pct / 100);
+                        const dp2 = tot - dp1;
+                        document.getElementById('lblDpInfo').textContent = `DP1 (${pct}%): Rp ${dp1.toLocaleString('id-ID')} | Pelunasan (${100 - pct}%): Rp ${dp2.toLocaleString('id-ID')}`;
+                    }
+
+                    function toggleDpBox() {
+                        const pt = document.getElementById('inv_pay_type').value;
+                        document.getElementById('dpBox').style.display = (pt === 'DP' || pt === 'Pelunasan') ? 'flex' : 'none';
+                    }
+
+                    function syncItemsJson() {
+                        const arr = [];
+                        document.querySelectorAll('#itemsWrap .item-row').forEach(r => {
+                            arr.push({
+                                desc: r.querySelector('.it-desc').value,
+                                qty: parseInt(r.querySelector('.it-qty').value || 1),
+                                price: parseInt(r.querySelector('.it-price').value || 0)
                             });
-                            const ppn = parseFloat(document.getElementById('inv_ppn').value || 0);
-                            const ppnB = document.getElementById('inv_ppn_bearer').value;
-                            const pph = parseFloat(document.getElementById('inv_pph').value || 0);
-                            const pphB = document.getElementById('inv_pph_bearer').value;
-                            const ppnVal = Math.round(sub * ppn / 100);
-                            const pphVal = Math.round(sub * pph / 100);
-                            let tot = sub;
-                            if (ppn > 0) tot += (ppnB === 'client') ? ppnVal : -ppnVal;
-                            if (pph > 0) tot += (pphB === 'client') ? pphVal : -pphVal;
+                        });
+                        document.getElementById('inv_items_json').value = JSON.stringify(arr);
+                    }
 
-                            document.getElementById('lblSub').textContent = 'Rp ' + sub.toLocaleString('id-ID');
-                            document.getElementById('lblTotal').textContent = 'Rp ' + tot.toLocaleString('id-ID');
+                    function pickBank(sel) {
+                        if (!sel.value) return;
+                        const [b, r, a, n] = sel.value.split('|');
+                        document.getElementById('inv_bank').value = b || '';
+                        document.getElementById('inv_rek').value = r || '';
+                        document.getElementById('inv_an').value = a || '';
+                        if (n) document.getElementById('inv_hvm_npwp').value = n;
+                    }
 
-                            const pct = Math.min(100, Math.max(1, parseInt(document.getElementById('inv_dp1_pct').value || 50)));
-                            const dp1 = Math.round(tot * pct / 100);
-                            const dp2 = tot - dp1;
-                            document.getElementById('lblDpInfo').textContent = `DP1 (${pct}%): Rp ${dp1.toLocaleString('id-ID')} | Pelunasan (${100 - pct}%): Rp ${dp2.toLocaleString('id-ID')}`;
+                    function openInvModal() {
+                        document.getElementById('invTitle').textContent = 'Buat Invoice Baru';
+                        document.getElementById('invForm').reset();
+                        document.getElementById('inv_id').value = '';
+                        document.getElementById('inv_no').value = '{{ $nextNo }}';
+                        document.getElementById('inv_date').value = '{{ date('Y-m-d') }}';
+                        document.getElementById('inv_due').value = '{{ date('Y-m-d', strtotime('+14 days')) }}';
+                        document.getElementById('itemsWrap').innerHTML = '';
+                        switchClientSrc('Client');
+                        toggleDpBox();
+                        addInvItem();
+                        document.getElementById('invModal').classList.add('active');
+                    }
+
+                    function editInvoice(inv) {
+                        document.getElementById('invTitle').textContent = 'Edit Invoice: ' + inv.inv_no;
+                        document.getElementById('inv_id').value = inv.id;
+                        document.getElementById('inv_no').value = inv.inv_no || '';
+                        document.getElementById('inv_client').value = inv.client_name || '';
+                        document.getElementById('inv_npwp').value = inv.npwp || '';
+                        document.getElementById('inv_hvm_npwp').value = inv.hvm_npwp || '';
+                        document.getElementById('inv_ref_type').value = inv.client_ref_type || '';
+                        document.getElementById('inv_ref_id').value = inv.client_ref_id || '';
+                        document.getElementById('inv_svc').value = inv.service_label || '';
+                        document.getElementById('inv_date').value = inv.inv_date || '';
+                        document.getElementById('inv_due').value = inv.due_date || '';
+                        document.getElementById('inv_ppn').value = inv.ppn || 0;
+                        document.getElementById('inv_ppn_bearer').value = inv.ppn_bearer || 'client';
+                        document.getElementById('inv_pph').value = inv.pph || 0;
+                        document.getElementById('inv_pph_bearer').value = inv.pph_bearer || 'hvm';
+                        document.getElementById('inv_status').value = inv.status || 'Pending';
+                        document.getElementById('inv_pay_type').value = inv.pay_type || 'Lunas';
+                        document.getElementById('inv_dp1_pct').value = inv.dp1_pct || 50;
+                        document.getElementById('inv_bank').value = inv.bank || '';
+                        document.getElementById('inv_rek').value = inv.rekening || '';
+                        document.getElementById('inv_an').value = inv.atas_nama || '';
+                        document.getElementById('inv_sig_name').value = inv.sig_name || 'HIVIA';
+                        document.getElementById('inv_sig_role').value = inv.sig_role || 'Public Relations';
+                        document.getElementById('inv_contact').value = inv.contact || '0851-6261-2373';
+                        document.getElementById('inv_email').value = inv.email || 'bisnis@hvmdigital.id';
+                        document.getElementById('inv_note').value = inv.note || '';
+                        toggleDpBox();
+
+                        document.getElementById('itemsWrap').innerHTML = '';
+                        try {
+                            const items = JSON.parse(inv.items_json || '[]');
+                            if (items.length) items.forEach(it => addInvItem(it.desc || it.name || '', it.qty || 1, it.price || 0));
+                            else addInvItem(inv.service_label || '', 1, inv.subtotal || 0);
+                        } catch (e) { addInvItem('', 1, 0); }
+
+                        document.getElementById('invModal').classList.add('active');
+                    }
+
+                    function copyInvoiceWa(d) {
+                        const rp = 'Rp ' + Math.round(Number(d.total || 0)).toLocaleString('id-ID');
+                        let msg = `Halo Tim ${d.client || ''},\n\nBerikut kami kirimkan tagihan Invoice *${d.inv_no}* sebesar *${rp}*` + (d.due ? ` (Jatuh tempo: ${d.due}).` : '.');
+                        if (d.url) {
+                            msg += `\n\nUntuk pembayaran instan via Virtual Account / QRIS / GoPay, silakan klik link resmi berikut:\n${d.url}`;
                         }
+                        msg += `\n\nTerima kasih,\nHVM Digital`;
+                        navigator.clipboard?.writeText(msg).then(() => {
+                            alert('Pesan WhatsApp berhasil disalin!');
+                        });
+                    }
 
-                        function toggleDpBox() {
-                            const pt = document.getElementById('inv_pay_type').value;
-                            document.getElementById('dpBox').style.display = (pt === 'DP' || pt === 'Pelunasan') ? 'flex' : 'none';
-                        }
-
-                        function syncItemsJson() {
-                            const arr = [];
-                            document.querySelectorAll('#itemsWrap .item-row').forEach(r => {
-                                arr.push({
-                                    desc: r.querySelector('.it-desc').value,
-                                    qty: parseInt(r.querySelector('.it-qty').value || 1),
-                                    price: parseInt(r.querySelector('.it-price').value || 0)
-                                });
-                            });
-                            document.getElementById('inv_items_json').value = JSON.stringify(arr);
-                        }
-
-                        function pickBank(sel) {
-                            if (!sel.value) return;
-                            const [b, r, a, n] = sel.value.split('|');
-                            document.getElementById('inv_bank').value = b || '';
-                            document.getElementById('inv_rek').value = r || '';
-                            document.getElementById('inv_an').value = a || '';
-                            if (n) document.getElementById('inv_hvm_npwp').value = n;
-                        }
-
-                        function openInvModal() {
-                            document.getElementById('invTitle').textContent = 'Buat Invoice Baru';
-                            document.getElementById('invForm').reset();
-                            document.getElementById('inv_id').value = '';
-                            document.getElementById('inv_no').value = '{{ $nextNo }}';
-                            document.getElementById('inv_date').value = '{{ date('Y-m-d') }}';
-                            document.getElementById('inv_due').value = '{{ date('Y-m-d', strtotime('+14 days')) }}';
-                            document.getElementById('itemsWrap').innerHTML = '';
-                            switchClientSrc('Client');
-                            toggleDpBox();
-                            addInvItem();
-                            document.getElementById('invModal').classList.add('active');
-                        }
-
-                        function editInvoice(inv) {
-                            document.getElementById('invTitle').textContent = 'Edit Invoice: ' + inv.inv_no;
-                            document.getElementById('inv_id').value = inv.id;
-                            document.getElementById('inv_no').value = inv.inv_no || '';
-                            document.getElementById('inv_client').value = inv.client_name || '';
-                            document.getElementById('inv_npwp').value = inv.npwp || '';
-                            document.getElementById('inv_hvm_npwp').value = inv.hvm_npwp || '';
-                            document.getElementById('inv_ref_type').value = inv.client_ref_type || '';
-                            document.getElementById('inv_ref_id').value = inv.client_ref_id || '';
-                            document.getElementById('inv_svc').value = inv.service_label || '';
-                            document.getElementById('inv_date').value = inv.inv_date || '';
-                            document.getElementById('inv_due').value = inv.due_date || '';
-                            document.getElementById('inv_ppn').value = inv.ppn || 0;
-                            document.getElementById('inv_ppn_bearer').value = inv.ppn_bearer || 'client';
-                            document.getElementById('inv_pph').value = inv.pph || 0;
-                            document.getElementById('inv_pph_bearer').value = inv.pph_bearer || 'hvm';
-                            document.getElementById('inv_status').value = inv.status || 'Pending';
-                            document.getElementById('inv_pay_type').value = inv.pay_type || 'Lunas';
-                            document.getElementById('inv_dp1_pct').value = inv.dp1_pct || 50;
-                            document.getElementById('inv_bank').value = inv.bank || '';
-                            document.getElementById('inv_rek').value = inv.rekening || '';
-                            document.getElementById('inv_an').value = inv.atas_nama || '';
-                            document.getElementById('inv_sig_name').value = inv.sig_name || 'HIVIA';
-                            document.getElementById('inv_sig_role').value = inv.sig_role || 'Public Relations';
-                            document.getElementById('inv_contact').value = inv.contact || '0851-6261-2373';
-                            document.getElementById('inv_email').value = inv.email || 'bisnis@hvmdigital.id';
-                            document.getElementById('inv_note').value = inv.note || '';
-                            toggleDpBox();
-
-                            document.getElementById('itemsWrap').innerHTML = '';
-                            try {
-                                const items = JSON.parse(inv.items_json || '[]');
-                                if (items.length) items.forEach(it => addInvItem(it.desc || it.name || '', it.qty || 1, it.price || 0));
-                                else addInvItem(inv.service_label || '', 1, inv.subtotal || 0);
-                            } catch (e) { addInvItem('', 1, 0); }
-
-                            document.getElementById('invModal').classList.add('active');
-                        }
-
-                        function copyInvoiceWa(d) {
-                            const rp = 'Rp ' + Math.round(Number(d.total || 0)).toLocaleString('id-ID');
-                            let msg = `Halo Tim ${d.client || ''},\n\nBerikut kami kirimkan tagihan Invoice *${d.inv_no}* sebesar *${rp}*` + (d.due ? ` (Jatuh tempo: ${d.due}).` : '.');
-                            if (d.url) {
-                                msg += `\n\nUntuk pembayaran instan via Virtual Account / QRIS / GoPay, silakan klik link resmi berikut:\n${d.url}`;
-                            }
-                            msg += `\n\nTerima kasih,\nHVM Digital`;
-                            navigator.clipboard?.writeText(msg).then(() => {
-                                alert('Pesan WhatsApp berhasil disalin!');
-                            });
-                        }
-
-                        setTimeout(() => { const t = document.getElementById('toastMsg'); if (t) t.style.display = 'none'; }, 3200);
-                    </script>
+                    setTimeout(() => { const t = document.getElementById('toastMsg'); if (t) t.style.display = 'none'; }, 3200);
+                </script>
             @endpush

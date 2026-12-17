@@ -173,6 +173,49 @@
         padding: 2px 5px !important;
     }
 }
+
+/* Pill-Row Riwayat Payment (Invoice-style, Mobile Friendly) */
+.pay-pill-list { display:flex; flex-direction:column; gap:10px; }
+.pay-pill-row {
+    display:grid; grid-template-columns:minmax(220px, 1.5fr) minmax(130px, 0.8fr) auto auto;
+    align-items:center; gap:16px;
+    background:var(--card-bg); border:1px solid var(--card-border); border-radius:999px;
+    padding:12px 18px 12px 14px; box-shadow:var(--card-shadow);
+    transition:background 0.18s ease, border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+.pay-pill-row:hover { background:linear-gradient(135deg, rgba(255,255,255,0.07) 0%, rgba(148,163,184,0.12) 100%); border-color:rgba(184,248,59,0.45); transform:translateY(-1px); box-shadow:0 12px 28px rgba(0,0,0,0.18); }
+html[data-theme="light"] .pay-pill-row:hover { background:linear-gradient(135deg, #ffffff 0%, #f1f5f9 58%, #e2e8f0 100%); border-color:#cbd5e1; box-shadow:0 12px 28px rgba(15,23,42,0.08); }
+
+.pay-left { display:flex; align-items:center; gap:12px; min-width:0; }
+.pay-avatar { width:42px; height:42px; border-radius:50%; object-fit:cover; flex-shrink:0; border:1px solid var(--card-border); background:var(--pill-bg); }
+.pay-avatar-init {
+    width:42px; height:42px; border-radius:50%; flex-shrink:0;
+    display:inline-flex; align-items:center; justify-content:center;
+    font-size:0.78rem; font-weight:700;
+    background:rgba(184,248,59,0.16); color:var(--lime-solid); border:1px solid rgba(184,248,59,0.32);
+}
+html[data-theme="light"] .pay-avatar-init { background:#f1f5f9; color:#0f172a; border-color:#cbd5e1; }
+.pay-title { font-size:0.86rem; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.25; }
+.pay-sub { font-size:0.72rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+.pay-meta-mobile { display:contents; }
+.pay-amt-wrap { text-align:right; min-width:0; }
+.pay-amt { font-size:0.88rem; font-weight:600; white-space:nowrap; }
+.pay-amt.in { color:#4ade80; }
+html[data-theme="light"] .pay-amt.in { color:#15803d; }
+.pay-amt.out { color:#f87171; }
+html[data-theme="light"] .pay-amt.out { color:#dc2626; }
+.pay-tags { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+.pay-acts { display:flex; align-items:center; gap:5px; flex-wrap:wrap; justify-content:flex-end; }
+
+@media (max-width: 980px) {
+    .pay-pill-row {
+        display:flex; flex-direction:column; align-items:stretch;
+        border-radius:18px; padding:13px 14px; gap:10px;
+    }
+    .pay-meta-mobile { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+    .pay-amt-wrap { text-align:left; }
+    .pay-acts { justify-content:flex-start; border-top:1px solid var(--divider); padding-top:9px; }
+}
 </style>
 <div class="action-container" style="display:flex; flex-direction:column; gap:10px; background:var(--card-bg); padding:12px 14px; border-radius:18px; border:1px solid var(--card-border); margin-bottom:18px;">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:nowrap; gap:8px; width:100%;">
@@ -290,80 +333,96 @@
     </div>
 </div>
 
-<div class="table-card">
-    <div class="table-responsive">
-        <table>
-            <thead>
-            @if($view === 'income')
-                <tr><th>Date</th><th>Trans ID</th><th>Client</th><th>Service</th><th>Type</th><th class="align-right">Amount</th><th class="align-center">Proof</th><th>Aksi</th></tr>
-            @else
-                <tr><th>Date</th><th>Kategori</th><th>Vendor</th><th>Detail</th><th class="align-right">Amount</th><th class="align-center">Proof</th><th>Aksi</th></tr>
-            @endif
-            </thead>
-            <tbody>
-            @forelse($rows as $rn => $row)
-                <tr class="fade-row" style="animation-delay:{{ ($rn + 1) * 0.03 }}s">
-                    @if($view === 'income')
-                        <td>{{ $row->payment_date ? date('d M Y', strtotime($row->payment_date)) : '-' }}</td>
-                        <td><span class="tx-id">{{ $row->payment_id }}</span></td>
-                        <td>
-                            <div class="client-name">{{ $row->company_name }}</div>
-                            @if(!empty($row->email))<div class="client-email">{{ $row->email }}</div>@endif
-                            @if(!empty($row->notes))<span class="row-note" title="{{ $row->notes }}"><i class="fas fa-sticky-note"></i></span>@endif
-                        </td>
-                        <td>
-                            @foreach(explode(', ', (string) $row->service_type) as $sv)
-                                @if(trim($sv) !== '')
-                                    <span class="badge service">{{ trim($sv) }}</span>
-                                @endif
-                            @endforeach
-                        </td>
-                        <td>
-                            @php
-                                $pt = (string) ($row->payment_type ?? '');
-                                $ptc = $pt === 'Recurring' ? 'badge-recurring' : ($pt === 'New Client' ? 'badge-new' : 'badge-addon');
-                            @endphp
-                            <span class="{{ $ptc }}">{{ $pt }}</span>
-                        </td>
-                        <td class="align-right val-in fw-bold">+ Rp {{ number_format((float) $row->amount) }}</td>
-                        <td class="align-center">
-                            @if(!empty($row->proof))
-                                <button class="btn-icon" onclick="viewProof('{{ asset('uploads/proofs/' . $row->proof) }}','{{ $row->payment_id }}')" title="Lihat"><i class="fas fa-{{ str_ends_with(strtolower($row->proof), '.pdf') ? 'file-pdf' : 'image' }}"></i></button>
-                            @else
-                                <span class="no-proof" title="Belum ada"><i class="fas fa-times-circle"></i></span>
-                            @endif
-                        </td>
-                        <td style="white-space:nowrap;">
-                            <button class="btn-icon" onclick='viewDetailIncome(@json($row))' title="View"><i class="fas fa-eye"></i></button>
-                            <button class="btn-icon" onclick='editIncome(@json($row))' title="Edit"><i class="fas fa-edit"></i></button>
-                            <button class="btn-icon btn-del" onclick="confirmDelete('{{ route('payment.income.destroy', ['id' => $row->payment_id]) }}','{{ addslashes((string)$row->company_name) }}','Rp {{ number_format((float)$row->amount) }}')" title="Hapus"><i class="fas fa-trash"></i></button>
-                        </td>
+<div class="pay-pill-list">
+    @forelse($rows as $rn => $row)
+        @if($view === 'income')
+            @php
+                $logoPath = $clientLogos['id:' . ($row->client_id ?? '')]
+                    ?? ($clientLogos['name:' . mb_strtolower(trim((string) $row->company_name))] ?? '');
+                $words = preg_split('/\s+/', trim((string) $row->company_name)) ?: ['H'];
+                $initials = strtoupper(mb_substr($words[0] ?? 'H', 0, 1) . mb_substr($words[1] ?? '', 0, 1));
+                $pt = (string) ($row->payment_type ?? '');
+                $ptc = $pt === 'Recurring' ? 'badge-recurring' : ($pt === 'New Client' ? 'badge-new' : 'badge-addon');
+            @endphp
+            <div class="pay-pill-row fade-row" style="animation-delay:{{ ($rn + 1) * 0.03 }}s">
+                <div class="pay-left">
+                    @if($logoPath !== '')
+                        <img src="/{{ ltrim($logoPath, '/') }}" alt="{{ $row->company_name }}" class="pay-avatar">
                     @else
-                        <td>{{ $row->spending_date ? date('d M Y', strtotime($row->spending_date)) : '-' }}</td>
-                        <td><span class="badge exp">{{ ucfirst((string) $row->type) }}</span></td>
-                        <td><span class="vendor-name">{{ $row->vendor ?: '-' }}</span></td>
-                        <td>{{ $row->detail }}@if(!empty($row->notes))&nbsp;<span class="row-note" title="{{ $row->notes }}"><i class="fas fa-sticky-note"></i></span>@endif</td>
-                        <td class="align-right val-out fw-bold">- Rp {{ number_format((float) $row->amount) }}</td>
-                        <td class="align-center">
-                            @if(!empty($row->proof))
-                                <button class="btn-icon" onclick="viewProof('{{ asset('uploads/proofs/' . $row->proof) }}','#{{ $row->id }}')" title="Lihat"><i class="fas fa-{{ str_ends_with(strtolower($row->proof), '.pdf') ? 'file-pdf' : 'image' }}"></i></button>
-                            @else
-                                <span class="no-proof" title="Belum ada"><i class="fas fa-times-circle"></i></span>
-                            @endif
-                        </td>
-                        <td style="white-space:nowrap;">
-                            <button class="btn-icon" onclick='viewDetailExpense(@json($row))' title="View"><i class="fas fa-eye"></i></button>
-                            <button class="btn-icon" onclick='editExpense(@json($row))' title="Edit"><i class="fas fa-edit"></i></button>
-                            <button class="btn-icon btn-del" onclick="confirmDelete('{{ route('payment.expense.destroy', ['id' => $row->id]) }}','{{ addslashes((string)$row->detail) }}','Rp {{ number_format((float)$row->amount) }}')" title="Hapus"><i class="fas fa-trash"></i></button>
-                        </td>
+                        <span class="pay-avatar-init">{{ $initials ?: 'HV' }}</span>
                     @endif
-                </tr>
-            @empty
-                <tr><td colspan="8"><div class="empty-state-table"><i class="fas fa-inbox"></i><p>Tidak ada data untuk periode ini</p></div></td></tr>
-            @endforelse
-            </tbody>
-        </table>
-    </div>
+                    <div style="min-width:0;">
+                        <div class="pay-title">{{ $row->company_name }}</div>
+                        <div class="pay-sub">
+                            {{ $row->payment_id }}
+                            @if(!empty($row->service_type)) &bull; {{ $row->service_type }} @endif
+                            @if(!empty($row->invoice_no)) &bull; {{ $row->invoice_no }} @endif
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pay-meta-mobile">
+                    <div class="pay-amt-wrap">
+                        <div class="pay-amt in">+ Rp {{ number_format((float) $row->amount) }}</div>
+                        <div class="pay-sub">{{ $row->payment_date ? date('d M Y', strtotime($row->payment_date)) : '-' }}</div>
+                    </div>
+                    <div class="pay-tags">
+                        @if($pt !== '')<span class="{{ $ptc }}">{{ $pt }}</span>@endif
+                    </div>
+                </div>
+
+                <div class="pay-acts">
+                    @if(!empty($row->proof))
+                        <button class="btn-icon" onclick="viewProof('{{ asset('uploads/proofs/' . $row->proof) }}','{{ $row->payment_id }}')" title="Lihat Bukti"><i class="fas fa-{{ str_ends_with(strtolower($row->proof), '.pdf') ? 'file-pdf' : 'image' }}"></i></button>
+                    @endif
+                    <button class="btn-icon" onclick='viewDetailIncome(@json($row))' title="Detail"><i class="fas fa-eye"></i></button>
+                    <button class="btn-icon" onclick='editIncome(@json($row))' title="Edit"><i class="fas fa-edit"></i></button>
+                    <button class="btn-icon btn-del" onclick="confirmDelete('{{ route('payment.income.destroy', ['id' => $row->payment_id]) }}','{{ addslashes((string)$row->company_name) }}','Rp {{ number_format((float)$row->amount) }}')" title="Hapus"><i class="fas fa-trash"></i></button>
+                </div>
+            </div>
+        @else
+            @php
+                $vendor = (string) ($row->vendor ?: $row->detail ?: 'Expense');
+                $words = preg_split('/\s+/', trim($vendor)) ?: ['E'];
+                $initials = strtoupper(mb_substr($words[0] ?? 'E', 0, 1) . mb_substr($words[1] ?? '', 0, 1));
+            @endphp
+            <div class="pay-pill-row fade-row" style="animation-delay:{{ ($rn + 1) * 0.03 }}s">
+                <div class="pay-left">
+                    <span class="pay-avatar-init">{{ $initials ?: 'EX' }}</span>
+                    <div style="min-width:0;">
+                        <div class="pay-title">{{ $row->detail ?: $vendor }}</div>
+                        <div class="pay-sub">
+                            {{ $vendor }}
+                            @if(!empty($row->notes)) &bull; {{ $row->notes }} @endif
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pay-meta-mobile">
+                    <div class="pay-amt-wrap">
+                        <div class="pay-amt out">- Rp {{ number_format((float) $row->amount) }}</div>
+                        <div class="pay-sub">{{ $row->spending_date ? date('d M Y', strtotime($row->spending_date)) : '-' }}</div>
+                    </div>
+                    <div class="pay-tags">
+                        <span class="badge exp">{{ ucfirst((string) $row->type) }}</span>
+                    </div>
+                </div>
+
+                <div class="pay-acts">
+                    @if(!empty($row->proof))
+                        <button class="btn-icon" onclick="viewProof('{{ asset('uploads/proofs/' . $row->proof) }}','#{{ $row->id }}')" title="Lihat Bukti"><i class="fas fa-{{ str_ends_with(strtolower($row->proof), '.pdf') ? 'file-pdf' : 'image' }}"></i></button>
+                    @endif
+                    <button class="btn-icon" onclick='viewDetailExpense(@json($row))' title="Detail"><i class="fas fa-eye"></i></button>
+                    <button class="btn-icon" onclick='editExpense(@json($row))' title="Edit"><i class="fas fa-edit"></i></button>
+                    <button class="btn-icon btn-del" onclick="confirmDelete('{{ route('payment.expense.destroy', ['id' => $row->id]) }}','{{ addslashes((string)$row->detail) }}','Rp {{ number_format((float)$row->amount) }}')" title="Hapus"><i class="fas fa-trash"></i></button>
+                </div>
+            </div>
+        @endif
+    @empty
+        <div class="table-card" style="padding:30px;text-align:center;">
+            <div class="empty-state-table"><i class="fas fa-inbox"></i><p>Tidak ada data untuk periode ini</p></div>
+        </div>
+    @endforelse
 </div>
 
 <!-- MODAL: ADD INCOME -->

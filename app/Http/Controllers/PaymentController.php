@@ -166,6 +166,13 @@ class PaymentController extends Controller
             empty($allowedIds) ? $clientsQ->whereRaw('1 = 0') : $clientsQ->whereIn('client_id', $allowedIds);
         }
         $clientsData = $clientsQ->get(['email', 'company_name']);
+        $clientLogos = [];
+        foreach (Client::get(['client_id', 'company_name', 'logo_path']) as $clLogo) {
+            if (!empty($clLogo->logo_path)) {
+                $clientLogos['id:' . $clLogo->client_id] = $clLogo->logo_path;
+                $clientLogos['name:' . mb_strtolower(trim((string) $clLogo->company_name))] = $clLogo->logo_path;
+            }
+        }
 
         $invQ = Invoice::orderByDesc('id')->limit(200);
         if ($allowedIds !== null) {
@@ -185,7 +192,7 @@ class PaymentController extends Controller
             'totalIn', 'totalOut', 'realProfit', 'profitMargin', 'countIn', 'countOut',
             'chartLabels', 'chartIncome', 'chartExpense',
             'topClients', 'serviceBreakdown', 'expenseBreakdown', 'auditRows',
-            'rows', 'clientsData', 'invoicesData'
+            'rows', 'clientsData', 'clientLogos', 'invoicesData'
         ));
     }
 
