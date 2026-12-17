@@ -114,11 +114,7 @@ class InvoiceMailService
             $items = json_decode((string) ($sample->items_json ?? '[]'), true) ?: [];
             $displayNo = str_starts_with((string) $sample->inv_no, 'HVM') ? $sample->inv_no : ('HVM-' . $sample->inv_no);
             $safeNo = preg_replace('/[^A-Za-z0-9_-]/', '-', $displayNo);
-            $pdfBytes = Pdf::loadView('invoice.pdf_attachment', [
-                'invoice'   => $sample,
-                'items'     => $items,
-                'displayNo' => $displayNo,
-            ])->setOption('isRemoteEnabled', true)->setPaper('a4', 'portrait')->output();
+            $pdfBytes = $this->renderPaidPdf($sample, $items, $displayNo);
 
             Mail::mailer('smtp')->send('emails.invoice_paid', [
                 'invoice'   => $sample,
@@ -166,11 +162,7 @@ class InvoiceMailService
         $items = json_decode((string) ($invoice->items_json ?? '[]'), true) ?: [];
         $displayNo = str_starts_with((string) $invoice->inv_no, 'HVM') ? $invoice->inv_no : ('HVM-' . $invoice->inv_no);
         $safeNo = preg_replace('/[^A-Za-z0-9_-]/', '-', $displayNo);
-        $pdfBytes = Pdf::loadView('invoice.pdf_attachment', [
-            'invoice'   => $invoice,
-            'items'     => $items,
-            'displayNo' => $displayNo,
-        ])->setOption('isRemoteEnabled', true)->setPaper('a4', 'portrait')->output();
+        $pdfBytes = $this->renderPaidPdf($invoice, $items, $displayNo);
 
         Mail::mailer('smtp')->send('emails.invoice_paid', [
             'invoice'   => $invoice,
@@ -192,5 +184,26 @@ class InvoiceMailService
         });
 
         return true;
+    }
+
+    private function renderPaidPdf(Invoice $invoice, array $items, string $displayNo): string
+    {
+        $fontDir = storage_path('fonts');
+        if (!is_dir($fontDir)) {
+            @mkdir($fontDir, 0755, true);
+        }
+        if (!is_dir($fontDir) || !is_writable($fontDir)) {
+            $fontDir = sys_get_temp_dir();
+        }
+
+        return Pdf::loadView('invoice.pdf_attachment', [
+            'invoice'   => $invoice,
+            'items'     => $items,
+            'displayNo' => $displayNo,
+        ])->setOptions([
+            'isRemoteEnabled' => true,
+            'fontDir'         => $fontDir,
+            'fontCache'       => $fontDir,
+        ])->setPaper('a4', 'portrait')->output();
     }
 }
