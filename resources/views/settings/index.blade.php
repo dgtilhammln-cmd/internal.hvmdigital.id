@@ -178,7 +178,7 @@ input[type="file"].f-inp { padding:8px 10px; font-size:0.76rem; }
                 Otomatis mengirim email bukti pembayaran &amp; status Invoice Lunas saat pembayaran berhasil.
             </div>
             <div class="s-grid-2">
-                <div class="f-grp"><label>SMTP Host</label><input type="text" name="smtp_host" id="smtpHostInput" class="f-inp" value="{{ $aiSettings['smtp_host'] ?? '' }}" placeholder="smtp.gmail.com / mail.hvmdigital.id"></div>
+                <div class="f-grp"><label>SMTP Host</label><input type="text" name="smtp_host" id="smtpHostInput" class="f-inp" value="{{ $aiSettings['smtp_host'] ?? '' }}" placeholder="smtp.hostinger.com"></div>
                 <div class="f-grp"><label>SMTP Port</label><input type="number" name="smtp_port" id="smtpPortInput" class="f-inp" value="{{ $aiSettings['smtp_port'] ?? '587' }}" placeholder="587"></div>
             </div>
             <div class="s-grid-2">
@@ -206,6 +206,15 @@ input[type="file"].f-inp { padding:8px 10px; font-size:0.76rem; }
                 <div class="f-grp"><label>From Name</label><input type="text" name="smtp_from_name" id="smtpFromNameInput" class="f-inp" value="{{ $aiSettings['smtp_from_name'] ?? 'HVM Digital' }}" placeholder="HVM Digital"></div>
                 <div class="f-grp"><label>Admin CC Email (Opsional)</label><input type="email" name="smtp_admin_cc" id="smtpCcInput" class="f-inp" value="{{ $aiSettings['smtp_admin_cc'] ?? '' }}" placeholder="finance@hvmdigital.id"></div>
             </div>
+            <div class="f-grp">
+                <label>Email Tujuan Test SMTP (Bebas)</label>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <input type="email" id="smtpTestToInput" class="f-inp" style="flex:1;min-width:200px;" placeholder="Masukkan email tujuan untuk test kirim (misal: emailpribadi@gmail.com)">
+                    <button type="button" id="btnTestSmtp" onclick="testSmtpConnection()" style="padding:10px 16px;border-radius:12px;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text);font-weight:700;font-size:0.78rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;">
+                        <i class="fa-solid fa-paper-plane"></i> Test Kirim SMTP
+                    </button>
+                </div>
+            </div>
         </div>
 
         <div id="aiTestResult" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:12px;font-size:0.78rem;font-weight:700;"></div>
@@ -217,9 +226,6 @@ input[type="file"].f-inp { padding:8px 10px; font-size:0.76rem; }
             </button>
             <button type="button" id="btnTestMidtrans" onclick="testMidtransConnection()" style="padding:11px 18px;border-radius:999px;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text);font-weight:700;font-size:0.8rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
                 <i class="fa-solid fa-credit-card"></i> Test Midtrans
-            </button>
-            <button type="button" id="btnTestSmtp" onclick="testSmtpConnection()" style="padding:11px 18px;border-radius:999px;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text);font-weight:700;font-size:0.8rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-                <i class="fa-solid fa-paper-plane"></i> Test SMTP
             </button>
         </div>
     </form>
@@ -516,7 +522,8 @@ async function testSmtpConnection() {
                 smtp_password: document.getElementById('smtpPassInput')?.value || '',
                 smtp_from_address: document.getElementById('smtpFromAddrInput')?.value || '',
                 smtp_from_name: document.getElementById('smtpFromNameInput')?.value || '',
-                smtp_admin_cc: document.getElementById('smtpCcInput')?.value || ''
+                smtp_admin_cc: document.getElementById('smtpCcInput')?.value || '',
+                test_to: document.getElementById('smtpTestToInput')?.value || ''
             })
         });
         const d = await res.json();
@@ -540,7 +547,7 @@ async function testSmtpConnection() {
         resBox.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> Koneksi ke server gagal.';
     } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Test SMTP';
+        btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Test Kirim SMTP';
     }
 }
 

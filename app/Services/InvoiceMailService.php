@@ -49,15 +49,16 @@ class InvoiceMailService
 
     public function applyConfig(array $cfg): void
     {
-        $scheme = strtolower((string) ($cfg['encryption'] ?? 'tls'));
-        if ($scheme === 'none' || $scheme === '') {
-            $scheme = null;
-        }
+        $enc = strtolower((string) ($cfg['encryption'] ?? 'tls'));
+        $port = (int) ($cfg['port'] ?: 587);
+        $scheme = ($enc === 'ssl' || $port === 465) ? 'smtps' : 'smtp';
 
         Config::set('mail.default', 'smtp');
+        Config::set('mail.mailers.smtp.transport', 'smtp');
+        Config::set('mail.mailers.smtp.scheme', $scheme);
+        Config::set('mail.mailers.smtp.encryption', ($enc === 'none' || $enc === '') ? null : $enc);
         Config::set('mail.mailers.smtp.host', $cfg['host']);
-        Config::set('mail.mailers.smtp.port', (int) ($cfg['port'] ?: 587));
-        Config::set('mail.mailers.smtp.encryption', $scheme);
+        Config::set('mail.mailers.smtp.port', $port);
         Config::set('mail.mailers.smtp.username', $cfg['username'] ?: null);
         Config::set('mail.mailers.smtp.password', $cfg['password'] ?: null);
         Config::set('mail.from.address', $cfg['from_address']);

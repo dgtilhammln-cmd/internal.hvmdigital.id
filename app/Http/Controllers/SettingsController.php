@@ -176,7 +176,12 @@ class SettingsController extends Controller
             'from_name'    => trim((string) $request->input('smtp_from_name', '')) ?: $saved['from_name'],
             'admin_cc'     => trim((string) $request->input('smtp_admin_cc', '')) ?: $saved['admin_cc'],
         ];
-        $res = $mailer->testConnection($cfg, $cfg['admin_cc'] ?: $cfg['from_address']);
+        $testTo = trim((string) $request->input('test_to', ''));
+        if ($testTo !== '' && !filter_var($testTo, FILTER_VALIDATE_EMAIL)) {
+            return response()->json(['ok' => false, 'message' => 'Format email tujuan test tidak valid.'], 422);
+        }
+        $recipient = $testTo !== '' ? $testTo : ($cfg['admin_cc'] ?: $cfg['from_address']);
+        $res = $mailer->testConnection($cfg, $recipient);
         return response()->json($res, $res['ok'] ? 200 : 422);
     }
 
