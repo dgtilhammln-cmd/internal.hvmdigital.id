@@ -20,7 +20,7 @@ class AuthController extends Controller
     public function showLogin(Request $request): View|RedirectResponse
     {
         if ($request->session()->has('admin') || $request->hasCookie('hvm_stay_token')) {
-            return redirect()->route('dashboard');
+            return redirect()->intended(route('dashboard'));
         }
 
         return view('auth.login');
@@ -112,7 +112,7 @@ class AuthController extends Controller
                     'id'   => $adminUser->username,
                 ])), 43200, '/', null, $request->isSecure(), true, false, 'lax');
 
-                return redirect()->route('dashboard');
+                return redirect()->intended(route('dashboard'));
             }
 
             RateLimiter::hit($throttleKey, 60);
@@ -198,7 +198,7 @@ class AuthController extends Controller
             'tv'   => $tv,
         ])), 43200, '/', null, $request->isSecure(), true, false, 'lax');
 
-        return redirect()->route('dashboard');
+        return redirect()->intended(route('dashboard'));
     }
 
     public function logout(Request $request): RedirectResponse

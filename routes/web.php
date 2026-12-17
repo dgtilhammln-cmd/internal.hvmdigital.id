@@ -5,6 +5,7 @@ use App\Http\Controllers\ClientController;
 use App\Http\Controllers\CloudController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\McpOAuthController;
 use App\Http\Controllers\MeetingAiController;
 use App\Http\Controllers\NeracaController;
 use App\Http\Controllers\PaymentController;
@@ -20,6 +21,13 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:15
 Route::get('/login/2fa', [AuthController::class, 'show2fa'])->name('login.2fa');
 Route::post('/login/2fa', [AuthController::class, 'verify2fa'])->middleware('throttle:10,1')->name('login.2fa.verify');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+Route::get('/.well-known/oauth-authorization-server', [McpOAuthController::class, 'authorizationServerMetadata']);
+Route::get('/.well-known/oauth-protected-resource/{any?}', [McpOAuthController::class, 'protectedResourceMetadata'])->where('any', '.*');
+Route::middleware(['auth.team', 'super_admin'])->group(function () {
+    Route::get('/oauth/authorize', [McpOAuthController::class, 'authorizeForm'])->name('oauth.authorize');
+    Route::post('/oauth/authorize/approve', [McpOAuthController::class, 'approve'])->name('oauth.approve');
+});
 
 Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
     Route::middleware(['page.access:dashboard'])->group(function () {

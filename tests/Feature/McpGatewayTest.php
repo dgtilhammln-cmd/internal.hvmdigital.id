@@ -112,5 +112,64 @@ class McpGatewayTest extends TestCase
         $this->assertNotNull($trashed);
         $this->assertNotNull($trashed->deleted_at);
         $this->assertSame('void', $trashed->approval_status);
+
+        // 8. OAuth flow: unauthenticated -> login page; non-super_admin -> 403; super_admin -> OAuth PKCE token works
+        $this->get('/oauth/authorize?redirect_uri=https://claude.ai/api/mcp/auth_callback&client_id=claude')
+            ->assertRedirect('/');
+
+        $staff = \App\Models\Team::create([
+            'team_id'  => '9901',
+            'name'     => 'Staff Test',
+            'email'    => 'staff_mcp@test.local',
+            'password' => \Illuminate\Support\Facades\Hash::make('Secret123!'),
+            'role'     => 'staff',
+            'status'   => 'active',
+        ]);
+        $this->withSession([
+            'team_id' => $staff->team_id,
+            'admin'   => $staff->name,
+            'role'    => 'staff',
+        ])->get('/oauth/authorize?redirect_uri=https://claude.ai/api/mcp/auth_callback&client_id=claude')
+            ->assertStatus(403);
+
+        $super = \App\Models\Team::create([
+            'team_id'  => '9902',
+            'name'     => 'Super Test',
+            'email'    => 'super_mcp@test.local',
+            'password' => \Illuminate\Support\Facades\Hash::make('Secret123!'),
+            'role'     => 'super_admin',
+            'status'   => 'active',
+        ]);
+        $verifier = 'test_pkce_verifier_1234567890';
+        $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
+
+        $approveRes = $this->withSession([
+            'team_id' => $super->team_id,
+            'admin'   => $super->name,
+            'role'    => 'super_admin',
+        ])->post('/oauth/authorize/approve', [
+            'redirect_uri'          => 'https://claude.ai/api/mcp/auth_callback',
+            'state'                 => 'st_abc',
+            'client_id'             => 'claude',
+            'code_challenge'        => $challenge,
+            'code_challenge_method' => 'S256',
+        ]);
+        $approveRes->assertRedirect();
+        parse_str((string) parse_url((string) $approveRes->headers->get('Location'), PHP_URL_QUERY), $q);
+        $this->assertNotEmpty($q['code'] ?? '');
+
+        $tokRes = $this->postJson('/api/oauth/token', [
+            'grant_type'    => 'authorization_code',
+            'code'          => $q['code'],
+            'redirect_uri'  => 'https://claude.ai/api/mcp/auth_callback',
+            'code_verifier' => $verifier,
+        ])->assertStatus(200);
+
+        $oauthToken = $tokRes->json('access_token');
+        $this->assertStringStartsWith('hvmoauth_', $oauthToken);
+
+        $this->postJson($url, ['jsonrpc' => '2.0', 'id' => 99, 'method' => 'tools/list'], [
+            'Authorization' => 'Bearer ' . $oauthToken,
+        ])->assertStatus(200);
     }
 }

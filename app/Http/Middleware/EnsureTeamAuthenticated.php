@@ -19,6 +19,9 @@ class EnsureTeamAuthenticated
         if (!$request->session()->has('admin')) {
             $restored = $this->attemptRestoreFromStayCookie($request);
             if (!$restored) {
+                if ($request->isMethod('get') && !$request->expectsJson()) {
+                    $request->session()->put('url.intended', $request->fullUrl());
+                }
                 return redirect()->route('login');
             }
         }

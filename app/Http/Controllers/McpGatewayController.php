@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\McpToolExecutor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class McpGatewayController extends Controller
 {
@@ -17,8 +18,29 @@ class McpGatewayController extends Controller
 
         $authHeader = (string) $request->header('Authorization', '');
         $bearer = str_starts_with($authHeader, 'Bearer ') ? trim(substr($authHeader, 7)) : '';
-        if ($cfg['token'] === '' || $bearer === '' || !hash_equals($cfg['token'], $bearer)) {
-            return response()->json(['error' => 'Unauthorized'], 401);
+
+        $authorized = false;
+        if ($bearer !== '' && $cfg['token'] !== '' && hash_equals($cfg['token'], $bearer)) {
+            $authorized = true;
+        } elseif ($bearer !== '' && str_starts_with($bearer, 'hvmoauth_')) {
+            $tok = DB::table('mcp_oauth_tokens')
+                ->where('token_hash', hash('sha256', $bearer))
+                ->whereNull('revoked_at')
+                ->first();
+            if ($tok && !now()->isAfter($tok->expires_at)) {
+                $team = DB::table('teams')->where('team_id', $tok->team_id)->first();
+                if ($team && (!isset($team->status) || strtolower((string) $team->status) === 'active') && strtolower((string) $team->role) === 'super_admin') {
+                    $authorized = true;
+                    DB::table('mcp_oauth_tokens')->where('id', $tok->id)->update(['last_used_at' => now()]);
+                }
+            }
+        }
+
+        if (!$authorized) {
+            $metaUrl = url('/.well-known/oauth-protected-resource');
+            return response()
+                ->json(['error' => 'Unauthorized', 'message' => 'Login Super Admin required'], 401)
+                ->header('WWW-Authenticate', 'Bearer resource_metadata="' . $metaUrl . '"');
         }
 
         if ($request->isMethod('get')) {
