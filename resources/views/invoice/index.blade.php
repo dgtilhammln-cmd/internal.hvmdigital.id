@@ -14,8 +14,8 @@
         }
 
         .mod-head h1 {
-            font-size: 1.6rem;
-            font-weight: 900;
+            font-size: 1.5rem;
+            font-weight: 700;
             color: var(--text);
         }
 
@@ -89,8 +89,8 @@
         }
 
         .kpi-val {
-            font-size: 1.18rem;
-            font-weight: 900;
+            font-size: 1.08rem;
+            font-weight: 700;
             color: var(--text);
         }
 
@@ -145,7 +145,7 @@
 
         .inv-pill-row {
             display: grid;
-            grid-template-columns: minmax(220px, 1.5fr) auto minmax(130px, 0.8fr) auto;
+            grid-template-columns: minmax(220px, 1.5fr) minmax(130px, 0.8fr) auto auto;
             align-items: center;
             gap: 16px;
             background: var(--card-bg);
@@ -228,8 +228,8 @@
         }
 
         .inv-comp {
-            font-size: 0.88rem;
-            font-weight: 800;
+            font-size: 0.85rem;
+            font-weight: 600;
             color: var(--text);
             white-space: nowrap;
             overflow: hidden;
@@ -268,10 +268,23 @@
             border-color: rgba(74, 222, 128, 0.35);
         }
 
+        html[data-theme="light"] .inv-status-sel.st-lunas {
+            background: #dcfce7;
+            color: #15803d;
+            border-color: #bbf7d0;
+        }
+
         .inv-status-sel.st-dp, .inv-status-sel.st-pelunasan {
             background: rgba(251, 191, 36, 0.14);
             color: #fbbf24;
             border-color: rgba(251, 191, 36, 0.35);
+        }
+
+        html[data-theme="light"] .inv-status-sel.st-dp,
+        html[data-theme="light"] .inv-status-sel.st-pelunasan {
+            background: #fef3c7;
+            color: #b45309;
+            border-color: #fde68a;
         }
 
         .inv-status-sel.st-overdue {
@@ -280,14 +293,20 @@
             border-color: rgba(248, 113, 113, 0.35);
         }
 
+        html[data-theme="light"] .inv-status-sel.st-overdue {
+            background: #fee2e2;
+            color: #b91c1c;
+            border-color: #fecaca;
+        }
+
         .inv-amt-wrap {
             text-align: right;
             min-width: 0;
         }
 
         .inv-amt {
-            font-size: 0.94rem;
-            font-weight: 900;
+            font-size: 0.86rem;
+            font-weight: 600;
             color: var(--text);
             white-space: nowrap;
         }
@@ -319,28 +338,58 @@
             font-weight: 800;
         }
 
+        .inv-meta-mobile {
+            display: contents;
+        }
+
+        .filter-search-row {
+            display: flex;
+            gap: 8px;
+            flex: 1 1 240px;
+            min-width: 0;
+        }
+
+        .filter-chips-row {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            overflow-x: auto;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+            max-width: 100%;
+        }
+        .filter-chips-row::-webkit-scrollbar { display: none; }
+
         @media (max-width: 980px) {
             .kpi-4 { grid-template-columns: repeat(2, 1fr); }
+            .filter-bar { padding: 12px; gap: 10px; border-radius: 18px; }
+            .filter-search-row { flex: 1 1 100%; }
+            .filter-chips-row { width: 100%; padding-bottom: 2px; }
             .inv-pill-row {
-                grid-template-columns: 1fr auto;
-                border-radius: 20px;
-                padding: 14px 16px;
-                gap: 10px 12px;
+                display: flex;
+                flex-direction: column;
+                align-items: stretch;
+                border-radius: 18px;
+                padding: 13px 14px;
+                gap: 10px;
             }
-            .inv-amt-wrap { text-align: right; }
-            .inv-acts { grid-column: 1 / -1; justify-content: flex-start; border-top: 1px solid var(--divider); padding-top: 10px; }
+            .inv-meta-mobile {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                padding-top: 2px;
+            }
+            .inv-amt-wrap { text-align: left; }
+            .inv-acts { justify-content: flex-start; border-top: 1px solid var(--divider); padding-top: 9px; }
         }
 
         @media (max-width: 600px) {
             .kpi-4 { grid-template-columns: 1fr 1fr; gap: 10px; }
             .kpi-box { padding: 12px; border-radius: 16px; }
             .kpi-val { font-size: 1rem; }
-            .inv-pill-row {
-                grid-template-columns: minmax(0, 1fr) auto;
-                padding: 13px 14px;
-            }
             .inv-comp { font-size: 0.84rem; }
-            .inv-amt { font-size: 0.86rem; }
+            .inv-amt { font-size: 0.88rem; }
         }
 
         .c-btn {
@@ -576,16 +625,18 @@
     </div>
 
     <form method="GET" action="{{ route('invoice.index') }}" class="filter-bar">
-        <input type="text" name="q" class="f-inp" style="flex:1 1 220px;"
-            placeholder="Cari nomor invoice, client, layanan..." value="{{ $search }}">
+        <div class="filter-search-row">
+            <input type="text" name="q" class="f-inp" style="flex:1;min-width:0;"
+                placeholder="Cari invoice, client, layanan..." value="{{ $search }}">
+            <button type="submit" class="btn-prim" style="padding:9px 15px;flex-shrink:0;">Cari</button>
+        </div>
         <input type="hidden" name="status" value="{{ $status }}">
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <div class="filter-chips-row">
             <a href="{{ route('invoice.index', ['q' => $search]) }}" class="st-chip {{ $status === '' ? 'active' : '' }}">Semua</a>
             @foreach(['Pending', 'DP', 'Pelunasan', 'Lunas', 'Overdue'] as $st)
                 <a href="{{ route('invoice.index', ['q' => $search, 'status' => $st]) }}" class="st-chip {{ $status === $st ? 'active' : '' }}">{{ $st }}</a>
             @endforeach
         </div>
-        <button type="submit" class="btn-prim" style="padding:9px 16px;">Cari</button>
     </form>
 
     <div class="tbl-card">
@@ -620,7 +671,12 @@
                         </div>
                     </div>
 
-                    <div>
+                    <div class="inv-meta-mobile">
+                        <div class="inv-amt-wrap">
+                            <div class="inv-amt">Rp {{ number_format((float) $inv->total, 0, ',', '.') }}</div>
+                            <div class="inv-sub">{{ $inv->inv_date ? date('d M Y', strtotime($inv->inv_date)) : '-' }}</div>
+                        </div>
+
                         <form method="POST" action="{{ route('invoice.status', $inv->id) }}">
                             @csrf
                             <select name="status" class="inv-status-sel {{ $stCls }}" onchange="this.form.submit()" aria-label="Status Invoice">
@@ -629,11 +685,6 @@
                                 @endforeach
                             </select>
                         </form>
-                    </div>
-
-                    <div class="inv-amt-wrap">
-                        <div class="inv-amt">Rp {{ number_format((float) $inv->total, 0, ',', '.') }}</div>
-                        <div class="inv-sub">{{ $inv->inv_date ? date('d M Y', strtotime($inv->inv_date)) : '-' }}</div>
                     </div>
 
                     <div class="inv-acts">

@@ -66,10 +66,12 @@ html[data-theme="light"] .cd-pill.red { background:#fee2e2; border-color:#fecaca
 .cd-kv-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .cd-kv-lbl { display:inline-flex; align-items:center; gap:6px; font-size:0.62rem; font-weight:700; text-transform:uppercase; color:var(--text-muted); letter-spacing:0.4px; }
 .cd-kv-ico { width:13px; height:13px; color:var(--lime-solid); flex-shrink:0; opacity:0.9; }
+html[data-theme="light"] .cd-kv-ico { color:#475569; }
 .cd-kv-copy { font-size:0.62rem; color:var(--text-muted); opacity:0; transition:opacity 0.15s; cursor:pointer; }
 .cd-kv:hover .cd-kv-copy { opacity:1; }
 .cd-kv-val { font-size:0.76rem; font-weight:500; color:var(--text); margin-top:5px; line-height:1.45; word-break:break-word; }
 .cd-kv-link { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-all; font-size:0.74rem; font-weight:500; color:var(--lime-solid); text-decoration:none; }
+html[data-theme="light"] .cd-kv-link { color:#0f172a; }
 .cd-kv-link:hover { text-decoration:underline; }
 
 /* In-Page Inline Edit Mode (No Popup) */
@@ -572,7 +574,7 @@ function copyKvVal(el) {
         if (!ico) return;
         ico.className = 'fa-solid fa-check cd-kv-copy cd-view-only';
         ico.style.opacity = '1';
-        ico.style.color = 'var(--lime-solid)';
+        ico.style.color = '';
         setTimeout(() => {
             ico.className = 'fa-regular fa-copy cd-kv-copy cd-view-only';
             ico.style.opacity = '';
