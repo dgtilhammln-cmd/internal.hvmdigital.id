@@ -263,6 +263,22 @@
                         <label>NPWP HVM (Opsional)</label>
                         <input type="text" name="hvm_npwp" id="ie_hvm_npwp" class="ie-inp" value="{{ $invoice->hvm_npwp ?? '' }}" oninput="renderPreview()">
                     </div>
+                    @if(!empty($isSuper) && isset($restrictedTeams) && $restrictedTeams->count())
+                        <div class="ie-grp full">
+                            <input type="hidden" name="visible_teams_submitted" value="1">
+                            <label>Tampilkan ke Akun Terbatas (BD) &mdash; Kosong = Privat Super Admin</label>
+                            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;">
+                                @php $curClientId = ($invoice->client_ref_type ?? '') === 'client' ? (string) ($invoice->client_ref_id ?? '') : ''; @endphp
+                                @foreach($restrictedTeams as $rt)
+                                    @php $hasVis = $curClientId !== '' && is_array($rt->allowed_clients) && in_array($curClientId, array_map('strval', $rt->allowed_clients), true); @endphp
+                                    <label style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid var(--card-border);background:var(--pill-bg);font-size:0.72rem;font-weight:600;cursor:pointer;text-transform:none;">
+                                        <input type="checkbox" name="visible_to_teams[]" value="{{ $rt->team_id }}" {{ $hasVis ? 'checked' : '' }} style="accent-color:#b8f83b;">
+                                        <span>{{ $rt->name }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
                 </div>
             </div>
 
@@ -313,7 +329,7 @@
                 <div class="ie-form-grid" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--divider);">
                     <div class="ie-grp">
                         <label>PPN (%)</label>
-                        <input type="number" step="0.1" min="0" name="ppn" id="ie_ppn" class="ie-inp" value="{{ $invoice->ppn ?? 0 }}" oninput="renderPreview()">
+                        <input type="number" step="any" min="0" max="100" name="ppn" id="ie_ppn" class="ie-inp" value="{{ $invoice->ppn ?? 0 }}" oninput="renderPreview()">
                     </div>
                     <div class="ie-grp">
                         <label>PPN Ditanggung</label>
@@ -324,7 +340,7 @@
                     </div>
                     <div class="ie-grp">
                         <label>PPh (%)</label>
-                        <input type="number" step="0.1" min="0" name="pph" id="ie_pph" class="ie-inp" value="{{ $invoice->pph ?? 0 }}" oninput="renderPreview()">
+                        <input type="number" step="any" min="0" max="100" name="pph" id="ie_pph" class="ie-inp" value="{{ $invoice->pph ?? 0 }}" oninput="renderPreview()">
                     </div>
                     <div class="ie-grp">
                         <label>PPh Ditanggung</label>
@@ -602,9 +618,13 @@ function renderPreview() {
         `;
     }).join('');
 
-    const ppn = Number(document.getElementById('ie_ppn').value || 0);
+    const parsePct = (v) => {
+        const n = parseFloat(String(v || '0').replace(',', '.'));
+        return isFinite(n) ? Math.max(0, Math.min(100, n)) : 0;
+    };
+    const ppn = parsePct(document.getElementById('ie_ppn').value);
     const ppnB = document.getElementById('ie_ppn_bearer').value;
-    const pph = Number(document.getElementById('ie_pph').value || 0);
+    const pph = parsePct(document.getElementById('ie_pph').value);
     const pphB = document.getElementById('ie_pph_bearer').value;
 
     const ppnVal = Math.round(sub * (ppn / 100));
@@ -612,6 +632,7 @@ function renderPreview() {
     let total = sub;
     if (ppn > 0) total += (ppnB === 'client' ? ppnVal : -ppnVal);
     if (pph > 0) total += (pphB === 'client' ? pphVal : -pphVal);
+    total = Math.max(0, Math.round(total));
 
     document.getElementById('pv_subtotal').textContent = fmtRp(sub);
     document.getElementById('pv_ppn_row').style.display = ppn > 0 ? 'flex' : 'none';

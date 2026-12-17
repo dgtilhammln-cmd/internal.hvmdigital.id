@@ -106,8 +106,12 @@ class InvoiceController extends Controller
         $banks     = BankAccount::orderBy('id')->get();
         $nextNo    = $this->generateNextNo(date('Y-m-d'));
         $items     = $invoice ? (json_decode((string) ($invoice->items_json ?? '[]'), true) ?: []) : [];
+        $isSuper   = $request->session()->get('role') === 'super_admin';
+        $restrictedTeams = $isSuper
+            ? Team::where('client_access_scope', 'selected')->where('role', '!=', 'super_admin')->orderBy('name')->get(['team_id', 'name', 'allowed_clients'])
+            : collect();
 
-        return view('invoice.editor', compact('invoice', 'clients', 'prospects', 'banks', 'nextNo', 'items'));
+        return view('invoice.editor', compact('invoice', 'clients', 'prospects', 'banks', 'nextNo', 'items', 'isSuper', 'restrictedTeams'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -116,19 +120,36 @@ class InvoiceController extends Controller
         $invNo   = trim((string) $request->input('inv_no', '')) ?: $this->generateNextNo($invDate);
         $id      = trim((string) $request->input('invoice_id', '')) ?: ('inv_' . substr(md5(uniqid('', true)), 0, 12));
 
+        $parseDec = function ($val): float {
+            $s = str_replace([',', '%', ' '], ['.', '', ''], trim((string) ($val ?? '0')));
+            return is_numeric($s) ? (float) $s : 0.0;
+        };
+        $parsePrice = function ($val): float {
+            if (is_int($val) || is_float($val)) return max(0.0, (float) $val);
+            $s = trim((string) ($val ?? '0'));
+            if (is_numeric($s)) return max(0.0, (float) $s);
+            $digits = preg_replace('/\D+/', '', $s);
+            return $digits !== '' ? (float) $digits : 0.0;
+        };
+
         $itemsRaw = json_decode((string) $request->input('items_json', '[]'), true) ?: [];
-        $subtotal = 0;
-        foreach ($itemsRaw as $it) {
-            $subtotal += ((int) ($it['qty'] ?? 1)) * ((int) ($it['price'] ?? 0));
+        $subtotal = 0.0;
+        foreach ($itemsRaw as &$it) {
+            $q = max(1.0, $parseDec($it['qty'] ?? 1));
+            $p = $parsePrice($it['price'] ?? 0);
+            $it['qty'] = $q;
+            $it['price'] = $p;
+            $subtotal += $q * $p;
         }
+        unset($it);
 
-        $ppn       = (float) $request->input('ppn', 0);
-        $ppnBearer = (string) $request->input('ppn_bearer', 'client');
-        $pph       = (float) $request->input('pph', 0);
-        $pphBearer = (string) $request->input('pph_bearer', 'hvm');
+        $ppn       = max(0.0, min(100.0, $parseDec($request->input('ppn', 0))));
+        $ppnBearer = $request->input('ppn_bearer') === 'hvm' ? 'hvm' : 'client';
+        $pph       = max(0.0, min(100.0, $parseDec($request->input('pph', 0))));
+        $pphBearer = $request->input('pph_bearer') === 'client' ? 'client' : 'hvm';
 
-        $ppnVal = (int) round($subtotal * ($ppn / 100));
-        $pphVal = (int) round($subtotal * ($pph / 100));
+        $ppnVal = round($subtotal * ($ppn / 100));
+        $pphVal = round($subtotal * ($pph / 100));
         $total  = $subtotal;
         if ($ppn > 0) {
             $total += ($ppnBearer === 'client') ? $ppnVal : -$ppnVal;
@@ -136,6 +157,7 @@ class InvoiceController extends Controller
         if ($pph > 0) {
             $total += ($pphBearer === 'client') ? $pphVal : -$pphVal;
         }
+        $total = max(0, (int) round($total));
 
         $existingInv = Invoice::find($id);
         $prevStatus  = $existingInv?->status;
@@ -177,6 +199,35 @@ class InvoiceController extends Controller
         if ($savedInv->status === 'Lunas' && $prevStatus !== 'Lunas') {
             if ($this->syncInvoiceToIncome($savedInv, $invDate)) {
                 $syncedMsg = ' & otomatis masuk ke Payment Income!';
+            }
+        }
+
+        if ($request->session()->get('role') === 'super_admin' && $request->boolean('visible_teams_submitted')) {
+            $grantIds = array_values(array_unique(array_filter(array_map('strval', (array) $request->input('visible_to_teams', [])))));
+            $linkedClient = null;
+            if (!empty($savedInv->client_ref_id) && $savedInv->client_ref_type === 'client') {
+                $linkedClient = Client::where('client_id', $savedInv->client_ref_id)->first();
+            }
+            if (!$linkedClient && !empty($savedInv->client_name)) {
+                $linkedClient = Client::where('company_name', $savedInv->client_name)->first();
+            }
+            if ($linkedClient) {
+                $restricted = Team::where('client_access_scope', 'selected')->where('role', '!=', 'super_admin')->get();
+                foreach ($restricted as $rt) {
+                    $cur = is_array($rt->allowed_clients) ? array_map('strval', $rt->allowed_clients) : [];
+                    if (in_array((string) $rt->team_id, $grantIds, true)) {
+                        if (!in_array((string) $linkedClient->client_id, $cur, true)) $cur[] = (string) $linkedClient->client_id;
+                    } else {
+                        $cur = array_values(array_filter($cur, fn($cid) => $cid !== (string) $linkedClient->client_id));
+                    }
+                    $rt->update(['allowed_clients' => array_values(array_unique($cur))]);
+                }
+            }
+            $linkedProspect = (!empty($savedInv->client_ref_id) && $savedInv->client_ref_type === 'prospect')
+                ? Prospect::find($savedInv->client_ref_id)
+                : (!empty($savedInv->client_name) ? Prospect::where('company_name', $savedInv->client_name)->first() : null);
+            if ($linkedProspect) {
+                $linkedProspect->update(['visible_to_teams' => $grantIds, 'is_private' => true]);
             }
         }
 
