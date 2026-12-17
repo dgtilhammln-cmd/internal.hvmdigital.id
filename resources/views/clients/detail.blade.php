@@ -492,7 +492,7 @@ html[data-theme="light"] .cd-kv-link { color:#0f172a; }
         @if(count($invoices))
             <div class="cd-table-wrap">
                 <table class="cd-table">
-                    <thead><tr><th>No. Invoice</th><th>Layanan</th><th>Tanggal</th><th>Total</th><th>Status</th></tr></thead>
+                    <thead><tr><th>No. Invoice</th><th>Layanan</th><th>Tanggal</th><th>Total</th><th>Status</th><th>Aksi</th></tr></thead>
                     <tbody>
                         @foreach($invoices as $inv)
                             <tr>
@@ -500,7 +500,14 @@ html[data-theme="light"] .cd-kv-link { color:#0f172a; }
                                 <td>{{ $inv['service_label'] ?? '-' }}</td>
                                 <td>{{ $inv['inv_date'] ?? '-' }}</td>
                                 <td><strong>Rp {{ number_format((float)($inv['total'] ?? 0), 0, ',', '.') }}</strong></td>
-                                <td><span class="cd-pill">{{ $inv['status'] ?? '-' }}</span></td>
+                                <td><span class="cd-pill {{ strtolower((string)($inv['status'] ?? '')) === 'lunas' ? 'lime' : '' }}">{{ $inv['status'] ?? '-' }}</span></td>
+                                <td>
+                                    @if(!empty($inv['inv_no']))
+                                        <a href="{{ route('invoice.pdf', $inv['inv_no']) }}" target="_blank" class="svc-link-btn"><i class="fas fa-file-invoice"></i> Lihat Invoice</a>
+                                    @else
+                                        -
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -522,14 +529,22 @@ html[data-theme="light"] .cd-kv-link { color:#0f172a; }
         @if(count($history))
             <div class="cd-table-wrap">
                 <table class="cd-table">
-                    <thead><tr><th>Tanggal</th><th>Layanan</th><th>Tipe</th><th>Nominal</th></tr></thead>
+                    <thead><tr><th>Tanggal</th><th>Layanan</th><th>Tipe</th><th>Nominal</th><th>Aksi</th></tr></thead>
                     <tbody>
                         @foreach($history as $h)
+                            @php $payId = ltrim((string) ($h['desc'] ?? ''), '#'); @endphp
                             <tr>
                                 <td>{{ $h['date'] }}</td>
                                 <td>{{ $h['service'] }}</td>
                                 <td>{{ $h['type'] }} ({{ $h['desc'] }})</td>
                                 <td><strong>Rp {{ $h['amount'] }}</strong></td>
+                                <td>
+                                    @if($payId !== '' && $payId !== 'Manual')
+                                        <a href="{{ route('payment.income.show', ['id' => $payId]) }}" class="svc-link-btn"><i class="fas fa-receipt"></i> Lihat Pembayaran</a>
+                                    @else
+                                        -
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
