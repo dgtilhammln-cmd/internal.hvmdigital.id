@@ -156,6 +156,9 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
     Route::middleware(['page.access:settings'])->group(function () {
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
         Route::post('/settings/ai', [SettingsController::class, 'saveAi'])->name('settings.ai.save');
+        Route::post('/settings/payment', [SettingsController::class, 'savePayment'])->name('settings.payment.save');
+        Route::post('/settings/smtp', [SettingsController::class, 'saveSmtp'])->name('settings.smtp.save');
+        Route::post('/settings/mcp', [SettingsController::class, 'saveMcp'])->name('settings.mcp.save');
         Route::post('/settings/ai/test', [SettingsController::class, 'testAi'])->name('settings.ai.test');
         Route::post('/settings/midtrans/test', [SettingsController::class, 'testMidtrans'])->name('settings.midtrans.test');
         Route::post('/settings/smtp/test', [SettingsController::class, 'testSmtp'])->name('settings.smtp.test');

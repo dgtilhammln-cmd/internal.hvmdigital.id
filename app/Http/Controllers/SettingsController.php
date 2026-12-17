@@ -27,7 +27,7 @@ class SettingsController extends Controller
             return redirect()->route('cloud.index');
         }
 
-        $activeTab = in_array($request->query('tab'), ['ai', 'internal', 'security'], true) ? $request->query('tab') : 'ai';
+        $activeTab = in_array($request->query('tab'), ['ai', 'payment', 'smtp', 'mcp', 'internal', 'security'], true) ? $request->query('tab') : 'ai';
 
         $mcpCreds = app(McpToolExecutor::class)->ensureCredentials();
         $aiSettings = DB::table('ai_settings')->pluck('setting_value', 'setting_key')->toArray();
@@ -67,7 +67,7 @@ class SettingsController extends Controller
         $mcpPendingPayments = [];
         $mcpPendingSpendings = [];
         $mcpAuditLogs = [];
-        if ($activeTab === 'ai' && \Illuminate\Support\Facades\Schema::hasTable('mcp_audit_logs')) {
+        if ($activeTab === 'mcp' && \Illuminate\Support\Facades\Schema::hasTable('mcp_audit_logs')) {
             $mcpPendingPayments = Payment::where('approval_status', 'draft_pending_review')->orderByDesc('payment_date')->limit(15)->get();
             $mcpPendingSpendings = Spending::where('approval_status', 'draft_pending_review')->orderByDesc('spending_date')->limit(15)->get();
             $mcpAuditLogs = McpAuditLog::orderByDesc('id')->limit(20)->get();
@@ -90,28 +90,9 @@ class SettingsController extends Controller
             'stt_provider'   => (string) $request->input('stt_provider', 'groq'),
             'stt_api_key'    => (string) $request->input('stt_api_key', ''),
             'serper_api_key' => (string) $request->input('serper_api_key', ''),
-            'ai_name'                => (string) $request->input('ai_name', 'Asisten HVM'),
-            'ai_persona'             => (string) $request->input('ai_persona', ''),
-            'midtrans_is_production'   => $request->input('midtrans_is_production') === '1' ? '1' : '0',
-            'midtrans_finish_url'      => trim((string) $request->input('midtrans_finish_url', '')) ?: 'https://wa.me/6285179982373?text=Halo%20HVM%20Digital%2C%20pembayaran%20invoice%20saya%20sudah%20berhasil.',
-            'midtrans_admin_fee_type'  => in_array($request->input('midtrans_admin_fee_type'), ['none', 'flat', 'percent'], true) ? $request->input('midtrans_admin_fee_type') : 'none',
-            'midtrans_admin_fee_value' => (string) max(0, (float) str_replace(',', '.', (string) $request->input('midtrans_admin_fee_value', '0'))),
-            'smtp_host'                => trim((string) $request->input('smtp_host', '')),
-            'smtp_port'                => (string) max(1, (int) $request->input('smtp_port', 587)),
-            'smtp_encryption'          => in_array($request->input('smtp_encryption'), ['tls', 'ssl', 'none'], true) ? $request->input('smtp_encryption') : 'tls',
-            'smtp_username'            => trim((string) $request->input('smtp_username', '')),
-            'smtp_from_address'        => trim((string) $request->input('smtp_from_address', 'bisnis@hvmdigital.id')) ?: 'bisnis@hvmdigital.id',
-            'smtp_from_name'           => trim((string) $request->input('smtp_from_name', 'HVM Digital')) ?: 'HVM Digital',
-            'smtp_admin_cc'            => trim((string) $request->input('smtp_admin_cc', '')),
-            'mcp_enabled'              => $request->input('mcp_enabled') === '1' ? '1' : '0',
-            'mcp_safe_amount_limit'    => (string) max(0, (int) preg_replace('/\D+/', '', (string) $request->input('mcp_safe_amount_limit', '5000000'))),
+            'ai_name'        => (string) $request->input('ai_name', 'Asisten HVM'),
+            'ai_persona'     => (string) $request->input('ai_persona', ''),
         ];
-        $mtServer = trim((string) $request->input('midtrans_server_key', ''));
-        $mtClient = trim((string) $request->input('midtrans_client_key', ''));
-        $smtpPass = trim((string) $request->input('smtp_password', ''));
-        $fields['midtrans_server_key'] = $mtServer !== '' ? Crypt::encryptString($mtServer) : '';
-        $fields['midtrans_client_key'] = $mtClient !== '' ? Crypt::encryptString($mtClient) : '';
-        $fields['smtp_password']       = $smtpPass !== '' ? Crypt::encryptString($smtpPass) : '';
 
         if ($request->hasFile('ai_icon') && $request->file('ai_icon')->isValid()) {
             $ext = strtolower($request->file('ai_icon')->getClientOriginalExtension());
@@ -124,14 +105,63 @@ class SettingsController extends Controller
             }
         }
 
+        $this->upsertAiSettings($fields);
+        return redirect()->route('settings.index', ['tab' => 'ai'])->with('popup', 'Pengaturan AI & SERP disimpan!');
+    }
+
+    public function savePayment(Request $request): RedirectResponse
+    {
+        $fields = [
+            'midtrans_is_production'   => $request->input('midtrans_is_production') === '1' ? '1' : '0',
+            'midtrans_finish_url'      => trim((string) $request->input('midtrans_finish_url', '')) ?: 'https://wa.me/6285179982373?text=Halo%20HVM%20Digital%2C%20pembayaran%20invoice%20saya%20sudah%20berhasil.',
+            'midtrans_admin_fee_type'  => in_array($request->input('midtrans_admin_fee_type'), ['none', 'flat', 'percent'], true) ? $request->input('midtrans_admin_fee_type') : 'none',
+            'midtrans_admin_fee_value' => (string) max(0, (float) str_replace(',', '.', (string) $request->input('midtrans_admin_fee_value', '0'))),
+        ];
+        $mtServer = trim((string) $request->input('midtrans_server_key', ''));
+        $mtClient = trim((string) $request->input('midtrans_client_key', ''));
+        $fields['midtrans_server_key'] = $mtServer !== '' ? Crypt::encryptString($mtServer) : '';
+        $fields['midtrans_client_key'] = $mtClient !== '' ? Crypt::encryptString($mtClient) : '';
+
+        $this->upsertAiSettings($fields);
+        return redirect()->route('settings.index', ['tab' => 'payment'])->with('popup', 'Pengaturan Payment Link disimpan!');
+    }
+
+    public function saveSmtp(Request $request): RedirectResponse
+    {
+        $fields = [
+            'smtp_host'         => trim((string) $request->input('smtp_host', '')),
+            'smtp_port'         => (string) max(1, (int) $request->input('smtp_port', 587)),
+            'smtp_encryption'   => in_array($request->input('smtp_encryption'), ['tls', 'ssl', 'none'], true) ? $request->input('smtp_encryption') : 'tls',
+            'smtp_username'     => trim((string) $request->input('smtp_username', '')),
+            'smtp_from_address' => trim((string) $request->input('smtp_from_address', 'bisnis@hvmdigital.id')) ?: 'bisnis@hvmdigital.id',
+            'smtp_from_name'    => trim((string) $request->input('smtp_from_name', 'HVM Digital')) ?: 'HVM Digital',
+            'smtp_admin_cc'     => trim((string) $request->input('smtp_admin_cc', '')),
+        ];
+        $smtpPass = trim((string) $request->input('smtp_password', ''));
+        $fields['smtp_password'] = $smtpPass !== '' ? Crypt::encryptString($smtpPass) : '';
+
+        $this->upsertAiSettings($fields);
+        return redirect()->route('settings.index', ['tab' => 'smtp'])->with('popup', 'Pengaturan SMTP Email disimpan!');
+    }
+
+    public function saveMcp(Request $request): RedirectResponse
+    {
+        $fields = [
+            'mcp_enabled'           => $request->input('mcp_enabled') === '1' ? '1' : '0',
+            'mcp_safe_amount_limit' => (string) max(0, (int) preg_replace('/\D+/', '', (string) $request->input('mcp_safe_amount_limit', '5000000'))),
+        ];
+        $this->upsertAiSettings($fields);
+        return redirect()->route('settings.index', ['tab' => 'mcp'])->with('popup', 'Pengaturan Voice-to-MCP disimpan!');
+    }
+
+    private function upsertAiSettings(array $fields): void
+    {
         foreach ($fields as $k => $v) {
             DB::table('ai_settings')->updateOrInsert(
                 ['setting_key' => $k],
-                ['setting_value' => trim($v)]
+                ['setting_value' => trim((string) $v)]
             );
         }
-
-        return redirect()->route('settings.index', ['tab' => 'ai'])->with('popup', 'Pengaturan AI Asisten disimpan!');
     }
 
     public function testAi(Request $request): JsonResponse
@@ -208,7 +238,7 @@ class SettingsController extends Controller
     public function regenerateMcp(McpToolExecutor $mcp): RedirectResponse
     {
         $mcp->regenerateCredentials();
-        return redirect()->route('settings.index', ['tab' => 'ai'])->with('popup', 'Secret URL & Bearer Token MCP berhasil di-regenerate!');
+        return redirect()->route('settings.index', ['tab' => 'mcp'])->with('popup', 'Secret URL & Bearer Token MCP berhasil di-regenerate!');
     }
 
     public function reviewMcpTx(Request $request, string $type, string $id): RedirectResponse
@@ -227,7 +257,7 @@ class SettingsController extends Controller
             $msg = 'Transaksi MCP ditolak & di-void (soft delete).';
         }
 
-        return redirect()->route('settings.index', ['tab' => 'ai'])->with('popup', $msg);
+        return redirect()->route('settings.index', ['tab' => 'mcp'])->with('popup', $msg);
     }
 
     public function saveInternal(Request $request): RedirectResponse
