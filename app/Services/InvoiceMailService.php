@@ -81,35 +81,34 @@ class InvoiceMailService
         try {
             $this->applyConfig($cfg);
 
-            $sample = Invoice::orderByDesc('inv_date')->first();
-            if (!$sample) {
-                $sample = new Invoice([
-                    'inv_no'         => 'HVM/2026/12/001',
-                    'client_name'    => 'PT Contoh Klien Indonesia',
-                    'service_label'  => 'Digital Marketing & SEO',
-                    'inv_date'       => date('Y-m-d'),
-                    'due_date'       => date('Y-m-d', strtotime('+14 days')),
-                    'subtotal'       => 3500000,
-                    'ppn'            => 0,
-                    'pph'            => 0,
-                    'total'          => 3500000,
-                    'pay_type'       => 'Lunas',
-                    'status'         => 'Lunas',
-                    'payment_status' => 'paid',
-                    'payment_method' => 'qris',
-                    'paid_at'        => now(),
-                    'bank'           => 'BCA',
-                    'rekening'       => '1234567890',
-                    'atas_nama'      => 'PT HVM Orbit Studios',
-                    'sig_name'       => 'HIVIA',
-                    'sig_role'       => 'Public Relations',
-                    'contact'        => '0851-6261-2373',
-                    'email'          => 'bisnis@hvmdigital.id',
-                    'items_json'     => json_encode([
-                        ['desc' => 'Jasa Optimasi SEO & Website Maintenance', 'subs' => "1. Audit Teknis & On-Page SEO\n2. Optimasi Keyword Utama\n3. Monthly Performance Report", 'qty' => 1, 'price' => 3500000],
-                    ]),
-                ]);
-            }
+            $sample = new Invoice([
+                'inv_no'           => 'HVM/2026/12/000',
+                'client_name'      => 'PT Contoh Klien Indonesia',
+                'service_label'    => 'Digital Marketing & SEO',
+                'inv_date'         => date('Y-m-d'),
+                'due_date'         => date('Y-m-d', strtotime('+14 days')),
+                'subtotal'         => 3500000,
+                'ppn'              => 0,
+                'pph'              => 0,
+                'total'            => 3500000,
+                'pay_type'         => 'Lunas',
+                'status'           => 'Lunas',
+                'payment_status'   => 'paid',
+                'payment_method'   => 'qris',
+                'paid_at'          => now(),
+                'show_manual_bank' => false,
+                'show_instant_pay' => true,
+                'bank'             => 'BCA',
+                'rekening'         => '0000000000',
+                'atas_nama'        => 'PT HVM Orbit Studios',
+                'sig_name'         => 'HIVIA',
+                'sig_role'         => 'Public Relations',
+                'contact'          => '0851-7998-2373',
+                'email'            => 'bisnis@hvmdigital.id',
+                'items_json'       => json_encode([
+                    ['desc' => 'Jasa Optimasi SEO & Website Maintenance (Contoh)', 'subs' => "1. Audit Teknis & On-Page SEO\n2. Optimasi Keyword Utama\n3. Monthly Performance Report", 'qty' => 1, 'price' => 3500000],
+                ]),
+            ]);
 
             $items = json_decode((string) ($sample->items_json ?? '[]'), true) ?: [];
             $displayNo = str_starts_with((string) $sample->inv_no, 'HVM') ? $sample->inv_no : ('HVM-' . $sample->inv_no);
