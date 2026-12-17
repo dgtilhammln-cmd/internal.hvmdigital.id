@@ -136,14 +136,15 @@
 .pv-pinfo { font-size:0.69rem; color:#9ca3af; line-height:1.45; margin-top:2px; word-break:break-word; }
 .pv-paper.is-light .pv-pinfo { color:#475569; }
 
-.pv-table { width:100%; border-collapse:collapse; margin-bottom:14px; background:transparent; }
+.pv-table { width:100%; border-collapse:collapse; margin-bottom:14px; background:transparent !important; }
+.pv-table thead, .pv-table thead tr, .pv-table tbody, .pv-table tbody tr, .pv-table tbody tr:hover { background:transparent !important; }
 .pv-table th {
     font-size:0.58rem; font-weight:700; text-transform:uppercase; letter-spacing:0.7px;
-    padding:7px 4px; border-bottom:1px solid #222222; color:#6b7280; text-align:left; background:transparent;
+    padding:7px 4px; border-bottom:1px solid #222222; color:#6b7280; text-align:left; background:transparent !important;
 }
 .pv-paper.is-light .pv-table th { border-bottom-color:#cbd5e1; color:#64748b; }
 .pv-table th:not(:first-child), .pv-table td:not(:first-child) { text-align:right; }
-.pv-table td { padding:9px 4px; border-bottom:1px solid #1a1a1a; font-size:0.74rem; color:#d1d5db; vertical-align:top; background:transparent; }
+.pv-table td { padding:9px 4px; border-bottom:1px solid #1a1a1a; font-size:0.74rem; color:#d1d5db; vertical-align:top; background:transparent !important; }
 .pv-table td strong { color:#ffffff; font-weight:700; }
 .pv-subs { font-size:0.66rem; color:#888888; margin-top:4px; line-height:1.5; white-space:pre-line; }
 .pv-paper.is-light .pv-table td { border-bottom-color:#e2e8f0; color:#334155; }
@@ -504,9 +505,9 @@
                         <div class="pv-plbl" style="margin-bottom:2px;">Pembayaran Instan (VA / QRIS)</div>
                         <div class="pv-pinfo" style="margin-top:0;">
                             @if($isEdit && !empty($invoice->payment_link_url))
-                                Klik tombol untuk membayar via Virtual Account, GoPay, atau QRIS.
+                                Klik tombol untuk pembayaran instan via Virtual Account, GoPay, atau QRIS.
                             @else
-                                Link pembayaran Midtrans otomatis dibuat saat invoice disimpan.
+                                Pembayaran otomatis tersedia via Virtual Account, QRIS, dan e-Wallet.
                             @endif
                         </div>
                     </div>
@@ -522,13 +523,13 @@
                 </div>
                 <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.2);">
                     <div class="pv-plbl" style="margin-bottom:6px;">Metode Pembayaran yang Didukung</div>
-                    <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                         @foreach(['mandiri.webp' => 'Mandiri', 'bni.png' => 'BNI', 'bri.jpg' => 'BRI', 'permata.webp' => 'Permata', 'cimb.jpg' => 'CIMB', 'bsi.png' => 'BSI', 'gopay.webp' => 'GoPay'] as $fn => $alt)
-                            <span style="background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:3px 6px;height:22px;display:inline-flex;align-items:center;">
-                                <img src="/uploads/bank_logos/{{ $fn }}" alt="{{ $alt }}" style="height:12px;width:auto;object-fit:contain;display:block;">
+                            <span style="background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:4px 6px;width:56px;height:24px;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;">
+                                <img src="/uploads/bank_logos/{{ $fn }}" alt="{{ $alt }}" style="max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block;">
                             </span>
                         @endforeach
-                        <span style="background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:3px 7px;height:22px;display:inline-flex;align-items:center;gap:3px;font-size:0.56rem;font-weight:900;color:#0f172a;">
+                        <span style="background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:4px 6px;width:56px;height:24px;display:inline-flex;align-items:center;justify-content:center;gap:3px;font-size:0.55rem;font-weight:900;color:#0f172a;flex-shrink:0;">
                             <i class="fa-solid fa-qrcode"></i> QRIS
                         </span>
                     </div>

@@ -209,7 +209,7 @@ class InvoiceController extends Controller
         } elseif ($savedInv->status !== 'Lunas' && empty($savedInv->payment_link_url)) {
             $mtRes = app(MidtransPaymentLinkService::class)->createPaymentLink($savedInv);
             if ($mtRes['ok']) {
-                $syncedMsg = ' & Payment Link Midtrans dibuat!';
+                $syncedMsg = ' & Payment Link otomatis dibuat!';
             }
         }
 
@@ -302,6 +302,16 @@ class InvoiceController extends Controller
     {
         $invoice = Invoice::findOrFail($id);
         if (!Team::canAccessInvoice($request, $invoice)) abort(403);
+        if ($invoice->status !== 'Lunas' && ($invoice->payment_status ?? 'unpaid') !== 'paid' && empty($invoice->payment_link_url)) {
+            try {
+                $mt = app(MidtransPaymentLinkService::class);
+                if ($mt->isConfigured()) {
+                    $mt->createPaymentLink($invoice);
+                    $invoice->refresh();
+                }
+            } catch (\Throwable $e) {
+            }
+        }
         $items   = json_decode((string) ($invoice->items_json ?? '[]'), true) ?: [];
         return view('invoice.pdf', compact('invoice', 'items'));
     }

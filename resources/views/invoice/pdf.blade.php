@@ -158,13 +158,14 @@ body.theme-light .theme-opt.active { background:#111318; color:#fff; }
 .inv-methods-logos { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .inv-bank-chip {
     background:#ffffff; border:1px solid #e2e8f0; border-radius:7px;
-    padding:4px 8px; height:26px; display:inline-flex; align-items:center; justify-content:center;
+    padding:5px 8px; width:68px; height:28px; display:inline-flex; align-items:center; justify-content:center;
+    overflow:hidden; flex-shrink:0;
 }
-.inv-bank-chip img { height:14px; width:auto; object-fit:contain; display:block; }
+.inv-bank-chip img { max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; display:block; }
 .inv-qris-chip {
     background:#ffffff; border:1px solid #e2e8f0; border-radius:7px;
-    padding:4px 9px; height:26px; display:inline-flex; align-items:center; gap:4px;
-    font-size:0.62rem; font-weight:900; color:#0f172a; letter-spacing:0.5px;
+    padding:5px 8px; width:68px; height:28px; display:inline-flex; align-items:center; justify-content:center; gap:4px;
+    font-size:0.62rem; font-weight:900; color:#0f172a; letter-spacing:0.5px; flex-shrink:0;
 }
 </style>
 </head>
@@ -199,6 +200,12 @@ body.theme-light .theme-opt.active { background:#111318; color:#fff; }
         </div>
         <button type="button" class="btn-dl" onclick="downloadPDF()"><i class="fa-solid fa-file-arrow-down"></i> Download PDF</button>
         <button type="button" class="btn-pr" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
+        @if($invoice->status !== 'Lunas' && empty($invoice->payment_link_url))
+            <form method="POST" action="{{ route('invoice.regenerate_link', $invoice->id) }}" style="display:inline;">
+                @csrf
+                <button type="submit" class="btn-pr"><i class="fa-solid fa-link"></i> Aktifkan Tombol Bayar</button>
+            </form>
+        @endif
     </div>
 </div>
 
@@ -338,8 +345,8 @@ body.theme-light .theme-opt.active { background:#111318; color:#fff; }
         @if(!empty($invoice->payment_link_url) && $invoice->status !== 'Lunas')
             <div class="inv-instant-box">
                 <div>
-                    <div class="dark-inv-payment-label" style="margin-bottom:3px;">PEMBAYARAN INSTAN (VA / QRIS / GOPAY)</div>
-                    <div class="dark-inv-payment-line" style="margin-bottom:0;font-size:0.7rem;">Klik tombol atau scan QR untuk checkout otomatis via Midtrans:</div>
+                    <div class="dark-inv-payment-label" style="margin-bottom:3px;">PEMBAYARAN INSTAN (VA / QRIS / E-WALLET)</div>
+                    <div class="dark-inv-payment-line" style="margin-bottom:0;font-size:0.7rem;">Klik tombol atau scan QR untuk menyelesaikan pembayaran secara instan:</div>
                 </div>
                 <a id="btnPayNowPdf" href="{{ $invoice->payment_link_url }}" target="_blank" rel="noopener" class="inv-pay-btn">
                     <i class="fa-solid fa-bolt"></i> Bayar Sekarang
