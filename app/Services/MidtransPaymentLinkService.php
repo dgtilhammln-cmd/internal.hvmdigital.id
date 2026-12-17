@@ -183,7 +183,7 @@ class MidtransPaymentLinkService
             ],
             'item_details'     => $itemDetails,
             'customer_details' => $customerDetails,
-            'usage_limit' => 1,
+            'usage_limit' => 5,
             'expiry'      => [
                 'start_time' => now()->format('Y-m-d H:i:s O'),
                 'duration'   => $days,

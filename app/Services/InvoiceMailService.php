@@ -118,7 +118,7 @@ class InvoiceMailService
                 'invoice'   => $sample,
                 'items'     => $items,
                 'displayNo' => $displayNo,
-            ])->setPaper('a4', 'portrait')->output();
+            ])->setOption('isRemoteEnabled', true)->setPaper('a4', 'portrait')->output();
 
             Mail::mailer('smtp')->send('emails.invoice_paid', [
                 'invoice'   => $sample,
@@ -170,7 +170,7 @@ class InvoiceMailService
             'invoice'   => $invoice,
             'items'     => $items,
             'displayNo' => $displayNo,
-        ])->setPaper('a4', 'portrait')->output();
+        ])->setOption('isRemoteEnabled', true)->setPaper('a4', 'portrait')->output();
 
         Mail::mailer('smtp')->send('emails.invoice_paid', [
             'invoice'   => $invoice,

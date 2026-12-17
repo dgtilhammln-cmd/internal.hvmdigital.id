@@ -4,25 +4,24 @@
 <meta charset="UTF-8">
 <title>Invoice {{ $displayNo }}</title>
 <style>
-    @page { margin: 24px 28px; }
+    @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap');
+    @page { margin: 0; }
     * { box-sizing: border-box; }
-    body {
+    html, body {
         margin: 0;
         padding: 0;
-        background: #000000;
+        background-color: #000000;
         color: #ffffff;
-        font-family: 'DejaVu Sans', sans-serif;
+        font-family: 'Montserrat', 'DejaVu Sans', sans-serif;
         font-size: 11px;
     }
     .wrap {
-        background: #000000;
+        background-color: #000000;
         color: #ffffff;
-        padding: 24px 26px;
-        border: 1px solid #222222;
-        border-radius: 10px;
+        padding: 36px 42px;
     }
-    .top-tbl { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-    .inv-title { font-size: 28px; font-weight: 800; letter-spacing: -1px; color: #ffffff; margin: 4px 0 8px; }
+    .top-tbl { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+    .inv-title { font-size: 34px; font-weight: 800; letter-spacing: -1.5px; color: #ffffff; line-height: 1; margin: 0 0 10px; }
     .badge-lunas {
         display: inline-block;
         padding: 3px 11px;
@@ -30,46 +29,46 @@
         background: #0f2e1a;
         border: 1px solid #166534;
         color: #4ade80;
-        font-size: 9px;
+        font-size: 8.5px;
         font-weight: 700;
         letter-spacing: 1px;
         text-transform: uppercase;
-        margin-bottom: 16px;
+        margin-bottom: 20px;
     }
-    .parties-tbl { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
-    .plbl { font-size: 8.5px; color: #777777; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 700; margin-bottom: 3px; }
-    .pname { font-size: 12px; font-weight: 700; color: #ffffff; margin-bottom: 3px; }
-    .pinfo { font-size: 10px; color: #9ca3af; line-height: 1.45; }
-    .items-tbl { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+    .parties-tbl { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
+    .plbl { font-size: 8px; color: #666666; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin-bottom: 4px; }
+    .pname { font-size: 12px; font-weight: 700; color: #ffffff; margin-bottom: 4px; }
+    .pinfo { font-size: 10px; color: #888888; line-height: 1.45; }
+    .items-tbl { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
     .items-tbl th {
-        padding: 7px 0;
-        font-size: 8.5px;
+        padding: 8px 0;
+        font-size: 8px;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.8px;
-        color: #777777;
+        letter-spacing: 1px;
+        color: #666666;
         border-bottom: 1px solid #222222;
         text-align: left;
     }
     .items-tbl th.r, .items-tbl td.r { text-align: right; }
     .items-tbl td {
-        padding: 9px 0;
+        padding: 10px 0;
         font-size: 11px;
-        color: #d1d5db;
+        color: #cccccc;
         border-bottom: 1px solid #1a1a1a;
         vertical-align: top;
     }
-    .subs { font-size: 9.5px; color: #888888; margin-top: 3px; line-height: 1.4; }
-    .totals-tbl { width: 250px; margin-left: auto; border-collapse: collapse; margin-bottom: 18px; }
-    .totals-tbl td { padding: 3px 0; font-size: 10.5px; color: #9ca3af; }
+    .subs { font-size: 9.5px; color: #666666; margin-top: 4px; line-height: 1.5; }
+    .totals-tbl { width: 260px; margin-left: auto; border-collapse: collapse; margin-bottom: 22px; }
+    .totals-tbl td { padding: 3px 0; font-size: 10.5px; color: #888888; }
     .totals-tbl td.r { text-align: right; }
-    .totals-div td { border-top: 1px solid #333333; padding-top: 8px; }
-    .grand td { font-size: 14px; font-weight: 700; color: #ffffff; }
+    .totals-div td { border-top: 1px solid #333333; padding-top: 9px; }
+    .grand td { font-size: 14px; font-weight: 800; color: #ffffff; }
     .grand td.g { color: #4ade80; }
-    .foot-tbl { width: 100%; border-collapse: collapse; border-top: 1px solid #222222; padding-top: 12px; }
+    .foot-tbl { width: 100%; border-collapse: collapse; border-top: 1px solid #1f1f1f; }
     .paid-box {
-        margin-top: 14px;
-        padding: 10px 12px;
+        margin-top: 16px;
+        padding: 10px 14px;
         border-radius: 8px;
         background: #0b1f13;
         border: 1px solid #166534;
@@ -99,12 +98,12 @@
         <tr>
             <td>
                 @if($logoB64)
-                    <img src="{{ $logoB64 }}" style="height:28px;width:auto;">
+                    <img src="{{ $logoB64 }}" style="height:30px;width:auto;">
                 @else
                     <strong style="font-size:16px;color:#fff;">HVM Digital</strong>
                 @endif
             </td>
-            <td style="text-align:right;font-size:11px;font-weight:700;color:#fff;">{{ $displayNo }}</td>
+            <td style="text-align:right;font-size:11.5px;font-weight:700;color:#fff;">{{ $displayNo }}</td>
         </tr>
     </table>
 
@@ -113,7 +112,7 @@
 
     <table class="parties-tbl">
         <tr>
-            <td width="35%" valign="top" style="padding-right:10px;">
+            <td width="35%" valign="top" style="padding-right:12px;">
                 <div class="plbl">From</div>
                 <div class="pname">HVM Digital</div>
                 @if($invoice->hvm_npwp)
@@ -121,7 +120,7 @@
                 @endif
                 <div class="pinfo">{{ $invoice->email ?: 'bisnis@hvmdigital.id' }}<br>{{ $invoice->contact ?: '0851-6261-2373' }}</div>
             </td>
-            <td width="35%" valign="top" style="padding-right:10px;">
+            <td width="35%" valign="top" style="padding-right:12px;">
                 <div class="plbl">Bill To</div>
                 <div class="pname">{{ $invoice->client_name }}</div>
                 @if($invoice->npwp)
@@ -140,7 +139,7 @@
     <table class="items-tbl">
         <thead>
             <tr>
-                <th width="52%">DESCRIPTION</th>
+                <th width="54%">DESCRIPTION</th>
                 <th class="r">QTY</th>
                 <th class="r">RATE</th>
                 <th class="r">AMOUNT</th>
@@ -156,7 +155,7 @@
             @endphp
             <tr>
                 <td style="padding-right:8px;color:#ffffff;">
-                    <strong>{{ $name }}</strong>
+                    {{ $name }}
                     @if($subs)
                         <div class="subs">{!! nl2br(e($subs)) !!}</div>
                     @endif
@@ -167,7 +166,7 @@
             </tr>
         @empty
             <tr>
-                <td style="color:#ffffff;"><strong>{{ $invoice->service_label ?: 'Layanan Digital' }}</strong></td>
+                <td style="color:#ffffff;">{{ $invoice->service_label ?: 'Layanan Digital' }}</td>
                 <td class="r">1</td>
                 <td class="r">Rp {{ number_format($sub, 0, ',', '.') }}</td>
                 <td class="r" style="color:#ffffff;font-weight:700;">Rp {{ number_format($sub, 0, ',', '.') }}</td>
@@ -211,10 +210,10 @@
 
     <table class="foot-tbl">
         <tr>
-            <td width="60%" valign="top" style="padding-top:10px;">
+            <td width="60%" valign="top" style="padding-top:12px;">
                 <div class="plbl">Payment Details</div>
                 <div class="pinfo">
-                    Jenis: <strong style="color:#fff;">{{ $payTypeLabel }}</strong><br>
+                    Jenis Pembayaran: <strong style="color:#fff;">{{ $payTypeLabel }}</strong><br>
                     Metode: <strong style="color:#4ade80;">{{ $methodLabel }}</strong><br>
                     Bank: {{ $invoice->bank ?: '-' }}<br>
                     Account: {{ $invoice->rekening ?: '-' }}<br>
@@ -224,8 +223,8 @@
                     <div class="pinfo" style="margin-top:8px;">Note: {{ $invoice->note }}</div>
                 @endif
             </td>
-            <td width="40%" valign="bottom" style="text-align:right;padding-top:10px;">
-                <div style="font-size:10.5px;font-weight:700;color:#fff;">{{ $invoice->sig_name ?: 'HIVIA' }} <span style="color:#9ca3af;font-weight:400;">| {{ $invoice->sig_role ?: 'Public Relations' }}</span></div>
+            <td width="40%" valign="bottom" style="text-align:right;padding-top:12px;">
+                <div style="font-size:10.5px;font-weight:700;color:#fff;">{{ $invoice->sig_name ?: 'HIVIA' }} <span style="color:#888888;font-weight:400;">| {{ $invoice->sig_role ?: 'Public Relations' }}</span></div>
                 <div class="pinfo">{{ $invoice->contact ?: '0851-6261-2373' }} | {{ $invoice->email ?: 'bisnis@hvmdigital.id' }}</div>
             </td>
         </tr>
