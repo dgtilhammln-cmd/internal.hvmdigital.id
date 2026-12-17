@@ -14,8 +14,9 @@
     $isSettings = request()->routeIs('settings.*');
     $isAiMeeting = request()->routeIs('ai.meeting.*');
     $isCloud = request()->routeIs('cloud.*');
-    $isMoreMobile = $isNeraca || $isProspects || $isInvoice || $isTeams || $isSettings || $isAiMeeting || $isCloud;
-    $pageTitle = $isOverview ? 'Overview' : ($isNeraca ? 'Neraca Keuangan' : ($isPerfOverview ? 'Performance' : ($isClients ? 'Clients' : ($isProspects ? 'Prospects' : ($isInvoice ? 'Invoice' : ($isTeams ? 'Teams' : ($isSettings ? 'Settings' : ($isAiMeeting ? 'AI Meeting' : ($isCloud ? 'HVM Cloud' : 'Finance Payment')))))))));
+    $isTools = request()->routeIs('tools.*') || $isInvoice || $isAiMeeting || $isCloud;
+    $isMoreMobile = $isNeraca || $isProspects || $isInvoice || $isTeams || $isSettings || $isAiMeeting || $isCloud || $isTools;
+    $pageTitle = $isOverview ? 'Overview' : ($isNeraca ? 'Neraca Keuangan' : ($isPerfOverview ? 'Performance' : ($isClients ? 'Clients' : ($isProspects ? 'Prospects' : ($isInvoice ? 'Invoice' : ($isTeams ? 'Teams' : ($isSettings ? 'Settings' : ($isAiMeeting ? 'AI Meeting' : ($isCloud ? 'HVM Cloud' : ($isTools ? 'Tools' : 'Finance Payment'))))))))));
 @endphp
 
 <!-- iOS Sticky Frosted Mobile Header -->
@@ -129,12 +130,12 @@
             </a>
         @endif
 
-        <!-- Desktop: Invoice, Teams, AI Meeting, HVM Cloud, Settings -->
-        @if($canAccess('invoice'))
-            <a href="{{ route('invoice.index') }}" class="nav-item desktop-only-nav {{ $isInvoice ? 'active' : '' }}"
-                title="Invoice">
-                <i class="fas fa-file-invoice nav-icon"></i>
-                <span class="nav-text">Invoice</span>
+        <!-- Desktop: Tools (Cloud, Invoice, AI Notulen), Teams, Settings -->
+        @if($canAccess('cloud') || $canAccess('invoice') || $canAccess('ai_meeting'))
+            <a href="{{ route('tools.index') }}" class="nav-item desktop-only-nav {{ $isTools ? 'active' : '' }}"
+                title="Tools">
+                <i class="fa-solid fa-toolbox nav-icon"></i>
+                <span class="nav-text">Tools</span>
             </a>
         @endif
 
@@ -143,22 +144,6 @@
                 title="Teams">
                 <i class="fas fa-user-friends nav-icon"></i>
                 <span class="nav-text">Teams</span>
-            </a>
-        @endif
-
-        @if($canAccess('ai_meeting'))
-            <a href="{{ route('ai.meeting.index') }}" class="nav-item desktop-only-nav {{ $isAiMeeting ? 'active' : '' }}"
-                title="AI Meeting">
-                <i class="fa-solid fa-microphone-lines nav-icon"></i>
-                <span class="nav-text">AI Meeting</span>
-            </a>
-        @endif
-
-        @if($canAccess('cloud'))
-            <a href="{{ route('cloud.index') }}" class="nav-item desktop-only-nav {{ $isCloud ? 'active' : '' }}"
-                title="HVM Cloud">
-                <i class="fa-solid fa-cloud nav-icon"></i>
-                <span class="nav-text">HVM Cloud</span>
             </a>
         @endif
 
@@ -220,6 +205,10 @@
             @if($canAccess('prospects'))
                 <a href="{{ route('prospects.index') }}" class="mms-tile"><i
                         class="fa-solid fa-binoculars"></i><span>Prospects</span></a>
+            @endif
+            @if($canAccess('cloud') || $canAccess('invoice') || $canAccess('ai_meeting'))
+                <a href="{{ route('tools.index') }}" class="mms-tile"><i
+                        class="fa-solid fa-toolbox"></i><span>Tools</span></a>
             @endif
             @if($canAccess('ai_meeting'))
                 <a href="{{ route('ai.meeting.index') }}" class="mms-tile"><i

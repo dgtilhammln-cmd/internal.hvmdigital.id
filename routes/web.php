@@ -14,6 +14,7 @@ use App\Http\Controllers\ProspectController;
 use App\Http\Controllers\ServiceTrackerController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\ToolsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [AuthController::class, 'showLogin'])->name('login');
@@ -30,6 +31,8 @@ Route::middleware(['auth.team', 'super_admin'])->group(function () {
 });
 
 Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
+    Route::get('/tools', [ToolsController::class, 'index'])->name('tools.index');
+
     Route::middleware(['page.access:dashboard'])->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/events/map', [DashboardController::class, 'mapMeetings'])->name('dashboard.events.map');

@@ -13,13 +13,13 @@
 @media (min-width: 769px) {
     .sidebar {
         left: 20px;
-        top: 20px;
-        bottom: 20px;
+        top: 24px;
+        bottom: 24px;
         width: 82px;
         border-radius: 26px;
         display: flex;
         flex-direction: column;
-        padding: 16px 0 12px;
+        padding: 22px 0 18px;
         overflow: hidden;
         box-shadow: var(--card-shadow, 0 12px 36px rgba(0, 0, 0, 0.45));
     }
@@ -30,11 +30,11 @@
     }
 
     .logo-container {
-        height: 40px;
+        height: 44px;
         display: flex;
         align-items: center;
         justify-content: center;
-        margin-bottom: 12px;
+        margin-bottom: 18px;
         padding: 0 14px;
         flex-shrink: 0;
     }
@@ -55,8 +55,8 @@
         overflow-y: auto;
         overflow-x: hidden;
         scrollbar-width: none;
-        gap: 2px;
-        padding-bottom: 6px;
+        gap: 4px;
+        padding-bottom: 10px;
     }
     .nav-list::-webkit-scrollbar { display: none; }
 
@@ -64,10 +64,10 @@
         display: flex;
         align-items: center;
         text-decoration: none;
-        height: 40px;
-        margin: 1px 13px;
+        height: 42px;
+        margin: 2px 13px;
         padding: 0 15px;
-        border-radius: 12px;
+        border-radius: 13px;
         color: var(--text-muted, #888);
         transition: all 0.2s ease;
         white-space: nowrap;
@@ -76,11 +76,11 @@
     }
 
     @media (max-height: 820px) {
-        .sidebar { top: 20px; bottom: 20px; padding: 12px 0 10px; }
-        .logo-container { height: 34px; margin-bottom: 8px; }
-        .logo-min { height: 26px; }
-        .nav-item { height: 34px; margin: 1px 13px; border-radius: 11px; }
-        .sidebar-footer { padding-top: 4px; gap: 2px; }
+        .sidebar { top: 20px; bottom: 20px; padding: 18px 0 14px; }
+        .logo-container { height: 38px; margin-bottom: 12px; }
+        .logo-min { height: 28px; }
+        .nav-item { height: 38px; margin: 1px 13px; border-radius: 12px; }
+        .sidebar-footer { padding-top: 8px; gap: 3px; }
     }
     @media (max-height: 700px) {
         .sidebar { top: 16px; bottom: 16px; padding: 10px 0 8px; }
