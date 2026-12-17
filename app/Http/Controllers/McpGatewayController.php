@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Services\McpToolExecutor;
+use App\Support\SecurityAudit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class McpGatewayController extends Controller
@@ -14,6 +16,12 @@ class McpGatewayController extends Controller
         $cfg = $mcp->getConfig();
         if (!$cfg['enabled'] || $cfg['slug'] === '' || !hash_equals($cfg['slug'], $slug)) {
             abort(404);
+        }
+
+        $ip = (string) $request->ip();
+        $lockKey = 'mcp_401_lock:' . $ip;
+        if (Cache::has($lockKey)) {
+            return response()->json(['error' => 'Too Many Requests', 'message' => 'IP locked temporarily due to repeated invalid tokens.'], 429);
         }
 
         $authHeader = (string) $request->header('Authorization', '');
@@ -37,6 +45,16 @@ class McpGatewayController extends Controller
         }
 
         if (!$authorized) {
+            if ($bearer !== '') {
+                $cntKey = 'mcp_401_cnt:' . $ip;
+                $fails = (int) Cache::get($cntKey, 0) + 1;
+                Cache::put($cntKey, $fails, now()->addMinutes(15));
+                SecurityAudit::log('mcp_invalid_token', null, 'MCP Gateway', '/api/gw/' . substr($slug, 0, 8) . '...', "Token MCP tidak valid (percobaan #{$fails})", $request);
+                if ($fails >= 10) {
+                    Cache::put($lockKey, true, now()->addMinutes(15));
+                    SecurityAudit::log('mcp_ip_lockout', null, 'MCP Gateway', '/api/gw/' . substr($slug, 0, 8) . '...', 'IP diblokir 15 menit karena brute-force token MCP.', $request);
+                }
+            }
             $metaUrl = url('/.well-known/oauth-protected-resource');
             return response()
                 ->json(['error' => 'Unauthorized', 'message' => 'Login Super Admin required'], 401)

@@ -444,6 +444,29 @@ input[type="file"].f-inp { padding: 8px 10px; font-size: 0.76rem; }
     </div>
     <form id="mcpRegenForm" method="POST" action="{{ route('settings.mcp.regenerate') }}" style="display:none;">@csrf</form>
 
+    @if(isset($mcpActiveTokens) && count($mcpActiveTokens))
+    <div class="s-card" style="margin-top:16px;">
+        <h2 class="stg-sec-title" style="margin-bottom:10px;"><i class="fa-solid fa-link" style="color:var(--lime-solid);margin-right:6px;"></i>Koneksi OAuth MCP Aktif</h2>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+            @foreach($mcpActiveTokens as $mt)
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;border:1px solid var(--card-border);background:var(--pill-bg);">
+                    <div style="font-size:0.78rem;">
+                        <strong>{{ $mt->team_name }}</strong> <span style="opacity:0.65;">({{ $mt->client_name ?: 'MCP Client' }})</span>
+                        <div style="font-size:0.7rem;color:var(--text-muted);">
+                            Terakhir dipakai: {{ $mt->last_used_at ? date('d M Y H:i', strtotime($mt->last_used_at)) : 'Baru terhubung' }}
+                            &bull; Berlaku s/d {{ date('d M Y', strtotime($mt->expires_at)) }}
+                        </div>
+                    </div>
+                    <form method="POST" action="{{ route('settings.mcp.revoke', $mt->id) }}" onsubmit="return confirm('Cabut akses MCP untuk perangkat ini?')">
+                        @csrf
+                        <button type="submit" class="btn-sec" style="padding:6px 14px;font-size:0.72rem;border-color:rgba(248,113,113,0.4);color:#f87171;">Cabut Akses</button>
+                    </form>
+                </div>
+            @endforeach
+        </div>
+    </div>
+    @endif
+
     @if((isset($mcpPendingPayments) && $mcpPendingPayments->count()) || (isset($mcpPendingSpendings) && $mcpPendingSpendings->count()))
     <div class="s-card" style="margin-top:16px;">
         <h2 class="stg-sec-title" style="margin-bottom:10px;"><i class="fa-solid fa-shield-halved" style="color:#fbbf24;margin-right:6px;"></i>Menunggu Persetujuan (&gt; Batas Aman)</h2>

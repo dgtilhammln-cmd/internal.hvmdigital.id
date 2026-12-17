@@ -163,6 +163,7 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
         Route::post('/settings/midtrans/test', [SettingsController::class, 'testMidtrans'])->name('settings.midtrans.test');
         Route::post('/settings/smtp/test', [SettingsController::class, 'testSmtp'])->name('settings.smtp.test');
         Route::post('/settings/mcp/regenerate', [SettingsController::class, 'regenerateMcp'])->name('settings.mcp.regenerate');
+        Route::post('/settings/mcp/tokens/{id}/revoke', [SettingsController::class, 'revokeMcpToken'])->name('settings.mcp.revoke');
         Route::post('/settings/mcp/review/{type}/{id}', [SettingsController::class, 'reviewMcpTx'])->name('settings.mcp.review');
         Route::post('/settings/internal', [SettingsController::class, 'saveInternal'])->name('settings.internal.save');
         Route::post('/settings/security', [SettingsController::class, 'saveSecurity'])->name('settings.security.save');

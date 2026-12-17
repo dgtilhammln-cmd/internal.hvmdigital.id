@@ -48,10 +48,10 @@ class McpGatewayTest extends TestCase
         $this->postJson($url, ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], ['Authorization' => 'Bearer wrong'])
             ->assertStatus(401);
 
-        // 3. tools/list returns all 16 tools (6 Read + 10 Action)
+        // 3. tools/list returns all 26 tools (Read + Action + Meeting + Finance + SEO)
         $listRes = $this->postJson($url, ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list'], $headers)
             ->assertStatus(200);
-        $this->assertCount(16, $listRes->json('result.tools'));
+        $this->assertCount(26, $listRes->json('result.tools'));
 
         // 4. Fuzzy match ambiguity asks for clarification
         Client::create(['client_id' => 'T-MCP-1', 'company_name' => 'PT Abadi Jaya', 'status' => 'Active']);
@@ -172,5 +172,19 @@ class McpGatewayTest extends TestCase
         $this->postJson($url, ['jsonrpc' => '2.0', 'id' => 99, 'method' => 'tools/list'], [
             'Authorization' => 'Bearer ' . $oauthToken,
         ])->assertStatus(200);
+
+        // 9. Untrusted redirect_uri phishing attempt blocked with 400
+        $this->withSession([
+            'team_id' => $super->team_id,
+            'admin'   => $super->name,
+            'role'    => 'super_admin',
+        ])->get('/oauth/authorize?redirect_uri=https://evil-phish.example/cb&client_id=evil')
+            ->assertStatus(400);
+
+        // 10. Revoking OAuth token immediately blocks further access (401)
+        DB::table('mcp_oauth_tokens')->where('token_hash', hash('sha256', $oauthToken))->update(['revoked_at' => now()]);
+        $this->postJson($url, ['jsonrpc' => '2.0', 'id' => 100, 'method' => 'tools/list'], [
+            'Authorization' => 'Bearer ' . $oauthToken,
+        ])->assertStatus(401);
     }
 }

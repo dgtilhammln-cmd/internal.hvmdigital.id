@@ -65,6 +65,9 @@ class McpOAuthController extends Controller
         }
 
         $redirectUri         = (string) $request->query('redirect_uri', '');
+        if ($redirectUri !== '' && !$this->isAllowedRedirectUri($redirectUri)) {
+            abort(400, 'Redirect URI tidak diizinkan.');
+        }
         $state               = (string) $request->query('state', '');
         $clientId            = (string) $request->query('client_id', 'MCP Client');
         $codeChallenge       = (string) $request->query('code_challenge', '');
@@ -95,8 +98,8 @@ class McpOAuthController extends Controller
         $codeChallenge       = trim((string) $request->input('code_challenge', ''));
         $codeChallengeMethod = trim((string) $request->input('code_challenge_method', 'S256'));
 
-        if ($redirectUri === '' || !str_contains($redirectUri, '://')) {
-            abort(400, 'Invalid redirect_uri');
+        if ($redirectUri === '' || !$this->isAllowedRedirectUri($redirectUri)) {
+            abort(400, 'Invalid or untrusted redirect_uri');
         }
 
         $rawCode = 'hvmcode_' . bin2hex(random_bytes(24));
@@ -177,5 +180,39 @@ class McpOAuthController extends Controller
             'expires_in'   => 90 * 86400,
             'scope'        => 'mcp:tools',
         ]);
+    }
+
+    private function isAllowedRedirectUri(string $uri): bool
+    {
+        $parts = parse_url($uri);
+        if (!$parts || empty($parts['scheme']) || empty($parts['host'])) {
+            return false;
+        }
+        $scheme = strtolower($parts['scheme']);
+        $host   = strtolower($parts['host']);
+
+        if (in_array($host, ['localhost', '127.0.0.1'], true) && in_array($scheme, ['http', 'https'], true)) {
+            return true;
+        }
+        if ($scheme !== 'https') {
+            return false;
+        }
+
+        $allowedDomains = [
+            'claude.ai',
+            'anthropic.com',
+            'chatgpt.com',
+            'openai.com',
+            'gemini.google.com',
+            'google.com',
+            'cursor.sh',
+            'hvmdigital.id',
+        ];
+        foreach ($allowedDomains as $dom) {
+            if ($host === $dom || str_ends_with($host, '.' . $dom)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

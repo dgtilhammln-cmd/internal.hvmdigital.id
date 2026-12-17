@@ -152,6 +152,144 @@ class McpToolExecutor
                 ],
             ],
             [
+                'name'        => 'get_service_trackers',
+                'description' => 'Lihat daftar Service Tracker & progres proyek seluruh client atau 1 client tertentu (SEO, Web, Ads, dll).',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'properties' => [
+                        'company_name_or_id' => ['type' => 'string', 'description' => 'Kosongkan untuk semua client, atau isi nama/ID client'],
+                    ],
+                ],
+            ],
+            [
+                'name'        => 'get_finance_report',
+                'description' => 'Laporan keuangan & rekap periode custom (total income, expense, net profit, margin, & ringkasan invoice).',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'required'   => ['start_date', 'end_date'],
+                    'properties' => [
+                        'start_date' => ['type' => 'string', 'description' => 'YYYY-MM-DD'],
+                        'end_date'   => ['type' => 'string', 'description' => 'YYYY-MM-DD'],
+                    ],
+                ],
+            ],
+            [
+                'name'        => 'get_followup_reminders',
+                'description' => 'Cek daftar prospek yang perlu di-follow-up beserta PIC, WhatsApp, status, dan catatan terakhir.',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'properties' => [
+                        'status'     => ['type' => 'string', 'description' => 'Filter status (opsional)'],
+                        'days_stale' => ['type' => 'integer', 'description' => 'Minimal hari sejak update terakhir (default 0)'],
+                    ],
+                ],
+            ],
+            [
+                'name'        => 'get_client_seo_and_assets',
+                'description' => 'Ambil data keyword SEO, ranking Google, dan aset link internal client (website, drive, planner, design, artikel).',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'required'   => ['company_name_or_id'],
+                    'properties' => [
+                        'company_name_or_id' => ['type' => 'string'],
+                    ],
+                ],
+            ],
+            [
+                'name'        => 'update_client_assets',
+                'description' => 'Update link aset internal client (website, drive, planner, design, sosmed, artikel) atau tambah keyword SEO.',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'required'   => ['company_name_or_id'],
+                    'properties' => [
+                        'company_name_or_id' => ['type' => 'string'],
+                        'link_website'       => ['type' => 'string'],
+                        'link_drive'         => ['type' => 'string'],
+                        'link_planner'       => ['type' => 'string'],
+                        'link_design'        => ['type' => 'string'],
+                        'link_social'        => ['type' => 'string'],
+                        'link_artikel'       => ['type' => 'string'],
+                        'link_other'         => ['type' => 'string'],
+                        'add_seo_keyword'    => ['type' => 'string', 'description' => 'Tambah keyword baru ke tracker SEO client'],
+                    ],
+                ],
+            ],
+            [
+                'name'        => 'update_client',
+                'description' => 'Edit data profil client (PIC, WhatsApp, email, kota, sektor, status Active/Suspended, kontrak, catatan).',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'required'   => ['company_name_or_id'],
+                    'properties' => [
+                        'company_name_or_id' => ['type' => 'string'],
+                        'pic_name'           => ['type' => 'string'],
+                        'whatsapp'           => ['type' => 'string'],
+                        'email'              => ['type' => 'string'],
+                        'city'               => ['type' => 'string'],
+                        'sector'             => ['type' => 'string'],
+                        'status'             => ['type' => 'string', 'enum' => ['Active', 'Suspended']],
+                        'contract_end'       => ['type' => 'string'],
+                        'notes'              => ['type' => 'string'],
+                    ],
+                ],
+            ],
+            [
+                'name'        => 'archive_prospect',
+                'description' => 'Soft delete (arsip) data prospek dari CRM.',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'required'   => ['company_name_or_id'],
+                    'properties' => [
+                        'company_name_or_id' => ['type' => 'string'],
+                        'reason'             => ['type' => 'string'],
+                    ],
+                ],
+            ],
+            [
+                'name'        => 'archive_invoice',
+                'description' => 'Soft delete (arsip) invoice berdasarkan nomor invoice atau ID.',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'required'   => ['inv_no_or_id'],
+                    'properties' => [
+                        'inv_no_or_id' => ['type' => 'string'],
+                        'reason'       => ['type' => 'string'],
+                    ],
+                ],
+            ],
+            [
+                'name'        => 'list_meetings',
+                'description' => 'Lihat jadwal meeting (kalender events) dan ringkasan notulen AI meeting.',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'properties' => [
+                        'start_date' => ['type' => 'string'],
+                        'end_date'   => ['type' => 'string'],
+                        'search'     => ['type' => 'string'],
+                        'limit'      => ['type' => 'integer'],
+                    ],
+                ],
+            ],
+            [
+                'name'        => 'manage_meeting',
+                'description' => 'CRUD jadwal meeting (create, update, atau delete) di kalender dashboard.',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'required'   => ['action'],
+                    'properties' => [
+                        'action'       => ['type' => 'string', 'enum' => ['create', 'update', 'delete']],
+                        'id'           => ['type' => 'integer', 'description' => 'ID meeting (wajib untuk update/delete)'],
+                        'title'        => ['type' => 'string'],
+                        'event_date'   => ['type' => 'string', 'description' => 'YYYY-MM-DD'],
+                        'time_start'   => ['type' => 'string', 'description' => 'HH:MM'],
+                        'meeting_mode' => ['type' => 'string', 'enum' => ['Online', 'Offline']],
+                        'location'     => ['type' => 'string'],
+                        'target_name'  => ['type' => 'string', 'description' => 'Nama client/prospek'],
+                        'log_hasil'    => ['type' => 'string', 'description' => 'Hasil / notulen singkat meeting'],
+                    ],
+                ],
+            ],
+            [
                 'name'        => 'create_transaction',
                 'description' => 'Catat pemasukan (income) atau pengeluaran operasional (expense). Otomatis cek fuzzy match nama perusahaan & batas nominal aman.',
                 'inputSchema' => [
@@ -306,6 +444,16 @@ class McpToolExecutor
             'list_prospects'         => $this->listProspects($args),
             'list_invoices'          => $this->listInvoices($args),
             'list_transactions'      => $this->listTransactions($args),
+            'get_service_trackers'   => $this->getServiceTrackers($args),
+            'get_finance_report'     => $this->getFinanceReport($args),
+            'get_followup_reminders' => $this->getFollowupReminders($args),
+            'get_client_seo_and_assets' => $this->getClientSeoAndAssets($args),
+            'update_client_assets'   => $this->updateClientAssets($args, $clientIp),
+            'update_client'          => $this->updateClient($args, $clientIp),
+            'archive_prospect'       => $this->archiveProspect($args, $clientIp),
+            'archive_invoice'        => $this->archiveInvoice($args, $clientIp),
+            'list_meetings'          => $this->listMeetings($args),
+            'manage_meeting'         => $this->manageMeeting($args, $clientIp),
             'create_transaction'     => $this->createTransaction($args, $safeLimit, $clientIp),
             'update_transaction'     => $this->updateTransaction($args, $safeLimit, $clientIp),
             'archive_transaction'    => $this->archiveTransaction($args, $clientIp),
@@ -532,6 +680,311 @@ class McpToolExecutor
         $receipt = "Menampilkan " . count($items) . " transaksi:\n" . implode("\n", $lines);
 
         return ['ok' => true, 'transactions' => $items, 'receipt' => $receipt];
+    }
+
+    private function getServiceTrackers(array $args): array
+    {
+        $query = trim((string) ($args['company_name_or_id'] ?? ''));
+        if ($query !== '') {
+            $match = $this->fuzzyFindClient($query);
+            if ($match['status'] !== 'matched') {
+                return ['ok' => false, 'status' => $match['status'], 'receipt' => "Client '{$query}' tidak ditemukan atau ambigu."];
+            }
+            $clients = collect([$match['client']]);
+        } else {
+            $clients = Client::orderBy('client_id')->limit(30)->get();
+        }
+
+        $trackers = [];
+        foreach ($clients as $cl) {
+            $svcs = json_decode((string) ($cl->services_data ?? '[]'), true) ?: [];
+            foreach ($svcs as $s) {
+                $kws = $s['keywords'] ?? ($s['seo_keywords'] ?? []);
+                $trackers[] = [
+                    'client_id'      => $cl->client_id,
+                    'company_name'   => $cl->company_name,
+                    'service_id'     => $s['id'] ?? '',
+                    'service_name'   => $s['name'] ?? ($s['type'] ?? 'Layanan'),
+                    'status'         => $s['status'] ?? 'Active',
+                    'keywords_count' => is_array($kws) ? count($kws) : 0,
+                    'progress'       => $s['progress'] ?? null,
+                ];
+            }
+        }
+
+        $lines = array_map(fn($t) => "- #{$t['client_id']} {$t['company_name']} | {$t['service_name']} ({$t['status']}) | KW: {$t['keywords_count']}", $trackers);
+        $receipt = "Ditemukan " . count($trackers) . " service tracker:\n" . implode("\n", array_slice($lines, 0, 25));
+
+        return ['ok' => true, 'trackers' => $trackers, 'receipt' => $receipt];
+    }
+
+    private function getFinanceReport(array $args): array
+    {
+        $start = trim((string) ($args['start_date'] ?? date('Y-m-01')));
+        $end   = trim((string) ($args['end_date'] ?? date('Y-m-d')));
+
+        $incomes = Payment::where('approval_status', 'approved')
+            ->whereBetween('payment_date', [$start, $end])
+            ->orderByDesc('payment_date')
+            ->get();
+        $expenses = Spending::where('approval_status', 'approved')
+            ->whereBetween('spending_date', [$start, $end])
+            ->orderByDesc('spending_date')
+            ->get();
+
+        $totalInc = (float) $incomes->sum('amount');
+        $totalExp = (float) $expenses->sum('amount');
+        $net      = $totalInc - $totalExp;
+        $margin   = $totalInc > 0 ? round(($net / $totalInc) * 100, 1) : 0.0;
+
+        $invPaid   = (float) Invoice::where('status', 'Lunas')->whereBetween('inv_date', [$start, $end])->sum('total');
+        $invUnpaid = (float) Invoice::where('status', '!=', 'Lunas')->whereBetween('inv_date', [$start, $end])->sum('total');
+
+        $receipt = "Laporan Keuangan ({$start} s/d {$end}):\n"
+            . "- Total Income: Rp " . number_format($totalInc, 0, ',', '.') . " ({$incomes->count()} transaksi)\n"
+            . "- Total Expense: Rp " . number_format($totalExp, 0, ',', '.') . " ({$expenses->count()} transaksi)\n"
+            . "- Net Profit: Rp " . number_format($net, 0, ',', '.') . " (Margin {$margin}%)\n"
+            . "- Invoice Lunas: Rp " . number_format($invPaid, 0, ',', '.') . " | Belum Lunas: Rp " . number_format($invUnpaid, 0, ',', '.');
+
+        return [
+            'ok'     => true,
+            'period' => ['start' => $start, 'end' => $end],
+            'report' => [
+                'total_income'   => $totalInc,
+                'total_expense'  => $totalExp,
+                'net_profit'     => $net,
+                'margin_pct'     => $margin,
+                'invoice_paid'   => $invPaid,
+                'invoice_unpaid' => $invUnpaid,
+            ],
+            'receipt' => $receipt,
+        ];
+    }
+
+    private function getFollowupReminders(array $args): array
+    {
+        $statusFilter = trim((string) ($args['status'] ?? ''));
+        $daysStale    = max(0, (int) ($args['days_stale'] ?? 0));
+
+        $q = Prospect::query()->whereIn('status', ['Prospecting', 'Follow Up', 'Negotiation']);
+        if ($statusFilter !== '') {
+            $q->where('status', $statusFilter);
+        }
+        if ($daysStale > 0) {
+            $q->where('updated_at', '<=', now()->subDays($daysStale));
+        }
+
+        $rows = $q->orderBy('updated_at')->limit(30)->get(['id', 'company_name', 'pic', 'wa', 'status', 'catatan', 'updated_at'])->toArray();
+        $lines = array_map(fn($r) => "- #{$r['id']} {$r['company_name']} [{$r['status']}] | PIC: {$r['pic']} | WA: {$r['wa']}", $rows);
+        $receipt = "Pengingat Follow-Up (" . count($rows) . " prospek):\n" . implode("\n", $lines);
+
+        return ['ok' => true, 'followups' => $rows, 'receipt' => $receipt];
+    }
+
+    private function getClientSeoAndAssets(array $args): array
+    {
+        $query = trim((string) ($args['company_name_or_id'] ?? ''));
+        $match = $this->fuzzyFindClient($query);
+        if ($match['status'] !== 'matched') {
+            return ['ok' => false, 'status' => $match['status'], 'receipt' => "Client '{$query}' tidak ditemukan atau ambigu."];
+        }
+
+        $cl = $match['client'];
+        $services = json_decode((string) ($cl->services_data ?? '[]'), true) ?: [];
+        $seoList = [];
+        foreach ($services as $s) {
+            foreach (($s['keywords'] ?? ($s['seo_keywords'] ?? [])) as $kw) {
+                $seoList[] = $kw;
+            }
+        }
+
+        $assets = [
+            'link_website'   => $cl->link_website,
+            'link_drive'     => $cl->link_drive,
+            'link_planner'   => $cl->link_planner,
+            'link_design'    => $cl->link_design,
+            'link_social'    => $cl->link_social,
+            'link_artikel'   => $cl->link_artikel,
+            'link_thumbnail' => $cl->link_thumbnail,
+            'link_other'     => $cl->link_other,
+        ];
+
+        $receipt = "Aset & SEO #{$cl->client_id} {$cl->company_name}: " . count($seoList) . " keyword SEO | Web: " . ($cl->link_website ?: '-') . " | Drive: " . ($cl->link_drive ?: '-');
+        return ['ok' => true, 'client_id' => $cl->client_id, 'company_name' => $cl->company_name, 'seo_keywords' => $seoList, 'assets' => $assets, 'receipt' => $receipt];
+    }
+
+    private function updateClientAssets(array $args, string $ip): array
+    {
+        $query = trim((string) ($args['company_name_or_id'] ?? ''));
+        $match = $this->fuzzyFindClient($query);
+        if ($match['status'] !== 'matched') {
+            return ['ok' => false, 'status' => $match['status'], 'receipt' => "Client '{$query}' tidak ditemukan atau ambigu."];
+        }
+
+        $cl = $match['client'];
+        $old = $cl->only(['link_website', 'link_drive', 'link_planner', 'link_design', 'link_social', 'link_artikel', 'link_other']);
+        $updates = [];
+        foreach (['link_website', 'link_drive', 'link_planner', 'link_design', 'link_social', 'link_artikel', 'link_other'] as $col) {
+            if (isset($args[$col]) && trim((string) $args[$col]) !== '') {
+                $updates[$col] = trim((string) $args[$col]);
+            }
+        }
+
+        $newKw = trim((string) ($args['add_seo_keyword'] ?? ''));
+        if ($newKw !== '') {
+            $svcs = json_decode((string) ($cl->services_data ?? '[]'), true) ?: [];
+            if (empty($svcs)) {
+                $svcs[] = ['id' => 'svc_' . substr(md5(uniqid('', true)), 0, 10), 'name' => 'SEO', 'type' => 'SEO', 'status' => 'Active', 'keywords' => []];
+            }
+            $svcs[0]['keywords'][] = ['keyword' => $newKw, 'position' => null, 'updated_at' => date('Y-m-d')];
+            $updates['services_data'] = json_encode($svcs);
+        }
+
+        if (!empty($updates)) {
+            $cl->update($updates);
+        }
+
+        $receipt = "Aset/SEO #{$cl->client_id} {$cl->company_name} diperbarui" . ($newKw !== '' ? " (+KW: {$newKw})" : '') . '.';
+        $this->audit('update_client_assets', 'update', 'clients', (string) $cl->client_id, 'success', $old, $updates, $receipt, $ip);
+        return ['ok' => true, 'status' => 'updated', 'receipt' => $receipt];
+    }
+
+    private function updateClient(array $args, string $ip): array
+    {
+        $query = trim((string) ($args['company_name_or_id'] ?? ''));
+        $match = $this->fuzzyFindClient($query);
+        if ($match['status'] !== 'matched') {
+            return ['ok' => false, 'status' => $match['status'], 'receipt' => "Client '{$query}' tidak ditemukan atau ambigu."];
+        }
+
+        $cl = $match['client'];
+        $old = $cl->only(['pic_name', 'whatsapp', 'email', 'city', 'sector', 'status', 'contract_end', 'notes']);
+        $updates = [];
+        foreach (['pic_name', 'whatsapp', 'email', 'city', 'sector', 'status', 'contract_end', 'notes'] as $col) {
+            if (isset($args[$col]) && trim((string) $args[$col]) !== '') {
+                $updates[$col] = trim((string) $args[$col]);
+            }
+        }
+        if (!empty($updates)) {
+            $cl->update($updates);
+        }
+
+        $receipt = "Profil Client #{$cl->client_id} {$cl->company_name} diperbarui.";
+        $this->audit('update_client', 'update', 'clients', (string) $cl->client_id, 'success', $old, $updates, $receipt, $ip);
+        return ['ok' => true, 'status' => 'updated', 'receipt' => $receipt];
+    }
+
+    private function archiveProspect(array $args, string $ip): array
+    {
+        $query = trim((string) ($args['company_name_or_id'] ?? ''));
+        $match = $this->fuzzyFindProspect($query);
+        if ($match['status'] !== 'matched') {
+            return ['ok' => false, 'status' => $match['status'], 'receipt' => "Prospek '{$query}' tidak ditemukan atau ambigu."];
+        }
+
+        $pr = $match['prospect'];
+        $old = $pr->toArray();
+        $pr->delete();
+        $receipt = "Diarsipkan (Soft Delete): Prospek #{$pr->id} | {$pr->company_name}.";
+        $this->audit('archive_prospect', 'archive', 'prospects', (string) $pr->id, 'success', $old, ['deleted_at' => now()->toIso8601String()], $receipt, $ip);
+        return ['ok' => true, 'status' => 'archived', 'receipt' => $receipt];
+    }
+
+    private function archiveInvoice(array $args, string $ip): array
+    {
+        $q = trim((string) ($args['inv_no_or_id'] ?? ''));
+        $inv = Invoice::where('id', $q)->orWhere('inv_no', $q)->first();
+        if (!$inv) {
+            return ['ok' => false, 'status' => 'not_found', 'receipt' => "Invoice '{$q}' tidak ditemukan."];
+        }
+
+        $old = $inv->toArray();
+        $inv->delete();
+        $receipt = "Diarsipkan (Soft Delete): Invoice {$inv->inv_no} | {$inv->client_name}.";
+        $this->audit('archive_invoice', 'archive', 'invoices', (string) $inv->id, 'success', $old, ['deleted_at' => now()->toIso8601String()], $receipt, $ip);
+        return ['ok' => true, 'status' => 'archived', 'receipt' => $receipt];
+    }
+
+    private function listMeetings(array $args): array
+    {
+        $start  = trim((string) ($args['start_date'] ?? ''));
+        $end    = trim((string) ($args['end_date'] ?? ''));
+        $search = trim((string) ($args['search'] ?? ''));
+        $limit  = max(1, min(50, (int) ($args['limit'] ?? 20)));
+
+        $q = DB::table('events')->orderByDesc('event_date')->orderByDesc('time_start');
+        if ($start !== '' && $end !== '') {
+            $q->whereBetween('event_date', [$start, $end]);
+        }
+        if ($search !== '') {
+            $q->where(fn($w) => $w->where('title', 'like', "%{$search}%")->orWhere('target_name', 'like', "%{$search}%")->orWhere('location', 'like', "%{$search}%"));
+        }
+
+        $rows = $q->limit($limit)->get(['id', 'title', 'event_date', 'time_start', 'meeting_mode', 'location', 'target_name', 'log_hasil'])->toArray();
+        $lines = array_map(fn($r) => "- #{$r->id} {$r->event_date} {$r->time_start} | {$r->title} ({$r->meeting_mode})" . ($r->target_name ? " - {$r->target_name}" : ''), $rows);
+        $receipt = "Ditemukan " . count($rows) . " jadwal meeting:\n" . implode("\n", $lines);
+
+        return ['ok' => true, 'meetings' => $rows, 'receipt' => $receipt];
+    }
+
+    private function manageMeeting(array $args, string $ip): array
+    {
+        $action = strtolower(trim((string) ($args['action'] ?? 'create')));
+        $id     = (int) ($args['id'] ?? 0);
+
+        if ($action === 'create') {
+            $title = trim((string) ($args['title'] ?? ''));
+            if ($title === '') {
+                return ['ok' => false, 'status' => 'error', 'receipt' => 'Judul meeting wajib diisi.'];
+            }
+            $mode = trim((string) ($args['meeting_mode'] ?? 'Online'));
+            $loc  = trim((string) ($args['location'] ?? ''));
+            $newId = DB::table('events')->insertGetId([
+                'title'        => $title,
+                'detail'       => "[{$mode}] {$title}" . ($loc !== '' ? " | Lokasi: {$loc}" : ''),
+                'event_date'   => trim((string) ($args['event_date'] ?? date('Y-m-d'))) ?: date('Y-m-d'),
+                'time_start'   => trim((string) ($args['time_start'] ?? '10:00')) ?: '10:00',
+                'color'        => 'green',
+                'meeting_mode' => $mode,
+                'target_name'  => trim((string) ($args['target_name'] ?? '')) ?: null,
+                'location'     => $loc ?: null,
+                'log_hasil'    => trim((string) ($args['log_hasil'] ?? '')) ?: null,
+            ]);
+            $row = (array) DB::table('events')->where('id', $newId)->first();
+            $receipt = "Meeting dibuat: #{$newId} | {$title} ({$row['event_date']} {$row['time_start']}).";
+            $this->audit('manage_meeting', 'create', 'events', (string) $newId, 'success', null, $row, $receipt, $ip);
+            return ['ok' => true, 'status' => 'created', 'id' => $newId, 'receipt' => $receipt];
+        }
+
+        $existing = DB::table('events')->where('id', $id)->first();
+        if (!$existing) {
+            return ['ok' => false, 'status' => 'not_found', 'receipt' => "Meeting #{$id} tidak ditemukan."];
+        }
+
+        if ($action === 'delete') {
+            DB::table('events')->where('id', $id)->delete();
+            $receipt = "Meeting dihapus: #{$id} | {$existing->title}.";
+            $this->audit('manage_meeting', 'delete', 'events', (string) $id, 'success', (array) $existing, null, $receipt, $ip);
+            return ['ok' => true, 'status' => 'deleted', 'id' => $id, 'receipt' => $receipt];
+        }
+
+        $updates = array_filter([
+            'title'        => isset($args['title']) ? trim((string) $args['title']) : null,
+            'event_date'   => isset($args['event_date']) ? trim((string) $args['event_date']) : null,
+            'time_start'   => isset($args['time_start']) ? trim((string) $args['time_start']) : null,
+            'meeting_mode' => isset($args['meeting_mode']) ? trim((string) $args['meeting_mode']) : null,
+            'location'     => isset($args['location']) ? trim((string) $args['location']) : null,
+            'target_name'  => isset($args['target_name']) ? trim((string) $args['target_name']) : null,
+            'log_hasil'    => isset($args['log_hasil']) ? trim((string) $args['log_hasil']) : null,
+        ], fn($v) => $v !== null);
+
+        if (!empty($updates)) {
+            DB::table('events')->where('id', $id)->update($updates);
+        }
+        $after = (array) DB::table('events')->where('id', $id)->first();
+        $receipt = "Meeting diperbarui: #{$id} | {$after['title']} ({$after['event_date']} {$after['time_start']}).";
+        $this->audit('manage_meeting', 'update', 'events', (string) $id, 'success', (array) $existing, $after, $receipt, $ip);
+        return ['ok' => true, 'status' => 'updated', 'id' => $id, 'receipt' => $receipt];
     }
 
     private function createTransaction(array $args, int $safeLimit, string $ip): array

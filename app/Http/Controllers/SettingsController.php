@@ -67,16 +67,29 @@ class SettingsController extends Controller
         $mcpPendingPayments = [];
         $mcpPendingSpendings = [];
         $mcpAuditLogs = [];
+        $mcpActiveTokens = [];
         if ($activeTab === 'mcp' && \Illuminate\Support\Facades\Schema::hasTable('mcp_audit_logs')) {
             $mcpPendingPayments = Payment::where('approval_status', 'draft_pending_review')->orderByDesc('payment_date')->limit(15)->get();
             $mcpPendingSpendings = Spending::where('approval_status', 'draft_pending_review')->orderByDesc('spending_date')->limit(15)->get();
             $mcpAuditLogs = McpAuditLog::orderByDesc('id')->limit(20)->get();
+            if (\Illuminate\Support\Facades\Schema::hasTable('mcp_oauth_tokens')) {
+                $teamNames = DB::table('teams')->pluck('name', 'team_id')->toArray();
+                $mcpActiveTokens = DB::table('mcp_oauth_tokens')
+                    ->whereNull('revoked_at')
+                    ->where('expires_at', '>', now())
+                    ->orderByDesc('id')
+                    ->get()
+                    ->map(function ($t) use ($teamNames) {
+                        $t->team_name = $teamNames[$t->team_id] ?? $t->team_id;
+                        return $t;
+                    });
+            }
         }
 
         return view('settings.index', compact(
             'activeTab', 'aiSettings', 'internalSettings', 'lockType', 'securityLogs',
             'totpEnabled', 'totpPendingSecret', 'totpUri', 'mcpCreds',
-            'mcpPendingPayments', 'mcpPendingSpendings', 'mcpAuditLogs'
+            'mcpPendingPayments', 'mcpPendingSpendings', 'mcpAuditLogs', 'mcpActiveTokens'
         ));
     }
 
@@ -239,6 +252,12 @@ class SettingsController extends Controller
     {
         $mcp->regenerateCredentials();
         return redirect()->route('settings.index', ['tab' => 'mcp'])->with('popup', 'Secret URL & Bearer Token MCP berhasil di-regenerate!');
+    }
+
+    public function revokeMcpToken(int $id): RedirectResponse
+    {
+        DB::table('mcp_oauth_tokens')->where('id', $id)->update(['revoked_at' => now()]);
+        return redirect()->route('settings.index', ['tab' => 'mcp'])->with('popup', 'Koneksi OAuth MCP berhasil dicabut!');
     }
 
     public function reviewMcpTx(Request $request, string $type, string $id): RedirectResponse
