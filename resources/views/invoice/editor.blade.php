@@ -533,7 +533,14 @@ function renderItemsEditor() {
                     <div class="ie-item-amt">${fmtRp(q * p)}</div>
                     <button type="button" class="ie-del-btn" onclick="removeItemRow(${idx})" title="Hapus"><i class="fa-solid fa-trash-can" style="font-size:0.7rem;"></i></button>
                 </div>
-                <input type="text" class="ie-inp" placeholder="Sub-deskripsi / rincian (opsional)" value="${escIe(it.subs || '')}" oninput="updateItem(${idx}, 'subs', this.value)" style="font-size:0.74rem;padding:6px 9px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                    <span style="font-size:0.62rem;font-weight:700;text-transform:uppercase;color:var(--text-muted);letter-spacing:0.4px;">Rincian / Deskripsi Item</span>
+                    <div style="display:flex;gap:5px;">
+                        <button type="button" onclick="formatItemSubs(${idx}, 'bullet')" style="padding:3px 9px;border-radius:7px;border:1px solid var(--card-border);background:var(--card-bg);color:var(--text);font-size:0.66rem;font-weight:700;cursor:pointer;">&bull; Bullet</button>
+                        <button type="button" onclick="formatItemSubs(${idx}, 'number')" style="padding:3px 9px;border-radius:7px;border:1px solid var(--card-border);background:var(--card-bg);color:var(--text);font-size:0.66rem;font-weight:700;cursor:pointer;">1. Angka</button>
+                    </div>
+                </div>
+                <textarea id="ie_subs_${idx}" class="ie-inp" rows="4" placeholder="Tulis rincian layanan (Enter untuk baris baru, atau klik • Bullet / 1. Angka)..." oninput="updateItem(${idx}, 'subs', this.value)" style="font-size:0.78rem;padding:9px 11px;line-height:1.5;min-height:84px;resize:vertical;">${escIe(it.subs || '')}</textarea>
             </div>
         `;
     }).join('');
@@ -553,6 +560,22 @@ function updateItem(idx, key, val) {
 function addItemRow() {
     ieItems.push({ desc: '', subs: '', qty: 1, price: 0 });
     renderItemsEditor();
+}
+
+function formatItemSubs(idx, type) {
+    const ta = document.getElementById('ie_subs_' + idx);
+    if (!ta) return;
+    const raw = ta.value || '';
+    const lines = raw.split(/\r?\n/);
+    const formatted = lines.map((line, i) => {
+        const clean = line.replace(/^\s*(?:•|-|\*|\d+\.)\s+/, '').trim();
+        if (!clean && lines.length === 1) return type === 'bullet' ? '• ' : '1. ';
+        if (!clean) return '';
+        return type === 'bullet' ? ('• ' + clean) : ((i + 1) + '. ' + clean);
+    }).join('\n');
+    ta.value = formatted;
+    updateItem(idx, 'subs', formatted);
+    ta.focus();
 }
 
 function removeItemRow(idx) {
@@ -610,7 +633,7 @@ function renderPreview() {
             <tr>
                 <td>
                     <strong>${escIe(it.desc || it.name || 'Layanan Digital')}</strong>
-                    ${it.subs ? `<div style="font-size:0.65rem;opacity:0.65;margin-top:2px;">${escIe(it.subs)}</div>` : ''}
+                    ${it.subs ? `<div style="font-size:0.65rem;opacity:0.72;margin-top:4px;line-height:1.5;white-space:pre-line;">${escIe(it.subs)}</div>` : ''}
                 </td>
                 <td>${q}</td>
                 <td>${fmtRp(p)}</td>
