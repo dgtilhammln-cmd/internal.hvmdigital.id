@@ -20,6 +20,9 @@ class MidtransPaymentLinkService
                 'midtrans_server_key',
                 'midtrans_client_key',
                 'midtrans_finish_url',
+                'midtrans_finish_mode',
+                'midtrans_wa_number',
+                'midtrans_wa_template',
                 'midtrans_admin_fee_type',
                 'midtrans_admin_fee_value',
             ])
@@ -46,11 +49,18 @@ class MidtransPaymentLinkService
         $feeType = in_array($rawFeeType, ['none', 'flat', 'percent'], true) ? $rawFeeType : 'none';
         $feeVal = max(0.0, (float) ($rows['midtrans_admin_fee_value'] ?? 0));
 
+        $finishMode = ($rows['midtrans_finish_mode'] ?? 'dynamic_wa') === 'custom' ? 'custom' : 'dynamic_wa';
+        $waNumber   = trim((string) ($rows['midtrans_wa_number'] ?? '6285179982373')) ?: '6285179982373';
+        $waTemplate = trim((string) ($rows['midtrans_wa_template'] ?? ''));
+
         return [
             'is_production'   => $isProd,
             'server_key'      => $serverKey,
             'client_key'      => $clientKey,
             'finish_url'      => $finishUrl,
+            'finish_mode'     => $finishMode,
+            'wa_number'       => $waNumber,
+            'wa_template'     => $waTemplate,
             'admin_fee_type'  => $feeType,
             'admin_fee_value' => $feeVal,
             'api_base'        => $isProd ? 'https://api.midtrans.com' : 'https://api.sandbox.midtrans.com',
@@ -191,7 +201,7 @@ class MidtransPaymentLinkService
                 'unit'       => 'days',
             ],
             'callbacks' => [
-                'finish' => $cfg['finish_url'],
+                'finish' => $this->buildFinishUrl($invoice, $cfg, $orderId, $grossAmount),
             ],
         ];
 
@@ -223,5 +233,29 @@ class MidtransPaymentLinkService
         } catch (\Throwable $e) {
             return ['ok' => false, 'message' => 'Koneksi Midtrans gagal: ' . $e->getMessage()];
         }
+    }
+
+    private function buildFinishUrl(Invoice $invoice, array $cfg, string $orderId, int $grossAmount): string
+    {
+        if (($cfg['finish_mode'] ?? 'dynamic_wa') === 'dynamic_wa') {
+            return url('/p/done/' . urlencode($orderId));
+        }
+
+        $rawUrl = trim((string) ($cfg['finish_url'] ?? 'https://hvmdigital.id'));
+        $nominalStr = 'Rp ' . number_format($grossAmount, 0, ',', '.');
+        $waktuStr = now()->timezone('Asia/Jakarta')->format('d M Y, H:i') . ' WIB';
+        $replaced = str_replace(
+            ['{inv_no}', '{client}', '{nominal}', '{layanan}', '{waktu}'],
+            [rawurlencode((string) $invoice->inv_no), rawurlencode((string) $invoice->client_name), rawurlencode($nominalStr), rawurlencode((string) ($invoice->service_label ?: 'Layanan Digital')), rawurlencode($waktuStr)],
+            $rawUrl
+        );
+
+        if (str_contains($replaced, 'wa.me/') && !str_contains($replaced, 'text=')) {
+            $sep = str_contains($replaced, '?') ? '&' : '?';
+            $msg = "Halo HVM Digital, saya sudah menyelesaikan pembayaran Invoice {$invoice->inv_no} ({$invoice->client_name}) sebesar {$nominalStr}. Mohon konfirmasinya.";
+            return $replaced . $sep . 'text=' . rawurlencode($msg);
+        }
+
+        return $replaced;
     }
 }

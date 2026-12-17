@@ -11,6 +11,7 @@ use App\Http\Controllers\NeracaController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PerformanceController;
 use App\Http\Controllers\ProspectController;
+use App\Http\Controllers\PublicPaymentController;
 use App\Http\Controllers\ServiceTrackerController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TeamController;
@@ -22,6 +23,7 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:15
 Route::get('/login/2fa', [AuthController::class, 'show2fa'])->name('login.2fa');
 Route::post('/login/2fa', [AuthController::class, 'verify2fa'])->middleware('throttle:10,1')->name('login.2fa.verify');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::get('/p/done/{orderId}', [PublicPaymentController::class, 'finishRedirect'])->name('payment.finish');
 
 Route::get('/.well-known/oauth-authorization-server', [McpOAuthController::class, 'authorizationServerMetadata']);
 Route::get('/.well-known/oauth-protected-resource/{any?}', [McpOAuthController::class, 'protectedResourceMetadata'])->where('any', '.*');
@@ -115,6 +117,10 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
     // Payment & Expense
     Route::middleware(['page.access:payment'])->group(function () {
         Route::get('/payment', [PaymentController::class, 'index'])->name('payment.index');
+        Route::get('/payment/create', [PaymentController::class, 'create'])->name('payment.create');
+        Route::get('/payment/income/detail', [PaymentController::class, 'showIncome'])->name('payment.income.show');
+        Route::post('/payment/income/toggle-wa', [PaymentController::class, 'toggleWaConfirm'])->name('payment.income.toggle_wa');
+        Route::get('/payment/expense/{id}', [PaymentController::class, 'showExpense'])->whereNumber('id')->name('payment.expense.show');
         Route::post('/payment/income', [PaymentController::class, 'storeIncome'])->name('payment.income.store');
         Route::post('/payment/income/update', [PaymentController::class, 'updateIncome'])->name('payment.income.update');
         Route::get('/payment/income/delete', [PaymentController::class, 'destroyIncome'])->name('payment.income.destroy');

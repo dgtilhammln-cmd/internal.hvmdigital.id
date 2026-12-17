@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Client;
 use App\Models\Invoice;
+use App\Models\Payment;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Crypt;
@@ -181,6 +182,16 @@ class InvoiceMailService
                 $m->to($cc);
             }
         });
+
+        try {
+            $candidates = array_values(array_unique(array_filter([(string) $invoice->inv_no, $displayNo])));
+            if (!empty($candidates)) {
+                Payment::whereIn('invoice_no', $candidates)
+                    ->whereNull('email_confirmed_at')
+                    ->update(['email_confirmed_at' => now()]);
+            }
+        } catch (\Throwable $e) {
+        }
 
         return true;
     }

@@ -289,8 +289,36 @@ input[type="file"].f-inp { padding: 8px 10px; font-size: 0.76rem; }
                 </div>
 
                 <div class="stg-row">
-                    <div><div class="stg-row-lbl">Finish Redirect URL</div><div class="stg-row-hint">Tujuan redirect klien setelah pembayaran selesai</div></div>
-                    <div><input type="text" name="midtrans_finish_url" class="f-inp" value="{{ $aiSettings['midtrans_finish_url'] ?? 'https://wa.me/6285179982373?text=Halo%20HVM%20Digital%2C%20pembayaran%20invoice%20saya%20sudah%20berhasil.' }}" placeholder="https://wa.me/6285179982373?text=..."></div>
+                    <div>
+                        <div class="stg-row-lbl">Mode Redirect Selesai Bayar</div>
+                        <div class="stg-row-hint">Otomatis kirim detail nominal, metode, &amp; waktu bayar ke WhatsApp Admin.</div>
+                    </div>
+                    <div>
+                        <select name="midtrans_finish_mode" class="f-inp" onchange="document.getElementById('mtCustomUrlRow').style.display = this.value === 'custom' ? '' : 'none'">
+                            <option value="dynamic_wa" @selected(($aiSettings['midtrans_finish_mode'] ?? 'dynamic_wa') === 'dynamic_wa')>Otomatis ke WA Admin (Nominal, Metode &amp; Waktu)</option>
+                            <option value="custom" @selected(($aiSettings['midtrans_finish_mode'] ?? 'dynamic_wa') === 'custom')>Custom URL Manual</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="stg-row">
+                    <div><div class="stg-row-lbl">No. WhatsApp Admin Konfirmasi</div><div class="stg-row-hint">Format 628... (tujuan pesan konfirmasi klien)</div></div>
+                    <div><input type="text" name="midtrans_wa_number" class="f-inp" value="{{ $aiSettings['midtrans_wa_number'] ?? '6285179982373' }}" placeholder="6285179982373"></div>
+                </div>
+
+                <div class="stg-row">
+                    <div>
+                        <div class="stg-row-lbl">Template Pesan WA Konfirmasi</div>
+                        <div class="stg-row-hint">Variabel: <code>{inv_no}</code>, <code>{client}</code>, <code>{nominal}</code>, <code>{layanan}</code>, <code>{metode}</code>, <code>{waktu}</code></div>
+                    </div>
+                    <div>
+                        <textarea name="midtrans_wa_template" class="f-inp" rows="4" placeholder="Halo HVM Digital, saya sudah menyelesaikan pembayaran...">{{ $aiSettings['midtrans_wa_template'] ?? "Halo HVM Digital, saya sudah menyelesaikan pembayaran:\n- Invoice: {inv_no}\n- Klien: {client}\n- Nominal: {nominal}\n- Metode: {metode}\n- Waktu: {waktu}\nMohon konfirmasinya. Terima kasih." }}</textarea>
+                    </div>
+                </div>
+
+                <div class="stg-row" id="mtCustomUrlRow" style="{{ ($aiSettings['midtrans_finish_mode'] ?? 'dynamic_wa') === 'custom' ? '' : 'display:none;' }}">
+                    <div><div class="stg-row-lbl">Custom Finish Redirect URL</div><div class="stg-row-hint">Mendukung placeholder <code>{inv_no}</code>, <code>{client}</code>, <code>{nominal}</code></div></div>
+                    <div><input type="text" name="midtrans_finish_url" class="f-inp" value="{{ $aiSettings['midtrans_finish_url'] ?? 'https://wa.me/6285179982373' }}" placeholder="https://wa.me/6285179982373"></div>
                 </div>
             </div>
 

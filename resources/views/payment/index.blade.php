@@ -111,11 +111,16 @@
                 $exi = 0;
             @endphp
             @foreach($expenseBreakdown as $en => $ev)
-                @php $col = $ec[$exi % count($ec)]; $exi++; @endphp
+                @php
+                    $col = $ec[$exi % count($ec)];
+                    $exi++;
+                    $catKey = strtolower(trim((string) $en));
+                    $catLbl = $expenseCategories[$catKey]['label'] ?? ucfirst((string) $en);
+                @endphp
                 <div class="top-item">
                     <div class="svc-dot" style="background:{{ $col }}"></div>
                     <div class="top-info">
-                        <div class="top-name">{{ ucfirst($en) }}</div>
+                        <div class="top-name">{{ $catLbl }}</div>
                         <div class="progress-track"><div class="progress-fill" style="width:{{ round(((float)$ev / $mxe) * 100) }}%;background:{{ $col }}"></div></div>
                     </div>
                     <div class="top-amount val-out">Rp {{ number_format((float)$ev / 1000000, 1) }}jt</div>
@@ -135,6 +140,70 @@
 .inv-opt-no { font-weight:800; color:var(--text); }
 .inv-opt-cl { font-size:0.68rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .inv-opt-r { text-align:right; flex-shrink:0; font-size:0.7rem; font-weight:700; color:var(--neon-main, #a1ff5a); }
+
+/* Searchable Category Picker */
+.cat-picker { position:relative; }
+.cat-trigger {
+    width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:9px 12px; border-radius:12px; border:1px solid var(--card-border);
+    background:var(--input-bg, rgba(255,255,255,0.04)); color:var(--text);
+    font-size:0.82rem; font-weight:500; cursor:pointer; text-align:left;
+    transition:border-color 0.15s, box-shadow 0.15s;
+}
+.cat-trigger:hover { border-color:rgba(148,163,184,0.45); }
+.cat-trigger-l { display:flex; align-items:center; gap:9px; min-width:0; }
+.cat-trigger-ico {
+    width:24px; height:24px; border-radius:8px; flex-shrink:0;
+    display:inline-flex; align-items:center; justify-content:center;
+    font-size:0.72rem; background:color-mix(in srgb, var(--cat-col, #64748b) 16%, transparent);
+    color:var(--cat-col, #64748b);
+}
+.cat-trigger-lbl { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cat-trigger-chev { font-size:0.7rem; color:var(--text-muted); flex-shrink:0; transition:transform 0.15s; }
+.cat-picker.open .cat-trigger-chev { transform:rotate(180deg); }
+.cat-dd {
+    position:absolute; left:0; right:0; top:calc(100% + 5px);
+    background:var(--card-solid, #151821); border:1px solid var(--card-border, rgba(255,255,255,0.14));
+    border-radius:14px; padding:6px; z-index:1005; display:none;
+    box-shadow:0 16px 40px rgba(0,0,0,0.42);
+}
+html[data-theme="light"] .cat-dd { background:#ffffff; border-color:#e2e8f0; box-shadow:0 16px 36px rgba(15,23,42,0.12); }
+.cat-picker.open .cat-dd { display:block; }
+.cat-search-wrap { position:relative; margin-bottom:6px; }
+.cat-search-wrap i { position:absolute; left:10px; top:50%; transform:translateY(-50%); font-size:0.72rem; color:var(--text-muted); pointer-events:none; }
+.cat-search-inp {
+    width:100%; padding:7px 10px 7px 29px; border-radius:10px;
+    border:1px solid var(--card-border); background:var(--pill-bg, rgba(255,255,255,0.04));
+    color:var(--text); font-size:0.76rem; outline:none;
+}
+html[data-theme="light"] .cat-search-inp { background:#f8fafc; border-color:#e2e8f0; }
+.cat-search-inp:focus { border-color:var(--lime-solid, #a1ff5a); }
+.cat-list { max-height:210px; overflow-y:auto; display:flex; flex-direction:column; gap:2px; }
+.cat-opt {
+    display:flex; align-items:center; gap:9px; padding:7px 9px; border-radius:10px;
+    cursor:pointer; font-size:0.78rem; color:var(--text); transition:background 0.12s;
+}
+.cat-opt:hover { background:var(--pill-bg, rgba(255,255,255,0.06)); }
+html[data-theme="light"] .cat-opt:hover { background:#f1f5f9; }
+.cat-opt.active { background:rgba(184,248,59,0.14); font-weight:600; }
+html[data-theme="light"] .cat-opt.active { background:#f1f5f9; font-weight:600; }
+.cat-opt-ico {
+    width:26px; height:26px; border-radius:8px; flex-shrink:0;
+    display:inline-flex; align-items:center; justify-content:center;
+    font-size:0.74rem; background:color-mix(in srgb, var(--cat-col, #64748b) 16%, transparent);
+    color:var(--cat-col, #64748b);
+}
+.pay-avatar-cat {
+    font-size:0.92rem !important;
+    background:color-mix(in srgb, var(--cat-col, #64748b) 15%, transparent) !important;
+    color:var(--cat-col, #64748b) !important;
+    border-color:color-mix(in srgb, var(--cat-col, #64748b) 32%, transparent) !important;
+}
+html[data-theme="light"] .pay-avatar-cat {
+    background:color-mix(in srgb, var(--cat-col, #64748b) 11%, #ffffff) !important;
+    color:var(--cat-col, #475569) !important;
+    border-color:color-mix(in srgb, var(--cat-col, #64748b) 26%, #e2e8f0) !important;
+}
 @media (max-width: 768px) {
     .analytics-grid { display: none !important; }
     .stats-grid {
@@ -223,9 +292,9 @@ html[data-theme="light"] .pay-amt.out { color:#dc2626; }
             <button class="tab-btn {{ $view === 'income' ? 'active' : '' }}" onclick="window.location='{{ route('payment.index', ['view' => 'income', 'start' => $dateStart, 'end' => $dateEnd]) }}'" style="margin:0; flex:1; justify-content:center; border-radius:9px; padding:7px 10px; font-size:0.74rem; white-space:nowrap;"><i class="fas fa-arrow-up"></i> Income</button>
             <button class="tab-btn expense {{ $view === 'expense' ? 'active' : '' }}" onclick="window.location='{{ route('payment.index', ['view' => 'expense', 'start' => $dateStart, 'end' => $dateEnd]) }}'" style="margin:0; flex:1; justify-content:center; border-radius:9px; padding:7px 10px; font-size:0.74rem; white-space:nowrap;"><i class="fas fa-arrow-down"></i> Expense</button>
         </div>
-        <button type="button" class="btn-grad" onclick="openModal('inputChoiceModal')" style="padding:8px 13px; border-radius:12px; font-size:0.74rem; white-space:nowrap; flex-shrink:0; height:36px; display:inline-flex; align-items:center; gap:5px;">
+        <a href="{{ route('payment.create', ['type' => $view]) }}" class="btn-grad" style="padding:8px 13px; border-radius:12px; font-size:0.74rem; white-space:nowrap; flex-shrink:0; height:36px; display:inline-flex; align-items:center; gap:5px; text-decoration:none;">
             <i class="fas fa-plus"></i> Input
-        </button>
+        </a>
     </div>
 
     <form method="GET" action="{{ route('payment.index') }}" style="display:flex; gap:6px; align-items:center; width:100%;">
@@ -302,12 +371,26 @@ html[data-theme="light"] .pay-amt.out { color:#dc2626; }
                         @endforeach
                     </select>
                 @else
-                    <select name="cat" class="form-input">
-                        <option value="">Semua Kategori</option>
-                        @foreach(['aset'=>'Aset / Inventaris','operasional'=>'Operasional','fee'=>'Fee / Komisi','gaji'=>'Gaji / Honor','software'=>'Software','marketing'=>'Marketing','pajak'=>'Pajak','lainnya'=>'Lainnya'] as $cVal => $cLbl)
-                            <option value="{{ $cVal }}" @selected($filterCat === $cVal)>{{ $cLbl }}</option>
-                        @endforeach
-                    </select>
+                    @php
+                        $curFilterMeta = $filterCat !== '' ? ($expenseCategories[strtolower($filterCat)] ?? ['label' => ucfirst($filterCat), 'icon' => 'fas fa-tag', 'color' => '#64748b']) : ['label' => 'Semua Kategori', 'icon' => 'fas fa-layer-group', 'color' => '#64748b'];
+                    @endphp
+                    <div class="cat-picker" id="cat_picker_filter" data-mode="filter">
+                        <input type="hidden" name="cat" id="cat_val_filter" value="{{ $filterCat }}">
+                        <button type="button" class="cat-trigger" onclick="toggleCatDd('filter')">
+                            <span class="cat-trigger-l">
+                                <span class="cat-trigger-ico" id="cat_ico_filter" style="--cat-col:{{ $curFilterMeta['color'] }}"><i class="{{ $curFilterMeta['icon'] }}"></i></span>
+                                <span class="cat-trigger-lbl" id="cat_lbl_filter">{{ $curFilterMeta['label'] }}</span>
+                            </span>
+                            <i class="fas fa-chevron-down cat-trigger-chev"></i>
+                        </button>
+                        <div class="cat-dd" id="cat_dd_filter">
+                            <div class="cat-search-wrap">
+                                <i class="fas fa-search"></i>
+                                <input type="text" class="cat-search-inp" id="cat_search_filter" placeholder="Cari kategori..." autocomplete="off" oninput="filterCatDd('filter', this.value)">
+                            </div>
+                            <div class="cat-list" id="cat_list_filter"></div>
+                        </div>
+                    </div>
                 @endif
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
@@ -375,20 +458,22 @@ html[data-theme="light"] .pay-amt.out { color:#dc2626; }
                     @if(!empty($row->proof))
                         <button class="btn-icon" onclick="viewProof('{{ asset('uploads/proofs/' . $row->proof) }}','{{ $row->payment_id }}')" title="Lihat Bukti"><i class="fas fa-{{ str_ends_with(strtolower($row->proof), '.pdf') ? 'file-pdf' : 'image' }}"></i></button>
                     @endif
-                    <button class="btn-icon" onclick='viewDetailIncome(@json($row))' title="Detail"><i class="fas fa-eye"></i></button>
-                    <button class="btn-icon" onclick='editIncome(@json($row))' title="Edit"><i class="fas fa-edit"></i></button>
+                    <a class="btn-icon" href="{{ route('payment.income.show', ['id' => $row->payment_id]) }}" title="Detail" style="text-decoration:none;"><i class="fas fa-eye"></i></a>
+                    <a class="btn-icon" href="{{ route('payment.income.show', ['id' => $row->payment_id, 'edit' => 1]) }}" title="Edit" style="text-decoration:none;"><i class="fas fa-edit"></i></a>
                     <button class="btn-icon btn-del" onclick="confirmDelete('{{ route('payment.income.destroy', ['id' => $row->payment_id]) }}','{{ addslashes((string)$row->company_name) }}','Rp {{ number_format((float)$row->amount) }}')" title="Hapus"><i class="fas fa-trash"></i></button>
                 </div>
             </div>
         @else
             @php
                 $vendor = (string) ($row->vendor ?: $row->detail ?: 'Expense');
-                $words = preg_split('/\s+/', trim($vendor)) ?: ['E'];
-                $initials = strtoupper(mb_substr($words[0] ?? 'E', 0, 1) . mb_substr($words[1] ?? '', 0, 1));
+                $catKey = strtolower(trim((string) ($row->type ?: 'operasional')));
+                $catMeta = $expenseCategories[$catKey] ?? ['label' => ucfirst($catKey), 'icon' => 'fas fa-receipt', 'color' => '#9ca3af'];
             @endphp
             <div class="pay-pill-row fade-row" style="animation-delay:{{ ($rn + 1) * 0.03 }}s">
                 <div class="pay-left">
-                    <span class="pay-avatar-init">{{ $initials ?: 'EX' }}</span>
+                    <span class="pay-avatar-init pay-avatar-cat" style="--cat-col:{{ $catMeta['color'] }}" title="{{ $catMeta['label'] }}">
+                        <i class="{{ $catMeta['icon'] }}"></i>
+                    </span>
                     <div style="min-width:0;">
                         <div class="pay-title">{{ $row->detail ?: $vendor }}</div>
                         <div class="pay-sub">
@@ -404,7 +489,7 @@ html[data-theme="light"] .pay-amt.out { color:#dc2626; }
                         <div class="pay-sub">{{ $row->spending_date ? date('d M Y', strtotime($row->spending_date)) : '-' }}</div>
                     </div>
                     <div class="pay-tags">
-                        <span class="badge exp">{{ ucfirst((string) $row->type) }}</span>
+                        <span class="badge exp">{{ $catMeta['label'] }}</span>
                     </div>
                 </div>
 
@@ -412,8 +497,8 @@ html[data-theme="light"] .pay-amt.out { color:#dc2626; }
                     @if(!empty($row->proof))
                         <button class="btn-icon" onclick="viewProof('{{ asset('uploads/proofs/' . $row->proof) }}','#{{ $row->id }}')" title="Lihat Bukti"><i class="fas fa-{{ str_ends_with(strtolower($row->proof), '.pdf') ? 'file-pdf' : 'image' }}"></i></button>
                     @endif
-                    <button class="btn-icon" onclick='viewDetailExpense(@json($row))' title="Detail"><i class="fas fa-eye"></i></button>
-                    <button class="btn-icon" onclick='editExpense(@json($row))' title="Edit"><i class="fas fa-edit"></i></button>
+                    <a class="btn-icon" href="{{ route('payment.expense.show', $row->id) }}" title="Detail" style="text-decoration:none;"><i class="fas fa-eye"></i></a>
+                    <a class="btn-icon" href="{{ route('payment.expense.show', ['id' => $row->id, 'edit' => 1]) }}" title="Edit" style="text-decoration:none;"><i class="fas fa-edit"></i></a>
                     <button class="btn-icon btn-del" onclick="confirmDelete('{{ route('payment.expense.destroy', ['id' => $row->id]) }}','{{ addslashes((string)$row->detail) }}','Rp {{ number_format((float)$row->amount) }}')" title="Hapus"><i class="fas fa-trash"></i></button>
                 </div>
             </div>
@@ -484,7 +569,26 @@ html[data-theme="light"] .pay-amt.out { color:#dc2626; }
         <form method="POST" action="{{ route('payment.expense.store') }}" enctype="multipart/form-data">
             @csrf
             <div class="form-grid">
-                <div class="form-group"><label>Kategori</label><select name="type" class="form-input"><option value="aset">Aset / Inventaris</option><option value="operasional">Operasional</option><option value="fee">Fee / Komisi</option><option value="gaji">Gaji / Honor</option><option value="software">Software / Subscription</option><option value="marketing">Marketing / Iklan</option><option value="pajak">Pajak / Retribusi</option><option value="lainnya">Lainnya</option></select></div>
+                <div class="form-group">
+                    <label>Kategori</label>
+                    <div class="cat-picker" id="cat_picker_add" data-mode="add">
+                        <input type="hidden" name="type" id="cat_val_add" value="operasional">
+                        <button type="button" class="cat-trigger" onclick="toggleCatDd('add')">
+                            <span class="cat-trigger-l">
+                                <span class="cat-trigger-ico" id="cat_ico_add" style="--cat-col:#64748b"><i class="fas fa-cogs"></i></span>
+                                <span class="cat-trigger-lbl" id="cat_lbl_add">Operasional</span>
+                            </span>
+                            <i class="fas fa-chevron-down cat-trigger-chev"></i>
+                        </button>
+                        <div class="cat-dd" id="cat_dd_add">
+                            <div class="cat-search-wrap">
+                                <i class="fas fa-search"></i>
+                                <input type="text" class="cat-search-inp" id="cat_search_add" placeholder="Cari kategori..." autocomplete="off" oninput="filterCatDd('add', this.value)">
+                            </div>
+                            <div class="cat-list" id="cat_list_add"></div>
+                        </div>
+                    </div>
+                </div>
                 <div class="form-group"><label>Tanggal</label><input type="date" name="spending_date" class="form-input" value="{{ date('Y-m-d') }}" required></div>
                 <div class="form-group"><label>Vendor (Opsional)</label><input type="text" name="vendor" class="form-input" placeholder="Nama vendor"></div>
                 <div class="form-group"><label>Nominal</label><input type="text" name="amount" class="form-input rupiah" required placeholder="Rp 0" autocomplete="off"></div>
@@ -560,7 +664,26 @@ html[data-theme="light"] .pay-amt.out { color:#dc2626; }
             @csrf
             <input type="hidden" name="spending_id" id="edit_ex_id">
             <div class="form-grid">
-                <div class="form-group"><label>Kategori</label><select name="type" id="edit_ex_type" class="form-input"><option value="aset">Aset / Inventaris</option><option value="operasional">Operasional</option><option value="fee">Fee / Komisi</option><option value="gaji">Gaji / Honor</option><option value="software">Software / Subscription</option><option value="marketing">Marketing / Iklan</option><option value="pajak">Pajak / Retribusi</option><option value="lainnya">Lainnya</option></select></div>
+                <div class="form-group">
+                    <label>Kategori</label>
+                    <div class="cat-picker" id="cat_picker_edit" data-mode="edit">
+                        <input type="hidden" name="type" id="cat_val_edit" value="operasional">
+                        <button type="button" class="cat-trigger" onclick="toggleCatDd('edit')">
+                            <span class="cat-trigger-l">
+                                <span class="cat-trigger-ico" id="cat_ico_edit" style="--cat-col:#64748b"><i class="fas fa-cogs"></i></span>
+                                <span class="cat-trigger-lbl" id="cat_lbl_edit">Operasional</span>
+                            </span>
+                            <i class="fas fa-chevron-down cat-trigger-chev"></i>
+                        </button>
+                        <div class="cat-dd" id="cat_dd_edit">
+                            <div class="cat-search-wrap">
+                                <i class="fas fa-search"></i>
+                                <input type="text" class="cat-search-inp" id="cat_search_edit" placeholder="Cari kategori..." autocomplete="off" oninput="filterCatDd('edit', this.value)">
+                            </div>
+                            <div class="cat-list" id="cat_list_edit"></div>
+                        </div>
+                    </div>
+                </div>
                 <div class="form-group"><label>Tanggal</label><input type="date" name="spending_date" id="edit_ex_date" class="form-input" required></div>
                 <div class="form-group"><label>Vendor (Opsional)</label><input type="text" name="vendor" id="edit_ex_vendor" class="form-input"></div>
                 <div class="form-group"><label>Nominal</label>
@@ -714,9 +837,11 @@ function viewDetailIncome(data) {
 function viewDetailExpense(data) {
     const container = document.getElementById('detailContent');
     const dateNice = new Date(data.spending_date).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const catKey = String(data.type || 'operasional').toLowerCase().trim();
+    const catMeta = EXPENSE_CATEGORIES[catKey] || { label: data.type || 'Operasional', icon: 'fas fa-receipt', color: '#9ca3af' };
     let proofHtml = data.proof ? `<button class="btn-icon" onclick="viewProof('/uploads/proofs/${data.proof}','#${data.id}')" style="margin-left:10px; background:#111; padding:5px 10px; border-radius:5px;"><i class="fas fa-file"></i> Lihat Bukti</button>` : '';
     container.innerHTML = `
-        <div class="detail-row" style="margin-bottom:18px; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:15px;"><span class="detail-label" style="font-size:0.65rem; color:#777; text-transform:uppercase; letter-spacing:2px; display:block; margin-bottom:6px; font-weight:700;">KATEGORI</span><div class="detail-val" style="font-size:1rem; color:#eaeaea; font-weight:600; text-transform:capitalize;">${data.type} ${proofHtml}</div></div>
+        <div class="detail-row" style="margin-bottom:18px; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:15px;"><span class="detail-label" style="font-size:0.65rem; color:#777; text-transform:uppercase; letter-spacing:2px; display:block; margin-bottom:6px; font-weight:700;">KATEGORI</span><div class="detail-val" style="font-size:1rem; color:#eaeaea; font-weight:600;"><i class="${catMeta.icon}" style="color:${catMeta.color}; margin-right:6px;"></i>${escInv(catMeta.label)} ${proofHtml}</div></div>
         <div class="detail-row" style="margin-bottom:18px; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:15px;"><span class="detail-label" style="font-size:0.65rem; color:#777; text-transform:uppercase; letter-spacing:2px; display:block; margin-bottom:6px; font-weight:700;">WAKTU</span><div class="detail-val" style="font-size:1rem; color:#eaeaea; font-weight:600;">${dateNice}</div></div>
         <div class="detail-row" style="margin-bottom:18px; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:15px;"><span class="detail-label" style="font-size:0.65rem; color:#777; text-transform:uppercase; letter-spacing:2px; display:block; margin-bottom:6px; font-weight:700;">VENDOR & DETAIL</span><div class="detail-val" style="font-size:1rem; color:#eaeaea; font-weight:600;">${data.vendor || '-'} &bull; ${data.detail}</div></div>
         <div class="detail-row" style="margin-bottom:18px; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:15px;"><span class="detail-label" style="font-size:0.65rem; color:#777; text-transform:uppercase; letter-spacing:2px; display:block; margin-bottom:6px; font-weight:700;">NOMINAL</span><div class="detail-val" style="font-size:1rem; color:#ff5a5a; font-weight:600;">- Rp ${parseInt(data.amount).toLocaleString('id-ID')}</div></div>
@@ -751,7 +876,7 @@ function editIncome(data) {
 
 function editExpense(data) {
     document.getElementById('edit_ex_id').value = data.id;
-    document.getElementById('edit_ex_type').value = data.type;
+    setCatPicker('edit', data.type || 'operasional');
     document.getElementById('edit_ex_date').value = data.spending_date;
     document.getElementById('edit_ex_vendor').value = data.vendor || '';
     var rawAmtEx = parseAmountFromDB(data.amount);
@@ -911,7 +1036,70 @@ document.addEventListener('click', function(e){
     if(!e.target.closest('.inv-picker')){
         document.querySelectorAll('.inv-dd').forEach(d => d.classList.remove('open'));
     }
+    if(!e.target.closest('.cat-picker')){
+        document.querySelectorAll('.cat-picker').forEach(p => p.classList.remove('open'));
+    }
 });
+
+const EXPENSE_CATEGORIES = @json($expenseCategories);
+function getCatMeta(key, allowAll){
+    const k = String(key || '').toLowerCase().trim();
+    if(allowAll && k === '') return { label: 'Semua Kategori', icon: 'fas fa-layer-group', color: '#64748b' };
+    return EXPENSE_CATEGORIES[k] || { label: key ? key.charAt(0).toUpperCase() + key.slice(1) : 'Operasional', icon: 'fas fa-receipt', color: '#9ca3af' };
+}
+function setCatPicker(mode, val){
+    const allowAll = mode === 'filter';
+    const v = (val === null || val === undefined) ? (allowAll ? '' : 'operasional') : String(val);
+    const valEl = document.getElementById('cat_val_' + mode);
+    const icoEl = document.getElementById('cat_ico_' + mode);
+    const lblEl = document.getElementById('cat_lbl_' + mode);
+    if(valEl) valEl.value = v;
+    const meta = getCatMeta(v, allowAll);
+    if(icoEl){
+        icoEl.style.setProperty('--cat-col', meta.color);
+        icoEl.innerHTML = `<i class="${escInv(meta.icon)}"></i>`;
+    }
+    if(lblEl) lblEl.textContent = meta.label;
+}
+function toggleCatDd(mode){
+    const picker = document.getElementById('cat_picker_' + mode);
+    if(!picker) return;
+    const willOpen = !picker.classList.contains('open');
+    document.querySelectorAll('.cat-picker').forEach(p => p.classList.remove('open'));
+    if(willOpen){
+        picker.classList.add('open');
+        const inp = document.getElementById('cat_search_' + mode);
+        if(inp){ inp.value = ''; setTimeout(() => inp.focus(), 20); }
+        filterCatDd(mode, '');
+    }
+}
+function filterCatDd(mode, q){
+    const listEl = document.getElementById('cat_list_' + mode);
+    if(!listEl) return;
+    const term = String(q || '').toLowerCase().trim();
+    const curVal = String(document.getElementById('cat_val_' + mode)?.value || '');
+    const entries = [];
+    if(mode === 'filter'){
+        entries.push(['', { label: 'Semua Kategori', icon: 'fas fa-layer-group', color: '#64748b' }]);
+    }
+    Object.entries(EXPENSE_CATEGORIES).forEach(([k, m]) => entries.push([k, m]));
+    const filtered = entries.filter(([k, m]) => !term || m.label.toLowerCase().includes(term) || k.includes(term));
+    if(!filtered.length){
+        listEl.innerHTML = '<div style="padding:10px;text-align:center;font-size:0.74rem;color:var(--text-muted);">Kategori tidak ditemukan.</div>';
+        return;
+    }
+    listEl.innerHTML = filtered.map(([k, m]) => {
+        const activeCls = curVal.toLowerCase() === k ? ' active' : '';
+        return `<div class="cat-opt${activeCls}" onmousedown="selectCatDd('${mode}', '${escInv(k)}')">
+            <span class="cat-opt-ico" style="--cat-col:${escInv(m.color)}"><i class="${escInv(m.icon)}"></i></span>
+            <span>${escInv(m.label)}</span>
+        </div>`;
+    }).join('');
+}
+function selectCatDd(mode, val){
+    setCatPicker(mode, val);
+    document.getElementById('cat_picker_' + mode)?.classList.remove('open');
+}
 
 updateTransID();
 </script>

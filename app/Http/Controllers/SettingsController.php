@@ -124,9 +124,17 @@ class SettingsController extends Controller
 
     public function savePayment(Request $request): RedirectResponse
     {
+        $waNum = preg_replace('/\D+/', '', (string) $request->input('midtrans_wa_number', '6285179982373')) ?: '6285179982373';
+        if (str_starts_with($waNum, '0')) {
+            $waNum = '62' . substr($waNum, 1);
+        }
+
         $fields = [
             'midtrans_is_production'   => $request->input('midtrans_is_production') === '1' ? '1' : '0',
-            'midtrans_finish_url'      => trim((string) $request->input('midtrans_finish_url', '')) ?: 'https://wa.me/6285179982373?text=Halo%20HVM%20Digital%2C%20pembayaran%20invoice%20saya%20sudah%20berhasil.',
+            'midtrans_finish_mode'     => $request->input('midtrans_finish_mode') === 'custom' ? 'custom' : 'dynamic_wa',
+            'midtrans_wa_number'       => $waNum,
+            'midtrans_wa_template'     => trim((string) $request->input('midtrans_wa_template', '')),
+            'midtrans_finish_url'      => trim((string) $request->input('midtrans_finish_url', '')) ?: 'https://wa.me/' . $waNum,
             'midtrans_admin_fee_type'  => in_array($request->input('midtrans_admin_fee_type'), ['none', 'flat', 'percent'], true) ? $request->input('midtrans_admin_fee_type') : 'none',
             'midtrans_admin_fee_value' => (string) max(0, (float) str_replace(',', '.', (string) $request->input('midtrans_admin_fee_value', '0'))),
         ];

@@ -27,9 +27,15 @@ class Payment extends Model
         'notes',
         'invoice_no',
         'approval_status',
+        'email_confirmed_at',
+        'wa_group_confirmed',
+        'wa_group_confirmed_at',
     ];
 
     protected $casts = [
-        'amount' => 'float',
+        'amount'                => 'float',
+        'wa_group_confirmed'    => 'boolean',
+        'email_confirmed_at'    => 'datetime',
+        'wa_group_confirmed_at' => 'datetime',
     ];
 }

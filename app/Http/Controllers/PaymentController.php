@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Models\Spending;
 use App\Models\Team;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -18,6 +19,28 @@ use Illuminate\View\View;
 
 class PaymentController extends Controller
 {
+    public static function expenseCategories(): array
+    {
+        return [
+            'operasional' => ['label' => 'Operasional', 'icon' => 'fas fa-cogs', 'color' => '#64748b'],
+            'gaji'        => ['label' => 'Gaji / Honor', 'icon' => 'fas fa-users', 'color' => '#3b82f6'],
+            'fee'         => ['label' => 'Fee / Komisi', 'icon' => 'fas fa-hand-holding-usd', 'color' => '#8b5cf6'],
+            'software'    => ['label' => 'Software / Subscription', 'icon' => 'fas fa-laptop-code', 'color' => '#06b6d4'],
+            'hosting'     => ['label' => 'Domain / Hosting / Server', 'icon' => 'fas fa-server', 'color' => '#0ea5e9'],
+            'marketing'   => ['label' => 'Marketing / Iklan', 'icon' => 'fas fa-bullhorn', 'color' => '#f97316'],
+            'aset'        => ['label' => 'Aset / Inventaris', 'icon' => 'fas fa-boxes', 'color' => '#10b981'],
+            'transport'   => ['label' => 'Transportasi & Perjalanan', 'icon' => 'fas fa-car', 'color' => '#14b8a6'],
+            'konsumsi'    => ['label' => 'Konsumsi & Meeting', 'icon' => 'fas fa-utensils', 'color' => '#f59e0b'],
+            'listrik'     => ['label' => 'Listrik, Internet & Utilitas', 'icon' => 'fas fa-bolt', 'color' => '#eab308'],
+            'sewa'        => ['label' => 'Sewa Kantor / Tempat', 'icon' => 'fas fa-building', 'color' => '#6366f1'],
+            'atk'         => ['label' => 'ATK & Perlengkapan Kantor', 'icon' => 'fas fa-paperclip', 'color' => '#ec4899'],
+            'pajak'       => ['label' => 'Pajak / Retribusi / Legal', 'icon' => 'fas fa-landmark', 'color' => '#ef4444'],
+            'bank'        => ['label' => 'Biaya Admin Bank / Transfer', 'icon' => 'fas fa-university', 'color' => '#64748b'],
+            'training'    => ['label' => 'Pelatihan & Sertifikasi', 'icon' => 'fas fa-graduation-cap', 'color' => '#a855f7'],
+            'maintenance' => ['label' => 'Maintenance & Perbaikan', 'icon' => 'fas fa-tools', 'color' => '#78716c'],
+            'lainnya'     => ['label' => 'Lainnya', 'icon' => 'fas fa-receipt', 'color' => '#9ca3af'],
+        ];
+    }
     public function index(Request $request): View
     {
         $view       = in_array($request->query('view'), ['income', 'expense'], true) ? $request->query('view') : 'income';
@@ -160,12 +183,10 @@ class PaymentController extends Controller
             $rows = $q->orderByDesc('spending_date')->get();
         }
 
-        // Autocomplete Clients & Invoices
-        $clientsQ = Client::where('status', 'Active')->orderBy('company_name');
-        if ($allowedIds !== null) {
-            empty($allowedIds) ? $clientsQ->whereRaw('1 = 0') : $clientsQ->whereIn('client_id', $allowedIds);
-        }
-        $clientsData = $clientsQ->get(['email', 'company_name']);
+        $lookups = $this->formLookups($request);
+        $clientsData = $lookups['clientsData'];
+        $invoicesData = $lookups['invoicesData'];
+        $expenseCategories = self::expenseCategories();
         $clientLogos = [];
         foreach (Client::get(['client_id', 'company_name', 'logo_path']) as $clLogo) {
             if (!empty($clLogo->logo_path)) {
@@ -173,6 +194,27 @@ class PaymentController extends Controller
                 $clientLogos['name:' . mb_strtolower(trim((string) $clLogo->company_name))] = $clLogo->logo_path;
             }
         }
+
+        return view('payment.index', compact(
+            'view', 'search', 'dateStart', 'dateEnd', 'filterPtype', 'filterCat', 'filterMin', 'filterMax',
+            'totalIn', 'totalOut', 'realProfit', 'profitMargin', 'countIn', 'countOut',
+            'chartLabels', 'chartIncome', 'chartExpense',
+            'topClients', 'serviceBreakdown', 'expenseBreakdown', 'auditRows',
+            'rows', 'clientsData', 'clientLogos', 'invoicesData', 'expenseCategories'
+        ));
+    }
+
+    private function formLookups(Request $request): array
+    {
+        $team = $request->attributes->get('auth_team');
+        $allowedIds = $team ? $team->allowedClientIds() : null;
+        $allowedCompanies = $allowedIds === null ? [] : Client::whereIn('client_id', $allowedIds)->pluck('company_name')->all();
+
+        $clientsQ = Client::where('status', 'Active')->orderBy('company_name');
+        if ($allowedIds !== null) {
+            empty($allowedIds) ? $clientsQ->whereRaw('1 = 0') : $clientsQ->whereIn('client_id', $allowedIds);
+        }
+        $clientsData = $clientsQ->get(['client_id', 'email', 'company_name', 'whatsapp']);
 
         $invQ = Invoice::orderByDesc('id')->limit(200);
         if ($allowedIds !== null) {
@@ -185,15 +227,118 @@ class PaymentController extends Controller
                 });
             }
         }
-        $invoicesData = $invQ->get(['inv_no', 'client_name', 'total', 'service_label', 'status', 'email']);
+        $invoicesData = $invQ->get(['inv_no', 'client_name', 'total', 'service_label', 'status', 'email', 'payment_method', 'paid_at']);
 
-        return view('payment.index', compact(
-            'view', 'search', 'dateStart', 'dateEnd', 'filterPtype', 'filterCat', 'filterMin', 'filterMax',
-            'totalIn', 'totalOut', 'realProfit', 'profitMargin', 'countIn', 'countOut',
-            'chartLabels', 'chartIncome', 'chartExpense',
-            'topClients', 'serviceBreakdown', 'expenseBreakdown', 'auditRows',
-            'rows', 'clientsData', 'clientLogos', 'invoicesData'
-        ));
+        return compact('clientsData', 'invoicesData', 'allowedIds', 'allowedCompanies');
+    }
+
+    public function create(Request $request): View
+    {
+        $txType = $request->query('type') === 'expense' ? 'expense' : 'income';
+        $lookups = $this->formLookups($request);
+        $expenseCategories = self::expenseCategories();
+        $rom = $this->romanMonth((int) date('n'));
+        $nextTransIdPreview = "HVM/{$rom}/" . date('Y') . '/00X';
+
+        return view('payment.create', [
+            'txType'             => $txType,
+            'clientsData'        => $lookups['clientsData'],
+            'invoicesData'       => $lookups['invoicesData'],
+            'expenseCategories'  => $expenseCategories,
+            'nextTransIdPreview' => $nextTransIdPreview,
+        ]);
+    }
+
+    public function showIncome(Request $request): View
+    {
+        $id = trim((string) $request->query('id', ''));
+        $payment = Payment::where('payment_id', $id)->firstOrFail();
+
+        $lookups = $this->formLookups($request);
+        $allowedIds = $lookups['allowedIds'];
+        $allowedCompanies = $lookups['allowedCompanies'];
+        if ($allowedIds !== null) {
+            $ok = (!empty($payment->client_id) && in_array($payment->client_id, $allowedIds, true))
+                || in_array($payment->company_name, $allowedCompanies, true);
+            if (!$ok) {
+                abort(403, 'Anda tidak memiliki akses ke transaksi ini.');
+            }
+        }
+
+        $client = null;
+        if (!empty($payment->client_id)) {
+            $client = Client::where('client_id', $payment->client_id)->first();
+        }
+        if (!$client && !empty($payment->company_name)) {
+            $client = Client::where('company_name', $payment->company_name)->first();
+        }
+
+        $linkedInvoice = null;
+        if (!empty($payment->invoice_no)) {
+            $rawInv = trim((string) $payment->invoice_no);
+            $altInv = str_starts_with($rawInv, 'HVM-') ? substr($rawInv, 4) : ('HVM-' . $rawInv);
+            $linkedInvoice = Invoice::whereIn('inv_no', [$rawInv, $altInv])->first();
+        }
+
+        return view('payment.show', [
+            'kind'              => 'income',
+            'payment'           => $payment,
+            'spending'          => null,
+            'client'            => $client,
+            'linkedInvoice'     => $linkedInvoice,
+            'clientsData'       => $lookups['clientsData'],
+            'invoicesData'      => $lookups['invoicesData'],
+            'expenseCategories' => self::expenseCategories(),
+            'startEditing'      => $request->query('edit') === '1',
+        ]);
+    }
+
+    public function showExpense(Request $request, int $id): View
+    {
+        $spending = Spending::findOrFail($id);
+        $lookups = $this->formLookups($request);
+
+        return view('payment.show', [
+            'kind'              => 'expense',
+            'payment'           => null,
+            'spending'          => $spending,
+            'client'            => null,
+            'linkedInvoice'     => null,
+            'clientsData'       => $lookups['clientsData'],
+            'invoicesData'      => $lookups['invoicesData'],
+            'expenseCategories' => self::expenseCategories(),
+            'startEditing'      => $request->query('edit') === '1',
+        ]);
+    }
+
+    public function toggleWaConfirm(Request $request): JsonResponse
+    {
+        $id = trim((string) $request->input('payment_id', ''));
+        $payment = Payment::where('payment_id', $id)->firstOrFail();
+
+        $lookups = $this->formLookups($request);
+        $allowedIds = $lookups['allowedIds'];
+        $allowedCompanies = $lookups['allowedCompanies'];
+        if ($allowedIds !== null) {
+            $ok = (!empty($payment->client_id) && in_array($payment->client_id, $allowedIds, true))
+                || in_array($payment->company_name, $allowedCompanies, true);
+            if (!$ok) {
+                return response()->json(['ok' => false, 'message' => 'Akses ditolak.'], 403);
+            }
+        }
+
+        $confirmed = $request->boolean('confirmed');
+        $payment->wa_group_confirmed = $confirmed;
+        $payment->wa_group_confirmed_at = $confirmed ? now() : null;
+        $payment->save();
+
+        $this->auditLog($request, 'UPDATE', 'payments', $id, ($confirmed ? 'Centang' : 'Batalkan') . ' konfirmasi WhatsApp Group');
+
+        return response()->json([
+            'ok'                    => true,
+            'wa_group_confirmed'    => (bool) $payment->wa_group_confirmed,
+            'wa_group_confirmed_at' => $payment->wa_group_confirmed_at ? $payment->wa_group_confirmed_at->format('d M Y, H:i') : null,
+        ]);
     }
 
     public function storeIncome(Request $request): RedirectResponse
@@ -217,17 +362,21 @@ class PaymentController extends Controller
         $company    = trim((string) $request->input('company_name', ''));
         $proof      = $this->handleUpload($request->file('proof_file'));
 
+        $waConf = $request->boolean('wa_group_confirmed');
+
         Payment::create([
-            'payment_id'   => $id,
-            'email'        => trim((string) $request->input('email', '')),
-            'company_name' => $company,
-            'amount'       => $amount,
-            'payment_date' => $date,
-            'service_type' => $serviceStr,
-            'payment_type' => $request->input('payment_type', 'New Client'),
-            'proof'        => $proof,
-            'notes'        => trim((string) $request->input('notes', '')),
-            'invoice_no'   => trim((string) $request->input('invoice_no', '')),
+            'payment_id'            => $id,
+            'email'                 => trim((string) $request->input('email', '')),
+            'company_name'          => $company,
+            'amount'                => $amount,
+            'payment_date'          => $date,
+            'service_type'          => $serviceStr,
+            'payment_type'          => $request->input('payment_type', 'New Client'),
+            'proof'                 => $proof,
+            'notes'                 => trim((string) $request->input('notes', '')),
+            'invoice_no'            => trim((string) $request->input('invoice_no', '')),
+            'wa_group_confirmed'    => $waConf,
+            'wa_group_confirmed_at' => $waConf ? now() : null,
         ]);
 
         try {
@@ -239,6 +388,11 @@ class PaymentController extends Controller
         } catch (\Throwable $e) {
         }
         $this->auditLog($request, 'INSERT', 'payments', $id, 'Tambah pemasukan Rp ' . number_format($amount) . " dari $company");
+
+        if ($request->boolean('_redirect_detail')) {
+            return redirect()->route('payment.income.show', ['id' => $id])
+                ->with('popup', 'Pemasukan Rp ' . number_format($amount) . ' berhasil dicatat!');
+        }
 
         return redirect()->route('payment.index', [
             'view'  => 'income',
@@ -276,6 +430,11 @@ class PaymentController extends Controller
 
         $payment->update($data);
         $this->auditLog($request, 'UPDATE', 'payments', $id, 'Edit pemasukan Rp ' . number_format($amount) . " dari $company");
+
+        if ($request->boolean('_redirect_detail')) {
+            return redirect()->route('payment.income.show', ['id' => $id])
+                ->with('popup', 'Perubahan pemasukan berhasil disimpan!');
+        }
 
         return redirect()->route('payment.index', [
             'view'  => 'income',
@@ -329,6 +488,11 @@ class PaymentController extends Controller
         }
         $this->auditLog($request, 'INSERT', 'spendings', (string) $spending->id, 'Tambah pengeluaran Rp ' . number_format($amount) . " $stype: $detail");
 
+        if ($request->boolean('_redirect_detail')) {
+            return redirect()->route('payment.expense.show', ['id' => $spending->id])
+                ->with('popup', 'Pengeluaran Rp ' . number_format($amount) . ' berhasil dicatat!');
+        }
+
         return redirect()->route('payment.index', [
             'view'  => 'expense',
             'start' => date('Y-m-01', $ts),
@@ -363,6 +527,11 @@ class PaymentController extends Controller
 
         $spending->update($data);
         $this->auditLog($request, 'UPDATE', 'spendings', (string) $id, 'Edit pengeluaran Rp ' . number_format($amount) . " $stype: $detail");
+
+        if ($request->boolean('_redirect_detail')) {
+            return redirect()->route('payment.expense.show', ['id' => $id])
+                ->with('popup', 'Perubahan pengeluaran berhasil disimpan!');
+        }
 
         return redirect()->route('payment.index', [
             'view'  => 'expense',
