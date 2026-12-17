@@ -99,58 +99,80 @@
 .ie-prev-opt.active { background:var(--lime-solid); color:var(--lime-ink); font-weight:800; }
 
 .pv-paper {
-    background:#0b0d12; color:#f8fafc; border:1px solid rgba(255,255,255,0.1);
-    border-radius:18px; padding:24px; box-shadow:0 18px 46px rgba(0,0,0,0.35);
+    background:#000000; color:#ffffff; border:1px solid rgba(255,255,255,0.1);
+    border-radius:14px; padding:26px; box-shadow:0 20px 50px rgba(0,0,0,0.45);
     transition:background 0.2s, color 0.2s; font-size:0.76rem; min-width:0; overflow:hidden;
 }
 .pv-paper.is-light {
     background:#ffffff; color:#0f172a; border-color:#e2e8f0;
     box-shadow:0 14px 36px rgba(15,23,42,0.08);
 }
-.pv-top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:14px; }
-.pv-logo-pill { display:inline-flex; align-items:center; background:#111318; padding:6px 12px; border-radius:999px; }
-.pv-logo-pill img { height:22px; width:auto; display:block; }
-.pv-inv-lbl { font-size:1.45rem; font-weight:900; letter-spacing:-0.8px; line-height:1; text-align:right; }
-.pv-inv-no { font-size:0.72rem; font-weight:700; opacity:0.75; margin-top:4px; text-align:right; }
+.pv-top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:10px; }
+.pv-logo-pill { display:inline-flex; align-items:center; padding:4px 0; border-radius:999px; }
+.pv-paper.is-light .pv-logo-pill { background:#111318; padding:6px 12px; }
+.pv-logo-pill img { height:26px; width:auto; display:block; }
+.pv-inv-lbl { font-size:2.05rem; font-weight:800; letter-spacing:-1.4px; line-height:1; color:#ffffff; margin-bottom:8px; }
+.pv-paper.is-light .pv-inv-lbl { color:#0f172a; }
+.pv-inv-no { font-size:0.76rem; font-weight:700; color:#ffffff; text-align:right; margin-top:4px; }
+.pv-paper.is-light .pv-inv-no { color:#0f172a; }
 .pv-badge {
-    display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:999px;
-    font-size:0.6rem; font-weight:800; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:14px;
-    background:rgba(148,163,184,0.14); color:#cbd5e1;
+    display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:999px;
+    font-size:0.58rem; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; margin-bottom:16px;
+    background:rgba(148,163,184,0.14); color:#cbd5e1; border:1px solid rgba(148,163,184,0.22);
 }
-.pv-paper.is-light .pv-badge { background:#f1f5f9; color:#475569; }
-.pv-badge.lunas { background:rgba(74,222,128,0.16); color:#4ade80; }
-.pv-paper.is-light .pv-badge.lunas { background:#dcfce7; color:#15803d; }
-.pv-badge.dp, .pv-badge.pelunasan { background:rgba(251,191,36,0.16); color:#fbbf24; }
-.pv-paper.is-light .pv-badge.dp, .pv-paper.is-light .pv-badge.pelunasan { background:#fef3c7; color:#b45309; }
-.pv-badge.overdue { background:rgba(248,113,113,0.16); color:#f87171; }
-.pv-paper.is-light .pv-badge.overdue { background:#fee2e2; color:#b91c1c; }
+.pv-paper.is-light .pv-badge { background:#f1f5f9; color:#475569; border-color:#cbd5e1; }
+.pv-badge.lunas { background:rgba(74,222,128,0.16); color:#4ade80; border-color:rgba(74,222,128,0.3); }
+.pv-paper.is-light .pv-badge.lunas { background:#dcfce7; color:#15803d; border-color:#bbf7d0; }
+.pv-badge.dp, .pv-badge.pelunasan { background:rgba(251,191,36,0.16); color:#fbbf24; border-color:rgba(251,191,36,0.3); }
+.pv-paper.is-light .pv-badge.dp, .pv-paper.is-light .pv-badge.pelunasan { background:#fef3c7; color:#b45309; border-color:#fde68a; }
+.pv-badge.overdue { background:rgba(248,113,113,0.16); color:#f87171; border-color:rgba(248,113,113,0.3); }
+.pv-paper.is-light .pv-badge.overdue { background:#fee2e2; color:#b91c1c; border-color:#fecaca; }
 
-.pv-parties { display:grid; grid-template-columns:1fr 1fr 0.9fr; gap:12px; margin-bottom:16px; }
-.pv-plbl { font-size:0.58rem; font-weight:700; text-transform:uppercase; opacity:0.55; letter-spacing:0.5px; margin-bottom:3px; }
-.pv-pname { font-size:0.78rem; font-weight:700; line-height:1.3; word-break:break-word; }
-.pv-pinfo { font-size:0.68rem; opacity:0.72; line-height:1.4; margin-top:2px; word-break:break-word; }
+.pv-parties { display:grid; grid-template-columns:1fr 1fr 0.9fr; gap:14px; margin-bottom:18px; }
+.pv-plbl { font-size:0.58rem; font-weight:700; text-transform:uppercase; color:#6b7280; letter-spacing:0.7px; margin-bottom:3px; }
+.pv-paper.is-light .pv-plbl { color:#64748b; }
+.pv-pname { font-size:0.8rem; font-weight:700; color:#ffffff; line-height:1.3; word-break:break-word; }
+.pv-paper.is-light .pv-pname { color:#0f172a; }
+.pv-pinfo { font-size:0.69rem; color:#9ca3af; line-height:1.45; margin-top:2px; word-break:break-word; }
+.pv-paper.is-light .pv-pinfo { color:#475569; }
 
-.pv-table { width:100%; border-collapse:collapse; margin-bottom:14px; }
+.pv-table { width:100%; border-collapse:collapse; margin-bottom:14px; background:transparent; }
 .pv-table th {
-    font-size:0.58rem; font-weight:800; text-transform:uppercase; letter-spacing:0.5px;
-    padding:7px 6px; border-bottom:1px solid rgba(255,255,255,0.14); opacity:0.65; text-align:left;
+    font-size:0.58rem; font-weight:700; text-transform:uppercase; letter-spacing:0.7px;
+    padding:7px 4px; border-bottom:1px solid #222222; color:#6b7280; text-align:left; background:transparent;
 }
-.pv-paper.is-light .pv-table th { border-bottom-color:#cbd5e1; }
+.pv-paper.is-light .pv-table th { border-bottom-color:#cbd5e1; color:#64748b; }
 .pv-table th:not(:first-child), .pv-table td:not(:first-child) { text-align:right; }
-.pv-table td { padding:8px 6px; border-bottom:1px solid rgba(255,255,255,0.08); font-size:0.72rem; vertical-align:top; }
-.pv-paper.is-light .pv-table td { border-bottom-color:#e2e8f0; }
+.pv-table td { padding:9px 4px; border-bottom:1px solid #1a1a1a; font-size:0.74rem; color:#d1d5db; vertical-align:top; background:transparent; }
+.pv-table td strong { color:#ffffff; font-weight:700; }
+.pv-subs { font-size:0.66rem; color:#888888; margin-top:4px; line-height:1.5; white-space:pre-line; }
+.pv-paper.is-light .pv-table td { border-bottom-color:#e2e8f0; color:#334155; }
+.pv-paper.is-light .pv-table td strong { color:#0f172a; }
+.pv-paper.is-light .pv-subs { color:#64748b; }
 
 .pv-totals { display:flex; justify-content:flex-end; margin-bottom:16px; }
 .pv-totals-box { width:240px; max-width:100%; }
-.pv-tline { display:flex; justify-content:space-between; font-size:0.72rem; opacity:0.78; margin-bottom:4px; }
+.pv-tline { display:flex; justify-content:space-between; font-size:0.72rem; color:#9ca3af; margin-bottom:4px; }
+.pv-paper.is-light .pv-tline { color:#475569; }
 .pv-tgrand {
-    display:flex; justify-content:space-between; font-size:0.92rem; font-weight:800;
-    padding-top:8px; margin-top:6px; border-top:1px solid rgba(255,255,255,0.16);
+    display:flex; justify-content:space-between; font-size:0.94rem; font-weight:800; color:#ffffff;
+    padding-top:8px; margin-top:6px; border-top:1px solid #333333;
 }
-.pv-paper.is-light .pv-tgrand { border-top-color:#cbd5e1; }
+.pv-paper.is-light .pv-tgrand { border-top-color:#cbd5e1; color:#0f172a; }
 
-.pv-foot { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding-top:12px; border-top:1px dashed rgba(255,255,255,0.14); }
+.pv-foot { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; padding-top:12px; border-top:1px dashed rgba(255,255,255,0.14); flex-wrap:wrap; }
 .pv-paper.is-light .pv-foot { border-top-color:#cbd5e1; }
+.pv-instant-box {
+    margin-top:14px; padding:10px 12px; border-radius:11px;
+    border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.04);
+    display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+}
+.pv-paper.is-light .pv-instant-box { border-color:#e2e8f0; background:#f8fafc; }
+.pv-pay-btn {
+    display:inline-flex; align-items:center; gap:6px; padding:7px 14px; border-radius:999px;
+    background:#ffffff; color:#0f172a; font-size:0.7rem; font-weight:800; text-decoration:none; white-space:nowrap;
+}
+.pv-paper.is-light .pv-pay-btn { background:#111318; color:#ffffff; }
 
 @media (max-width: 1080px) {
     .ie-grid { grid-template-columns:1fr; }
@@ -198,6 +220,13 @@
             <a href="#iePreviewAnchor" class="ie-btn"><i class="fa-regular fa-eye"></i> Preview</a>
             @if($isEdit)
                 <a href="{{ route('invoice.pdf', $invoice->id) }}" target="_blank" class="ie-btn"><i class="fa-solid fa-file-pdf"></i> PDF</a>
+                @if($invoice->status !== 'Lunas' && ($invoice->payment_status ?? 'unpaid') !== 'paid')
+                    @if(!empty($invoice->payment_link_url) && ($invoice->payment_status ?? 'unpaid') !== 'expired')
+                        <a href="{{ $invoice->payment_link_url }}" target="_blank" class="ie-btn"><i class="fa-solid fa-credit-card"></i> Bayar Link</a>
+                    @else
+                        <button type="submit" form="ieRegenLinkForm" class="ie-btn"><i class="fa-solid fa-link"></i> Generate Link</button>
+                    @endif
+                @endif
             @endif
             <button type="submit" class="ie-btn prim"><i class="fa-solid fa-floppy-disk"></i> Simpan Invoice</button>
         </div>
@@ -402,11 +431,9 @@
             <div class="pv-paper" id="pvPaper">
                 <div class="pv-top">
                     <div class="pv-logo-pill"><img src="/uploads/logohvm.png" alt="HVM Digital"></div>
-                    <div>
-                        <div class="pv-inv-lbl">INVOICE</div>
-                        <div class="pv-inv-no" id="pv_inv_no">-</div>
-                    </div>
+                    <div class="pv-inv-no" id="pv_inv_no">-</div>
                 </div>
+                <div class="pv-inv-lbl">INVOICE</div>
                 <div class="pv-badge" id="pv_badge">Pending</div>
 
                 <div class="pv-parties">
@@ -455,19 +482,46 @@
                 </div>
 
                 <div class="pv-foot">
-                    <div>
+                    <div style="flex:1;min-width:190px;">
                         <div class="pv-plbl">Payment Details</div>
                         <div class="pv-pinfo" id="pv_pay_meta"></div>
-                        <div class="pv-pinfo" id="pv_note_box" style="margin-top:6px;"></div>
+                        <div class="pv-pinfo" id="pv_note_box" style="margin-top:8px;"></div>
                     </div>
-                    <div style="text-align:right;">
-                        <div class="pv-plbl">Authorized</div>
-                        <div class="pv-pname" id="pv_sig_name"></div>
-                        <div class="pv-pinfo" id="pv_sig_role"></div>
+                    <div style="text-align:right;flex-shrink:0;">
+                        @php
+                            $pvPayUrl = ($isEdit && !empty($invoice->payment_link_url) && $invoice->status !== 'Lunas')
+                                ? $invoice->payment_link_url
+                                : ('https://wa.me/6285179982373');
+                        @endphp
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=90x90&data={{ rawurlencode($pvPayUrl) }}"
+                            style="width:72px;height:72px;border-radius:4px;border:2px solid #fff;background:#fff;margin-bottom:6px;display:inline-block;" alt="QR">
+                        <div class="pv-pname" id="pv_sig_name" style="font-size:0.72rem;"></div>
+                        <div class="pv-pinfo" id="pv_sig_role" style="font-size:0.65rem;"></div>
                     </div>
                 </div>
+                <div class="pv-instant-box" id="pv_instant_box" style="{{ ($isEdit && $invoice->status === 'Lunas') ? 'display:none;' : '' }}">
+                    <div>
+                        <div class="pv-plbl" style="margin-bottom:2px;">Pembayaran Instan (VA / QRIS)</div>
+                        <div class="pv-pinfo" style="margin-top:0;">
+                            @if($isEdit && !empty($invoice->payment_link_url))
+                                Klik tombol untuk membayar via Virtual Account, GoPay, atau QRIS.
+                            @else
+                                Link pembayaran Midtrans otomatis dibuat saat invoice disimpan.
+                            @endif
+                        </div>
+                    </div>
+                    @if($isEdit && !empty($invoice->payment_link_url))
+                        <a href="{{ $invoice->payment_link_url }}" target="_blank" class="pv-pay-btn">
+                            <i class="fa-solid fa-credit-card"></i> Bayar Sekarang
+                        </a>
+                    @else
+                        <span class="pv-pay-btn" style="opacity:0.78;cursor:default;">
+                            <i class="fa-solid fa-credit-card"></i> Bayar Sekarang
+                        </span>
+                    @endif
+                </div>
                 <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.2);">
-                    <div class="pv-plbl" style="margin-bottom:6px;">Pembayaran Instan (VA / E-Wallet / QRIS)</div>
+                    <div class="pv-plbl" style="margin-bottom:6px;">Metode Pembayaran yang Didukung</div>
                     <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
                         @foreach(['mandiri.webp' => 'Mandiri', 'bni.png' => 'BNI', 'bri.jpg' => 'BRI', 'permata.webp' => 'Permata', 'cimb.jpg' => 'CIMB', 'bsi.png' => 'BSI', 'gopay.webp' => 'GoPay'] as $fn => $alt)
                             <span style="background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:3px 6px;height:22px;display:inline-flex;align-items:center;">
@@ -484,6 +538,9 @@
     </div>
 </div>
 </form>
+@if($isEdit)
+<form id="ieRegenLinkForm" method="POST" action="{{ route('invoice.regenerate_link', $invoice->id) }}" style="display:none;">@csrf</form>
+@endif
 @endsection
 
 @push('scripts')
@@ -646,7 +703,7 @@ function renderPreview() {
             <tr>
                 <td>
                     <strong>${escIe(it.desc || it.name || 'Layanan Digital')}</strong>
-                    ${it.subs ? `<div style="font-size:0.65rem;opacity:0.72;margin-top:4px;line-height:1.5;white-space:pre-line;">${escIe(it.subs)}</div>` : ''}
+                    ${it.subs ? `<div class="pv-subs">${escIe(it.subs)}</div>` : ''}
                 </td>
                 <td>${q}</td>
                 <td>${fmtRp(p)}</td>
@@ -702,10 +759,13 @@ function renderPreview() {
     const an   = document.getElementById('ie_atas_nama').value.trim() || '-';
     const note = document.getElementById('ie_note').value.trim();
 
-    document.getElementById('pv_pay_meta').innerHTML = `Bank: <strong>${escIe(bank)}</strong><br>Rek: ${escIe(rek)}<br>A/N: ${escIe(an)}`;
+    const payModeLbl = payType === 'DP' ? `2x (DP ${dpPct}%)` : (payType === 'Lunas' ? 'Lunas (Full Payment)' : payType);
+    document.getElementById('pv_pay_meta').innerHTML = `Jenis: <strong>${escIe(payModeLbl)}</strong><br>Bank: <strong>${escIe(bank)}</strong><br>Rek: ${escIe(rek)}<br>A/N: ${escIe(an)}`;
     document.getElementById('pv_note_box').textContent = note ? ('Note: ' + note) : '';
     document.getElementById('pv_sig_name').textContent = document.getElementById('ie_sig_name').value.trim() || 'Ilham Maulana';
     document.getElementById('pv_sig_role').textContent = document.getElementById('ie_sig_role').value.trim() || 'Managing Director';
+    const instBox = document.getElementById('pv_instant_box');
+    if (instBox) instBox.style.display = (status === 'Lunas') ? 'none' : 'flex';
 }
 
 document.getElementById('invEditorForm').addEventListener('submit', function() {
