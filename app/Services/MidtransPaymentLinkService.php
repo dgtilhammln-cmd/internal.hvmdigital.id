@@ -154,7 +154,8 @@ class MidtransPaymentLinkService
         if ($clientEmail !== '' && filter_var($clientEmail, FILTER_VALIDATE_EMAIL)) {
             $customerDetails['email'] = $clientEmail;
         }
-        $cleanPhone = preg_replace('/[^0-9+]/', '', $clientPhone);
+        $firstPhone = (string) (preg_split('/[\/,;]+/', $clientPhone)[0] ?? '');
+        $cleanPhone = substr(preg_replace('/[^0-9+]/', '', $firstPhone), 0, 20);
         if ($cleanPhone !== '') {
             $customerDetails['phone'] = $cleanPhone;
         }

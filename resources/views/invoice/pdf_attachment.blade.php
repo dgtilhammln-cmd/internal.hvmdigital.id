@@ -214,10 +214,12 @@
                 <div class="plbl">Payment Details</div>
                 <div class="pinfo">
                     Jenis Pembayaran: <strong style="color:#fff;">{{ $payTypeLabel }}</strong><br>
-                    Metode: <strong style="color:#4ade80;">{{ $methodLabel }}</strong><br>
-                    Bank: {{ $invoice->bank ?: '-' }}<br>
-                    Account: {{ $invoice->rekening ?: '-' }}<br>
-                    A/N: {{ $invoice->atas_nama ?: '-' }}
+                    Metode: <strong style="color:#4ade80;">{{ $methodLabel }}</strong>
+                    @if($invoice->show_manual_bank ?? true)
+                        <br>Bank: {{ $invoice->bank ?: '-' }}<br>
+                        Account: {{ $invoice->rekening ?: '-' }}<br>
+                        A/N: {{ $invoice->atas_nama ?: '-' }}
+                    @endif
                 </div>
                 @if($invoice->note)
                     <div class="pinfo" style="margin-top:8px;">Note: {{ $invoice->note }}</div>

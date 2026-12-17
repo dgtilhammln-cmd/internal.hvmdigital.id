@@ -224,6 +224,7 @@
                 @if($invoice->status !== 'Lunas' && ($invoice->payment_status ?? 'unpaid') !== 'paid')
                     @if(!empty($invoice->payment_link_url) && ($invoice->payment_status ?? 'unpaid') !== 'expired')
                         <a href="{{ $invoice->payment_link_url }}" target="_blank" class="ie-btn"><i class="fa-solid fa-credit-card"></i> Bayar Link</a>
+                        <button type="submit" form="ieRegenLinkForm" class="ie-btn" title="Buat ulang link pembayaran"><i class="fa-solid fa-rotate"></i> Regenerate Link</button>
                     @else
                         <button type="submit" form="ieRegenLinkForm" class="ie-btn"><i class="fa-solid fa-link"></i> Generate Link</button>
                     @endif
@@ -389,6 +390,23 @@
                 </div>
                 <div class="ie-form-grid">
                     <div class="ie-grp full">
+                        <label>Metode Pembayaran yang Ditampilkan di Invoice</label>
+                        @php
+                            $chkManual  = $isEdit ? (bool) ($invoice->show_manual_bank ?? true) : true;
+                            $chkInstant = $isEdit ? (bool) ($invoice->show_instant_pay ?? true) : true;
+                        @endphp
+                        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:2px;">
+                            <label style="display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border-radius:11px;border:1px solid var(--card-border);background:var(--pill-bg);font-size:0.75rem;font-weight:700;cursor:pointer;text-transform:none;color:var(--text);">
+                                <input type="checkbox" name="show_manual_bank" id="ie_show_manual_bank" value="1" {{ $chkManual ? 'checked' : '' }} onchange="onPayDisplayToggle(this)" style="accent-color:#b8f83b;">
+                                <span>Transfer Bank Manual (No. Rekening)</span>
+                            </label>
+                            <label style="display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border-radius:11px;border:1px solid var(--card-border);background:var(--pill-bg);font-size:0.75rem;font-weight:700;cursor:pointer;text-transform:none;color:var(--text);">
+                                <input type="checkbox" name="show_instant_pay" id="ie_show_instant_pay" value="1" {{ $chkInstant ? 'checked' : '' }} onchange="onPayDisplayToggle(this)" style="accent-color:#b8f83b;">
+                                <span>Pembayaran Instan (VA / QRIS / E-Wallet)</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="ie-grp full ie-manual-bank-row">
                         <label>Pilih Rekening Bank PT</label>
                         <select id="ie_bank_pick" class="ie-inp" onchange="pickBank(this)">
                             <option value="">-- Pilih Rekening Tersimpan --</option>
@@ -400,12 +418,12 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="ie-grp"><label>Nama Bank</label><input type="text" name="bank" id="ie_bank" class="ie-inp" value="{{ $invoice->bank ?? ($banks->first()->bank_name ?? '') }}" oninput="renderPreview()"></div>
-                    <div class="ie-grp"><label>No. Rekening</label><input type="text" name="rekening" id="ie_rekening" class="ie-inp" value="{{ $invoice->rekening ?? ($banks->first()->account_number ?? '') }}" oninput="renderPreview()"></div>
-                    <div class="ie-grp full"><label>Atas Nama (A/N)</label><input type="text" name="atas_nama" id="ie_atas_nama" class="ie-inp" value="{{ $invoice->atas_nama ?? ($banks->first()->account_name ?? '') }}" oninput="renderPreview()"></div>
-                    <div class="ie-grp"><label>Penandatangan</label><input type="text" name="sig_name" id="ie_sig_name" class="ie-inp" value="{{ $invoice->sig_name ?? 'Ilham Maulana' }}" oninput="renderPreview()"></div>
-                    <div class="ie-grp"><label>Jabatan</label><input type="text" name="sig_role" id="ie_sig_role" class="ie-inp" value="{{ $invoice->sig_role ?? 'Managing Director' }}" oninput="renderPreview()"></div>
-                    <div class="ie-grp"><label>Kontak</label><input type="text" name="contact" id="ie_contact" class="ie-inp" value="{{ $invoice->contact ?? '0851-6261-2373' }}" oninput="renderPreview()"></div>
+                    <div class="ie-grp ie-manual-bank-row"><label>Nama Bank</label><input type="text" name="bank" id="ie_bank" class="ie-inp" value="{{ $invoice->bank ?? ($banks->first()->bank_name ?? '') }}" oninput="renderPreview()"></div>
+                    <div class="ie-grp ie-manual-bank-row"><label>No. Rekening</label><input type="text" name="rekening" id="ie_rekening" class="ie-inp" value="{{ $invoice->rekening ?? ($banks->first()->account_number ?? '') }}" oninput="renderPreview()"></div>
+                    <div class="ie-grp full ie-manual-bank-row"><label>Atas Nama (A/N)</label><input type="text" name="atas_nama" id="ie_atas_nama" class="ie-inp" value="{{ $invoice->atas_nama ?? ($banks->first()->account_name ?? '') }}" oninput="renderPreview()"></div>
+                    <div class="ie-grp"><label>Penandatangan</label><input type="text" name="sig_name" id="ie_sig_name" class="ie-inp" value="{{ $invoice->sig_name ?? 'HIVIA' }}" oninput="renderPreview()"></div>
+                    <div class="ie-grp"><label>Jabatan</label><input type="text" name="sig_role" id="ie_sig_role" class="ie-inp" value="{{ $invoice->sig_role ?? 'Public Relations' }}" oninput="renderPreview()"></div>
+                    <div class="ie-grp"><label>Kontak</label><input type="text" name="contact" id="ie_contact" class="ie-inp" value="{{ $invoice->contact ?? '0851-7998-2373' }}" oninput="renderPreview()"></div>
                     <div class="ie-grp"><label>Email</label><input type="email" name="email" id="ie_email" class="ie-inp" value="{{ $invoice->email ?? 'bisnis@hvmdigital.id' }}" oninput="renderPreview()"></div>
                     <div class="ie-grp full"><label>Catatan / Notes</label><textarea name="note" id="ie_note" class="ie-inp" rows="2" oninput="renderPreview()">{{ $invoice->note ?? '' }}</textarea></div>
                 </div>
@@ -496,8 +514,8 @@
                         @endphp
                         <img src="https://api.qrserver.com/v1/create-qr-code/?size=90x90&data={{ rawurlencode($pvPayUrl) }}"
                             style="width:72px;height:72px;border-radius:4px;border:2px solid #fff;background:#fff;margin-bottom:6px;display:inline-block;" alt="QR">
-                        <div class="pv-pname" id="pv_sig_name" style="font-size:0.72rem;"></div>
-                        <div class="pv-pinfo" id="pv_sig_role" style="font-size:0.65rem;"></div>
+                        <div class="pv-pname" style="font-size:0.7rem;"><span id="pv_sig_name">HIVIA</span> <span style="opacity:0.7;font-weight:400;">| <span id="pv_sig_role">Public Relations</span></span></div>
+                        <div class="pv-pinfo" id="pv_sig_contact" style="font-size:0.64rem;margin-top:2px;">0851-7998-2373 | bisnis@hvmdigital.id</div>
                     </div>
                 </div>
                 <div class="pv-instant-box" id="pv_instant_box" style="{{ ($isEdit && $invoice->status === 'Lunas') ? 'display:none;' : '' }}">
@@ -521,7 +539,7 @@
                         </span>
                     @endif
                 </div>
-                <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.2);">
+                <div id="pv_methods_bar" style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.2);">
                     <div class="pv-plbl" style="margin-bottom:6px;">Metode Pembayaran yang Didukung</div>
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                         @foreach(['mandiri.webp' => 'Mandiri', 'bni.png' => 'BNI', 'bri.jpg' => 'BRI', 'permata.webp' => 'Permata', 'cimb.jpg' => 'CIMB', 'bsi.png' => 'BSI', 'gopay.webp' => 'GoPay'] as $fn => $alt)
@@ -760,13 +778,41 @@ function renderPreview() {
     const an   = document.getElementById('ie_atas_nama').value.trim() || '-';
     const note = document.getElementById('ie_note').value.trim();
 
+    const showManual  = document.getElementById('ie_show_manual_bank')?.checked ?? true;
+    const showInstant = document.getElementById('ie_show_instant_pay')?.checked ?? true;
+    document.querySelectorAll('.ie-manual-bank-row').forEach(el => {
+        el.style.display = showManual ? '' : 'none';
+    });
+
     const payModeLbl = payType === 'DP' ? `2x (DP ${dpPct}%)` : (payType === 'Lunas' ? 'Lunas (Full Payment)' : payType);
-    document.getElementById('pv_pay_meta').innerHTML = `Jenis: <strong>${escIe(payModeLbl)}</strong><br>Bank: <strong>${escIe(bank)}</strong><br>Rek: ${escIe(rek)}<br>A/N: ${escIe(an)}`;
+    const methodSummary = (showManual && showInstant)
+        ? 'Transfer Bank / Pembayaran Instan'
+        : (showInstant ? 'Pembayaran Instan (VA / QRIS / E-Wallet)' : 'Transfer Bank Manual');
+    let payHtml = `Jenis: <strong>${escIe(payModeLbl)}</strong><br>Metode: <strong>${escIe(methodSummary)}</strong>`;
+    if (showManual) {
+        payHtml += `<br>Bank: <strong>${escIe(bank)}</strong><br>Rek: ${escIe(rek)}<br>A/N: ${escIe(an)}`;
+    }
+    document.getElementById('pv_pay_meta').innerHTML = payHtml;
     document.getElementById('pv_note_box').textContent = note ? ('Note: ' + note) : '';
-    document.getElementById('pv_sig_name').textContent = document.getElementById('ie_sig_name').value.trim() || 'Ilham Maulana';
-    document.getElementById('pv_sig_role').textContent = document.getElementById('ie_sig_role').value.trim() || 'Managing Director';
+    document.getElementById('pv_sig_name').textContent = document.getElementById('ie_sig_name').value.trim() || 'HIVIA';
+    document.getElementById('pv_sig_role').textContent = document.getElementById('ie_sig_role').value.trim() || 'Public Relations';
+    const sigContactEl = document.getElementById('pv_sig_contact');
+    if (sigContactEl) {
+        sigContactEl.textContent = (contact || '0851-7998-2373') + ' | ' + (email || 'bisnis@hvmdigital.id');
+    }
     const instBox = document.getElementById('pv_instant_box');
-    if (instBox) instBox.style.display = (status === 'Lunas') ? 'none' : 'flex';
+    if (instBox) instBox.style.display = (status === 'Lunas' || !showInstant) ? 'none' : 'flex';
+    const methBar = document.getElementById('pv_methods_bar');
+    if (methBar) methBar.style.display = showInstant ? 'block' : 'none';
+}
+
+function onPayDisplayToggle(el) {
+    const m = document.getElementById('ie_show_manual_bank');
+    const i = document.getElementById('ie_show_instant_pay');
+    if (m && i && !m.checked && !i.checked) {
+        el.checked = true;
+    }
+    renderPreview();
 }
 
 document.getElementById('invEditorForm').addEventListener('submit', function() {

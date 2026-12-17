@@ -19,7 +19,7 @@
         border-radius: 26px;
         display: flex;
         flex-direction: column;
-        padding: 20px 0 16px;
+        padding: 16px 0 12px;
         overflow: hidden;
         box-shadow: var(--card-shadow, 0 12px 36px rgba(0, 0, 0, 0.45));
     }
@@ -30,17 +30,17 @@
     }
 
     .logo-container {
-        height: 48px;
+        height: 40px;
         display: flex;
         align-items: center;
         justify-content: center;
-        margin-bottom: 20px;
+        margin-bottom: 12px;
         padding: 0 14px;
         flex-shrink: 0;
     }
 
-    .logo-min { height: 32px; width: auto; object-fit: contain; }
-    .logo-full { display: none; max-width: 148px; max-height: 30px; width: auto; height: auto; object-fit: contain; }
+    .logo-min { height: 30px; width: auto; object-fit: contain; }
+    .logo-full { display: none; max-width: 148px; max-height: 28px; width: auto; height: auto; object-fit: contain; }
     .sidebar:hover .logo-min { display: none; }
     .sidebar:hover .logo-full { display: block; }
     html[data-theme="light"] .logo-min,
@@ -55,7 +55,8 @@
         overflow-y: auto;
         overflow-x: hidden;
         scrollbar-width: none;
-        gap: 4px;
+        gap: 2px;
+        padding-bottom: 6px;
     }
     .nav-list::-webkit-scrollbar { display: none; }
 
@@ -63,14 +64,22 @@
         display: flex;
         align-items: center;
         text-decoration: none;
-        height: 46px;
-        margin: 2px 13px;
+        height: 40px;
+        margin: 1px 13px;
         padding: 0 15px;
-        border-radius: 14px;
+        border-radius: 12px;
         color: var(--text-muted, #888);
         transition: all 0.2s ease;
         white-space: nowrap;
         position: relative;
+        flex-shrink: 0;
+    }
+
+    @media (max-height: 780px) {
+        .sidebar { top: 14px; bottom: 14px; padding: 12px 0 10px; }
+        .logo-container { height: 34px; margin-bottom: 8px; }
+        .logo-min { height: 26px; }
+        .nav-item { height: 36px; margin: 1px 13px; border-radius: 11px; }
     }
 
     .nav-item .nav-icon {

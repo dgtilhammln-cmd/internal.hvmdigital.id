@@ -8,10 +8,12 @@ use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Prospect;
 use App\Models\Team;
+use App\Services\InvoiceMailService;
 use App\Services\MidtransPaymentLinkService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class InvoiceController extends Controller
@@ -163,36 +165,44 @@ class InvoiceController extends Controller
         $existingInv = Invoice::find($id);
         $prevStatus  = $existingInv?->status;
 
+        $showManual  = $request->boolean('show_manual_bank');
+        $showInstant = $request->boolean('show_instant_pay');
+        if (!$showManual && !$showInstant) {
+            $showInstant = true;
+        }
+
         $savedInv = Invoice::updateOrCreate(
             ['id' => $id],
             [
-                'inv_no'          => $invNo,
-                'client_name'     => trim((string) $request->input('client_name', '')),
-                'npwp'            => trim((string) $request->input('npwp', '')),
-                'hvm_npwp'        => trim((string) $request->input('hvm_npwp', '')),
-                'client_ref_type' => (string) $request->input('client_ref_type', ''),
-                'client_ref_id'   => (string) $request->input('client_ref_id', ''),
-                'service_label'   => trim((string) $request->input('service_label', '')),
-                'inv_date'        => $invDate,
-                'due_date'        => $request->input('due_date') ?: null,
-                'subtotal'        => $subtotal,
-                'ppn'             => $ppn,
-                'ppn_bearer'      => $ppnBearer,
-                'pph'             => $pph,
-                'pph_bearer'      => $pphBearer,
-                'total'           => $total,
-                'status'          => (string) $request->input('status', 'Pending'),
-                'bank'            => trim((string) $request->input('bank', '')),
-                'rekening'        => trim((string) $request->input('rekening', '')),
-                'atas_nama'       => trim((string) $request->input('atas_nama', '')),
-                'pay_type'        => (string) $request->input('pay_type', 'Lunas'),
-                'dp1_pct'         => (int) $request->input('dp1_pct', 100),
-                'sig_name'        => trim((string) $request->input('sig_name', 'Ilham Maulana')),
-                'sig_role'        => trim((string) $request->input('sig_role', 'Managing Director')),
-                'contact'         => trim((string) $request->input('contact', '')),
-                'email'           => trim((string) $request->input('email', '')),
-                'note'            => trim((string) $request->input('note', '')),
-                'items_json'      => json_encode($itemsRaw),
+                'inv_no'           => $invNo,
+                'client_name'      => trim((string) $request->input('client_name', '')),
+                'npwp'             => trim((string) $request->input('npwp', '')),
+                'hvm_npwp'         => trim((string) $request->input('hvm_npwp', '')),
+                'client_ref_type'  => (string) $request->input('client_ref_type', ''),
+                'client_ref_id'    => (string) $request->input('client_ref_id', ''),
+                'service_label'    => trim((string) $request->input('service_label', '')),
+                'inv_date'         => $invDate,
+                'due_date'         => $request->input('due_date') ?: null,
+                'subtotal'         => $subtotal,
+                'ppn'              => $ppn,
+                'ppn_bearer'       => $ppnBearer,
+                'pph'              => $pph,
+                'pph_bearer'       => $pphBearer,
+                'total'            => $total,
+                'status'           => (string) $request->input('status', 'Pending'),
+                'bank'             => trim((string) $request->input('bank', '')),
+                'rekening'         => trim((string) $request->input('rekening', '')),
+                'atas_nama'        => trim((string) $request->input('atas_nama', '')),
+                'show_manual_bank' => $showManual,
+                'show_instant_pay' => $showInstant,
+                'pay_type'         => (string) $request->input('pay_type', 'Lunas'),
+                'dp1_pct'          => (int) $request->input('dp1_pct', 100),
+                'sig_name'         => trim((string) $request->input('sig_name', 'HIVIA')),
+                'sig_role'         => trim((string) $request->input('sig_role', 'Public Relations')),
+                'contact'          => trim((string) $request->input('contact', '')),
+                'email'            => trim((string) $request->input('email', '')),
+                'note'             => trim((string) $request->input('note', '')),
+                'items_json'       => json_encode($itemsRaw),
             ]
         );
 
@@ -206,7 +216,10 @@ class InvoiceController extends Controller
             if ($this->syncInvoiceToIncomePublic($savedInv, $invDate, 'manual_transfer')) {
                 $syncedMsg = ' & otomatis masuk ke Payment Income!';
             }
-        } elseif ($savedInv->status !== 'Lunas' && empty($savedInv->payment_link_url)) {
+            if ($this->notifyPaidSafe($savedInv->fresh())) {
+                $syncedMsg .= ' Email pelunasan terkirim!';
+            }
+        } elseif ($savedInv->status !== 'Lunas' && $savedInv->show_instant_pay && empty($savedInv->payment_link_url)) {
             $mtRes = app(MidtransPaymentLinkService::class)->createPaymentLink($savedInv);
             if ($mtRes['ok']) {
                 $syncedMsg = ' & Payment Link otomatis dibuat!';
@@ -255,8 +268,16 @@ class InvoiceController extends Controller
 
         $syncedMsg = '';
         if ($newStatus === 'Lunas' && $prevStatus !== 'Lunas') {
-            if ($this->syncInvoiceToIncome($inv, date('Y-m-d'))) {
+            $inv->update([
+                'payment_status' => 'paid',
+                'payment_method' => $inv->payment_method ?: 'manual_transfer',
+                'paid_at'        => $inv->paid_at ?: now(),
+            ]);
+            if ($this->syncInvoiceToIncomePublic($inv, date('Y-m-d'), 'manual_transfer')) {
                 $syncedMsg = ' & otomatis masuk ke Payment Income!';
+            }
+            if ($this->notifyPaidSafe($inv->fresh())) {
+                $syncedMsg .= ' Email pelunasan terkirim!';
             }
         }
 
@@ -271,7 +292,7 @@ class InvoiceController extends Controller
             return redirect()->route('invoice.index')->with('popup', 'Invoice sudah lunas.');
         }
         $res = $midtrans->createPaymentLink($inv, true);
-        return redirect()->route('invoice.index')->with('popup', $res['ok']
+        return back()->with('popup', $res['ok']
             ? "Payment Link baru untuk {$inv->inv_no} berhasil dibuat!"
             : ($res['message'] ?? 'Gagal membuat Payment Link.'));
     }
@@ -287,7 +308,25 @@ class InvoiceController extends Controller
             'paid_at'        => now(),
         ]);
         $synced = $this->syncInvoiceToIncomePublic($inv, date('Y-m-d'), 'manual_transfer');
-        return redirect()->route('invoice.index')->with('popup', "Invoice {$inv->inv_no} ditandai Lunas Manual" . ($synced ? ' & masuk ke Payment Income!' : '!'));
+        $emailed = $this->notifyPaidSafe($inv->fresh());
+        return redirect()->route('invoice.index')->with(
+            'popup',
+            "Invoice {$inv->inv_no} ditandai Lunas Manual"
+            . ($synced ? ' & masuk ke Payment Income' : '')
+            . ($emailed ? ' & email pelunasan terkirim' : '')
+            . '!'
+        );
+    }
+
+    private function notifyPaidSafe(?Invoice $inv): bool
+    {
+        if (!$inv) return false;
+        try {
+            return app(InvoiceMailService::class)->sendPaidNotification($inv);
+        } catch (\Throwable $e) {
+            Log::warning('Manual paid email notification failed: ' . $e->getMessage());
+            return false;
+        }
     }
 
     public function destroy(Request $request, string $id): RedirectResponse

@@ -476,12 +476,10 @@
                                     onclick="copyInvoiceWa(JSON.parse(this.dataset.wa))"
                                     title="Copy Pesan WA"><i class="fa-brands fa-whatsapp"></i></button>
                                 @if($inv->status !== 'Lunas' && ($inv->payment_status ?? 'unpaid') !== 'paid')
-                                    @if(($inv->payment_status ?? 'unpaid') === 'expired' || empty($inv->payment_link_url))
-                                        <form method="POST" action="{{ route('invoice.regenerate_link', $inv->id) }}" style="display:inline;">
-                                            @csrf
-                                            <button type="submit" class="c-btn" title="Generate / Regenerate Payment Link"><i class="fa-solid fa-link"></i></button>
-                                        </form>
-                                    @endif
+                                    <form method="POST" action="{{ route('invoice.regenerate_link', $inv->id) }}" style="display:inline;">
+                                        @csrf
+                                        <button type="submit" class="c-btn" title="{{ empty($inv->payment_link_url) ? 'Generate Payment Link' : 'Regenerate Payment Link Baru' }}"><i class="fa-solid fa-link"></i></button>
+                                    </form>
                                     <form method="POST" action="{{ route('invoice.mark_paid', $inv->id) }}" onsubmit="return confirm('Tandai invoice {{ $inv->inv_no }} lunas manual?')" style="display:inline;">
                                         @csrf
                                         <button type="submit" class="c-btn" title="Tandai Lunas Manual"><i class="fa-solid fa-check-double"></i></button>
