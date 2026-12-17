@@ -62,7 +62,14 @@ class InvoiceController extends Controller
         if ($allowedIds !== null) {
             empty($allowedIds) ? $clientsQ->whereRaw('1 = 0') : $clientsQ->whereIn('client_id', $allowedIds);
         }
-        $clients  = $clientsQ->get(['client_id', 'company_name', 'email']);
+        $clients  = $clientsQ->get(['client_id', 'company_name', 'email', 'logo_path']);
+        $clientLogos = [];
+        foreach (Client::get(['client_id', 'company_name', 'logo_path']) as $clLogo) {
+            if (!empty($clLogo->logo_path)) {
+                $clientLogos['id:' . $clLogo->client_id] = $clLogo->logo_path;
+                $clientLogos['name:' . mb_strtolower(trim((string) $clLogo->company_name))] = $clLogo->logo_path;
+            }
+        }
         $prospects = Team::isOwnProspectsOnly($request)
             ? Prospect::where('pic_team', (string) $request->session()->get('admin', ''))->orderBy('company_name')->get(['id', 'company_name'])
             : Prospect::orderBy('company_name')->get(['id', 'company_name']);
@@ -76,7 +83,7 @@ class InvoiceController extends Controller
         $nextNo = $this->generateNextNo(date('Y-m-d'));
 
         return view('invoice.index', compact(
-            'invoices', 'banks', 'clients', 'prospects', 'search', 'status',
+            'invoices', 'banks', 'clients', 'clientLogos', 'prospects', 'search', 'status',
             'totalInvoices', 'unpaidTotal', 'paidTotal', 'dpCount', 'nextNo'
         ));
     }

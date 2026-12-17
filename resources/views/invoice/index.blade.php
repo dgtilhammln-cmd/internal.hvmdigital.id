@@ -131,40 +131,216 @@
         }
 
         .tbl-card {
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            overflow: visible;
+        }
+
+        .inv-pill-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .inv-pill-row {
+            display: grid;
+            grid-template-columns: minmax(220px, 1.5fr) auto minmax(130px, 0.8fr) auto;
+            align-items: center;
+            gap: 16px;
             background: var(--card-bg);
             border: 1px solid var(--card-border);
-            border-radius: 22px;
+            border-radius: 999px;
+            padding: 12px 18px 12px 14px;
             box-shadow: var(--card-shadow);
-            overflow: hidden;
+            transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
         }
 
-        .tbl-wrap {
-            overflow-x: auto;
+        .inv-pill-row:hover {
+            border-color: var(--lime-solid);
+            transform: translateY(-1px);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
         }
 
-        table {
-            width: 100%;
-            border-collapse: collapse;
+        html[data-theme="light"] .inv-pill-row:hover {
+            background: #14171f;
+            border-color: #14171f;
+            color: #ffffff;
         }
 
-        th {
-            text-align: left;
-            padding: 13px 16px;
-            font-size: 0.65rem;
+        html[data-theme="light"] .inv-pill-row:hover .inv-comp,
+        html[data-theme="light"] .inv-pill-row:hover .inv-amt {
+            color: #ffffff;
+        }
+
+        html[data-theme="light"] .inv-pill-row:hover .inv-sub {
+            color: #94a3b8;
+        }
+
+        html[data-theme="light"] .inv-pill-row:hover .inv-status-sel {
+            background: #ffffff;
+            color: #0f172a;
+            border-color: #ffffff;
+        }
+
+        html[data-theme="light"] .inv-pill-row:hover .c-btn {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.18);
+            color: #ffffff;
+        }
+
+        .inv-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .inv-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            object-fit: cover;
+            flex-shrink: 0;
+            border: 1px solid var(--card-border);
+            background: var(--pill-bg);
+        }
+
+        .inv-avatar-init {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.78rem;
             font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 1px;
+            background: rgba(184, 248, 59, 0.16);
+            color: var(--lime-solid);
+            border: 1px solid rgba(184, 248, 59, 0.32);
+        }
+
+        html[data-theme="light"] .inv-avatar-init {
+            background: #f1f5f9;
+            color: #0f172a;
+            border-color: #cbd5e1;
+        }
+
+        .inv-comp {
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1.25;
+        }
+
+        .inv-sub {
+            font-size: 0.72rem;
             color: var(--text-muted);
-            border-bottom: 1px solid var(--divider);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 2px;
+        }
+
+        .inv-status-sel {
+            appearance: none;
+            -webkit-appearance: none;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 0.73rem;
+            font-weight: 800;
+            border: 1px solid var(--card-border);
+            background: var(--pill-bg);
+            color: var(--text);
+            cursor: pointer;
+            text-align: center;
+            font-family: inherit;
+            outline: none;
+        }
+
+        .inv-status-sel.st-lunas {
+            background: rgba(74, 222, 128, 0.14);
+            color: #4ade80;
+            border-color: rgba(74, 222, 128, 0.35);
+        }
+
+        .inv-status-sel.st-dp, .inv-status-sel.st-pelunasan {
+            background: rgba(251, 191, 36, 0.14);
+            color: #fbbf24;
+            border-color: rgba(251, 191, 36, 0.35);
+        }
+
+        .inv-status-sel.st-overdue {
+            background: rgba(248, 113, 113, 0.14);
+            color: #f87171;
+            border-color: rgba(248, 113, 113, 0.35);
+        }
+
+        .inv-amt-wrap {
+            text-align: right;
+            min-width: 0;
+        }
+
+        .inv-amt {
+            font-size: 0.94rem;
+            font-weight: 900;
+            color: var(--text);
             white-space: nowrap;
         }
 
-        td {
-            padding: 13px 16px;
-            font-size: 0.83rem;
-            color: var(--text);
-            border-bottom: 1px solid var(--divider);
-            vertical-align: middle;
+        .inv-acts {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .st-chip {
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.73rem;
+            font-weight: 700;
+            text-decoration: none;
+            color: var(--text-muted);
+            background: var(--pill-bg);
+            border: 1px solid var(--card-border);
+            white-space: nowrap;
+        }
+
+        .st-chip.active {
+            background: var(--lime-solid);
+            color: var(--lime-ink);
+            border-color: transparent;
+            font-weight: 800;
+        }
+
+        @media (max-width: 980px) {
+            .kpi-4 { grid-template-columns: repeat(2, 1fr); }
+            .inv-pill-row {
+                grid-template-columns: 1fr auto;
+                border-radius: 20px;
+                padding: 14px 16px;
+                gap: 10px 12px;
+            }
+            .inv-amt-wrap { text-align: right; }
+            .inv-acts { grid-column: 1 / -1; justify-content: flex-start; border-top: 1px solid var(--divider); padding-top: 10px; }
+        }
+
+        @media (max-width: 600px) {
+            .kpi-4 { grid-template-columns: 1fr 1fr; gap: 10px; }
+            .kpi-box { padding: 12px; border-radius: 16px; }
+            .kpi-val { font-size: 1rem; }
+            .inv-pill-row {
+                grid-template-columns: minmax(0, 1fr) auto;
+                padding: 13px 14px;
+            }
+            .inv-comp { font-size: 0.84rem; }
+            .inv-amt { font-size: 0.86rem; }
         }
 
         .c-btn {
@@ -402,121 +578,121 @@
     <form method="GET" action="{{ route('invoice.index') }}" class="filter-bar">
         <input type="text" name="q" class="f-inp" style="flex:1 1 220px;"
             placeholder="Cari nomor invoice, client, layanan..." value="{{ $search }}">
-        <select name="status" class="f-inp" onchange="this.form.submit()">
-            <option value="">Semua Status</option>
+        <input type="hidden" name="status" value="{{ $status }}">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <a href="{{ route('invoice.index', ['q' => $search]) }}" class="st-chip {{ $status === '' ? 'active' : '' }}">Semua</a>
             @foreach(['Pending', 'DP', 'Pelunasan', 'Lunas', 'Overdue'] as $st)
-                <option value="{{ $st }}" @selected($status === $st)>{{ $st }}</option>
+                <a href="{{ route('invoice.index', ['q' => $search, 'status' => $st]) }}" class="st-chip {{ $status === $st ? 'active' : '' }}">{{ $st }}</a>
             @endforeach
-        </select>
-        <button type="submit" class="btn-prim" style="padding:9px 16px;">Filter</button>
+        </div>
+        <button type="submit" class="btn-prim" style="padding:9px 16px;">Cari</button>
     </form>
 
     <div class="tbl-card">
-        <div class="tbl-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>No. Invoice</th>
-                        <th>Klien</th>
-                        <th>Layanan</th>
-                        <th>Tanggal</th>
-                        <th>Total</th>
-                        <th>Status</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($invoices as $inv)
-                        <tr>
-                            <td>
-                                <strong>{{ $inv->inv_no }}</strong>
+        <div class="inv-pill-list">
+            @forelse($invoices as $inv)
+                @php
+                    $logoPath = $clientLogos['id:' . ($inv->client_ref_id ?? '')]
+                        ?? ($clientLogos['name:' . mb_strtolower(trim((string) $inv->client_name))] ?? '');
+                    $words = preg_split('/\s+/', trim((string) $inv->client_name)) ?: ['H'];
+                    $initials = strtoupper(mb_substr($words[0] ?? 'H', 0, 1) . mb_substr($words[1] ?? '', 0, 1));
+                    $stCls = 'st-' . strtolower((string) ($inv->status ?: 'pending'));
+                @endphp
+                <div class="inv-pill-row">
+                    <div class="inv-left">
+                        @if($logoPath !== '')
+                            <img src="/{{ ltrim($logoPath, '/') }}" alt="{{ $inv->client_name }}" class="inv-avatar">
+                        @else
+                            <span class="inv-avatar-init">{{ $initials ?: 'HV' }}</span>
+                        @endif
+                        <div style="min-width:0;">
+                            <div class="inv-comp">
+                                {{ $inv->client_name }}
                                 @if($inv->pay_type && $inv->pay_type !== 'Lunas')
-                                    <div style="font-size:0.68rem;color:var(--text-muted);">{{ $inv->pay_type }}
-                                        ({{ $inv->dp1_pct }}%)</div>
+                                    <span style="font-size:0.64rem;font-weight:700;opacity:0.7;margin-left:4px;">({{ $inv->pay_type }} {{ $inv->dp1_pct }}%)</span>
                                 @endif
-                            </td>
-                            <td>
-                                <strong>{{ $inv->client_name }}</strong>
-                                @if($inv->npwp)
-                                <div style="font-size:0.68rem;color:var(--text-muted);">NPWP: {{ $inv->npwp }}</div>@endif
-                            </td>
-                            <td>{{ $inv->service_label ?: '-' }}</td>
-                            <td style="white-space:nowrap;">
-                                {{ $inv->inv_date ? date('d M Y', strtotime($inv->inv_date)) : '-' }}
-                                @if($inv->due_date)
-                                    <div style="font-size:0.68rem;color:var(--text-muted);">Due:
-                                {{ date('d M Y', strtotime($inv->due_date)) }}</div>@endif
-                            </td>
-                            <td style="white-space:nowrap;"><strong>Rp
-                                    {{ number_format((float) $inv->total, 0, ',', '.') }}</strong></td>
-                            <td>
-                                <form method="POST" action="{{ route('invoice.status', $inv->id) }}">
-                                    @csrf
-                                    <select name="status" class="f-inp" style="padding:4px 8px;font-size:0.74rem;width:auto;"
-                                        onchange="this.form.submit()">
-                                        @foreach(['Pending', 'DP', 'Pelunasan', 'Lunas', 'Overdue'] as $st)
-                                            <option value="{{ $st }}" @selected($inv->status === $st)>{{ $st }}</option>
-                                        @endforeach
-                                    </select>
-                                </form>
-                            </td>
-                            <td style="white-space:nowrap;">
-                                <a href="{{ route('invoice.pdf', $inv->id) }}" target="_blank" class="c-btn"
-                                    title="Lihat Invoice / PDF"><i class="fa-solid fa-eye"></i> Lihat</a>
-                                @php
-                                    $waPayload = json_encode([
-                                        'inv_no' => $inv->inv_no,
-                                        'client' => $inv->client_name,
-                                        'total' => $inv->total,
-                                        'due' => $inv->due_date,
-                                        'url' => $inv->payment_link_url,
-                                    ]);
-                                @endphp
-                                <button type="button" class="c-btn" data-wa="{{ $waPayload }}"
-                                    onclick="copyInvoiceWa(JSON.parse(this.dataset.wa))"
-                                    title="Copy Pesan WA"><i class="fa-brands fa-whatsapp"></i></button>
-                                @if($inv->status !== 'Lunas' && ($inv->payment_status ?? 'unpaid') !== 'paid')
-                                    <form method="POST" action="{{ route('invoice.regenerate_link', $inv->id) }}" style="display:inline;">
-                                        @csrf
-                                        <button type="submit" class="c-btn" title="{{ empty($inv->payment_link_url) ? 'Generate Payment Link' : 'Regenerate Payment Link Baru' }}"><i class="fa-solid fa-link"></i></button>
-                                    </form>
-                                    <form method="POST" action="{{ route('invoice.mark_paid', $inv->id) }}" onsubmit="return confirm('Tandai invoice {{ $inv->inv_no }} lunas manual?')" style="display:inline;">
-                                        @csrf
-                                        <button type="submit" class="c-btn" title="Tandai Lunas Manual"><i class="fa-solid fa-check-double"></i></button>
-                                    </form>
-                                @endif
-                                <a href="{{ route('invoice.edit', $inv->id) }}" class="c-btn" title="Edit"><i
-                                        class="fa-solid fa-pen"></i></a>
-                                <form method="POST" action="{{ route('invoice.duplicate', $inv->id) }}" style="display:inline;">
-                                    @csrf
-                                    <input type="hidden" name="mode" value="copy">
-                                    <button type="submit" class="c-btn" title="Duplikasi Invoice"><i
-                                            class="fa-solid fa-copy"></i></button>
-                                </form>
-                                @if($inv->pay_type === 'DP' || $inv->status === 'DP')
-                                    <form method="POST" action="{{ route('invoice.duplicate', $inv->id) }}" style="display:inline;">
-                                        @csrf
-                                        <input type="hidden" name="mode" value="pelunasan">
-                                        <button type="submit" class="c-btn" title="Buat Invoice Pelunasan"><i
-                                                class="fa-solid fa-file-invoice-dollar"></i></button>
-                                    </form>
-                                @endif
-                                <form method="POST" action="{{ route('invoice.destroy', $inv->id) }}"
-                                    onsubmit="return confirm('Hapus invoice {{ $inv->inv_no }}?')" style="display:inline;">
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="c-btn del" title="Hapus"><i
-                                            class="fa-solid fa-trash"></i></button>
-                                </form>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="7" style="text-align:center;padding:30px;color:var(--text-muted);">Belum ada invoice.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+                            </div>
+                            <div class="inv-sub">
+                                {{ $inv->inv_no }}
+                                @if($inv->service_label) &bull; {{ $inv->service_label }} @endif
+                                @if($inv->due_date) &bull; Due {{ date('d M Y', strtotime($inv->due_date)) }} @endif
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <form method="POST" action="{{ route('invoice.status', $inv->id) }}">
+                            @csrf
+                            <select name="status" class="inv-status-sel {{ $stCls }}" onchange="this.form.submit()" aria-label="Status Invoice">
+                                @foreach(['Pending', 'DP', 'Pelunasan', 'Lunas', 'Overdue'] as $st)
+                                    <option value="{{ $st }}" @selected($inv->status === $st)>{{ $st }}</option>
+                                @endforeach
+                            </select>
+                        </form>
+                    </div>
+
+                    <div class="inv-amt-wrap">
+                        <div class="inv-amt">Rp {{ number_format((float) $inv->total, 0, ',', '.') }}</div>
+                        <div class="inv-sub">{{ $inv->inv_date ? date('d M Y', strtotime($inv->inv_date)) : '-' }}</div>
+                    </div>
+
+                    <div class="inv-acts">
+                        <a href="{{ route('invoice.pdf', $inv->id) }}" target="_blank" class="c-btn" title="Lihat Invoice / PDF">
+                            <i class="fa-solid fa-eye"></i> Lihat
+                        </a>
+                        @php
+                            $waPayload = json_encode([
+                                'inv_no' => $inv->inv_no,
+                                'client' => $inv->client_name,
+                                'total'  => $inv->total,
+                                'due'    => $inv->due_date,
+                                'url'    => $inv->payment_link_url,
+                            ]);
+                        @endphp
+                        <button type="button" class="c-btn" data-wa="{{ $waPayload }}"
+                            onclick="copyInvoiceWa(JSON.parse(this.dataset.wa))" title="Copy Pesan WA">
+                            <i class="fa-brands fa-whatsapp"></i>
+                        </button>
+                        @if($inv->status !== 'Lunas' && ($inv->payment_status ?? 'unpaid') !== 'paid')
+                            <form method="POST" action="{{ route('invoice.regenerate_link', $inv->id) }}" style="display:inline;">
+                                @csrf
+                                <button type="submit" class="c-btn" title="{{ empty($inv->payment_link_url) ? 'Generate Payment Link' : 'Regenerate Payment Link Baru' }}">
+                                    <i class="fa-solid fa-link"></i>
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ route('invoice.mark_paid', $inv->id) }}" onsubmit="return confirm('Tandai invoice {{ $inv->inv_no }} lunas manual?')" style="display:inline;">
+                                @csrf
+                                <button type="submit" class="c-btn" title="Tandai Lunas Manual">
+                                    <i class="fa-solid fa-check-double"></i>
+                                </button>
+                            </form>
+                        @endif
+                        <a href="{{ route('invoice.edit', $inv->id) }}" class="c-btn" title="Edit">
+                            <i class="fa-solid fa-pen"></i>
+                        </a>
+                        <form method="POST" action="{{ route('invoice.duplicate', $inv->id) }}" style="display:inline;">
+                            @csrf
+                            <input type="hidden" name="mode" value="copy">
+                            <button type="submit" class="c-btn" title="Duplikasi Invoice"><i class="fa-solid fa-copy"></i></button>
+                        </form>
+                        @if($inv->pay_type === 'DP' || $inv->status === 'DP')
+                            <form method="POST" action="{{ route('invoice.duplicate', $inv->id) }}" style="display:inline;">
+                                @csrf
+                                <input type="hidden" name="mode" value="pelunasan">
+                                <button type="submit" class="c-btn" title="Buat Invoice Pelunasan"><i class="fa-solid fa-file-invoice-dollar"></i></button>
+                            </form>
+                        @endif
+                        <form method="POST" action="{{ route('invoice.destroy', $inv->id) }}" onsubmit="return confirm('Hapus invoice {{ $inv->inv_no }}?')" style="display:inline;">
+                            @csrf @method('DELETE')
+                            <button type="submit" class="c-btn del" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+                        </form>
+                    </div>
+                </div>
+            @empty
+                <div style="background:var(--card-bg);border:1px solid var(--card-border);border-radius:20px;text-align:center;padding:34px;color:var(--text-muted);font-size:0.84rem;">
+                    Belum ada invoice.
+                </div>
+            @endforelse
         </div>
 
         <!-- INVOICE CREATE / EDIT MODAL -->
