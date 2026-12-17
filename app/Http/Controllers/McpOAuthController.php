@@ -81,7 +81,7 @@ class McpOAuthController extends Controller
         ));
     }
 
-    public function approve(Request $request): RedirectResponse
+    public function approve(Request $request): View
     {
         $role   = (string) $request->session()->get('role', '');
         $teamId = (string) $request->session()->get('team_id', '');
@@ -95,7 +95,7 @@ class McpOAuthController extends Controller
         $codeChallenge       = trim((string) $request->input('code_challenge', ''));
         $codeChallengeMethod = trim((string) $request->input('code_challenge_method', 'S256'));
 
-        if ($redirectUri === '' || !filter_var($redirectUri, FILTER_VALIDATE_URL)) {
+        if ($redirectUri === '' || !str_contains($redirectUri, '://')) {
             abort(400, 'Invalid redirect_uri');
         }
 
@@ -116,7 +116,7 @@ class McpOAuthController extends Controller
             'state' => $state !== '' ? $state : null,
         ], fn($v) => $v !== null));
 
-        return redirect()->away($target);
+        return view('mcp.callback_redirect', compact('target'));
     }
 
     public function token(Request $request): JsonResponse

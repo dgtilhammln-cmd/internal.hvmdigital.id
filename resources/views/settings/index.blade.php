@@ -4,7 +4,7 @@
 
 @push('styles')
 <style>
-.stg-shell { max-width: 980px; width: 100%; margin: 0 auto; min-width: 0; }
+.stg-shell { width: 100%; max-width: 100%; min-width: 0; }
 .stg-top {
     display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
     margin-bottom: 14px;

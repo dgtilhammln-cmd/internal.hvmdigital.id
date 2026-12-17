@@ -154,9 +154,10 @@ class McpGatewayTest extends TestCase
             'code_challenge'        => $challenge,
             'code_challenge_method' => 'S256',
         ]);
-        $approveRes->assertRedirect();
-        parse_str((string) parse_url((string) $approveRes->headers->get('Location'), PHP_URL_QUERY), $q);
-        $this->assertNotEmpty($q['code'] ?? '');
+        $approveRes->assertStatus(200);
+        preg_match('/code=([^&"\']+)/', $approveRes->getContent(), $m);
+        $this->assertNotEmpty($m[1] ?? '');
+        $q = ['code' => urldecode($m[1])];
 
         $tokRes = $this->postJson('/api/oauth/token', [
             'grant_type'    => 'authorization_code',

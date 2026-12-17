@@ -75,11 +75,19 @@
         flex-shrink: 0;
     }
 
-    @media (max-height: 780px) {
-        .sidebar { top: 14px; bottom: 14px; padding: 12px 0 10px; }
+    @media (max-height: 820px) {
+        .sidebar { top: 20px; bottom: 20px; padding: 12px 0 10px; }
         .logo-container { height: 34px; margin-bottom: 8px; }
         .logo-min { height: 26px; }
-        .nav-item { height: 36px; margin: 1px 13px; border-radius: 11px; }
+        .nav-item { height: 34px; margin: 1px 13px; border-radius: 11px; }
+        .sidebar-footer { padding-top: 4px; gap: 2px; }
+    }
+    @media (max-height: 700px) {
+        .sidebar { top: 16px; bottom: 16px; padding: 10px 0 8px; }
+        .logo-container { height: 30px; margin-bottom: 6px; }
+        .logo-min { height: 24px; }
+        .nav-item { height: 30px; margin: 1px 13px; border-radius: 10px; }
+        .nav-item .nav-icon { font-size: 0.98rem; }
     }
 
     .nav-item .nav-icon {
