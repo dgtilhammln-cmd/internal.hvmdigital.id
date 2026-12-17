@@ -48,10 +48,10 @@ class McpGatewayTest extends TestCase
         $this->postJson($url, ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], ['Authorization' => 'Bearer wrong'])
             ->assertStatus(401);
 
-        // 3. tools/list returns all 10 tools
+        // 3. tools/list returns all 16 tools (6 Read + 10 Action)
         $listRes = $this->postJson($url, ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list'], $headers)
             ->assertStatus(200);
-        $this->assertCount(10, $listRes->json('result.tools'));
+        $this->assertCount(16, $listRes->json('result.tools'));
 
         // 4. Fuzzy match ambiguity asks for clarification
         Client::create(['client_id' => 'T-MCP-1', 'company_name' => 'PT Abadi Jaya', 'status' => 'Active']);
