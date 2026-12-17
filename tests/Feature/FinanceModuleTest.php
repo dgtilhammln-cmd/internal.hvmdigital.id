@@ -145,4 +145,59 @@ class FinanceModuleTest extends TestCase
         $this->assertEquals(250000.0, (float) $s->amount);
         $s->delete();
     }
+
+    public function test_dedicated_payment_create_detail_and_wa_toggle(): void
+    {
+        $session = ['admin' => 'Ilham Maulana', 'role' => 'super_admin'];
+
+        $this->withSession($session)->get('/dashboard/payment/create?type=income')
+            ->assertStatus(200)
+            ->assertSee('Catat Transaksi Baru');
+
+        $this->withSession($session)->post('/dashboard/payment/income', [
+            'payment_date'   => '2026-12-18',
+            'company_name'   => 'PT Dedicated Page Test',
+            'email'          => 'dedicated@example.com',
+            'amount'         => '750000',
+            'service_type'   => ['SEO'],
+            'payment_type'   => 'Recurring',
+            '_redirect_detail' => '1',
+        ])->assertRedirect();
+
+        $p = Payment::where('company_name', 'PT Dedicated Page Test')->first();
+        $this->assertNotNull($p);
+
+        $this->withSession($session)->get('/dashboard/payment/income/detail?id=' . urlencode($p->payment_id))
+            ->assertStatus(200)
+            ->assertSee('PT Dedicated Page Test')
+            ->assertSee('Konfirmasi via Email')
+            ->assertSee('Konfirmasi WhatsApp Group');
+
+        $this->withSession($session)->postJson('/dashboard/payment/income/toggle-wa', [
+            'payment_id' => $p->payment_id,
+            'confirmed'  => true,
+        ])->assertStatus(200)->assertJson(['ok' => true, 'wa_group_confirmed' => true]);
+
+        $this->assertTrue((bool) $p->fresh()->wa_group_confirmed);
+        $p->forceDelete();
+
+        $this->withSession($session)->post('/dashboard/payment/expense', [
+            'spending_date'    => '2026-12-18',
+            'type'             => 'hosting',
+            'detail'           => 'Dedicated Hosting Test',
+            'vendor'           => 'CloudHost',
+            'amount'           => '300000',
+            '_redirect_detail' => '1',
+        ])->assertRedirect();
+
+        $s = Spending::where('detail', 'Dedicated Hosting Test')->first();
+        $this->assertNotNull($s);
+
+        $this->withSession($session)->get('/dashboard/payment/expense/' . $s->id)
+            ->assertStatus(200)
+            ->assertSee('Dedicated Hosting Test')
+            ->assertSee('Domain / Hosting / Server');
+
+        $s->forceDelete();
+    }
 }

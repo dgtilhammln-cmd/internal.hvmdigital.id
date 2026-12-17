@@ -206,8 +206,7 @@ class PaymentController extends Controller
 
     private function formLookups(Request $request): array
     {
-        $team = $request->attributes->get('auth_team');
-        $allowedIds = $team ? $team->allowedClientIds() : null;
+        $allowedIds = Team::allowedClientIdsForSession($request);
         $allowedCompanies = $allowedIds === null ? [] : Client::whereIn('client_id', $allowedIds)->pluck('company_name')->all();
 
         $clientsQ = Client::where('status', 'Active')->orderBy('company_name');
