@@ -38,7 +38,7 @@
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:14px;">
                 <tr>
                     <td align="left" valign="middle">
-                        <span style="font-size:18px;font-weight:800;color:#ffffff;letter-spacing:-0.4px;">HVM Digital</span>
+                        <img src="{{ asset('uploads/logohvm.png') }}" alt="HVM Digital" style="height:30px;width:auto;display:block;border:0;">
                     </td>
                     <td align="right" valign="middle" style="font-size:13px;font-weight:700;color:#ffffff;">
                         {{ $displayNo }}

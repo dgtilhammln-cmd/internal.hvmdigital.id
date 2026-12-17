@@ -79,16 +79,51 @@ class InvoiceMailService
 
         try {
             $this->applyConfig($cfg);
-            Mail::mailer('smtp')->raw(
-                "Halo,\n\nIni adalah email uji coba koneksi SMTP dari internal.hvmdigital.id.\nKonfigurasi SMTP berhasil terhubung.\n\nHVM Digital",
-                function ($m) use ($to, $cfg) {
-                    $m->to($to)
-                      ->from($cfg['from_address'], $cfg['from_name'])
-                      ->subject('Test Koneksi SMTP - HVM Digital');
-                }
-            );
 
-            return ['ok' => true, 'message' => "Email test berhasil dikirim ke {$to}!"];
+            $sample = Invoice::orderByDesc('inv_date')->first();
+            if (!$sample) {
+                $sample = new Invoice([
+                    'inv_no'         => 'HVM/2026/12/001',
+                    'client_name'    => 'PT Contoh Klien Indonesia',
+                    'service_label'  => 'Digital Marketing & SEO',
+                    'inv_date'       => date('Y-m-d'),
+                    'due_date'       => date('Y-m-d', strtotime('+14 days')),
+                    'subtotal'       => 3500000,
+                    'ppn'            => 0,
+                    'pph'            => 0,
+                    'total'          => 3500000,
+                    'pay_type'       => 'Lunas',
+                    'status'         => 'Lunas',
+                    'payment_status' => 'paid',
+                    'payment_method' => 'qris',
+                    'paid_at'        => now(),
+                    'bank'           => 'BCA',
+                    'rekening'       => '1234567890',
+                    'atas_nama'      => 'PT HVM Orbit Studios',
+                    'sig_name'       => 'HIVIA',
+                    'sig_role'       => 'Public Relations',
+                    'contact'        => '0851-6261-2373',
+                    'email'          => 'bisnis@hvmdigital.id',
+                    'items_json'     => json_encode([
+                        ['desc' => 'Jasa Optimasi SEO & Website Maintenance', 'subs' => "1. Audit Teknis & On-Page SEO\n2. Optimasi Keyword Utama\n3. Monthly Performance Report", 'qty' => 1, 'price' => 3500000],
+                    ]),
+                ]);
+            }
+
+            $items = json_decode((string) ($sample->items_json ?? '[]'), true) ?: [];
+            $displayNo = str_starts_with((string) $sample->inv_no, 'HVM') ? $sample->inv_no : ('HVM-' . $sample->inv_no);
+
+            Mail::mailer('smtp')->send('emails.invoice_paid', [
+                'invoice'   => $sample,
+                'items'     => $items,
+                'displayNo' => $displayNo,
+            ], function ($m) use ($to, $cfg, $displayNo, $sample) {
+                $m->to($to)
+                  ->from($cfg['from_address'], $cfg['from_name'])
+                  ->subject("[TEST] Pembayaran Berhasil & Invoice Lunas - {$displayNo} ({$sample->client_name})");
+            });
+
+            return ['ok' => true, 'message' => "Email template Invoice Lunas berhasil dikirim ke {$to}!"];
         } catch (\Throwable $e) {
             return ['ok' => false, 'message' => 'SMTP gagal: ' . $e->getMessage()];
         }
