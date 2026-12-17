@@ -3,182 +3,83 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Invoice Lunas {{ $displayNo }}</title>
+<title>Pembayaran Berhasil - {{ $displayNo }}</title>
 </head>
-<body style="margin:0;padding:24px 12px;background-color:#111111;font-family:'Montserrat',Arial,Helvetica,sans-serif;color:#ffffff;">
+<body style="margin:0;padding:32px 14px;background-color:#f3f5f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Montserrat',Arial,sans-serif;color:#111827;-webkit-font-smoothing:antialiased;">
 @php
-    $sub    = (float) $invoice->subtotal;
-    $ppnPct = (float) $invoice->ppn;
-    $pphPct = (float) $invoice->pph;
-    $ppnVal = round($sub * ($ppnPct / 100));
-    $pphVal = round($sub * ($pphPct / 100));
-    $dpPct  = ($invoice->dp1_pct > 0 && $invoice->dp1_pct <= 100) ? (int) $invoice->dp1_pct : 50;
-    $dp1Val = round((float) $invoice->total * ($dpPct / 100));
-    $dp2Val = (float) $invoice->total - $dp1Val;
-    $payTypeLabel = $invoice->pay_type === 'DP' ? "2x (DP {$dpPct}%)" : ($invoice->pay_type === 'Lunas' ? 'Lunas (Full Payment)' : ($invoice->pay_type ?: 'Lunas'));
     $paidAtStr = $invoice->paid_at ? date('d M Y, H:i', strtotime((string) $invoice->paid_at)) . ' WIB' : date('d M Y, H:i') . ' WIB';
     $methodLabel = strtoupper(str_replace('_', ' ', (string) ($invoice->payment_method ?: 'Pembayaran Instan')));
+    $waConfirm = 'https://wa.me/6285179982373?text=' . rawurlencode("Halo HVM Digital, saya ingin konfirmasi / diskusi terkait Invoice {$displayNo} ({$invoice->client_name}).");
+    $logoFile = public_path('uploads/logohvm.png');
 @endphp
 
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:680px;margin:0 auto;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;margin:0 auto;">
     <tr>
-        <td style="padding-bottom:14px;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#0b1f13;border:1px solid #166534;border-radius:10px;">
+        <td style="background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e5e7eb;box-shadow:0 12px 32px rgba(15,23,42,0.06);">
+            {{-- TOP DARK HERO BANNER (Saaspocket-inspired with HVM Dark + Neon Lime Glow) --}}
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#07090d;background-image:linear-gradient(180deg,#050608 0%,#0b1310 68%,#193312 92%,#b8f83b 100%);">
                 <tr>
-                    <td style="padding:14px 18px;font-size:13px;line-height:1.5;color:#dcfce7;">
-                        <strong style="color:#4ade80;font-size:14px;">Pembayaran Berhasil Diterima</strong><br>
-                        Terima kasih, pembayaran untuk invoice <strong>{{ $displayNo }}</strong> telah kami terima pada <strong>{{ $paidAtStr }}</strong> ({{ $methodLabel }}). Status invoice Anda kini <strong>LUNAS</strong>.
-                    </td>
-                </tr>
-            </table>
-        </td>
-    </tr>
-    <tr>
-        <td style="background-color:#000000;border:1px solid #222222;border-radius:12px;padding:32px 30px;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:14px;">
-                <tr>
-                    <td align="left" valign="middle">
-                        <img src="{{ asset('uploads/logohvm.png') }}" alt="HVM Digital" style="height:30px;width:auto;display:block;border:0;">
-                    </td>
-                    <td align="right" valign="middle" style="font-size:13px;font-weight:700;color:#ffffff;">
-                        {{ $displayNo }}
-                    </td>
-                </tr>
-            </table>
-
-            <div style="font-size:34px;font-weight:800;color:#ffffff;letter-spacing:-1.5px;line-height:1;margin-bottom:10px;">INVOICE</div>
-            <div style="display:inline-block;padding:4px 12px;border-radius:20px;background-color:#0f2e1a;border:1px solid #166534;color:#4ade80;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:22px;">
-                LUNAS
-            </div>
-
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:22px;">
-                <tr>
-                    <td width="35%" valign="top" style="padding-right:10px;">
-                        <div style="font-size:10px;color:#666666;text-transform:uppercase;letter-spacing:1px;font-weight:700;margin-bottom:4px;">FROM</div>
-                        <div style="font-size:13px;font-weight:700;color:#ffffff;margin-bottom:4px;">HVM Digital</div>
-                        @if($invoice->hvm_npwp)
-                            <div style="font-size:11px;color:#888888;margin-bottom:2px;">NPWP: {{ $invoice->hvm_npwp }}</div>
+                    <td align="center" style="padding:40px 28px 34px;">
+                        @if(isset($message) && file_exists($logoFile))
+                            <img src="{{ $message->embed($logoFile) }}" alt="HVM Digital" style="height:40px;width:auto;display:block;margin:0 auto 14px;border:0;">
+                        @else
+                            <img src="{{ asset('uploads/logohvm.png') }}" alt="HVM Digital" style="height:40px;width:auto;display:block;margin:0 auto 14px;border:0;">
                         @endif
-                        <div style="font-size:11px;color:#888888;line-height:1.45;">
-                            {{ $invoice->email ?: 'bisnis@hvmdigital.id' }}<br>
-                            {{ $invoice->contact ?: '0851-6261-2373' }}
+                        <div style="display:inline-block;padding:5px 14px;border-radius:999px;background-color:rgba(184,248,59,0.16);border:1px solid rgba(184,248,59,0.45);color:#b8f83b;font-size:11px;font-weight:800;letter-spacing:0.8px;text-transform:uppercase;">
+                            {{ $displayNo }} &bull; LUNAS
                         </div>
                     </td>
-                    <td width="35%" valign="top" style="padding-right:10px;">
-                        <div style="font-size:10px;color:#666666;text-transform:uppercase;letter-spacing:1px;font-weight:700;margin-bottom:4px;">BILL TO</div>
-                        <div style="font-size:13px;font-weight:700;color:#ffffff;margin-bottom:4px;">{{ $invoice->client_name }}</div>
-                        @if($invoice->npwp)
-                            <div style="font-size:11px;color:#888888;">NPWP: {{ $invoice->npwp }}</div>
-                        @endif
-                    </td>
-                    <td width="30%" valign="top" align="right">
-                        <div style="font-size:10px;color:#666666;text-transform:uppercase;letter-spacing:1px;font-weight:700;margin-bottom:4px;">ISSUED</div>
-                        <div style="font-size:13px;font-weight:700;color:#ffffff;margin-bottom:10px;">{{ $invoice->inv_date ? date('d M Y', strtotime($invoice->inv_date)) : '-' }}</div>
-                        <div style="font-size:10px;color:#666666;text-transform:uppercase;letter-spacing:1px;font-weight:700;margin-bottom:4px;">PAID AT</div>
-                        <div style="font-size:12px;font-weight:700;color:#4ade80;">{{ $paidAtStr }}</div>
-                    </td>
                 </tr>
             </table>
 
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-bottom:18px;">
-                <thead>
-                    <tr>
-                        <th align="left" style="padding:8px 0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#666666;border-bottom:1px solid #222222;">DESCRIPTION</th>
-                        <th align="right" style="padding:8px 0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#666666;border-bottom:1px solid #222222;">QTY</th>
-                        <th align="right" style="padding:8px 0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#666666;border-bottom:1px solid #222222;">RATE</th>
-                        <th align="right" style="padding:8px 0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#666666;border-bottom:1px solid #222222;">AMOUNT</th>
-                    </tr>
-                </thead>
-                <tbody>
-                @forelse($items as $it)
-                    @php
-                        $q = (float) ($it['qty'] ?? 1);
-                        $p = (float) ($it['price'] ?? 0);
-                        $name = $it['desc'] ?? ($it['name'] ?? ($invoice->service_label ?: 'Layanan Digital'));
-                        $subs = $it['subs'] ?? '';
-                    @endphp
-                    <tr>
-                        <td valign="top" style="padding:10px 8px 10px 0;font-size:12px;color:#ffffff;border-bottom:1px solid #1a1a1a;">
-                            <strong>{{ $name }}</strong>
-                            @if($subs)
-                                <div style="font-size:11px;color:#777777;margin-top:4px;line-height:1.45;">{!! nl2br(e($subs)) !!}</div>
-                            @endif
-                        </td>
-                        <td align="right" valign="top" style="padding:10px 0;font-size:12px;color:#cccccc;border-bottom:1px solid #1a1a1a;">{{ $q }}</td>
-                        <td align="right" valign="top" style="padding:10px 0;font-size:12px;color:#cccccc;border-bottom:1px solid #1a1a1a;">Rp {{ number_format($p, 0, ',', '.') }}</td>
-                        <td align="right" valign="top" style="padding:10px 0;font-size:12px;color:#ffffff;font-weight:700;border-bottom:1px solid #1a1a1a;">Rp {{ number_format($q * $p, 0, ',', '.') }}</td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td valign="top" style="padding:10px 0;font-size:12px;color:#ffffff;border-bottom:1px solid #1a1a1a;">{{ $invoice->service_label ?: 'Layanan Digital' }}</td>
-                        <td align="right" valign="top" style="padding:10px 0;font-size:12px;color:#cccccc;border-bottom:1px solid #1a1a1a;">1</td>
-                        <td align="right" valign="top" style="padding:10px 0;font-size:12px;color:#cccccc;border-bottom:1px solid #1a1a1a;">Rp {{ number_format($sub, 0, ',', '.') }}</td>
-                        <td align="right" valign="top" style="padding:10px 0;font-size:12px;color:#ffffff;font-weight:700;border-bottom:1px solid #1a1a1a;">Rp {{ number_format($sub, 0, ',', '.') }}</td>
-                    </tr>
-                @endforelse
-                </tbody>
-            </table>
-
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:22px;">
+            {{-- LOWER CLEAN WHITE CARD --}}
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;">
                 <tr>
-                    <td align="right">
-                        <table role="presentation" width="260" cellpadding="0" cellspacing="0" border="0">
+                    <td align="center" style="padding:36px 34px 32px;">
+                        <h1 style="margin:0 0 12px;font-size:21px;font-weight:800;color:#0f172a;letter-spacing:-0.4px;line-height:1.3;">
+                            Pembayaran Berhasil &#127881;
+                        </h1>
+                        <p style="margin:0 0 22px;font-size:14px;line-height:1.65;color:#475569;max-width:410px;">
+                            Terima kasih <strong style="color:#0f172a;">{{ $invoice->client_name }}</strong>. Pembayaran tagihan sebesar <strong style="color:#0f172a;">Rp {{ number_format((float) $invoice->total, 0, ',', '.') }}</strong> via <strong style="color:#0f172a;">{{ $methodLabel }}</strong> telah kami terima pada {{ $paidAtStr }}.
+                        </p>
+
+                        {{-- SUMMARY PILL --}}
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:24px;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;">
                             <tr>
-                                <td style="font-size:12px;color:#888888;padding:3px 0;">Subtotal</td>
-                                <td align="right" style="font-size:12px;color:#888888;padding:3px 0;">Rp {{ number_format($sub, 0, ',', '.') }}</td>
+                                <td style="padding:12px 16px;font-size:12px;color:#475569;text-align:left;">
+                                    <span style="color:#64748b;">Lampiran Resmi:</span><br>
+                                    <strong style="color:#0f172a;">Invoice-{{ preg_replace('/[^A-Za-z0-9_-]/', '-', $displayNo) }}-LUNAS.pdf</strong>
+                                </td>
+                                <td align="right" style="padding:12px 16px;vertical-align:middle;">
+                                    <span style="display:inline-block;padding:4px 10px;border-radius:999px;background-color:#dcfce7;color:#15803d;font-size:11px;font-weight:800;letter-spacing:0.4px;">
+                                        PAID
+                                    </span>
+                                </td>
                             </tr>
-                            @if($ppnPct > 0)
-                                <tr>
-                                    <td style="font-size:12px;color:#888888;padding:3px 0;">PPN ({{ $ppnPct }}%)</td>
-                                    <td align="right" style="font-size:12px;color:#888888;padding:3px 0;">{{ $invoice->ppn_bearer === 'client' ? '+' : '-' }} Rp {{ number_format($ppnVal, 0, ',', '.') }}</td>
-                                </tr>
-                            @endif
-                            @if($pphPct > 0)
-                                <tr>
-                                    <td style="font-size:12px;color:#888888;padding:3px 0;">PPh ({{ $pphPct }}%)</td>
-                                    <td align="right" style="font-size:12px;color:#888888;padding:3px 0;">{{ $invoice->pph_bearer === 'client' ? '+' : '-' }} Rp {{ number_format($pphVal, 0, ',', '.') }}</td>
-                                </tr>
-                            @endif
-                            <tr>
-                                <td colspan="2" style="border-top:1px solid #333333;padding-top:8px;"></td>
-                            </tr>
-                            <tr>
-                                <td style="font-size:16px;font-weight:800;color:#ffffff;">Total</td>
-                                <td align="right" style="font-size:16px;font-weight:800;color:#4ade80;">Rp {{ number_format((float) $invoice->total, 0, ',', '.') }}</td>
-                            </tr>
-                            @if($invoice->pay_type === 'DP')
-                                <tr>
-                                    <td style="font-size:11px;color:#999999;padding-top:6px;">DP 1 ({{ $dpPct }}%)</td>
-                                    <td align="right" style="font-size:11px;color:#999999;padding-top:6px;">Rp {{ number_format($dp1Val, 0, ',', '.') }}</td>
-                                </tr>
-                                <tr>
-                                    <td style="font-size:11px;color:#999999;padding-top:2px;">Pelunasan ({{ 100 - $dpPct }}%)</td>
-                                    <td align="right" style="font-size:11px;color:#999999;padding-top:2px;">Rp {{ number_format($dp2Val, 0, ',', '.') }}</td>
-                                </tr>
-                            @endif
                         </table>
-                    </td>
-                </tr>
-            </table>
 
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #222222;padding-top:16px;">
-                <tr>
-                    <td valign="top" width="60%">
-                        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#666666;font-weight:700;margin-bottom:6px;">PAYMENT DETAILS</div>
-                        <div style="font-size:11px;color:#888888;line-height:1.5;">
-                            Jenis Pembayaran: <strong style="color:#ffffff;">{{ $payTypeLabel }}</strong><br>
-                            Metode: <strong style="color:#4ade80;">{{ $methodLabel }}</strong><br>
-                            Bank: {{ $invoice->bank ?: '-' }}<br>
-                            Account: {{ $invoice->rekening ?: '-' }}<br>
-                            A/N: {{ $invoice->atas_nama ?: '-' }}
-                        </div>
-                        @if($invoice->note)
-                            <div style="font-size:11px;color:#777777;margin-top:10px;">Note: {{ $invoice->note }}</div>
-                        @endif
-                    </td>
-                    <td valign="bottom" align="right" width="40%">
-                        <div style="font-size:11px;color:#ffffff;font-weight:700;">{{ $invoice->sig_name ?: 'HIVIA' }} <span style="color:#888888;font-weight:400;">| {{ $invoice->sig_role ?: 'Public Relations' }}</span></div>
-                        <div style="font-size:10px;color:#888888;margin-top:2px;">{{ $invoice->contact ?: '0851-6261-2373' }} | {{ $invoice->email ?: 'bisnis@hvmdigital.id' }}</div>
+                        {{-- FULL-WIDTH INTERACTIVE CTA BUTTON --}}
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:28px;">
+                            <tr>
+                                <td align="center">
+                                    <a href="{{ $waConfirm }}" target="_blank" rel="noopener"
+                                       style="display:block;width:100%;box-sizing:border-box;background-color:#111318;color:#b8f83b;text-decoration:none;font-size:14px;font-weight:800;padding:14px 22px;border-radius:10px;text-align:center;letter-spacing:0.1px;">
+                                        Hubungi Tim HVM Digital &rarr;
+                                    </a>
+                                </td>
+                            </tr>
+                        </table>
+
+                        {{-- DASHED DIVIDER --}}
+                        <div style="border-top:1px dashed #e2e8f0;margin:0 0 22px;"></div>
+
+                        <p style="margin:0 0 18px;font-size:12.5px;line-height:1.55;color:#64748b;">
+                            Butuh bantuan atau informasi lanjutan? Balas email ini atau hubungi <a href="mailto:bisnis@hvmdigital.id" style="color:#0f172a;font-weight:700;text-decoration:none;">bisnis@hvmdigital.id</a>.
+                        </p>
+
+                        <a href="https://hvmdigital.id" target="_blank" rel="noopener" style="font-size:12.5px;color:#64748b;text-decoration:underline;font-weight:600;">
+                            hvmdigital.id
+                        </a>
                     </td>
                 </tr>
             </table>

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Client;
 use App\Models\Invoice;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -112,18 +113,25 @@ class InvoiceMailService
 
             $items = json_decode((string) ($sample->items_json ?? '[]'), true) ?: [];
             $displayNo = str_starts_with((string) $sample->inv_no, 'HVM') ? $sample->inv_no : ('HVM-' . $sample->inv_no);
+            $safeNo = preg_replace('/[^A-Za-z0-9_-]/', '-', $displayNo);
+            $pdfBytes = Pdf::loadView('invoice.pdf_attachment', [
+                'invoice'   => $sample,
+                'items'     => $items,
+                'displayNo' => $displayNo,
+            ])->setPaper('a4', 'portrait')->output();
 
             Mail::mailer('smtp')->send('emails.invoice_paid', [
                 'invoice'   => $sample,
                 'items'     => $items,
                 'displayNo' => $displayNo,
-            ], function ($m) use ($to, $cfg, $displayNo, $sample) {
+            ], function ($m) use ($to, $cfg, $displayNo, $sample, $safeNo, $pdfBytes) {
                 $m->to($to)
                   ->from($cfg['from_address'], $cfg['from_name'])
-                  ->subject("[TEST] Pembayaran Berhasil & Invoice Lunas - {$displayNo} ({$sample->client_name})");
+                  ->subject("[TEST] Pembayaran Berhasil & Invoice Lunas - {$displayNo} ({$sample->client_name})")
+                  ->attachData($pdfBytes, "Invoice-{$safeNo}-LUNAS.pdf", ['mime' => 'application/pdf']);
             });
 
-            return ['ok' => true, 'message' => "Email template Invoice Lunas berhasil dikirim ke {$to}!"];
+            return ['ok' => true, 'message' => "Email & lampiran PDF Invoice Lunas berhasil dikirim ke {$to}!"];
         } catch (\Throwable $e) {
             return ['ok' => false, 'message' => 'SMTP gagal: ' . $e->getMessage()];
         }
@@ -157,14 +165,21 @@ class InvoiceMailService
 
         $items = json_decode((string) ($invoice->items_json ?? '[]'), true) ?: [];
         $displayNo = str_starts_with((string) $invoice->inv_no, 'HVM') ? $invoice->inv_no : ('HVM-' . $invoice->inv_no);
+        $safeNo = preg_replace('/[^A-Za-z0-9_-]/', '-', $displayNo);
+        $pdfBytes = Pdf::loadView('invoice.pdf_attachment', [
+            'invoice'   => $invoice,
+            'items'     => $items,
+            'displayNo' => $displayNo,
+        ])->setPaper('a4', 'portrait')->output();
 
         Mail::mailer('smtp')->send('emails.invoice_paid', [
             'invoice'   => $invoice,
             'items'     => $items,
             'displayNo' => $displayNo,
-        ], function ($m) use ($to, $cc, $cfg, $displayNo, $invoice) {
+        ], function ($m) use ($to, $cc, $cfg, $displayNo, $invoice, $safeNo, $pdfBytes) {
             $m->from($cfg['from_address'], $cfg['from_name'])
-              ->subject("Pembayaran Berhasil & Invoice Lunas - {$displayNo} ({$invoice->client_name})");
+              ->subject("Pembayaran Berhasil & Invoice Lunas - {$displayNo} ({$invoice->client_name})")
+              ->attachData($pdfBytes, "Invoice-{$safeNo}-LUNAS.pdf", ['mime' => 'application/pdf']);
 
             if ($to !== '') {
                 $m->to($to);
