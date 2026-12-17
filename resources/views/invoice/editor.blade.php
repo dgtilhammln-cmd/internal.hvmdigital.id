@@ -231,7 +231,7 @@
                             <option value="">-- Ketik Manual atau Pilih Client / Prospek --</option>
                             <optgroup label="Clients">
                                 @foreach($clients as $c)
-                                    <option value="client|{{ $c->client_id }}|{{ $c->company_name }}|{{ $c->email }}"
+                                    <option value="client|{{ $c->client_id }}" data-name="{{ $c->company_name }}"
                                         @selected(($invoice->client_ref_type ?? '') === 'client' && ($invoice->client_ref_id ?? '') === (string)$c->client_id)>
                                         {{ $c->company_name }}
                                     </option>
@@ -239,7 +239,7 @@
                             </optgroup>
                             <optgroup label="Prospects">
                                 @foreach($prospects as $pr)
-                                    <option value="prospect|{{ $pr->id }}|{{ $pr->company_name }}|"
+                                    <option value="prospect|{{ $pr->id }}" data-name="{{ $pr->company_name }}"
                                         @selected(($invoice->client_ref_type ?? '') === 'prospect' && ($invoice->client_ref_id ?? '') === (string)$pr->id)>
                                         {{ $pr->company_name }}
                                     </option>
@@ -448,8 +448,8 @@
                         <div class="pv-tline" id="pv_pph_row" style="display:none;"><span id="pv_pph_lbl">PPh</span><span id="pv_pph_val">Rp 0</span></div>
                         <div class="pv-tgrand"><span>Total</span><span id="pv_total">Rp 0</span></div>
                         <div id="pv_dp_box" style="display:none;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(148,163,184,0.3);">
-                            <div class="pv-tline" style="color:#4efdc4;font-weight:700;"><span id="pv_dp1_lbl">DP 1</span><span id="pv_dp1_val">Rp 0</span></div>
-                            <div class="pv-tline" style="color:#fbbf24;font-weight:700;"><span id="pv_dp2_lbl">Pelunasan</span><span id="pv_dp2_val">Rp 0</span></div>
+                            <div class="pv-tline" style="font-weight:700;opacity:0.9;"><span id="pv_dp1_lbl">DP 1</span><span id="pv_dp1_val">Rp 0</span></div>
+                            <div class="pv-tline" style="font-weight:600;opacity:0.75;"><span id="pv_dp2_lbl">Pelunasan</span><span id="pv_dp2_val">Rp 0</span></div>
                         </div>
                     </div>
                 </div>
@@ -494,12 +494,13 @@ function setPayMode(mode, btn) {
 }
 
 function pickCustomerSource(sel) {
-    if (!sel.value) return;
-    const [type, id, name, email] = sel.value.split('|');
+    if (!sel || !sel.value) return;
+    const [type, id] = sel.value.split('|');
+    const opt = sel.options[sel.selectedIndex];
+    const name = opt ? (opt.getAttribute('data-name') || opt.textContent || '').trim() : '';
     document.getElementById('ie_ref_type').value = type || '';
     document.getElementById('ie_ref_id').value = id || '';
     if (name) document.getElementById('ie_client_name').value = name;
-    if (email) document.getElementById('ie_email').value = email;
     renderPreview();
 }
 
@@ -674,6 +675,14 @@ function renderPreview() {
 document.getElementById('invEditorForm').addEventListener('submit', function() {
     document.getElementById('ie_items_json').value = JSON.stringify(ieItems);
 });
+
+(function initCustomerPrefill() {
+    const src = document.getElementById('ie_pick_source');
+    const cn  = document.getElementById('ie_client_name');
+    if (src && src.value && cn && !cn.value.trim()) {
+        pickCustomerSource(src);
+    }
+})();
 
 renderItemsEditor();
 </script>

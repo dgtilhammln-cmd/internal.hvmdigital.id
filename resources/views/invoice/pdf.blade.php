@@ -187,7 +187,7 @@ body.theme-light .theme-opt.active { background:#111318; color:#fff; }
                 <div class="dark-inv-party-label">From</div>
                 <div class="dark-inv-party-name">HVM Digital</div>
                 @if($invoice->hvm_npwp)
-                    <div class="dark-inv-party-info inv-accent-green" style="margin-top:2px;color:#a1ff5a;font-weight:600;">NPWP: {{ $invoice->hvm_npwp }}</div>
+                    <div class="dark-inv-party-info" style="margin-top:2px;font-weight:600;">NPWP: {{ $invoice->hvm_npwp }}</div>
                 @endif
                 <div class="dark-inv-party-info">{{ $invoice->email ?: 'bisnis@hvmdigital.id' }}<br>{{ $invoice->contact ?: '0851-6261-2373' }}</div>
             </div>
@@ -249,13 +249,13 @@ body.theme-light .theme-opt.active { background:#111318; color:#fff; }
             <div class="dark-inv-totals-box">
                 <div class="dark-inv-totals-line"><span>Subtotal</span><span>Rp {{ number_format($sub, 0, ',', '.') }}</span></div>
                 @if($ppnPct > 0)
-                    <div class="dark-inv-totals-line {{ $invoice->ppn_bearer === 'client' ? 'inv-accent-green' : 'inv-accent-red' }}" style="color:{{ $invoice->ppn_bearer === 'client' ? '#a1ff5a' : '#ff8888' }};">
+                    <div class="dark-inv-totals-line">
                         <span>PPN ({{ $ppnPct }}%)</span>
                         <span>{{ $invoice->ppn_bearer === 'client' ? '+' : '-' }} Rp {{ number_format($ppnVal, 0, ',', '.') }}</span>
                     </div>
                 @endif
                 @if($pphPct > 0)
-                    <div class="dark-inv-totals-line {{ $invoice->pph_bearer === 'client' ? 'inv-accent-green' : 'inv-accent-red' }}" style="color:{{ $invoice->pph_bearer === 'client' ? '#a1ff5a' : '#ff8888' }};">
+                    <div class="dark-inv-totals-line">
                         <span>PPh ({{ $pphPct }}%)</span>
                         <span>{{ $invoice->pph_bearer === 'client' ? '+' : '-' }} Rp {{ number_format($pphVal, 0, ',', '.') }}</span>
                     </div>
@@ -264,8 +264,8 @@ body.theme-light .theme-opt.active { background:#111318; color:#fff; }
                 <div class="dark-inv-totals-grand"><span>Total</span><span>Rp {{ number_format((float) $invoice->total, 0, ',', '.') }}</span></div>
                 @if($invoice->pay_type === 'DP')
                     <div class="inv-dp-divider" style="margin-top:8px;padding-top:8px;border-top:1px dashed rgba(255,255,255,0.15);">
-                        <div class="dark-inv-totals-line inv-dp1-line" style="color:#4efdc4;font-weight:600;"><span>DP 1 ({{ $dpPct }}%)</span><span>Rp {{ number_format($dp1Val, 0, ',', '.') }}</span></div>
-                        <div class="dark-inv-totals-line inv-dp2-line" style="color:#ffb84d;font-weight:600;"><span>Pelunasan ({{ $dp2Pct }}%)</span><span>Rp {{ number_format($dp2Val, 0, ',', '.') }}</span></div>
+                        <div class="dark-inv-totals-line" style="font-weight:700;"><span>DP 1 ({{ $dpPct }}%)</span><span>Rp {{ number_format($dp1Val, 0, ',', '.') }}</span></div>
+                        <div class="dark-inv-totals-line" style="font-weight:600;"><span>Pelunasan ({{ $dp2Pct }}%)</span><span>Rp {{ number_format($dp2Val, 0, ',', '.') }}</span></div>
                     </div>
                 @endif
             </div>
@@ -274,7 +274,7 @@ body.theme-light .theme-opt.active { background:#111318; color:#fff; }
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap;">
             <div style="flex:1;min-width:220px;">
                 <div class="dark-inv-payment-label">PAYMENT DETAILS</div>
-                <div class="dark-inv-payment-line">Jenis Pembayaran: <strong class="inv-pay-val {{ $invoice->pay_type === 'DP' ? 'is-dp' : '' }}" style="color:{{ $invoice->pay_type === 'DP' ? '#4efdc4' : '#fff' }};">{{ $payTypeLabel }}</strong></div>
+                <div class="dark-inv-payment-line">Jenis Pembayaran: <strong class="inv-pay-val" style="color:#fff;">{{ $payTypeLabel }}</strong></div>
                 <div class="dark-inv-payment-line">Payment Method: Bank Transfer</div>
                 <div class="dark-inv-payment-line">Bank: {{ $invoice->bank ?: '-' }}</div>
                 <div class="dark-inv-payment-line">Account: {{ $invoice->rekening ?: '-' }}</div>
@@ -289,7 +289,7 @@ body.theme-light .theme-opt.active { background:#111318; color:#fff; }
             <div style="text-align:right;flex-shrink:0;">
                 <img class="inv-qr-img" src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=https%3A%2F%2Fwa.me%2F6285179982373%3Ftext%3D{{ $waText }}" style="width:90px;height:90px;border-radius:4px;border:3px solid #fff;background:#fff;margin-bottom:8px;display:inline-block;" alt="QR">
                 <div class="inv-sig-meta" style="font-size:0.72rem;color:#ccc;line-height:1.4;">
-                    <div class="inv-sig-name" style="color:#fff;">{{ $invoice->sig_name ?: 'HIVIA' }} | <span class="inv-accent-green" style="color:#a1ff5a;">{{ $invoice->sig_role ?: 'Public Relations' }}</span></div>
+                    <div class="inv-sig-name" style="color:#fff;">{{ $invoice->sig_name ?: 'HIVIA' }} | <span style="opacity:0.75;">{{ $invoice->sig_role ?: 'Public Relations' }}</span></div>
                     <div style="font-size:0.68rem;margin-top:2px;">{{ $invoice->contact ?: '0851-6261-2373' }} | {{ $invoice->email ?: 'bisnis@hvmdigital.id' }}</div>
                 </div>
             </div>
