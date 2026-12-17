@@ -20,17 +20,29 @@ class ProspectController extends Controller
         $tier       = trim((string) $request->query('tier', ''));
         $teamFilter = trim((string) $request->query('team', ''));
 
-        $ownOnly = Team::isOwnProspectsOnly($request);
-        $actorName = (string) $request->session()->get('admin', '');
+        $isSuper         = $request->session()->get('role') === 'super_admin';
+        $actorName       = (string) $request->session()->get('admin', '');
+        $actorTeamId     = (string) $request->session()->get('team_id', '');
         $hiddenCompanies = Team::hiddenClientCompaniesForSession($request);
 
-        $q = Prospect::query();
-        if ($ownOnly) {
-            $q->where('pic_team', $actorName);
-        }
-        if (!empty($hiddenCompanies)) {
-            $q->whereNotIn('company_name', $hiddenCompanies);
-        }
+        $applyVis = function ($query) use ($isSuper, $actorName, $actorTeamId, $hiddenCompanies) {
+            if ($isSuper) return $query;
+            if (!empty($hiddenCompanies)) {
+                $query->whereNotIn('company_name', $hiddenCompanies);
+            }
+            $query->where(function ($sub) use ($actorName, $actorTeamId) {
+                $sub->where('is_private', false);
+                if ($actorName !== '') {
+                    $sub->orWhere('pic_team', $actorName);
+                }
+                if ($actorTeamId !== '') {
+                    $sub->orWhere('visible_to_teams', 'like', '%"' . $actorTeamId . '"%');
+                }
+            });
+            return $query;
+        };
+
+        $q = $applyVis(Prospect::query());
         if ($search !== '') {
             $q->where(function ($sub) use ($search) {
                 $sub->where('company_name', 'like', "%$search%")
@@ -45,13 +57,7 @@ class ProspectController extends Controller
 
         $prospects = $q->orderByDesc('updated_at')->get();
 
-        $baseStats = Prospect::query();
-        if ($ownOnly) {
-            $baseStats->where('pic_team', $actorName);
-        }
-        if (!empty($hiddenCompanies)) {
-            $baseStats->whereNotIn('company_name', $hiddenCompanies);
-        }
+        $baseStats = $applyVis(Prospect::query());
         $totalProspects = (clone $baseStats)->count();
         $negotiating    = (clone $baseStats)->whereIn('status', ['Follow Up', 'Negotiation'])->count();
         $deals          = (clone $baseStats)->where('status', 'Deal')->count();
@@ -67,10 +73,14 @@ class ProspectController extends Controller
             }
         }
 
+        $restrictedTeams = $isSuper
+            ? Team::where('client_access_scope', 'selected')->where('role', '!=', 'super_admin')->orderBy('name')->get(['team_id', 'name'])
+            : collect();
+
         return view('prospects.index', compact(
             'prospects', 'search', 'status', 'tier', 'teamFilter',
             'totalProspects', 'negotiating', 'deals', 'synced',
-            'teams', 'teamPhotos'
+            'teams', 'teamPhotos', 'isSuper', 'restrictedTeams'
         ));
     }
 
@@ -80,7 +90,11 @@ class ProspectController extends Controller
         if (!$this->canAccessProspect($request, $prospect)) {
             abort(403, 'Anda tidak memiliki akses ke prospek ini.');
         }
+        $isSuper = $request->session()->get('role') === 'super_admin';
         $teams = Team::orderBy('name')->pluck('name')->all();
+        $restrictedTeams = $isSuper
+            ? Team::where('client_access_scope', 'selected')->where('role', '!=', 'super_admin')->orderBy('name')->get(['team_id', 'name'])
+            : collect();
         $picName = trim((string) ($prospect->pic_team ?? ''));
         $photo = $picName !== '' ? Team::where('name', $picName)->value('photo') : null;
         $picTeamPhoto = $photo
@@ -99,20 +113,27 @@ class ProspectController extends Controller
                 ->get();
         }
 
-        return view('prospects.detail', compact('prospect', 'teams', 'picTeamPhoto', 'meetings'));
+        return view('prospects.detail', compact('prospect', 'teams', 'picTeamPhoto', 'meetings', 'isSuper', 'restrictedTeams'));
     }
 
     public function store(Request $request): RedirectResponse
     {
+        $isSuper = $request->session()->get('role') === 'super_admin';
         $picTeam = trim((string) $request->input('pic_team', '')) ?: null;
-        if (Team::isOwnProspectsOnly($request)) {
-            $picTeam = (string) $request->session()->get('admin', '');
+        if (!$isSuper && $picTeam === null) {
+            $picTeam = (string) $request->session()->get('admin', '') ?: null;
         }
+        $visibleTeams = $isSuper
+            ? array_values(array_unique(array_filter(array_map('strval', (array) $request->input('visible_to_teams', [])))))
+            : [];
+
         Prospect::create([
-            'company_name' => trim((string) $request->input('company_name')),
-            'pic'          => trim((string) $request->input('pic', '')),
-            'jabatan'      => trim((string) $request->input('jabatan', '')),
-            'pic_team'     => $picTeam,
+            'company_name'     => trim((string) $request->input('company_name')),
+            'pic'              => trim((string) $request->input('pic', '')),
+            'jabatan'          => trim((string) $request->input('jabatan', '')),
+            'pic_team'         => $picTeam,
+            'is_private'       => $isSuper ? true : false,
+            'visible_to_teams' => $visibleTeams,
             'wa'           => trim((string) $request->input('wa', '')),
             'alamat'       => trim((string) $request->input('alamat', '')),
             'domain'       => trim((string) $request->input('domain', '')),
@@ -142,7 +163,7 @@ class ProspectController extends Controller
         if (!$this->canAccessProspect($request, $prospect)) {
             abort(403, 'Anda tidak memiliki akses ke prospek ini.');
         }
-        $prospect->update([
+        $updData = [
             'company_name' => trim((string) $request->input('company_name')),
             'pic'          => trim((string) $request->input('pic', '')),
             'jabatan'      => trim((string) $request->input('jabatan', '')),
@@ -155,7 +176,17 @@ class ProspectController extends Controller
             'tier'         => $request->input('tier', 'UMKM'),
             'status'       => $request->input('status', 'Prospecting'),
             'deal_status'  => $request->input('deal_status') ?: null,
-        ]);
+        ];
+        if ($request->session()->get('role') === 'super_admin' && $request->boolean('visible_teams_submitted')) {
+            $grantIds = array_values(array_unique(array_filter(array_map('strval', (array) $request->input('visible_to_teams', [])))));
+            $updData['visible_to_teams'] = $grantIds;
+            $updData['is_private'] = true;
+            $linkedClient = Client::where('company_name', $updData['company_name'])->first();
+            if ($linkedClient) {
+                $this->syncTeamsAllowedClient((string) $linkedClient->client_id, $grantIds);
+            }
+        }
+        $prospect->update($updData);
 
         if ($request->input('redirect_to') === 'detail') {
             return redirect()->route('prospects.detail', $id)->with('popup', 'Data prospek berhasil diperbarui!');
@@ -190,6 +221,15 @@ class ProspectController extends Controller
             ]);
 
             $prospect->update(['status' => 'Deal', 'deal_status' => 'Deal', 'is_synced' => true]);
+
+            // Sync visibility from Prospect to newly created Client
+            $grantIds = is_array($prospect->visible_to_teams) ? array_map('strval', $prospect->visible_to_teams) : [];
+            if ($prospect->is_private === false) {
+                $grantIds = Team::where('client_access_scope', 'selected')->where('role', '!=', 'super_admin')->pluck('team_id')->map('strval')->all();
+            }
+            if (!empty($grantIds)) {
+                $this->syncTeamsAllowedClient($newId, $grantIds);
+            }
         }
 
         return redirect()->route('prospects.index')->with('popup', "Prospek '{$prospect->company_name}' disinkronkan ke Clients!");
@@ -265,13 +305,36 @@ class ProspectController extends Controller
 
     private function canAccessProspect(Request $request, Prospect $prospect): bool
     {
-        if (Team::isOwnProspectsOnly($request) && $prospect->pic_team !== (string) $request->session()->get('admin', '')) {
-            return false;
+        if ($request->session()->get('role') === 'super_admin') {
+            return true;
         }
         $hiddenCompanies = Team::hiddenClientCompaniesForSession($request);
         if (!empty($hiddenCompanies) && in_array((string) $prospect->company_name, $hiddenCompanies, true)) {
             return false;
         }
-        return true;
+        if ($prospect->is_private === false) {
+            return true;
+        }
+        $actorName = (string) $request->session()->get('admin', '');
+        if ($actorName !== '' && $prospect->pic_team === $actorName) {
+            return true;
+        }
+        $actorTeamId = (string) $request->session()->get('team_id', '');
+        $vis = is_array($prospect->visible_to_teams) ? array_map('strval', $prospect->visible_to_teams) : [];
+        return $actorTeamId !== '' && in_array($actorTeamId, $vis, true);
+    }
+
+    private function syncTeamsAllowedClient(string $clientId, array $grantTeamIds): void
+    {
+        $restricted = Team::where('client_access_scope', 'selected')->where('role', '!=', 'super_admin')->get();
+        foreach ($restricted as $rt) {
+            $cur = is_array($rt->allowed_clients) ? array_map('strval', $rt->allowed_clients) : [];
+            if (in_array((string) $rt->team_id, $grantTeamIds, true)) {
+                if (!in_array($clientId, $cur, true)) $cur[] = $clientId;
+            } else {
+                $cur = array_values(array_filter($cur, fn($cid) => $cid !== $clientId));
+            }
+            $rt->update(['allowed_clients' => array_values(array_unique($cur))]);
+        }
     }
 }

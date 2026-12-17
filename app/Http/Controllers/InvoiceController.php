@@ -78,6 +78,38 @@ class InvoiceController extends Controller
         ));
     }
 
+    public function create(Request $request): View
+    {
+        return $this->editorView($request, null);
+    }
+
+    public function edit(Request $request, string $id): View
+    {
+        $invoice = Invoice::findOrFail($id);
+        if (!Team::canAccessInvoice($request, $invoice)) {
+            abort(403, 'Anda tidak memiliki akses ke invoice ini.');
+        }
+        return $this->editorView($request, $invoice);
+    }
+
+    private function editorView(Request $request, ?Invoice $invoice): View
+    {
+        $allowedIds = Team::allowedClientIdsForSession($request);
+        $clientsQ = Client::orderBy('company_name');
+        if ($allowedIds !== null) {
+            empty($allowedIds) ? $clientsQ->whereRaw('1 = 0') : $clientsQ->whereIn('client_id', $allowedIds);
+        }
+        $clients   = $clientsQ->get(['client_id', 'company_name', 'email']);
+        $prospects = Team::isOwnProspectsOnly($request)
+            ? Prospect::where('pic_team', (string) $request->session()->get('admin', ''))->orderBy('company_name')->get(['id', 'company_name'])
+            : Prospect::orderBy('company_name')->get(['id', 'company_name']);
+        $banks     = BankAccount::orderBy('id')->get();
+        $nextNo    = $this->generateNextNo(date('Y-m-d'));
+        $items     = $invoice ? (json_decode((string) ($invoice->items_json ?? '[]'), true) ?: []) : [];
+
+        return view('invoice.editor', compact('invoice', 'clients', 'prospects', 'banks', 'nextNo', 'items'));
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $invDate = $request->input('inv_date') ?: date('Y-m-d');

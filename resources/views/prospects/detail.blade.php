@@ -245,6 +245,23 @@
             <div class="pd-kv-val pd-view-only">{{ $prospect->catatan ?: '-' }}</div>
             <textarea class="pd-inp pd-edit-only" name="catatan" rows="2" placeholder="Catatan prospek...">{{ $prospect->catatan }}</textarea>
         </div>
+        @if(!empty($isSuper) && isset($restrictedTeams) && $restrictedTeams->count())
+            <div class="pd-kv pd-edit-only" style="margin-top:10px;">
+                <input type="hidden" name="visible_teams_submitted" value="1">
+                <div class="pd-kv-head">
+                    <div class="pd-kv-lbl"><svg class="pd-kv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> Tampilkan Prospek Ini ke Akun Terbatas (BD)</div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+                    @php $curVis = is_array($prospect->visible_to_teams) ? array_map('strval', $prospect->visible_to_teams) : []; @endphp
+                    @foreach($restrictedTeams as $rt)
+                        <label style="display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid var(--card-border);background:var(--card-bg);font-size:0.74rem;font-weight:600;cursor:pointer;">
+                            <input type="checkbox" name="visible_to_teams[]" value="{{ $rt->team_id }}" {{ in_array((string) $rt->team_id, $curVis, true) ? 'checked' : '' }} style="accent-color:#b8f83b;">
+                            <span>{{ $rt->name }}</span>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
+        @endif
     </div>
 </div>
 </form>

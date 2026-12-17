@@ -292,6 +292,19 @@ html[data-theme="light"] .team-dd-opt.active { background:#ecfccb; color:#365314
                         @endforeach
                     </select>
                 </div>
+                @if(!empty($isSuper) && isset($restrictedTeams) && $restrictedTeams->count())
+                    <div class="f-grp full">
+                        <label>Tampilkan ke Akun Terbatas (BD) &mdash; Kosong = Privat Super Admin</label>
+                        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                            @foreach($restrictedTeams as $rt)
+                                <label style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid var(--card-border);background:var(--pill-bg);font-size:0.72rem;font-weight:600;cursor:pointer;text-transform:none;">
+                                    <input type="checkbox" name="visible_to_teams[]" value="{{ $rt->team_id }}" style="accent-color:#b8f83b;">
+                                    <span>{{ $rt->name }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
                 <div class="f-grp full"><label>Link Pitch Deck</label><input type="text" name="link_deck" id="pm_deck" class="f-inp"></div>
                 <div class="f-grp full"><label>Alamat</label><input type="text" name="alamat" id="pm_alamat" class="f-inp"></div>
                 <div class="f-grp full"><label>Catatan</label><textarea name="catatan" id="pm_catatan" class="f-inp" rows="2"></textarea></div>

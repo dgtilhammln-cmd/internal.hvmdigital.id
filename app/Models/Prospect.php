@@ -9,11 +9,14 @@ class Prospect extends Model
     protected $table = 'prospects';
 
     protected $fillable = [
-        'company_name', 'pic', 'jabatan', 'pic_team', 'wa', 'alamat', 'domain',
-        'link_deck', 'catatan', 'tier', 'status', 'is_synced', 'deal_status',
+        'company_name', 'pic', 'jabatan', 'pic_team', 'is_private', 'visible_to_teams',
+        'wa', 'alamat', 'domain', 'link_deck', 'catatan', 'tier', 'status',
+        'is_synced', 'deal_status',
     ];
 
     protected $casts = [
-        'is_synced' => 'boolean',
+        'is_synced'        => 'boolean',
+        'is_private'       => 'boolean',
+        'visible_to_teams' => 'array',
     ];
 }

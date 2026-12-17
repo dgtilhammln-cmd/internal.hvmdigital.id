@@ -358,8 +358,8 @@
             <a href="{{ route('invoice.export') }}" class="btn-sec"><i class="fa-solid fa-download"></i> Export CSV</a>
             <button type="button" class="btn-sec" onclick="document.getElementById('bankModal').classList.add('active')"><i
                     class="fa-solid fa-building-columns"></i> Rekening PT</button>
-            <button type="button" class="btn-prim" onclick="openInvModal()"><i class="fa-solid fa-plus"></i> Buat
-                Invoice</button>
+            <a href="{{ route('invoice.create') }}" class="btn-prim" style="text-decoration:none;"><i class="fa-solid fa-plus"></i> Buat
+                Invoice</a>
         </div>
     </div>
 
@@ -463,8 +463,8 @@
                             <td style="white-space:nowrap;">
                                 <a href="{{ route('invoice.pdf', $inv->id) }}" target="_blank" class="c-btn"
                                     title="Lihat Invoice / PDF"><i class="fa-solid fa-eye"></i> Lihat</a>
-                                <button type="button" class="c-btn" onclick='editInvoice(@json($inv))' title="Edit"><i
-                                        class="fa-solid fa-pen"></i></button>
+                                <a href="{{ route('invoice.edit', $inv->id) }}" class="c-btn" title="Edit"><i
+                                        class="fa-solid fa-pen"></i></a>
                                 <form method="POST" action="{{ route('invoice.duplicate', $inv->id) }}" style="display:inline;">
                                     @csrf
                                     <input type="hidden" name="mode" value="copy">

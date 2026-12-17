@@ -130,6 +130,8 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
     // Invoice
     Route::middleware(['page.access:invoice'])->group(function () {
         Route::get('/invoice', [InvoiceController::class, 'index'])->name('invoice.index');
+        Route::get('/invoice/create', [InvoiceController::class, 'create'])->name('invoice.create');
+        Route::get('/invoice/{id}/edit', [InvoiceController::class, 'edit'])->name('invoice.edit');
         Route::get('/invoice/export', [InvoiceController::class, 'export'])->name('invoice.export');
         Route::post('/invoice', [InvoiceController::class, 'store'])->name('invoice.store');
         Route::post('/invoice/{id}/status', [InvoiceController::class, 'updateStatus'])->name('invoice.status');
