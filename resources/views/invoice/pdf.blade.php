@@ -158,14 +158,14 @@ body.theme-light .theme-opt.active { background:#111318; color:#fff; }
 .inv-methods-logos { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .inv-bank-chip {
     background:#ffffff; border:1px solid #e2e8f0; border-radius:7px;
-    padding:5px 8px; width:68px; height:28px; display:inline-flex; align-items:center; justify-content:center;
+    padding:3px 7px; width:68px; height:28px; display:inline-flex; align-items:center; justify-content:center;
     overflow:hidden; flex-shrink:0;
 }
 .inv-bank-chip img { max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; display:block; }
 .inv-qris-chip {
     background:#ffffff; border:1px solid #e2e8f0; border-radius:7px;
-    padding:5px 8px; width:68px; height:28px; display:inline-flex; align-items:center; justify-content:center; gap:4px;
-    font-size:0.62rem; font-weight:900; color:#0f172a; letter-spacing:0.5px; flex-shrink:0;
+    padding:3px 7px; width:68px; height:28px; display:inline-flex; align-items:center; justify-content:center; gap:4px;
+    font-size:0.64rem; font-weight:900; color:#0f172a; letter-spacing:0.5px; flex-shrink:0;
 }
 </style>
 </head>
@@ -343,10 +343,21 @@ body.theme-light .theme-opt.active { background:#111318; color:#fff; }
         </div>
 
         @if(!empty($invoice->payment_link_url) && $invoice->status !== 'Lunas')
+            @php
+                $mtFeeCfg = app(\App\Services\MidtransPaymentLinkService::class)->getConfig();
+                $feeType = $mtFeeCfg['admin_fee_type'] ?? 'none';
+                $feeVal  = (float) ($mtFeeCfg['admin_fee_value'] ?? 0);
+                $feeNote = '';
+                if ($feeType === 'flat' && $feeVal > 0) {
+                    $feeNote = ' (biaya admin Rp ' . number_format($feeVal, 0, ',', '.') . ' ditanggung pembayar)';
+                } elseif ($feeType === 'percent' && $feeVal > 0) {
+                    $feeNote = ' (biaya admin ' . rtrim(rtrim(number_format($feeVal, 2, '.', ''), '0'), '.') . '% ditanggung pembayar)';
+                }
+            @endphp
             <div class="inv-instant-box">
                 <div>
                     <div class="dark-inv-payment-label" style="margin-bottom:3px;">PEMBAYARAN INSTAN (VA / QRIS / E-WALLET)</div>
-                    <div class="dark-inv-payment-line" style="margin-bottom:0;font-size:0.7rem;">Klik tombol atau scan QR untuk menyelesaikan pembayaran secara instan:</div>
+                    <div class="dark-inv-payment-line" style="margin-bottom:0;font-size:0.7rem;">Klik tombol atau scan QR untuk menyelesaikan pembayaran secara instan{{ $feeNote }}:</div>
                 </div>
                 <a id="btnPayNowPdf" href="{{ $invoice->payment_link_url }}" target="_blank" rel="noopener" class="inv-pay-btn">
                     <i class="fa-solid fa-bolt"></i> Bayar Sekarang

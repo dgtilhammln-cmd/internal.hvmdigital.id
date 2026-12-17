@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\Client;
 use App\Models\Invoice;
+use App\Models\Prospect;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +20,8 @@ class MidtransPaymentLinkService
                 'midtrans_server_key',
                 'midtrans_client_key',
                 'midtrans_finish_url',
+                'midtrans_admin_fee_type',
+                'midtrans_admin_fee_value',
             ])
             ->pluck('setting_value', 'setting_key')
             ->toArray();
@@ -38,12 +42,18 @@ class MidtransPaymentLinkService
         $defaultFinish = 'https://wa.me/6285179982373?text=Halo%20HVM%20Digital%2C%20pembayaran%20invoice%20saya%20sudah%20berhasil.';
         $finishUrl = trim((string) ($rows['midtrans_finish_url'] ?? $defaultFinish)) ?: $defaultFinish;
 
+        $rawFeeType = (string) ($rows['midtrans_admin_fee_type'] ?? 'none');
+        $feeType = in_array($rawFeeType, ['none', 'flat', 'percent'], true) ? $rawFeeType : 'none';
+        $feeVal = max(0.0, (float) ($rows['midtrans_admin_fee_value'] ?? 0));
+
         return [
-            'is_production' => $isProd,
-            'server_key'    => $serverKey,
-            'client_key'    => $clientKey,
-            'finish_url'    => $finishUrl,
-            'api_base'      => $isProd ? 'https://api.midtrans.com' : 'https://api.sandbox.midtrans.com',
+            'is_production'   => $isProd,
+            'server_key'      => $serverKey,
+            'client_key'      => $clientKey,
+            'finish_url'      => $finishUrl,
+            'admin_fee_type'  => $feeType,
+            'admin_fee_value' => $feeVal,
+            'api_base'        => $isProd ? 'https://api.midtrans.com' : 'https://api.sandbox.midtrans.com',
         ];
     }
 
@@ -85,14 +95,22 @@ class MidtransPaymentLinkService
 
         $total = (float) $invoice->total;
         if ($invoice->pay_type === 'DP' && $invoice->dp1_pct > 0 && $invoice->dp1_pct < 100) {
-            $grossAmount = (int) round($total * ((int) $invoice->dp1_pct / 100));
+            $baseAmount = (int) round($total * ((int) $invoice->dp1_pct / 100));
         } else {
-            $grossAmount = (int) round($total);
+            $baseAmount = (int) round($total);
         }
 
-        if ($grossAmount <= 0) {
+        if ($baseAmount <= 0) {
             return ['ok' => false, 'message' => 'Nominal tagihan harus lebih dari 0 untuk membuat Payment Link.'];
         }
+
+        $adminFee = 0;
+        if ($cfg['admin_fee_type'] === 'flat' && $cfg['admin_fee_value'] > 0) {
+            $adminFee = (int) round($cfg['admin_fee_value']);
+        } elseif ($cfg['admin_fee_type'] === 'percent' && $cfg['admin_fee_value'] > 0) {
+            $adminFee = (int) round($baseAmount * ($cfg['admin_fee_value'] / 100));
+        }
+        $grossAmount = $baseAmount + $adminFee;
 
         $cleanNo = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $invoice->inv_no);
         $orderId = substr('HVM-' . $cleanNo . '-' . substr(uniqid(), -5), 0, 48);
@@ -108,24 +126,63 @@ class MidtransPaymentLinkService
         $svcLabel = trim((string) ($invoice->service_label ?: 'Layanan Digital HVM'));
         $payLabel = $invoice->pay_type === 'DP' ? " (DP {$invoice->dp1_pct}%)" : '';
 
+        $clientEmail = '';
+        $clientPhone = '';
+        if ($invoice->client_ref_type === 'client' && !empty($invoice->client_ref_id)) {
+            $cl = Client::where('client_id', $invoice->client_ref_id)->first();
+            if ($cl) {
+                $clientEmail = trim((string) ($cl->email ?? ''));
+                $clientPhone = trim((string) ($cl->whatsapp ?: ($cl->phone ?? '')));
+            }
+        } elseif ($invoice->client_ref_type === 'prospect' && !empty($invoice->client_ref_id)) {
+            $pr = Prospect::find($invoice->client_ref_id);
+            if ($pr) {
+                $clientPhone = trim((string) ($pr->wa ?? ''));
+            }
+        }
+        if ($clientEmail === '' && $clientPhone === '' && !empty($invoice->client_name)) {
+            $cl = Client::where('company_name', $invoice->client_name)->first();
+            if ($cl) {
+                $clientEmail = trim((string) ($cl->email ?? ''));
+                $clientPhone = trim((string) ($cl->whatsapp ?: ($cl->phone ?? '')));
+            }
+        }
+
+        $customerDetails = [
+            'first_name' => mb_substr((string) ($invoice->client_name ?: 'Client HVM'), 0, 50),
+        ];
+        if ($clientEmail !== '' && filter_var($clientEmail, FILTER_VALIDATE_EMAIL)) {
+            $customerDetails['email'] = $clientEmail;
+        }
+        $cleanPhone = preg_replace('/[^0-9+]/', '', $clientPhone);
+        if ($cleanPhone !== '') {
+            $customerDetails['phone'] = $cleanPhone;
+        }
+
+        $itemDetails = [
+            [
+                'id'       => substr((string) $invoice->id, 0, 40),
+                'name'     => mb_substr($svcLabel . $payLabel . ' - ' . $invoice->inv_no, 0, 50),
+                'price'    => $baseAmount,
+                'quantity' => 1,
+            ],
+        ];
+        if ($adminFee > 0) {
+            $itemDetails[] = [
+                'id'       => 'admin-fee',
+                'name'     => 'Biaya Admin / Layanan Pembayaran',
+                'price'    => $adminFee,
+                'quantity' => 1,
+            ];
+        }
+
         $payload = [
             'transaction_details' => [
                 'order_id'     => $orderId,
                 'gross_amount' => $grossAmount,
             ],
-            'item_details' => [
-                [
-                    'id'       => substr((string) $invoice->id, 0, 40),
-                    'name'     => mb_substr($svcLabel . $payLabel . ' - ' . $invoice->inv_no, 0, 50),
-                    'price'    => $grossAmount,
-                    'quantity' => 1,
-                ],
-            ],
-            'customer_details' => [
-                'first_name' => mb_substr((string) ($invoice->client_name ?: 'Client HVM'), 0, 50),
-                'email'      => 'billing@hvmdigital.id',
-                'phone'      => preg_replace('/[^0-9+]/', '', (string) ($invoice->contact ?: '085162612373')) ?: '085162612373',
-            ],
+            'item_details'     => $itemDetails,
+            'customer_details' => $customerDetails,
             'usage_limit' => 1,
             'expiry'      => [
                 'start_time' => now()->format('Y-m-d H:i:s O'),

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\AiClientService;
+use App\Services\InvoiceMailService;
 use App\Services\MidtransPaymentLinkService;
 use App\Support\TotpService;
 use Illuminate\Http\JsonResponse;
@@ -25,7 +26,7 @@ class SettingsController extends Controller
         $activeTab = in_array($request->query('tab'), ['ai', 'internal', 'security'], true) ? $request->query('tab') : 'ai';
 
         $aiSettings = DB::table('ai_settings')->pluck('setting_value', 'setting_key')->toArray();
-        foreach (['midtrans_server_key', 'midtrans_client_key'] as $encKey) {
+        foreach (['midtrans_server_key', 'midtrans_client_key', 'smtp_password'] as $encKey) {
             if (!empty($aiSettings[$encKey])) {
                 try {
                     $aiSettings[$encKey] = Crypt::decryptString($aiSettings[$encKey]);
@@ -73,13 +74,24 @@ class SettingsController extends Controller
             'serper_api_key' => (string) $request->input('serper_api_key', ''),
             'ai_name'                => (string) $request->input('ai_name', 'Asisten HVM'),
             'ai_persona'             => (string) $request->input('ai_persona', ''),
-            'midtrans_is_production' => $request->input('midtrans_is_production') === '1' ? '1' : '0',
-            'midtrans_finish_url'    => trim((string) $request->input('midtrans_finish_url', '')) ?: 'https://wa.me/6285179982373?text=Halo%20HVM%20Digital%2C%20pembayaran%20invoice%20saya%20sudah%20berhasil.',
+            'midtrans_is_production'   => $request->input('midtrans_is_production') === '1' ? '1' : '0',
+            'midtrans_finish_url'      => trim((string) $request->input('midtrans_finish_url', '')) ?: 'https://wa.me/6285179982373?text=Halo%20HVM%20Digital%2C%20pembayaran%20invoice%20saya%20sudah%20berhasil.',
+            'midtrans_admin_fee_type'  => in_array($request->input('midtrans_admin_fee_type'), ['none', 'flat', 'percent'], true) ? $request->input('midtrans_admin_fee_type') : 'none',
+            'midtrans_admin_fee_value' => (string) max(0, (float) str_replace(',', '.', (string) $request->input('midtrans_admin_fee_value', '0'))),
+            'smtp_host'                => trim((string) $request->input('smtp_host', '')),
+            'smtp_port'                => (string) max(1, (int) $request->input('smtp_port', 587)),
+            'smtp_encryption'          => in_array($request->input('smtp_encryption'), ['tls', 'ssl', 'none'], true) ? $request->input('smtp_encryption') : 'tls',
+            'smtp_username'            => trim((string) $request->input('smtp_username', '')),
+            'smtp_from_address'        => trim((string) $request->input('smtp_from_address', 'bisnis@hvmdigital.id')) ?: 'bisnis@hvmdigital.id',
+            'smtp_from_name'           => trim((string) $request->input('smtp_from_name', 'HVM Digital')) ?: 'HVM Digital',
+            'smtp_admin_cc'            => trim((string) $request->input('smtp_admin_cc', '')),
         ];
         $mtServer = trim((string) $request->input('midtrans_server_key', ''));
         $mtClient = trim((string) $request->input('midtrans_client_key', ''));
+        $smtpPass = trim((string) $request->input('smtp_password', ''));
         $fields['midtrans_server_key'] = $mtServer !== '' ? Crypt::encryptString($mtServer) : '';
         $fields['midtrans_client_key'] = $mtClient !== '' ? Crypt::encryptString($mtClient) : '';
+        $fields['smtp_password']       = $smtpPass !== '' ? Crypt::encryptString($smtpPass) : '';
 
         if ($request->hasFile('ai_icon') && $request->file('ai_icon')->isValid()) {
             $ext = strtolower($request->file('ai_icon')->getClientOriginalExtension());
@@ -148,6 +160,23 @@ class SettingsController extends Controller
             $serverKey = $cfg['server_key'];
         }
         $res = $midtrans->testConnection($serverKey, $isProd);
+        return response()->json($res, $res['ok'] ? 200 : 422);
+    }
+
+    public function testSmtp(Request $request, InvoiceMailService $mailer): JsonResponse
+    {
+        $saved = $mailer->getConfig();
+        $cfg = [
+            'host'         => trim((string) $request->input('smtp_host', '')) ?: $saved['host'],
+            'port'         => (int) ($request->input('smtp_port') ?: $saved['port'] ?: 587),
+            'encryption'   => trim((string) $request->input('smtp_encryption', '')) ?: $saved['encryption'],
+            'username'     => trim((string) $request->input('smtp_username', '')) ?: $saved['username'],
+            'password'     => trim((string) $request->input('smtp_password', '')) ?: $saved['password'],
+            'from_address' => trim((string) $request->input('smtp_from_address', '')) ?: $saved['from_address'],
+            'from_name'    => trim((string) $request->input('smtp_from_name', '')) ?: $saved['from_name'],
+            'admin_cc'     => trim((string) $request->input('smtp_admin_cc', '')) ?: $saved['admin_cc'],
+        ];
+        $res = $mailer->testConnection($cfg, $cfg['admin_cc'] ?: $cfg['from_address']);
         return response()->json($res, $res['ok'] ? 200 : 422);
     }
 

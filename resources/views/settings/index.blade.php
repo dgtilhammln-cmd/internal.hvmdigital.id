@@ -154,6 +154,58 @@ input[type="file"].f-inp { padding:8px 10px; font-size:0.76rem; }
                     </div>
                 </div>
             </div>
+            <div class="s-grid-2">
+                <div class="f-grp">
+                    <label>Biaya Admin / MDR (Ditanggung Pembayar)</label>
+                    <select name="midtrans_admin_fee_type" class="f-inp">
+                        <option value="none" @selected(($aiSettings['midtrans_admin_fee_type'] ?? 'none') === 'none')>Tidak Ada (Rp 0)</option>
+                        <option value="flat" @selected(($aiSettings['midtrans_admin_fee_type'] ?? 'none') === 'flat')>Nominal Flat (Rp)</option>
+                        <option value="percent" @selected(($aiSettings['midtrans_admin_fee_type'] ?? 'none') === 'percent')>Persentase (%)</option>
+                    </select>
+                </div>
+                <div class="f-grp">
+                    <label>Nilai Biaya Admin (Rp atau %)</label>
+                    <input type="number" step="0.1" min="0" name="midtrans_admin_fee_value" class="f-inp" value="{{ $aiSettings['midtrans_admin_fee_value'] ?? '0' }}" placeholder="Contoh: 5000 atau 1.5">
+                </div>
+            </div>
+        </div>
+
+        <div style="margin:18px 0 12px;padding-top:14px;border-top:1px solid var(--divider);">
+            <div style="font-size:0.84rem;font-weight:800;color:var(--text);margin-bottom:4px;display:flex;align-items:center;gap:7px;">
+                <i class="fa-solid fa-envelope-circle-check" style="color:var(--lime-solid);"></i> SMTP Email Notifikasi Invoice Lunas (Encrypted)
+            </div>
+            <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:10px;">
+                Otomatis mengirim email bukti pembayaran &amp; status Invoice Lunas saat pembayaran berhasil.
+            </div>
+            <div class="s-grid-2">
+                <div class="f-grp"><label>SMTP Host</label><input type="text" name="smtp_host" id="smtpHostInput" class="f-inp" value="{{ $aiSettings['smtp_host'] ?? '' }}" placeholder="smtp.gmail.com / mail.hvmdigital.id"></div>
+                <div class="f-grp"><label>SMTP Port</label><input type="number" name="smtp_port" id="smtpPortInput" class="f-inp" value="{{ $aiSettings['smtp_port'] ?? '587' }}" placeholder="587"></div>
+            </div>
+            <div class="s-grid-2">
+                <div class="f-grp">
+                    <label>Enkripsi</label>
+                    <select name="smtp_encryption" id="smtpEncSelect" class="f-inp">
+                        <option value="tls" @selected(($aiSettings['smtp_encryption'] ?? 'tls') === 'tls')>TLS (Port 587)</option>
+                        <option value="ssl" @selected(($aiSettings['smtp_encryption'] ?? 'tls') === 'ssl')>SSL (Port 465)</option>
+                        <option value="none" @selected(($aiSettings['smtp_encryption'] ?? 'tls') === 'none')>None</option>
+                    </select>
+                </div>
+                <div class="f-grp"><label>SMTP Username</label><input type="text" name="smtp_username" id="smtpUserInput" class="f-inp" value="{{ $aiSettings['smtp_username'] ?? '' }}" placeholder="bisnis@hvmdigital.id"></div>
+            </div>
+            <div class="s-grid-2">
+                <div class="f-grp">
+                    <label>SMTP Password / App Password</label>
+                    <div style="position:relative;width:100%;">
+                        <input type="password" name="smtp_password" id="smtpPassInput" class="f-inp" style="padding-right:42px;" value="{{ $aiSettings['smtp_password'] ?? '' }}" placeholder="Password / App Password">
+                        <button type="button" onclick="toggleSecretField('smtpPassInput', this)" aria-label="Show/Hide Password" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.9rem;padding:4px;"><i class="fa-regular fa-eye"></i></button>
+                    </div>
+                </div>
+                <div class="f-grp"><label>From Email</label><input type="email" name="smtp_from_address" id="smtpFromAddrInput" class="f-inp" value="{{ $aiSettings['smtp_from_address'] ?? 'bisnis@hvmdigital.id' }}" placeholder="bisnis@hvmdigital.id"></div>
+            </div>
+            <div class="s-grid-2">
+                <div class="f-grp"><label>From Name</label><input type="text" name="smtp_from_name" id="smtpFromNameInput" class="f-inp" value="{{ $aiSettings['smtp_from_name'] ?? 'HVM Digital' }}" placeholder="HVM Digital"></div>
+                <div class="f-grp"><label>Admin CC Email (Opsional)</label><input type="email" name="smtp_admin_cc" id="smtpCcInput" class="f-inp" value="{{ $aiSettings['smtp_admin_cc'] ?? '' }}" placeholder="finance@hvmdigital.id"></div>
+            </div>
         </div>
 
         <div id="aiTestResult" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:12px;font-size:0.78rem;font-weight:700;"></div>
@@ -165,6 +217,9 @@ input[type="file"].f-inp { padding:8px 10px; font-size:0.76rem; }
             </button>
             <button type="button" id="btnTestMidtrans" onclick="testMidtransConnection()" style="padding:11px 18px;border-radius:999px;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text);font-weight:700;font-size:0.8rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
                 <i class="fa-solid fa-credit-card"></i> Test Midtrans
+            </button>
+            <button type="button" id="btnTestSmtp" onclick="testSmtpConnection()" style="padding:11px 18px;border-radius:999px;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text);font-weight:700;font-size:0.8rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+                <i class="fa-solid fa-paper-plane"></i> Test SMTP
             </button>
         </div>
     </form>
@@ -439,6 +494,53 @@ async function testMidtransConnection() {
     } finally {
         btn.disabled = false;
         btn.innerHTML = '<i class="fa-solid fa-credit-card"></i> Test Midtrans';
+    }
+}
+
+async function testSmtpConnection() {
+    const btn = document.getElementById('btnTestSmtp');
+    const resBox = document.getElementById('aiTestResult');
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengirim Test SMTP...';
+    resBox.style.display = 'none';
+    try {
+        const res = await fetch('{{ route("settings.smtp.test") }}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
+            body: JSON.stringify({
+                smtp_host: document.getElementById('smtpHostInput')?.value || '',
+                smtp_port: document.getElementById('smtpPortInput')?.value || '587',
+                smtp_encryption: document.getElementById('smtpEncSelect')?.value || 'tls',
+                smtp_username: document.getElementById('smtpUserInput')?.value || '',
+                smtp_password: document.getElementById('smtpPassInput')?.value || '',
+                smtp_from_address: document.getElementById('smtpFromAddrInput')?.value || '',
+                smtp_from_name: document.getElementById('smtpFromNameInput')?.value || '',
+                smtp_admin_cc: document.getElementById('smtpCcInput')?.value || ''
+            })
+        });
+        const d = await res.json();
+        resBox.style.display = 'block';
+        if (res.ok && d.ok) {
+            resBox.style.background = 'rgba(184,248,59,0.14)';
+            resBox.style.border = '1px solid rgba(184,248,59,0.35)';
+            resBox.style.color = '#b8f83b';
+            resBox.innerHTML = '<i class="fa-solid fa-circle-check"></i> ' + d.message;
+        } else {
+            resBox.style.background = 'rgba(248,113,113,0.14)';
+            resBox.style.border = '1px solid rgba(248,113,113,0.35)';
+            resBox.style.color = '#f87171';
+            resBox.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> ' + (d.message || 'Gagal terhubung ke SMTP');
+        }
+    } catch (e) {
+        resBox.style.display = 'block';
+        resBox.style.background = 'rgba(248,113,113,0.14)';
+        resBox.style.border = '1px solid rgba(248,113,113,0.35)';
+        resBox.style.color = '#f87171';
+        resBox.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> Koneksi ke server gagal.';
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Test SMTP';
     }
 }
 

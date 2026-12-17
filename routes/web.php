@@ -150,6 +150,7 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
         Route::post('/settings/ai', [SettingsController::class, 'saveAi'])->name('settings.ai.save');
         Route::post('/settings/ai/test', [SettingsController::class, 'testAi'])->name('settings.ai.test');
         Route::post('/settings/midtrans/test', [SettingsController::class, 'testMidtrans'])->name('settings.midtrans.test');
+        Route::post('/settings/smtp/test', [SettingsController::class, 'testSmtp'])->name('settings.smtp.test');
         Route::post('/settings/internal', [SettingsController::class, 'saveInternal'])->name('settings.internal.save');
         Route::post('/settings/security', [SettingsController::class, 'saveSecurity'])->name('settings.security.save');
         Route::post('/settings/2fa/setup', [SettingsController::class, 'setupTotp'])->name('settings.2fa.setup');

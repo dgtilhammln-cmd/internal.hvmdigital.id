@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Invoice;
+use App\Services\InvoiceMailService;
 use App\Services\MidtransPaymentLinkService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -59,6 +60,11 @@ class MidtransWebhookController extends Controller
                 'status'         => 'Lunas',
             ]);
             app(InvoiceController::class)->syncInvoiceToIncomePublic($invoice, date('Y-m-d'), $method);
+            try {
+                app(InvoiceMailService::class)->sendPaidNotification($invoice->fresh());
+            } catch (\Throwable $e) {
+                Log::warning('Invoice paid email notification failed: ' . $e->getMessage());
+            }
         } elseif ($txStatus === 'pending') {
             $invoice->update([
                 'payment_status' => 'pending',

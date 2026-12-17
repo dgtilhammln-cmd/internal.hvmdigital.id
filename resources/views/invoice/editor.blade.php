@@ -525,11 +525,11 @@
                     <div class="pv-plbl" style="margin-bottom:6px;">Metode Pembayaran yang Didukung</div>
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                         @foreach(['mandiri.webp' => 'Mandiri', 'bni.png' => 'BNI', 'bri.jpg' => 'BRI', 'permata.webp' => 'Permata', 'cimb.jpg' => 'CIMB', 'bsi.png' => 'BSI', 'gopay.webp' => 'GoPay'] as $fn => $alt)
-                            <span style="background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:4px 6px;width:56px;height:24px;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;">
+                            <span style="background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:2px 6px;width:56px;height:24px;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;">
                                 <img src="/uploads/bank_logos/{{ $fn }}" alt="{{ $alt }}" style="max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block;">
                             </span>
                         @endforeach
-                        <span style="background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:4px 6px;width:56px;height:24px;display:inline-flex;align-items:center;justify-content:center;gap:3px;font-size:0.55rem;font-weight:900;color:#0f172a;flex-shrink:0;">
+                        <span style="background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:2px 6px;width:56px;height:24px;display:inline-flex;align-items:center;justify-content:center;gap:3px;font-size:0.56rem;font-weight:900;color:#0f172a;flex-shrink:0;">
                             <i class="fa-solid fa-qrcode"></i> QRIS
                         </span>
                     </div>
