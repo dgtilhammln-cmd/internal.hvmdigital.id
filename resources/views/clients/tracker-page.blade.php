@@ -1060,36 +1060,68 @@
             renderWorkspace();
         }
 
-        function checkSerpRankings() {
+        async function checkSerpRankings() {
             const btn = document.getElementById('btnCheckSerp');
             const dom = (document.getElementById('tpTargetDomain')?.value || tpData.target_domain || tpClientWeb || '').trim();
             if (!dom) {
                 showTpToast('Isi Domain Target terlebih dahulu!', true);
                 return;
             }
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengecek...';
-            fetch(`/dashboard/clients/${encodeURIComponent(tpClientId)}/tracker/${encodeURIComponent(tpServiceId)}/check-serp`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': tpCsrf, 'Accept': 'application/json' },
-                body: JSON.stringify({ target_domain: dom, active_month: tpMonthIdx + 1, tracker_data: tpData })
-            })
-            .then(r => r.json())
-            .then(res => {
-                if (!res.ok) {
-                    showTpToast(res.message || 'Gagal cek ranking Serper.', true);
-                    return;
+            const activeIndices = (tpData.keywords || []).reduce((acc, kw, idx) => {
+                if ((kw.kw_status || 'Aktif') !== 'Non Aktif' && String(kw.keyword || '').trim() !== '') {
+                    acc.push(idx);
                 }
-                tpData = res.tracker_data || tpData;
-                if (Array.isArray(res.history)) tpHistory = res.history;
-                renderWorkspace();
-                showTpToast(`${res.checked || 0} keyword dicek (${res.found || 0} ditemukan di Top 100 Google)!`);
-            })
-            .catch(() => showTpToast('Gagal menghubungi server.', true))
-            .finally(() => {
+                return acc;
+            }, []);
+            if (!activeIndices.length) {
+                showTpToast('Tidak ada keyword aktif untuk dicek.', true);
+                return;
+            }
+
+            const chunkSize = 15;
+            const chunks = [];
+            for (let i = 0; i < activeIndices.length; i += chunkSize) {
+                chunks.push(activeIndices.slice(i, i + chunkSize));
+            }
+
+            btn.disabled = true;
+            let totalChecked = 0;
+            let totalFound = 0;
+            try {
+                for (let c = 0; c < chunks.length; c++) {
+                    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Mengecek ${totalChecked}/${activeIndices.length}...`;
+                    const isLast = c === chunks.length - 1;
+                    const r = await fetch(`/dashboard/clients/${encodeURIComponent(tpClientId)}/tracker/${encodeURIComponent(tpServiceId)}/check-serp`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': tpCsrf, 'Accept': 'application/json' },
+                        body: JSON.stringify({
+                            target_domain: dom,
+                            active_month: tpMonthIdx + 1,
+                            tracker_data: tpData,
+                            indices: chunks[c],
+                            skip_history: !isLast,
+                            total_checked: totalChecked + chunks[c].length,
+                            total_found: totalFound
+                        })
+                    });
+                    const res = await r.json().catch(() => ({}));
+                    if (!r.ok || !res.ok) {
+                        showTpToast(res.message || 'Gagal cek ranking Serper.', true);
+                        return;
+                    }
+                    totalChecked += (res.checked || 0);
+                    totalFound += (res.found || 0);
+                    tpData = res.tracker_data || tpData;
+                    if (Array.isArray(res.history)) tpHistory = res.history;
+                    renderWorkspace();
+                }
+                showTpToast(`${totalChecked} keyword dicek (${totalFound} ditemukan di Top 100 Google)!`);
+            } catch (e) {
+                showTpToast('Gagal menghubungi server.', true);
+            } finally {
                 const b = document.getElementById('btnCheckSerp');
                 if (b) { b.disabled = false; b.innerHTML = '<i class="fa-solid fa-magnifying-glass-chart" style="color:var(--lime-solid);"></i> Cek Ranking (Serper)'; }
-            });
+            }
         }
 
         function saveTrackerPage() {

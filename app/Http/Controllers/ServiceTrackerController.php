@@ -204,9 +204,11 @@ class ServiceTrackerController extends Controller
             $payload = $row && !empty($row->tracker_data) ? (json_decode($row->tracker_data, true) ?: []) : $this->defaultData($mode, $service);
         }
 
+        @set_time_limit(120);
         $targetDomain = trim((string) ($request->input('target_domain') ?: ($payload['target_domain'] ?? $client->link_website ?? '')));
         $activeMonth = max(1, (int) $request->input('active_month', 1));
-        $res = $serp->syncKeywords($payload, $targetDomain, $apiKey, $activeMonth);
+        $onlyIndices = is_array($request->input('indices')) ? array_map('intval', $request->input('indices')) : null;
+        $res = $serp->syncKeywords($payload, $targetDomain, $apiKey, $activeMonth, $onlyIndices);
         if (!$res['ok']) {
             return response()->json(['ok' => false, 'message' => $res['message']], 422);
         }
@@ -214,7 +216,13 @@ class ServiceTrackerController extends Controller
         $updatedData = $res['tracker_data'];
         $pct = $this->computeProgress($mode, $updatedData);
         $actor = (string) $request->session()->get('admin', 'Tim HVM');
-        $updatedData['history'] = $this->appendHistory($payload, $actor, "Auto-SERP Sync ({$res['checked']} keyword, {$res['found']} ditemukan)");
+        if (!$request->boolean('skip_history')) {
+            $histChecked = (int) ($request->input('total_checked') ?: $res['checked']);
+            $histFound = (int) ($request->input('total_found') ?: $res['found']);
+            $updatedData['history'] = $this->appendHistory($payload, $actor, "Auto-SERP Sync ({$histChecked} keyword, {$histFound} ditemukan)");
+        } else {
+            $updatedData['history'] = is_array($payload['history'] ?? null) ? $payload['history'] : [];
+        }
 
         DB::table('client_service_trackers')->updateOrInsert(
             ['client_id' => $clientId, 'service_id' => $serviceId],
