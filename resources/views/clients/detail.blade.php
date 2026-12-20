@@ -920,7 +920,7 @@
                                 <input type="hidden" name="svc_notes[]" value="{{ $s['notes'] ?? '' }}">
                             </div>
                         </div>
-                    @endforeach
+                    </div>
                 @endforeach
             </div>
         </div>
