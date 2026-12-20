@@ -1320,14 +1320,25 @@
                 <div class="cd-card">
                     <div class="cd-kv-grid" style="margin-bottom:14px;">
                         <div class="cd-kv">
-                            <div class="cd-kv-lbl">Total Semua Pembayaran</div>
-                            <div class="cd-kv-val" style="font-size:1.1rem;">Rp {{ number_format($total_all, 0, ',', '.') }}
+                            <div class="cd-kv-lbl">
+                                <svg class="cd-kv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                                Total Semua Pembayaran
                             </div>
+                            <div class="cd-kv-val" style="font-size:1.1rem;font-weight:700;">Rp {{ number_format($total_all, 0, ',', '.') }}</div>
                         </div>
                         <div class="cd-kv">
-                            <div class="cd-kv-lbl">Dalam Periode Kontrak</div>
-                            <div class="cd-kv-val" style="font-size:1.1rem;">Rp {{ number_format($period_total, 0, ',', '.') }}
+                            <div class="cd-kv-lbl">
+                                <svg class="cd-kv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                Dalam Periode Kontrak
                             </div>
+                            <div class="cd-kv-val" style="font-size:1.1rem;font-weight:700;">Rp {{ number_format($period_total, 0, ',', '.') }}</div>
+                        </div>
+                        <div class="cd-kv">
+                            <div class="cd-kv-lbl">
+                                <svg class="cd-kv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                                Total Transaksi
+                            </div>
+                            <div class="cd-kv-val" style="font-size:1.1rem;font-weight:700;">{{ count($history) }} Transaksi</div>
                         </div>
                     </div>
                     @if(count($history))
