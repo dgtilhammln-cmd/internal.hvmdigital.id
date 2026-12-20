@@ -672,16 +672,6 @@
         @csrf
         @method('PUT')
         <input type="hidden" name="redirect_to" value="detail">
-        @foreach($services_data as $sv)
-            <input type="hidden" name="svc_id[]" value="{{ $sv['id'] ?? '' }}">
-            <input type="hidden" name="svc_type[]" value="{{ $sv['type'] ?? '' }}">
-            <input type="hidden" name="svc_start[]" value="{{ $sv['start'] ?? '' }}">
-            <input type="hidden" name="svc_end[]" value="{{ $sv['end'] ?? '' }}">
-            <input type="hidden" name="svc_status[]" value="{{ $sv['status'] ?? 'Active' }}">
-            <input type="hidden" name="svc_price[]" value="{{ $sv['price'] ?? '' }}">
-            <input type="hidden" name="svc_keywords[]" value="{{ $sv['keywords'] ?? '' }}">
-            <input type="hidden" name="svc_notes[]" value="{{ $sv['notes'] ?? '' }}">
-        @endforeach
 
         <div class="cd-hero">
             <div class="cd-hero-left">
