@@ -7,6 +7,7 @@
     $isNeraca = request()->routeIs('performance.neraca*');
     $isPerfOverview = $isPerfActive && !$isNeraca;
     $isClients = request()->routeIs('clients.*');
+    $isWorkspace = request()->routeIs('workspace.*');
     $isProspects = request()->routeIs('prospects.*');
     $isPayment = request()->routeIs('payment.*');
     $isInvoice = request()->routeIs('invoice.*');
@@ -15,8 +16,8 @@
     $isAiMeeting = request()->routeIs('ai.meeting.*');
     $isCloud = request()->routeIs('cloud.*');
     $isTools = request()->routeIs('tools.*') || $isInvoice || $isAiMeeting || $isCloud;
-    $isMoreMobile = $isNeraca || $isProspects || $isInvoice || $isTeams || $isSettings || $isAiMeeting || $isCloud || $isTools;
-    $pageTitle = $isOverview ? 'Overview' : ($isNeraca ? 'Neraca Keuangan' : ($isPerfOverview ? 'Performance' : ($isClients ? 'Clients' : ($isProspects ? 'Prospects' : ($isInvoice ? 'Invoice' : ($isTeams ? 'Teams' : ($isSettings ? 'Settings' : ($isAiMeeting ? 'AI Meeting' : ($isCloud ? 'HVM Cloud' : ($isTools ? 'Tools' : 'Finance Payment'))))))))));
+    $isMoreMobile = $isNeraca || $isProspects || $isWorkspace || $isInvoice || $isTeams || $isSettings || $isAiMeeting || $isCloud || $isTools;
+    $pageTitle = $isOverview ? 'Overview' : ($isNeraca ? 'Neraca Keuangan' : ($isPerfOverview ? 'Performance' : ($isClients ? 'Clients' : ($isWorkspace ? 'Workspace' : ($isProspects ? 'Prospects' : ($isInvoice ? 'Invoice' : ($isTeams ? 'Teams' : ($isSettings ? 'Settings' : ($isAiMeeting ? 'AI Meeting' : ($isCloud ? 'HVM Cloud' : ($isTools ? 'Tools' : 'Finance Payment')))))))))));
 @endphp
 
 <!-- iOS Sticky Frosted Mobile Header -->
@@ -130,7 +131,15 @@
             </a>
         @endif
 
-        <!-- Desktop: Tools (Cloud, Invoice, AI Notulen), Teams, Settings -->
+        <!-- Desktop: Tools (Cloud, Invoice, AI Notulen), Workspace, Teams, Settings -->
+        @if($canAccess('workspace'))
+            <a href="{{ route('workspace.index') }}" class="nav-item desktop-only-nav {{ $isWorkspace ? 'active' : '' }}"
+                title="Workspace">
+                <i class="fa-solid fa-cubes nav-icon"></i>
+                <span class="nav-text">Workspace</span>
+            </a>
+        @endif
+
         @if($canAccess('cloud') || $canAccess('invoice') || $canAccess('ai_meeting'))
             <a href="{{ route('tools.index') }}" class="nav-item desktop-only-nav {{ $isTools ? 'active' : '' }}"
                 title="Tools">
@@ -201,6 +210,10 @@
                         class="fa-solid fa-scale-balanced"></i><span>Neraca</span></a>
                 <a href="{{ route('performance.neraca.panduan') }}" target="_blank" class="mms-tile"><i
                         class="fa-solid fa-file-pdf"></i><span>Panduan PDF</span></a>
+            @endif
+            @if($canAccess('workspace'))
+                <a href="{{ route('workspace.index') }}" class="mms-tile"><i
+                        class="fa-solid fa-cubes"></i><span>Workspace</span></a>
             @endif
             @if($canAccess('prospects'))
                 <a href="{{ route('prospects.index') }}" class="mms-tile"><i

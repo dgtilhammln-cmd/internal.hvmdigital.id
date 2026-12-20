@@ -16,6 +16,7 @@ use App\Http\Controllers\ServiceTrackerController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\ToolsController;
+use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [AuthController::class, 'showLogin'])->name('login');
@@ -70,6 +71,33 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
         Route::post('/cloud/rename/{id}', [CloudController::class, 'rename'])->whereNumber('id')->name('cloud.rename');
         Route::post('/cloud/move/{id}', [CloudController::class, 'move'])->whereNumber('id')->name('cloud.move');
         Route::delete('/cloud/{id}', [CloudController::class, 'destroy'])->whereNumber('id')->name('cloud.destroy');
+    });
+
+    // Workspace (Tasks, Mapping, Docs, HVM Cloud & AI Notulen Sync)
+    Route::middleware(['page.access:workspace'])->group(function () {
+        Route::get('/workspace', [WorkspaceController::class, 'index'])->name('workspace.index');
+        Route::post('/workspace', [WorkspaceController::class, 'store'])->name('workspace.store');
+        Route::get('/workspace/{id}', [WorkspaceController::class, 'show'])->whereNumber('id')->name('workspace.show');
+        Route::put('/workspace/{id}', [WorkspaceController::class, 'update'])->whereNumber('id')->name('workspace.update');
+        Route::delete('/workspace/{id}', [WorkspaceController::class, 'destroy'])->whereNumber('id')->name('workspace.destroy');
+
+        Route::post('/workspace/{id}/tasks', [WorkspaceController::class, 'storeTask'])->whereNumber('id')->name('workspace.tasks.store');
+        Route::post('/workspace/{id}/tasks/{taskId}', [WorkspaceController::class, 'updateTask'])->whereNumber(['id', 'taskId'])->name('workspace.tasks.update');
+        Route::delete('/workspace/{id}/tasks/{taskId}', [WorkspaceController::class, 'destroyTask'])->whereNumber(['id', 'taskId'])->name('workspace.tasks.destroy');
+        Route::post('/workspace/{id}/tasks/{taskId}/comments', [WorkspaceController::class, 'storeComment'])->whereNumber(['id', 'taskId'])->name('workspace.tasks.comment');
+
+        Route::post('/workspace/{id}/maps', [WorkspaceController::class, 'storeMap'])->whereNumber('id')->name('workspace.maps.store');
+        Route::post('/workspace/{id}/maps/{mapId}', [WorkspaceController::class, 'saveMap'])->whereNumber(['id', 'mapId'])->name('workspace.maps.save');
+        Route::delete('/workspace/{id}/maps/{mapId}', [WorkspaceController::class, 'destroyMap'])->whereNumber(['id', 'mapId'])->name('workspace.maps.destroy');
+        Route::post('/workspace/{id}/maps/{mapId}/node-to-task', [WorkspaceController::class, 'nodeToTask'])->whereNumber(['id', 'mapId'])->name('workspace.maps.node_to_task');
+
+        Route::post('/workspace/{id}/docs', [WorkspaceController::class, 'storeDoc'])->whereNumber('id')->name('workspace.docs.store');
+        Route::post('/workspace/{id}/docs/{docId}', [WorkspaceController::class, 'updateDoc'])->whereNumber(['id', 'docId'])->name('workspace.docs.update');
+        Route::delete('/workspace/{id}/docs/{docId}', [WorkspaceController::class, 'destroyDoc'])->whereNumber(['id', 'docId'])->name('workspace.docs.destroy');
+
+        Route::post('/workspace/{id}/notulen/{notulenId}/generate-tasks', [WorkspaceController::class, 'generateTasksFromNotulen'])->whereNumber(['id', 'notulenId'])->name('workspace.notulen.tasks');
+        Route::post('/workspace/{id}/notulen/{notulenId}/generate-map', [WorkspaceController::class, 'generateMapFromNotulen'])->whereNumber(['id', 'notulenId'])->name('workspace.notulen.map');
+        Route::post('/workspace/{id}/notulen/{notulenId}/import-doc', [WorkspaceController::class, 'importDocFromNotulen'])->whereNumber(['id', 'notulenId'])->name('workspace.notulen.doc');
     });
 
     // Clients & Service Trackers

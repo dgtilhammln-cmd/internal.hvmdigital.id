@@ -12,6 +12,7 @@ class PageAccess
     public const PAGES = [
         'dashboard'   => ['label' => 'Overview / Home', 'icon' => 'fa-solid fa-house', 'route' => 'dashboard', 'default_staff' => true],
         'clients'     => ['label' => 'Clients', 'icon' => 'fa-solid fa-users', 'route' => 'clients.index', 'default_staff' => true],
+        'workspace'   => ['label' => 'Workspace', 'icon' => 'fa-solid fa-cubes', 'route' => 'workspace.index', 'default_staff' => true],
         'prospects'   => ['label' => 'Prospects', 'icon' => 'fa-solid fa-binoculars', 'route' => 'prospects.index', 'default_staff' => true],
         'teams'       => ['label' => 'Teams', 'icon' => 'fa-solid fa-user-friends', 'route' => 'teams.index', 'default_staff' => true],
         'ai_meeting'  => ['label' => 'AI Meeting', 'icon' => 'fa-solid fa-microphone-lines', 'route' => 'ai.meeting.index', 'default_staff' => true],
