@@ -1,7 +1,7 @@
 @php
     $isSuper = session('role') === 'super_admin';
     $allowedPages = $hvmAllowedPages ?? \App\Support\PageAccess::resolveForRequest(request())['pages'];
-    $canAccess = fn (string $key): bool => in_array($key, $allowedPages, true);
+    $canAccess = fn(string $key): bool => in_array($key, $allowedPages, true);
     $isOverview = request()->routeIs('dashboard');
     $isPerfActive = request()->routeIs('performance.*');
     $isNeraca = request()->routeIs('performance.neraca*');
@@ -49,8 +49,8 @@
         <!-- 2. Desktop Performance + Submenu -->
         @if($canAccess('performance') || $canAccess('neraca'))
             <div class="nav-group {{ $isPerfActive ? 'active-group open' : '' }} desktop-only-nav">
-                <a href="{{ $canAccess('performance') ? route('performance.index') : route('performance.neraca') }}" class="nav-item {{ $isPerfActive ? 'active' : '' }}"
-                    title="Performance">
+                <a href="{{ $canAccess('performance') ? route('performance.index') : route('performance.neraca') }}"
+                    class="nav-item {{ $isPerfActive ? 'active' : '' }}" title="Performance">
                     <i class="fas fa-chart-line nav-icon"></i>
                     <span class="nav-text">Performance</span>
                     <i class="fas fa-chevron-right nav-arrow"></i>
@@ -75,14 +75,12 @@
         <!-- 2. Mobile Performance / Teams -->
         @if($canAccess('performance'))
             <a href="{{ route('performance.index') }}"
-                class="nav-item mobile-only-nav {{ $isPerfOverview ? 'active' : '' }}"
-                title="Performance">
+                class="nav-item mobile-only-nav {{ $isPerfOverview ? 'active' : '' }}" title="Performance">
                 <i class="fa-solid fa-chart-pie nav-icon"></i>
                 <span class="nav-text">Performance</span>
             </a>
         @elseif($canAccess('teams'))
-            <a href="{{ route('teams.index') }}"
-                class="nav-item mobile-only-nav {{ $isTeams ? 'active' : '' }}"
+            <a href="{{ route('teams.index') }}" class="nav-item mobile-only-nav {{ $isTeams ? 'active' : '' }}"
                 title="Teams">
                 <i class="fa-solid fa-user-friends nav-icon"></i>
                 <span class="nav-text">Teams</span>
@@ -107,15 +105,12 @@
 
         <!-- 3. Payment (Desktop & Mobile) / Mobile Prospects -->
         @if($canAccess('payment'))
-            <a href="{{ route('payment.index') }}"
-                class="nav-item {{ $isPayment ? 'active' : '' }}"
-                title="Payment">
+            <a href="{{ route('payment.index') }}" class="nav-item {{ $isPayment ? 'active' : '' }}" title="Payment">
                 <i class="fa-solid fa-wallet nav-icon"></i>
                 <span class="nav-text">Payment</span>
             </a>
         @elseif($canAccess('prospects'))
-            <a href="{{ route('prospects.index') }}"
-                class="nav-item mobile-only-nav {{ $isProspects ? 'active' : '' }}"
+            <a href="{{ route('prospects.index') }}" class="nav-item mobile-only-nav {{ $isProspects ? 'active' : '' }}"
                 title="Prospects">
                 <i class="fa-solid fa-binoculars nav-icon"></i>
                 <span class="nav-text">Prospects</span>
@@ -228,8 +223,8 @@
                         class="fa-solid fa-microphone-lines"></i><span>AI Meeting</span></a>
             @endif
             @if($canAccess('cloud'))
-                <a href="{{ route('cloud.index') }}" class="mms-tile"><i
-                        class="fa-solid fa-cloud"></i><span>HVM Cloud</span></a>
+                <a href="{{ route('cloud.index') }}" class="mms-tile"><i class="fa-solid fa-cloud"></i><span>HVM
+                        Cloud</span></a>
             @endif
             @if($canAccess('invoice'))
                 <a href="{{ route('invoice.index') }}" class="mms-tile"><i

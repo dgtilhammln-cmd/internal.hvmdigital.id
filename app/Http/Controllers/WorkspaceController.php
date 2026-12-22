@@ -640,3 +640,4 @@ class WorkspaceController extends Controller
         }
     }
 }
+

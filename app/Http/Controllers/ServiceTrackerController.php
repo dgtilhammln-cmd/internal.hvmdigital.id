@@ -78,6 +78,26 @@ class ServiceTrackerController extends Controller
             ? (json_decode($row->tracker_data, true) ?: [])
             : $this->defaultData($mode, $service);
 
+        if ($mode === 'web') {
+            $creds = json_decode((string) ($client->credentials_data ?? '{}'), true) ?: [];
+            $meta = is_array($data['meta'] ?? null) ? $data['meta'] : [];
+            if (empty($meta['live_url']) && !empty($client->link_website)) {
+                $meta['live_url'] = $client->link_website;
+            }
+            if (empty($meta['admin_url']) && !empty($creds['wp_login'])) {
+                $meta['admin_url'] = $creds['wp_login'];
+            }
+            $data['meta'] = array_merge([
+                'live_url'   => '',
+                'admin_url'  => '',
+                'admin_user' => '',
+                'admin_pass' => '',
+                'ga4_id'     => '',
+                'gtm_id'     => '',
+                'notes'      => '',
+            ], $meta);
+        }
+
         if ($mode === 'seo') {
             $data = $this->syncSeoKeywords($data, $service);
         }
@@ -114,6 +134,26 @@ class ServiceTrackerController extends Controller
         $data = $row && !empty($row->tracker_data)
             ? (json_decode($row->tracker_data, true) ?: [])
             : $this->defaultData($mode, $service);
+
+        if ($mode === 'web') {
+            $creds = json_decode((string) ($client->credentials_data ?? '{}'), true) ?: [];
+            $meta = is_array($data['meta'] ?? null) ? $data['meta'] : [];
+            if (empty($meta['live_url']) && !empty($client->link_website)) {
+                $meta['live_url'] = $client->link_website;
+            }
+            if (empty($meta['admin_url']) && !empty($creds['wp_login'])) {
+                $meta['admin_url'] = $creds['wp_login'];
+            }
+            $data['meta'] = array_merge([
+                'live_url'   => '',
+                'admin_url'  => '',
+                'admin_user' => '',
+                'admin_pass' => '',
+                'ga4_id'     => '',
+                'gtm_id'     => '',
+                'notes'      => '',
+            ], $meta);
+        }
 
         if ($mode === 'seo') {
             $data = $this->syncSeoKeywords($data, $service);
@@ -262,6 +302,26 @@ class ServiceTrackerController extends Controller
             ? (json_decode($row->tracker_data, true) ?: [])
             : $this->defaultData($mode, $service);
 
+        if ($mode === 'web') {
+            $creds = json_decode((string) ($client->credentials_data ?? '{}'), true) ?: [];
+            $meta = is_array($data['meta'] ?? null) ? $data['meta'] : [];
+            if (empty($meta['live_url']) && !empty($client->link_website)) {
+                $meta['live_url'] = $client->link_website;
+            }
+            if (empty($meta['admin_url']) && !empty($creds['wp_login'])) {
+                $meta['admin_url'] = $creds['wp_login'];
+            }
+            $data['meta'] = array_merge([
+                'live_url'   => '',
+                'admin_url'  => '',
+                'admin_user' => '',
+                'admin_pass' => '',
+                'ga4_id'     => '',
+                'gtm_id'     => '',
+                'notes'      => '',
+            ], $meta);
+        }
+
         if ($mode === 'seo') {
             $data = $this->syncSeoKeywords($data, $service);
         }
@@ -330,7 +390,15 @@ class ServiceTrackerController extends Controller
 
         if ($mode === 'web') {
             return [
-                'meta' => ['live_url' => '', 'ga4_id' => '', 'gtm_id' => '', 'notes' => ''],
+                'meta' => [
+                    'live_url'   => '',
+                    'admin_url'  => '',
+                    'admin_user' => '',
+                    'admin_pass' => '',
+                    'ga4_id'     => '',
+                    'gtm_id'     => '',
+                    'notes'      => '',
+                ],
                 'groups' => [
                     [
                         'title' => '1. Domain, Hosting & Setup Awal',

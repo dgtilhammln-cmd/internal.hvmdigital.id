@@ -20,3 +20,4 @@ class WorkspaceActivity extends Model
         'created_at' => 'datetime',
     ];
 }
+

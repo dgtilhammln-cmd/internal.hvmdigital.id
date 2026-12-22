@@ -196,6 +196,51 @@ class InvoiceMailService
         return true;
     }
 
+    public function sendReminder14d(array $payload): array
+    {
+        $cfg = $this->getConfig();
+        if ($cfg['host'] === '') {
+            return ['ok' => false, 'message' => 'SMTP Host belum diatur di Settings -> SMTP Email.'];
+        }
+
+        $to = filter_var(trim((string) ($payload['to'] ?? '')), FILTER_VALIDATE_EMAIL) ?: '';
+        $cc = filter_var($cfg['admin_cc'], FILTER_VALIDATE_EMAIL) ? $cfg['admin_cc'] : '';
+        if ($to === '' && $cc === '') {
+            return ['ok' => false, 'message' => 'Email penerima belum valid atau kosong.'];
+        }
+
+        $this->applyConfig($cfg);
+
+        $subjectTitle = (string) ($payload['subject'] ?? 'Pengingat Layanan HVM Digital');
+        $viewData = [
+            'subjectTitle' => $subjectTitle,
+            'heading'      => (string) ($payload['heading'] ?? 'Pengingat Layanan Berkala'),
+            'bodyText'     => (string) ($payload['bodyText'] ?? ''),
+            'clientName'   => (string) ($payload['clientName'] ?? 'Klien HVM Digital'),
+            'ctaUrl'       => $payload['ctaUrl'] ?? null,
+            'ctaLabel'     => (string) ($payload['ctaLabel'] ?? 'Hubungi Tim HVM Digital'),
+        ];
+
+        try {
+            Mail::mailer('smtp')->send('emails.reminder_14d', $viewData, function ($m) use ($to, $cc, $cfg, $subjectTitle) {
+                $m->from($cfg['from_address'], $cfg['from_name'])
+                  ->subject($subjectTitle);
+                if ($to !== '') {
+                    $m->to($to);
+                    if ($cc !== '' && strcasecmp($cc, $to) !== 0) {
+                        $m->cc($cc);
+                    }
+                } else {
+                    $m->to($cc);
+                }
+            });
+
+            return ['ok' => true, 'message' => 'Email pengingat 14 hari berhasil dikirim ke ' . ($to ?: $cc)];
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'message' => 'SMTP gagal: ' . $e->getMessage()];
+        }
+    }
+
     private function renderPaidPdf(Invoice $invoice, array $items, string $displayNo): string
     {
         $fontDir = storage_path('fonts');

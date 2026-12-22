@@ -25,3 +25,4 @@ class WorkspaceDoc extends Model
         return $this->belongsTo(Workspace::class, 'workspace_id');
     }
 }
+

@@ -44,3 +44,4 @@ class WorkspaceTask extends Model
         return $this->hasMany(WorkspaceTaskComment::class, 'task_id')->orderBy('id');
     }
 }
+

@@ -47,3 +47,4 @@ class Workspace extends Model
         return $this->hasMany(WorkspaceActivity::class, 'workspace_id')->orderByDesc('id');
     }
 }
+

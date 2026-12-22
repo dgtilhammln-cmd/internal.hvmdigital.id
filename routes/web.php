@@ -110,6 +110,7 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
         Route::post('/clients/{clientId}/tracker/{serviceId}/check-serp', [ServiceTrackerController::class, 'checkSerp'])->name('clients.tracker.serp');
         Route::get('/clients/{clientId}/tracker/{serviceId}/report', [ServiceTrackerController::class, 'report'])->name('clients.tracker.report');
         Route::get('/clients/{id}/detail', [ClientController::class, 'detailPage'])->name('clients.detail');
+        Route::post('/clients/{id}/send-reminder', [ClientController::class, 'sendReminder'])->name('clients.send_reminder');
         Route::get('/clients/{id}', [ClientController::class, 'show'])->name('clients.show');
         Route::post('/clients', [ClientController::class, 'store'])->name('clients.store');
         Route::put('/clients/{id}', [ClientController::class, 'update'])->name('clients.update');

@@ -730,6 +730,10 @@
                     <a href="https://wa.me/{{ $waClean }}" target="_blank" class="cd-btn cd-view-only"><i
                             class="fa-brands fa-whatsapp" style="color:#22c55e;"></i> WhatsApp</a>
                 @endif
+                @if(!empty($data->email))
+                    <button type="button" class="cd-btn cd-view-only" id="btnSendClientReminder" onclick="sendClientReminder('{{ $data->client_id }}')"><i
+                            class="fa-regular fa-bell" style="color:var(--lime-solid);"></i> Reminder Email</button>
+                @endif
                 <button type="button" class="cd-btn prim cd-view-only" onclick="setInlineEdit(true)"><i
                         class="fa-solid fa-pen"></i> Edit Client</button>
                 <button type="button" class="cd-btn cd-edit-only" onclick="setInlineEdit(false)">Batal</button>
@@ -1453,6 +1457,22 @@ function addCdServiceRow() {
     `;
     box.appendChild(row);
 }
+function sendClientReminder(clientId) {
+    const btn = document.getElementById('btnSendClientReminder');
+    if (!btn || !confirm('Kirim email pengingat layanan ke client ini sekarang?')) return;
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengirim...';
+    fetch(`/dashboard/clients/${encodeURIComponent(clientId)}/send-reminder`, {
+        method: 'POST',
+        headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' }
+    })
+    .then(r => r.json())
+    .then(res => alert(res.message || (res.ok ? 'Terkirim!' : 'Gagal mengirim.')))
+    .catch(() => alert('Gagal menghubungi server.'))
+    .finally(() => { btn.disabled = false; btn.innerHTML = orig; });
+}
+
 function copyKvVal(el) {
     if (document.getElementById('cdPageWrap')?.classList.contains('is-editing')) return;
     const valEl = el.querySelector('.cd-kv-val');

@@ -293,6 +293,34 @@ class ClientController extends Controller
         return redirect()->route('clients.index')->with('popup', 'Client berhasil dihapus.');
     }
 
+    public function sendReminder(Request $request, string $id, \App\Services\InvoiceMailService $mailer): JsonResponse
+    {
+        if (!Team::canAccessClient($request, $id)) {
+            return response()->json(['ok' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+        $client = Client::findOrFail($id);
+        $email = trim((string) ($client->email ?? ''));
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return response()->json(['ok' => false, 'message' => 'Email client belum diisi atau tidak valid.'], 422);
+        }
+
+        $endDate = $client->contract_end ? date('d M Y', strtotime((string) $client->contract_end)) : '14 hari ke depan';
+        $svcLabel = trim((string) ($client->service_type ?: $client->contract_type ?: 'Layanan Digital'));
+        $waLink = 'https://wa.me/6285179982373?text=' . rawurlencode("Halo HVM Digital, kami ingin konfirmasi perpanjangan layanan {$svcLabel} untuk {$client->company_name}.");
+
+        $res = $mailer->sendReminder14d([
+            'to'         => $email,
+            'subject'    => "Pengingat Layanan - {$client->company_name}",
+            'heading'    => 'Pengingat Layanan Berkala',
+            'bodyText'   => "Halo {$client->company_name}, sekadar pengingat ringan terkait layanan {$svcLabel} (periode {$endDate}). Kami infokan lebih awal agar website, domain, dan operasional digital Anda tetap berjalan lancar tanpa kendala.",
+            'clientName' => $client->company_name,
+            'ctaUrl'     => $waLink,
+            'ctaLabel'   => 'Konfirmasi & Perpanjang Layanan',
+        ]);
+
+        return response()->json($res, $res['ok'] ? 200 : 422);
+    }
+
     public function addLegalDoc(Request $request, string $id): JsonResponse
     {
         if (!Team::canAccessClient($request, $id)) {

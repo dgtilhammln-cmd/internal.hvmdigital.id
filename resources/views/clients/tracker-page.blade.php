@@ -158,7 +158,9 @@
 
         .tp-prog-fill {
             height: 100%;
-            width: {{ $progressPct }}%;
+            width:
+                {{ $progressPct }}
+                %;
             background: var(--lime-solid);
             border-radius: 999px;
             transition: width 0.25s ease;
@@ -282,40 +284,209 @@
         }
 
         /* SEO 9-KPI STRIP & B1-B12 MATRIX (MINIMALIST MONOCHROME + SVG) */
-        .seo-kpi-strip { display:grid; grid-template-columns:repeat(9, minmax(0, 1fr)); gap:8px; margin-bottom:14px; }
-        .seo-kpi-box { background:var(--pill-bg); border:1px solid var(--card-border); border-radius:14px; padding:10px 10px; min-width:0; display:flex; flex-direction:column; gap:5px; transition:border-color 0.15s; }
-        .seo-kpi-box:hover { border-color:var(--card-border-h); }
-        .seo-kpi-top { display:flex; align-items:center; justify-content:space-between; gap:4px; }
-        .seo-kpi-lbl { font-size:0.6rem; font-weight:700; text-transform:uppercase; color:var(--text-muted); letter-spacing:0.35px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .seo-kpi-ico { width:14px; height:14px; flex-shrink:0; color:var(--text-muted); opacity:0.85; }
-        .seo-kpi-val { font-size:1.15rem; font-weight:800; color:var(--text); line-height:1.1; font-variant-numeric:tabular-nums; }
-        .seo-kpi-box.is-lime .seo-kpi-ico { color:var(--lime-solid); opacity:1; }
-        html[data-theme="light"] .seo-kpi-box.is-lime .seo-kpi-ico { color:#4d7c0f; }
-        .seo-kpi-box.is-warn .seo-kpi-ico { color:#f87171; opacity:1; }
+        .seo-kpi-strip {
+            display: grid;
+            grid-template-columns: repeat(9, minmax(0, 1fr));
+            gap: 8px;
+            margin-bottom: 14px;
+        }
 
-        .sheet-sticky-kw { position:sticky; left:0; z-index:2; background:var(--card-solid); min-width:190px; max-width:240px; border-right:1px solid var(--card-border); }
-        .sheet-tbl th.sheet-sticky-kw { background:var(--pill-bg); z-index:3; }
-        .m-num-inp { width:48px; text-align:center; padding:6px 4px; font-size:0.76rem; font-weight:700; border-radius:8px; background:var(--pill-bg); border:1px solid var(--card-border); color:var(--text); font-family:inherit; outline:none; }
-        .m-num-inp:focus { border-color:var(--lime-solid); background:var(--input-bg); }
-        .m-col-active { background:rgba(161,255,90,0.08) !important; }
-        .trend-pill { display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:999px; font-size:0.68rem; font-weight:800; white-space:nowrap; }
-        .tr-naik { background:rgba(34,197,94,0.16); color:#4ade80; }
-        .tr-stabil { background:rgba(56,189,248,0.16); color:#38bdf8; }
-        .tr-drop, .tr-deindex { background:rgba(248,113,113,0.16); color:#f87171; }
-        .tr-stagnan { background:rgba(245,158,11,0.16); color:#fbbf24; }
-        .tr-proses { background:var(--pill-bg); color:var(--text-muted); }
-        html[data-theme="light"] .tr-naik { background:#dcfce7; color:#15803d; }
-        html[data-theme="light"] .tr-stabil { background:#e0f2fe; color:#0369a1; }
-        html[data-theme="light"] .tr-drop, html[data-theme="light"] .tr-deindex { background:#fee2e2; color:#b91c1c; }
-        html[data-theme="light"] .tr-stagnan { background:#fef3c7; color:#b45309; }
+        .seo-kpi-box {
+            background: var(--pill-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 10px 10px;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            transition: border-color 0.15s;
+        }
 
-        .seo-legend-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; padding-top:12px; border-top:1px solid var(--divider); font-size:0.73rem; color:var(--text-muted); }
-        @media (max-width:1100px) { .seo-kpi-strip { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+        .seo-kpi-box:hover {
+            border-color: var(--card-border-h);
+        }
+
+        .seo-kpi-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+        }
+
+        .seo-kpi-lbl {
+            font-size: 0.6rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.35px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .seo-kpi-ico {
+            width: 14px;
+            height: 14px;
+            flex-shrink: 0;
+            color: var(--text-muted);
+            opacity: 0.85;
+        }
+
+        .seo-kpi-val {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--text);
+            line-height: 1.1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .seo-kpi-box.is-lime .seo-kpi-ico {
+            color: var(--lime-solid);
+            opacity: 1;
+        }
+
+        html[data-theme="light"] .seo-kpi-box.is-lime .seo-kpi-ico {
+            color: #4d7c0f;
+        }
+
+        .seo-kpi-box.is-warn .seo-kpi-ico {
+            color: #f87171;
+            opacity: 1;
+        }
+
+        .sheet-sticky-kw {
+            position: sticky;
+            left: 0;
+            z-index: 2;
+            background: var(--card-solid);
+            min-width: 190px;
+            max-width: 240px;
+            border-right: 1px solid var(--card-border);
+        }
+
+        .sheet-tbl th.sheet-sticky-kw {
+            background: var(--pill-bg);
+            z-index: 3;
+        }
+
+        .m-num-inp {
+            width: 48px;
+            text-align: center;
+            padding: 6px 4px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            border-radius: 8px;
+            background: var(--pill-bg);
+            border: 1px solid var(--card-border);
+            color: var(--text);
+            font-family: inherit;
+            outline: none;
+        }
+
+        .m-num-inp:focus {
+            border-color: var(--lime-solid);
+            background: var(--input-bg);
+        }
+
+        .m-col-active {
+            background: rgba(161, 255, 90, 0.08) !important;
+        }
+
+        .trend-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.68rem;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .tr-naik {
+            background: rgba(34, 197, 94, 0.16);
+            color: #4ade80;
+        }
+
+        .tr-stabil {
+            background: rgba(56, 189, 248, 0.16);
+            color: #38bdf8;
+        }
+
+        .tr-drop,
+        .tr-deindex {
+            background: rgba(248, 113, 113, 0.16);
+            color: #f87171;
+        }
+
+        .tr-stagnan {
+            background: rgba(245, 158, 11, 0.16);
+            color: #fbbf24;
+        }
+
+        .tr-proses {
+            background: var(--pill-bg);
+            color: var(--text-muted);
+        }
+
+        html[data-theme="light"] .tr-naik {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        html[data-theme="light"] .tr-stabil {
+            background: #e0f2fe;
+            color: #0369a1;
+        }
+
+        html[data-theme="light"] .tr-drop,
+        html[data-theme="light"] .tr-deindex {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        html[data-theme="light"] .tr-stagnan {
+            background: #fef3c7;
+            color: #b45309;
+        }
+
+        .seo-legend-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--divider);
+            font-size: 0.73rem;
+            color: var(--text-muted);
+        }
+
+        @media (max-width:1100px) {
+            .seo-kpi-strip {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
         @media (max-width:768px) {
-            .seo-kpi-strip { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; }
-            .seo-kpi-val { font-size:0.96rem; }
-            .sheet-sticky-kw { min-width:145px; max-width:170px; }
-            .seo-legend-grid { grid-template-columns:1fr; gap:8px; }
+            .seo-kpi-strip {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 6px;
+            }
+
+            .seo-kpi-val {
+                font-size: 0.96rem;
+            }
+
+            .sheet-sticky-kw {
+                min-width: 145px;
+                max-width: 170px;
+            }
+
+            .seo-legend-grid {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
         }
 
         /* MONTH TIMELINE PILLS */
@@ -450,6 +621,46 @@
             display: block;
         }
 
+        .tp-inp-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .tp-inp-group .f-inp {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .tp-ico-btn {
+            width: 36px;
+            height: 36px;
+            flex-shrink: 0;
+            border-radius: 10px;
+            border: 1px solid var(--card-border);
+            background: var(--pill-bg);
+            color: var(--text);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            text-decoration: none;
+            transition: border-color 0.15s, background 0.15s, color 0.15s, transform 0.15s;
+        }
+
+        .tp-ico-btn:hover {
+            border-color: var(--lime-solid);
+            background: var(--lime-solid);
+            color: var(--lime-ink);
+            transform: translateY(-1px);
+        }
+
+        .tp-ico-btn svg {
+            width: 15px;
+            height: 15px;
+        }
+
         .toast-msg {
             position: fixed;
             top: 20px;
@@ -500,18 +711,110 @@
         }
 
         /* History Log Modal */
-        .tp-hist-backdrop { position:fixed; inset:0; z-index:9990; background:rgba(0,0,0,0.65); backdrop-filter:blur(6px); display:none; align-items:center; justify-content:center; padding:14px; }
-        .tp-hist-backdrop.open { display:flex; }
-        .tp-hist-modal { width:100%; max-width:460px; max-height:82vh; display:flex; flex-direction:column; background:var(--card-bg); border:1px solid var(--card-border); border-radius:20px; padding:18px; color:var(--text); box-shadow:0 24px 60px rgba(0,0,0,0.45); }
-        .tp-hist-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-bottom:10px; margin-bottom:12px; border-bottom:1px solid var(--divider); }
-        .tp-hist-list { overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:2px; }
-        .tp-hist-item { display:flex; align-items:center; gap:11px; padding:10px 12px; border-radius:14px; background:var(--pill-bg); border:1px solid var(--card-border); }
-        .tp-hist-ava { width:34px; height:34px; border-radius:50%; object-fit:cover; border:1px solid var(--card-border); flex-shrink:0; }
-        .tp-hist-init { width:34px; height:34px; border-radius:50%; background:var(--lime-solid); color:var(--lime-ink); font-size:0.78rem; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
-        .tp-hist-meta { min-width:0; flex:1; }
-        .tp-hist-actor { font-size:0.8rem; font-weight:800; color:var(--text); }
-        .tp-hist-act { font-size:0.72rem; color:var(--text-muted); margin-top:2px; }
-        .tp-hist-time { font-size:0.66rem; font-weight:700; color:var(--text-muted); white-space:nowrap; }
+        .tp-hist-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 9990;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+        }
+
+        .tp-hist-backdrop.open {
+            display: flex;
+        }
+
+        .tp-hist-modal {
+            width: 100%;
+            max-width: 460px;
+            max-height: 82vh;
+            display: flex;
+            flex-direction: column;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 18px;
+            color: var(--text);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+        }
+
+        .tp-hist-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid var(--divider);
+        }
+
+        .tp-hist-list {
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-right: 2px;
+        }
+
+        .tp-hist-item {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: var(--pill-bg);
+            border: 1px solid var(--card-border);
+        }
+
+        .tp-hist-ava {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1px solid var(--card-border);
+            flex-shrink: 0;
+        }
+
+        .tp-hist-init {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: var(--lime-solid);
+            color: var(--lime-ink);
+            font-size: 0.78rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .tp-hist-meta {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .tp-hist-actor {
+            font-size: 0.8rem;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .tp-hist-act {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .tp-hist-time {
+            font-size: 0.66rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
     </style>
 @endpush
 
@@ -578,7 +881,8 @@
                 <div style="font-size:0.92rem;font-weight:800;display:flex;align-items:center;gap:8px;">
                     <i class="fa-solid fa-clock-rotate-left" style="color:var(--lime-solid);"></i> Riwayat Edit Tracker
                 </div>
-                <button type="button" class="tp-btn" style="padding:5px 10px;" onclick="closeHistoryModal()"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" class="tp-btn" style="padding:5px 10px;" onclick="closeHistoryModal()"><i
+                        class="fa-solid fa-xmark"></i></button>
             </div>
             <div id="tpHistoryList" class="tp-hist-list"></div>
         </div>
@@ -704,129 +1008,129 @@
                     }).join('');
 
                     kwSection = `
-                <div class="tp-canvas">
-                    <div class="tp-sec-head">
-                        <div class="tp-sec-title"><i class="fa-solid fa-table-cells" style="color:var(--lime-solid);"></i> SEO Tracking Matrix (B1 - B${totalCols})</div>
-                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                            <button type="button" id="btnCheckSerp" class="tp-btn" style="padding:7px 13px;font-size:0.72rem;" onclick="checkSerpRankings()"><i class="fa-solid fa-magnifying-glass-chart" style="color:var(--lime-solid);"></i> Cek B${tpMonthIdx + 1} (Serper)</button>
-                            <button type="button" class="tp-btn prim" style="padding:7px 13px;font-size:0.72rem;" onclick="addTpKeyword()"><i class="fa-solid fa-plus"></i> Tambah Keyword</button>
-                        </div>
-                    </div>
-
-                    <div class="seo-kpi-strip" id="seoKpiStrip">
-                        <div class="seo-kpi-box">
-                            <div class="seo-kpi-top"><span class="seo-kpi-lbl">Total</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></div>
-                            <div class="seo-kpi-val">${kpi.total}</div>
-                        </div>
-                        <div class="seo-kpi-box">
-                            <div class="seo-kpi-top"><span class="seo-kpi-lbl">Terindeks</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></div>
-                            <div class="seo-kpi-val">${kpi.indexed}</div>
-                        </div>
-                        <div class="seo-kpi-box is-lime">
-                            <div class="seo-kpi-top"><span class="seo-kpi-lbl">Page 1</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></div>
-                            <div class="seo-kpi-val">${kpi.page1}</div>
-                        </div>
-                        <div class="seo-kpi-box ${kpi.noIndex > 0 ? 'is-warn' : ''}">
-                            <div class="seo-kpi-top"><span class="seo-kpi-lbl">No Index</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg></div>
-                            <div class="seo-kpi-val">${kpi.noIndex}</div>
-                        </div>
-                        <div class="seo-kpi-box">
-                            <div class="seo-kpi-top"><span class="seo-kpi-lbl">Stabil</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></div>
-                            <div class="seo-kpi-val">${kpi.stabil}</div>
-                        </div>
-                        <div class="seo-kpi-box is-lime">
-                            <div class="seo-kpi-top"><span class="seo-kpi-lbl">Naik</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
-                            <div class="seo-kpi-val">${kpi.naik}</div>
-                        </div>
-                        <div class="seo-kpi-box ${kpi.drop > 0 ? 'is-warn' : ''}">
-                            <div class="seo-kpi-top"><span class="seo-kpi-lbl">Drop</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg></div>
-                            <div class="seo-kpi-val">${kpi.drop}</div>
-                        </div>
-                        <div class="seo-kpi-box">
-                            <div class="seo-kpi-top"><span class="seo-kpi-lbl">Stagnan</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></div>
-                            <div class="seo-kpi-val">${kpi.stagnan}</div>
-                        </div>
-                        <div class="seo-kpi-box ${kpi.deindex > 0 ? 'is-warn' : ''}">
-                            <div class="seo-kpi-top"><span class="seo-kpi-lbl">Deindex</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
-                            <div class="seo-kpi-val">${kpi.deindex}</div>
-                        </div>
-                    </div>
-
-                    <div class="web-grid" style="margin-bottom:12px;gap:10px;">
-                        <div>
-                            <label class="f-lbl">Domain Target (Untuk Auto-SERP)</label>
-                            <input type="text" id="tpTargetDomain" class="f-inp" value="${esc(defDomain)}" placeholder="contoh: globalgenset.co.id" oninput="tpData.target_domain=this.value">
-                        </div>
-                        <div style="display:flex;gap:10px;align-items:flex-end;">
-                            <div style="flex:1;">
-                                <label class="f-lbl">Tgl Auto-Cek Bulanan (1-28)</label>
-                                <input type="number" min="1" max="28" class="f-inp" value="${Math.min(28, Math.max(1, defDay))}" onchange="tpData.auto_check_day=Math.min(28,Math.max(1,Number(this.value||1)))">
-                            </div>
-                            <div style="font-size:0.7rem;color:var(--text-muted);padding-bottom:8px;">
-                                ${tpData.last_serp_sync ? 'Update: ' + esc(tpData.last_serp_sync) : 'Belum auto-cek'}
+                    <div class="tp-canvas">
+                        <div class="tp-sec-head">
+                            <div class="tp-sec-title"><i class="fa-solid fa-table-cells" style="color:var(--lime-solid);"></i> SEO Tracking Matrix (B1 - B${totalCols})</div>
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                <button type="button" id="btnCheckSerp" class="tp-btn" style="padding:7px 13px;font-size:0.72rem;" onclick="checkSerpRankings()"><i class="fa-solid fa-magnifying-glass-chart" style="color:var(--lime-solid);"></i> Cek B${tpMonthIdx + 1} (Serper)</button>
+                                <button type="button" class="tp-btn prim" style="padding:7px 13px;font-size:0.72rem;" onclick="addTpKeyword()"><i class="fa-solid fa-plus"></i> Tambah Keyword</button>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="sheet-wrap">
-                        <table class="sheet-tbl">
-                            <thead>
-                                <tr>
-                                    <th style="width:36px;text-align:center;">No</th>
-                                    <th class="sheet-sticky-kw">Keyword</th>
-                                    <th style="width:74px;text-align:center;">Awal</th>
-                                    ${bHeaders}
-                                    <th style="width:82px;text-align:center;">Terakhir</th>
-                                    <th style="width:105px;text-align:center;">Trend</th>
-                                    <th style="width:108px;text-align:center;">Status</th>
-                                    <th style="width:42px;"></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${kws.length ? kws.map((k, ki) => {
-                                    const an = analyzed[ki];
-                                    const trCls = 'tr-' + an.trend.toLowerCase();
-                                    const trIcon = an.trend === 'Naik' ? 'fa-arrow-trend-up' : (an.trend === 'Drop' || an.trend === 'Deindex' ? 'fa-arrow-trend-down' : (an.trend === 'Stabil' ? 'fa-fire' : (an.trend === 'Stagnan' ? 'fa-triangle-exclamation' : 'fa-spinner')));
-                                    const bCells = Array.from({ length: totalCols }, (_, bi) => {
-                                        const mKey = String(bi + 1);
-                                        const mVal = (k.monthly_pos && k.monthly_pos[mKey] !== undefined) ? k.monthly_pos[mKey] : '';
-                                        return `<td style="text-align:center;" class="${(bi === tpMonthIdx) ? 'm-col-active' : ''}"><input type="text" class="m-num-inp" value="${esc(mVal)}" placeholder="-" oninput="setMonthlyCell(${ki}, '${mKey}', this.value)"></td>`;
-                                    }).join('');
-                                    return `
+                        <div class="seo-kpi-strip" id="seoKpiStrip">
+                            <div class="seo-kpi-box">
+                                <div class="seo-kpi-top"><span class="seo-kpi-lbl">Total</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></div>
+                                <div class="seo-kpi-val">${kpi.total}</div>
+                            </div>
+                            <div class="seo-kpi-box">
+                                <div class="seo-kpi-top"><span class="seo-kpi-lbl">Terindeks</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></div>
+                                <div class="seo-kpi-val">${kpi.indexed}</div>
+                            </div>
+                            <div class="seo-kpi-box is-lime">
+                                <div class="seo-kpi-top"><span class="seo-kpi-lbl">Page 1</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></div>
+                                <div class="seo-kpi-val">${kpi.page1}</div>
+                            </div>
+                            <div class="seo-kpi-box ${kpi.noIndex > 0 ? 'is-warn' : ''}">
+                                <div class="seo-kpi-top"><span class="seo-kpi-lbl">No Index</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg></div>
+                                <div class="seo-kpi-val">${kpi.noIndex}</div>
+                            </div>
+                            <div class="seo-kpi-box">
+                                <div class="seo-kpi-top"><span class="seo-kpi-lbl">Stabil</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></div>
+                                <div class="seo-kpi-val">${kpi.stabil}</div>
+                            </div>
+                            <div class="seo-kpi-box is-lime">
+                                <div class="seo-kpi-top"><span class="seo-kpi-lbl">Naik</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
+                                <div class="seo-kpi-val">${kpi.naik}</div>
+                            </div>
+                            <div class="seo-kpi-box ${kpi.drop > 0 ? 'is-warn' : ''}">
+                                <div class="seo-kpi-top"><span class="seo-kpi-lbl">Drop</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg></div>
+                                <div class="seo-kpi-val">${kpi.drop}</div>
+                            </div>
+                            <div class="seo-kpi-box">
+                                <div class="seo-kpi-top"><span class="seo-kpi-lbl">Stagnan</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></div>
+                                <div class="seo-kpi-val">${kpi.stagnan}</div>
+                            </div>
+                            <div class="seo-kpi-box ${kpi.deindex > 0 ? 'is-warn' : ''}">
+                                <div class="seo-kpi-top"><span class="seo-kpi-lbl">Deindex</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+                                <div class="seo-kpi-val">${kpi.deindex}</div>
+                            </div>
+                        </div>
+
+                        <div class="web-grid" style="margin-bottom:12px;gap:10px;">
+                            <div>
+                                <label class="f-lbl">Domain Target (Untuk Auto-SERP)</label>
+                                <input type="text" id="tpTargetDomain" class="f-inp" value="${esc(defDomain)}" placeholder="contoh: globalgenset.co.id" oninput="tpData.target_domain=this.value">
+                            </div>
+                            <div style="display:flex;gap:10px;align-items:flex-end;">
+                                <div style="flex:1;">
+                                    <label class="f-lbl">Tgl Auto-Cek Bulanan (1-28)</label>
+                                    <input type="number" min="1" max="28" class="f-inp" value="${Math.min(28, Math.max(1, defDay))}" onchange="tpData.auto_check_day=Math.min(28,Math.max(1,Number(this.value||1)))">
+                                </div>
+                                <div style="font-size:0.7rem;color:var(--text-muted);padding-bottom:8px;">
+                                    ${tpData.last_serp_sync ? 'Update: ' + esc(tpData.last_serp_sync) : 'Belum auto-cek'}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="sheet-wrap">
+                            <table class="sheet-tbl">
+                                <thead>
                                     <tr>
-                                        <td style="text-align:center;color:var(--text-muted);font-weight:700;font-size:0.74rem;">${ki + 1}</td>
-                                        <td class="sheet-sticky-kw">
-                                            <input type="text" class="s-cell-inp" style="font-weight:600;" value="${esc(k.keyword || '')}" placeholder="Keyword..." oninput="tpData.keywords[${ki}].keyword=this.value">
-                                            ${k.matched_url ? `<div style="font-size:0.62rem;color:var(--text-muted);padding-left:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><a href="${esc(k.matched_url)}" target="_blank" style="color:var(--text-muted);">${esc(k.matched_url)}</a></div>` : ''}
-                                        </td>
-                                        <td style="text-align:center;"><input type="text" class="m-num-inp" value="${esc(k.start_pos || '')}" placeholder="100" oninput="tpData.keywords[${ki}].start_pos=this.value;refreshSeoMatrixSummary();"></td>
-                                        ${bCells}
-                                        <td style="text-align:center;font-weight:800;font-size:0.84rem;color:${an.page1 ? '#4ade80' : (an.lastNum > 100 ? '#f87171' : 'var(--text)')};" id="kwLast_${ki}">${an.lastLabel}</td>
-                                        <td style="text-align:center;" id="kwTrend_${ki}"><span class="trend-pill ${trCls}"><i class="fa-solid ${trIcon}"></i> ${an.trend}</span></td>
-                                        <td>
-                                            <select class="s-cell-inp" style="font-size:0.72rem;font-weight:700;padding:5px 6px;" onchange="tpData.keywords[${ki}].kw_status=this.value;refreshSeoMatrixSummary();">
-                                                <option value="Aktif" ${(k.kw_status || 'Aktif') === 'Aktif' ? 'selected' : ''}>Aktif</option>
-                                                <option value="Non Aktif" ${k.kw_status === 'Non Aktif' ? 'selected' : ''}>Non Aktif</option>
-                                            </select>
-                                        </td>
-                                        <td><button type="button" class="tp-btn danger" style="padding:5px 8px;" onclick="tpData.keywords.splice(${ki},1);renderWorkspace()">&times;</button></td>
-                                    </tr>`;
-                                }).join('') : `<tr><td colspan="${totalCols + 7}" style="text-align:center;padding:22px;color:var(--text-muted);">Belum ada keyword. Klik "+ Tambah Keyword" untuk mulai.</td></tr>`}
-                            </tbody>
-                        </table>
-                    </div>
+                                        <th style="width:36px;text-align:center;">No</th>
+                                        <th class="sheet-sticky-kw">Keyword</th>
+                                        <th style="width:74px;text-align:center;">Awal</th>
+                                        ${bHeaders}
+                                        <th style="width:82px;text-align:center;">Terakhir</th>
+                                        <th style="width:105px;text-align:center;">Trend</th>
+                                        <th style="width:108px;text-align:center;">Status</th>
+                                        <th style="width:42px;"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${kws.length ? kws.map((k, ki) => {
+                        const an = analyzed[ki];
+                        const trCls = 'tr-' + an.trend.toLowerCase();
+                        const trIcon = an.trend === 'Naik' ? 'fa-arrow-trend-up' : (an.trend === 'Drop' || an.trend === 'Deindex' ? 'fa-arrow-trend-down' : (an.trend === 'Stabil' ? 'fa-fire' : (an.trend === 'Stagnan' ? 'fa-triangle-exclamation' : 'fa-spinner')));
+                        const bCells = Array.from({ length: totalCols }, (_, bi) => {
+                            const mKey = String(bi + 1);
+                            const mVal = (k.monthly_pos && k.monthly_pos[mKey] !== undefined) ? k.monthly_pos[mKey] : '';
+                            return `<td style="text-align:center;" class="${(bi === tpMonthIdx) ? 'm-col-active' : ''}"><input type="text" class="m-num-inp" value="${esc(mVal)}" placeholder="-" oninput="setMonthlyCell(${ki}, '${mKey}', this.value)"></td>`;
+                        }).join('');
+                        return `
+                                        <tr>
+                                            <td style="text-align:center;color:var(--text-muted);font-weight:700;font-size:0.74rem;">${ki + 1}</td>
+                                            <td class="sheet-sticky-kw">
+                                                <input type="text" class="s-cell-inp" style="font-weight:600;" value="${esc(k.keyword || '')}" placeholder="Keyword..." oninput="tpData.keywords[${ki}].keyword=this.value">
+                                                ${k.matched_url ? `<div style="font-size:0.62rem;color:var(--text-muted);padding-left:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><a href="${esc(k.matched_url)}" target="_blank" style="color:var(--text-muted);">${esc(k.matched_url)}</a></div>` : ''}
+                                            </td>
+                                            <td style="text-align:center;"><input type="text" class="m-num-inp" value="${esc(k.start_pos || '')}" placeholder="100" oninput="tpData.keywords[${ki}].start_pos=this.value;refreshSeoMatrixSummary();"></td>
+                                            ${bCells}
+                                            <td style="text-align:center;font-weight:800;font-size:0.84rem;color:${an.page1 ? '#4ade80' : (an.lastNum > 100 ? '#f87171' : 'var(--text)')};" id="kwLast_${ki}">${an.lastLabel}</td>
+                                            <td style="text-align:center;" id="kwTrend_${ki}"><span class="trend-pill ${trCls}"><i class="fa-solid ${trIcon}"></i> ${an.trend}</span></td>
+                                            <td>
+                                                <select class="s-cell-inp" style="font-size:0.72rem;font-weight:700;padding:5px 6px;" onchange="tpData.keywords[${ki}].kw_status=this.value;refreshSeoMatrixSummary();">
+                                                    <option value="Aktif" ${(k.kw_status || 'Aktif') === 'Aktif' ? 'selected' : ''}>Aktif</option>
+                                                    <option value="Non Aktif" ${k.kw_status === 'Non Aktif' ? 'selected' : ''}>Non Aktif</option>
+                                                </select>
+                                            </td>
+                                            <td><button type="button" class="tp-btn danger" style="padding:5px 8px;" onclick="tpData.keywords.splice(${ki},1);renderWorkspace()">&times;</button></td>
+                                        </tr>`;
+                    }).join('') : `<tr><td colspan="${totalCols + 7}" style="text-align:center;padding:22px;color:var(--text-muted);">Belum ada keyword. Klik "+ Tambah Keyword" untuk mulai.</td></tr>`}
+                                </tbody>
+                            </table>
+                        </div>
 
-                    <div class="seo-legend-grid">
-                        <div>
-                            <strong style="color:var(--text);display:block;margin-bottom:4px;">Keterangan Posisi Keyword</strong>
-                            <div><strong>1-10:</strong> Page 1 &bull; <strong>11-20:</strong> Page 2, dst &bull; <strong>&gt;100:</strong> Dalam proses optimasi</div>
+                        <div class="seo-legend-grid">
+                            <div>
+                                <strong style="color:var(--text);display:block;margin-bottom:4px;">Keterangan Posisi Keyword</strong>
+                                <div><strong>1-10:</strong> Page 1 &bull; <strong>11-20:</strong> Page 2, dst &bull; <strong>&gt;100:</strong> Dalam proses optimasi</div>
+                            </div>
+                            <div>
+                                <strong style="color:var(--text);display:block;margin-bottom:4px;">Status Keyword</strong>
+                                <div><strong>Aktif:</strong> Sedang dioptimasi &bull; <strong>Non Aktif:</strong> Diganti / dihentikan di tengah periode</div>
+                            </div>
                         </div>
-                        <div>
-                            <strong style="color:var(--text);display:block;margin-bottom:4px;">Status Keyword</strong>
-                            <div><strong>Aktif:</strong> Sedang dioptimasi &bull; <strong>Non Aktif:</strong> Diganti / dihentikan di tengah periode</div>
-                        </div>
-                    </div>
-                </div>`;
+                    </div>`;
                 }
 
                 const monthPills = months.map((mo, idx) => {
@@ -834,357 +1138,417 @@
                     const artCount = (mo.articles || []).length;
                     const isRenewal = Number(mo.month || (idx + 1)) > 12;
                     return `
-                <div class="m-pill-wrap ${isAct ? 'active' : ''}">
-                    <button type="button" class="m-pill-btn" onclick="tpMonthIdx=${idx};renderWorkspace()">
-                        ${esc(mo.label || ('Bulan ' + (idx + 1)))}${artCount ? ` (${artCount})` : ''}
-                    </button>
-                    ${isRenewal ? `<button type="button" class="m-pill-del" title="Hapus Bulan Renewal" onclick="removeRenewalMonth(${idx})">&times;</button>` : ''}
-                </div>`;
+                    <div class="m-pill-wrap ${isAct ? 'active' : ''}">
+                        <button type="button" class="m-pill-btn" onclick="tpMonthIdx=${idx};renderWorkspace()">
+                            ${esc(mo.label || ('Bulan ' + (idx + 1)))}${artCount ? ` (${artCount})` : ''}
+                        </button>
+                        ${isRenewal ? `<button type="button" class="m-pill-del" title="Hapus Bulan Renewal" onclick="removeRenewalMonth(${idx})">&times;</button>` : ''}
+                    </div>`;
                 }).join('');
 
                 const artRows = (m.articles || []).map((a, ai) => `
-                <tr>
-                    <td style="color:var(--text-muted);font-weight:700;font-size:0.74rem;padding-left:12px;">${ai + 1}</td>
-                    <td><input type="text" class="s-cell-inp" value="${esc(a.title || '')}" placeholder="Judul Artikel / Konten..." oninput="tpData.months[${tpMonthIdx}].articles[${ai}].title=this.value"></td>
-                    <td>
-                        <div style="display:flex;align-items:center;gap:4px;">
-                            <input type="url" class="s-cell-inp" value="${esc(a.url || '')}" placeholder="https://..." oninput="tpData.months[${tpMonthIdx}].articles[${ai}].url=this.value">
-                            ${a.url ? `<a href="${esc(a.url)}" target="_blank" class="tp-btn" style="padding:5px 8px;" title="Buka Link"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>` : ''}
-                        </div>
-                    </td>
-                    <td><input type="text" class="s-cell-inp" value="${esc(a.keyword || '')}" placeholder="Keyword..." oninput="tpData.months[${tpMonthIdx}].articles[${ai}].keyword=this.value"></td>
-                    <td><input type="date" class="s-cell-inp" value="${esc(a.date || '')}" onchange="tpData.months[${tpMonthIdx}].articles[${ai}].date=this.value"></td>
-                    <td><button type="button" class="tp-btn danger" style="padding:5px 9px;" onclick="tpData.months[${tpMonthIdx}].articles.splice(${ai},1);renderWorkspace()">&times;</button></td>
-                </tr>
-            `).join('');
+                    <tr>
+                        <td style="color:var(--text-muted);font-weight:700;font-size:0.74rem;padding-left:12px;">${ai + 1}</td>
+                        <td><input type="text" class="s-cell-inp" value="${esc(a.title || '')}" placeholder="Judul Artikel / Konten..." oninput="tpData.months[${tpMonthIdx}].articles[${ai}].title=this.value"></td>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:4px;">
+                                <input type="url" class="s-cell-inp" value="${esc(a.url || '')}" placeholder="https://..." oninput="tpData.months[${tpMonthIdx}].articles[${ai}].url=this.value">
+                                ${a.url ? `<a href="${esc(a.url)}" target="_blank" class="tp-btn" style="padding:5px 8px;" title="Buka Link"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>` : ''}
+                            </div>
+                        </td>
+                        <td><input type="text" class="s-cell-inp" value="${esc(a.keyword || '')}" placeholder="Keyword..." oninput="tpData.months[${tpMonthIdx}].articles[${ai}].keyword=this.value"></td>
+                        <td><input type="date" class="s-cell-inp" value="${esc(a.date || '')}" onchange="tpData.months[${tpMonthIdx}].articles[${ai}].date=this.value"></td>
+                        <td><button type="button" class="tp-btn danger" style="padding:5px 9px;" onclick="tpData.months[${tpMonthIdx}].articles.splice(${ai},1);renderWorkspace()">&times;</button></td>
+                    </tr>
+                `).join('');
 
                 root.innerHTML = `
-                ${kwSection}
-                <div class="tp-canvas">
-                    <div class="m-pills-bar">
-                        ${monthPills}
-                        <button type="button" class="tp-btn" style="padding:6px 12px;font-size:0.72rem;flex-shrink:0;" onclick="addRenewalMonth()">
-                            <i class="fa-solid fa-plus"></i> Renewal
-                        </button>
-                    </div>
-
-                    <div class="tp-sec-head">
-                        <div class="tp-sec-title">
-                            <span>${esc(m.label || '')}</span>
-                            <span class="tp-badge">${(m.articles || []).length} / ${Number(m.target_articles ?? 4)} Artikel</span>
+                    ${kwSection}
+                    <div class="tp-canvas">
+                        <div class="m-pills-bar">
+                            ${monthPills}
+                            <button type="button" class="tp-btn" style="padding:6px 12px;font-size:0.72rem;flex-shrink:0;" onclick="addRenewalMonth()">
+                                <i class="fa-solid fa-plus"></i> Renewal
+                            </button>
                         </div>
-                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                            <div style="display:flex;align-items:center;gap:6px;font-size:0.74rem;color:var(--text-muted);">
-                                <span>Target:</span>
-                                <input type="number" min="0" class="f-inp" style="width:68px;padding:5px 8px;text-align:center;" value="${Number(m.target_articles ?? 4)}" onchange="tpData.months[${tpMonthIdx}].target_articles=Number(this.value||0);calcLiveProgress();renderWorkspace();">
+
+                        <div class="tp-sec-head">
+                            <div class="tp-sec-title">
+                                <span>${esc(m.label || '')}</span>
+                                <span class="tp-badge">${(m.articles || []).length} / ${Number(m.target_articles ?? 4)} Artikel</span>
                             </div>
-                            ${Number(m.month || 1) > 12 ? `<button type="button" class="tp-btn danger" style="padding:6px 11px;font-size:0.72rem;" onclick="removeRenewalMonth(${tpMonthIdx})"><i class="fa-solid fa-trash"></i> Hapus Bulan Ini</button>` : ''}
-                        </div>
-                    </div>
-
-                    <div class="chk-grid">
-                        ${(m.tasks || []).map((t, ti) => `
-                            <div class="chk-item">
-                                <label>
-                                    <input type="checkbox" ${t.done ? 'checked' : ''} onchange="tpData.months[${tpMonthIdx}].tasks[${ti}].done=this.checked;calcLiveProgress();">
-                                    <span>${esc(t.label || '')}</span>
-                                </label>
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <div style="display:flex;align-items:center;gap:6px;font-size:0.74rem;color:var(--text-muted);">
+                                    <span>Target:</span>
+                                    <input type="number" min="0" class="f-inp" style="width:68px;padding:5px 8px;text-align:center;" value="${Number(m.target_articles ?? 4)}" onchange="tpData.months[${tpMonthIdx}].target_articles=Number(this.value||0);calcLiveProgress();renderWorkspace();">
+                                </div>
+                                ${Number(m.month || 1) > 12 ? `<button type="button" class="tp-btn danger" style="padding:6px 11px;font-size:0.72rem;" onclick="removeRenewalMonth(${tpMonthIdx})"><i class="fa-solid fa-trash"></i> Hapus Bulan Ini</button>` : ''}
                             </div>
-                        `).join('')}
-                    </div>
-
-                    <div class="tp-sec-head" style="margin-top:8px;">
-                        <div class="tp-sec-title" style="font-size:0.82rem;"><i class="fa-solid fa-newspaper" style="color:var(--lime-solid);"></i> Spreadsheet Link Artikel &amp; Judul</div>
-                        <button type="button" class="tp-btn prim" style="padding:6px 12px;font-size:0.72rem;" onclick="addTpArticle()"><i class="fa-solid fa-plus"></i> Tambah Artikel</button>
-                    </div>
-
-                    <div class="sheet-wrap" style="margin-bottom:14px;">
-                        <table class="sheet-tbl">
-                            <thead>
-                                <tr>
-                                    <th style="width:40px;">#</th>
-                                    <th>Judul Artikel / Konten</th>
-                                    <th>URL Link Artikel</th>
-                                    <th style="width:160px;">Keyword Target</th>
-                                    <th style="width:140px;">Tgl Publish</th>
-                                    <th style="width:46px;"></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${artRows || '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-muted);">Belum ada artikel di bulan ini. Klik "+ Tambah Artikel".</td></tr>'}
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="web-grid">
-                        <div>
-                            <label class="f-lbl">Link Report (GSC / Looker Studio)</label>
-                            <input type="text" class="f-inp" value="${esc(m.report_url || '')}" placeholder="https://..." oninput="tpData.months[${tpMonthIdx}].report_url=this.value">
                         </div>
-                        <div>
-                            <label class="f-lbl">Catatan Bulan Ini</label>
-                            <input type="text" class="f-inp" value="${esc(m.notes || '')}" placeholder="Highlight hasil / kendala bulan ini..." oninput="tpData.months[${tpMonthIdx}].notes=this.value">
+
+                        <div class="chk-grid">
+                            ${(m.tasks || []).map((t, ti) => `
+                                <div class="chk-item">
+                                    <label>
+                                        <input type="checkbox" ${t.done ? 'checked' : ''} onchange="tpData.months[${tpMonthIdx}].tasks[${ti}].done=this.checked;calcLiveProgress();">
+                                        <span>${esc(t.label || '')}</span>
+                                    </label>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <div class="tp-sec-head" style="margin-top:8px;">
+                            <div class="tp-sec-title" style="font-size:0.82rem;"><i class="fa-solid fa-newspaper" style="color:var(--lime-solid);"></i> Spreadsheet Link Artikel &amp; Judul</div>
+                            <button type="button" class="tp-btn prim" style="padding:6px 12px;font-size:0.72rem;" onclick="addTpArticle()"><i class="fa-solid fa-plus"></i> Tambah Artikel</button>
+                        </div>
+
+                        <div class="sheet-wrap" style="margin-bottom:14px;">
+                            <table class="sheet-tbl">
+                                <thead>
+                                    <tr>
+                                        <th style="width:40px;">#</th>
+                                        <th>Judul Artikel / Konten</th>
+                                        <th>URL Link Artikel</th>
+                                        <th style="width:160px;">Keyword Target</th>
+                                        <th style="width:140px;">Tgl Publish</th>
+                                        <th style="width:46px;"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${artRows || '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-muted);">Belum ada artikel di bulan ini. Klik "+ Tambah Artikel".</td></tr>'}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="web-grid">
+                            <div>
+                                <label class="f-lbl">Link Report (GSC / Looker Studio)</label>
+                                <input type="text" class="f-inp" value="${esc(m.report_url || '')}" placeholder="https://..." oninput="tpData.months[${tpMonthIdx}].report_url=this.value">
+                            </div>
+                            <div>
+                                <label class="f-lbl">Catatan Bulan Ini</label>
+                                <input type="text" class="f-inp" value="${esc(m.notes || '')}" placeholder="Highlight hasil / kendala bulan ini..." oninput="tpData.months[${tpMonthIdx}].notes=this.value">
+                            </div>
                         </div>
                     </div>
-                </div>
-            `;
+                `;
             } else {
                 const meta = tpData.meta || {};
                 const groups = tpData.groups || [];
                 const metaCard = tpMode === 'web'
                     ? `<div class="tp-canvas">
-                    <div class="tp-sec-head"><div class="tp-sec-title"><i class="fa-solid fa-globe" style="color:var(--lime-solid);"></i> Info Teknis &amp; Tracking Website</div></div>
-                    <div class="web-grid">
-                        <div><label class="f-lbl">URL Live Website</label><input type="text" class="f-inp" value="${esc(meta.live_url || '')}" placeholder="https://..." oninput="tpData.meta.live_url=this.value"></div>
-                        <div><label class="f-lbl">GA4 Measurement ID</label><input type="text" class="f-inp" value="${esc(meta.ga4_id || '')}" placeholder="G-XXXXXXXXXX" oninput="tpData.meta.ga4_id=this.value"></div>
-                        <div><label class="f-lbl">GTM Container ID</label><input type="text" class="f-inp" value="${esc(meta.gtm_id || '')}" placeholder="GTM-XXXXXXX" oninput="tpData.meta.gtm_id=this.value"></div>
-                        <div><label class="f-lbl">Catatan Teknis</label><input type="text" class="f-inp" value="${esc(meta.notes || '')}" placeholder="Catatan tambahan..." oninput="tpData.meta.notes=this.value"></div>
-                    </div>
-                   </div>`
-                    : `<div class="tp-canvas"><label class="f-lbl">Catatan / Link Layanan</label><input type="text" class="f-inp" value="${esc(meta.notes || '')}" oninput="tpData.meta.notes=this.value"></div>`;
-
-                root.innerHTML = metaCard + `<div class="web-grid">` + groups.map((g, gi) => {
-                    const doneCnt = (g.items || []).filter(i => i.done).length;
-                    const totCnt = (g.items || []).length;
-                    return `
-                <div class="tp-canvas" style="margin-bottom:0;">
-                    <div class="tp-sec-head">
-                        <div class="tp-sec-title">${esc(g.title || 'Checklist')} <span class="tp-badge">${doneCnt}/${totCnt}</span></div>
-                        <button type="button" class="tp-btn" style="padding:5px 10px;font-size:0.7rem;" onclick="addChecklistItem(${gi})"><i class="fa-solid fa-plus"></i> Item</button>
-                    </div>
-                    <div style="display:flex;flex-direction:column;gap:7px;">
-                        ${(g.items || []).map((it, ii) => `
-                            <div class="chk-item">
-                                <label>
-                                    <input type="checkbox" ${it.done ? 'checked' : ''} onchange="tpData.groups[${gi}].items[${ii}].done=this.checked;calcLiveProgress();renderWorkspace();">
-                                    <span style="${it.done ? 'text-decoration:line-through;opacity:0.65;' : ''}">${esc(it.label || '')}</span>
-                                </label>
-                                <button type="button" onclick="tpData.groups[${gi}].items.splice(${ii},1);calcLiveProgress();renderWorkspace();" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.95rem;" title="Hapus">&times;</button>
+                        <div class="tp-sec-head"><div class="tp-sec-title"><i class="fa-solid fa-globe" style="color:var(--lime-solid);"></i> Info Teknis , Akses Admin &amp; Tracking Website</div></div>
+                        <div class="web-grid">
+                            <div>
+                                <label class="f-lbl">URL Live Website</label>
+                                <div class="tp-inp-group">
+                                    <input type="text" class="f-inp" value="${esc(meta.live_url || '')}" placeholder="https://domainklien.com" oninput="tpData.meta.live_url=this.value">
+                                    <button type="button" class="tp-ico-btn" onclick="openMetaUrl(tpData.meta.live_url)" title="Buka URL Website">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                                    </button>
+                                </div>
                             </div>
-                        `).join('')}
-                    </div>
-                </div>`;
-                }).join('') + `</div>`;
-            }
-            calcLiveProgress();
-        }
-
-        function setMonthlyCell(ki, mKey, val) {
-            if (!tpData.keywords[ki].monthly_pos) tpData.keywords[ki].monthly_pos = {};
-            tpData.keywords[ki].monthly_pos[mKey] = val;
-            refreshSeoMatrixSummary();
-        }
-
-        function refreshSeoMatrixSummary() {
-            const totalCols = Math.max(12, (tpData.months || []).length);
-            const kws = tpData.keywords || [];
-            let kpi = { total: kws.length, indexed: 0, page1: 0, noIndex: 0, stabil: 0, naik: 0, drop: 0, stagnan: 0, deindex: 0 };
-            kws.forEach((k, ki) => {
-                const an = analyzeKeywordMatrix(k, totalCols);
-                k.current_pos = an.lastLabel === '-' ? '' : an.lastLabel;
-                k.status = an.trend;
-                const lastEl = document.getElementById('kwLast_' + ki);
-                const trEl = document.getElementById('kwTrend_' + ki);
-                if (lastEl) {
-                    lastEl.textContent = an.lastLabel;
-                    lastEl.style.color = an.page1 ? '#4ade80' : (an.lastNum > 100 ? '#f87171' : 'var(--text)');
-                }
-                if (trEl) {
-                    const trIcon = an.trend === 'Naik' ? 'fa-arrow-trend-up' : (an.trend === 'Drop' || an.trend === 'Deindex' ? 'fa-arrow-trend-down' : (an.trend === 'Stabil' ? 'fa-fire' : (an.trend === 'Stagnan' ? 'fa-triangle-exclamation' : 'fa-spinner')));
-                    trEl.innerHTML = `<span class="trend-pill tr-${an.trend.toLowerCase()}"><i class="fa-solid ${trIcon}"></i> ${an.trend}</span>`;
-                }
-                if ((k.kw_status || 'Aktif') === 'Aktif') {
-                    if (an.indexed) kpi.indexed++;
-                    if (an.page1) kpi.page1++;
-                    if (an.lastNum !== null && !an.indexed) kpi.noIndex++;
-                    if (an.trend === 'Stabil') kpi.stabil++;
-                    else if (an.trend === 'Naik') kpi.naik++;
-                    else if (an.trend === 'Drop') kpi.drop++;
-                    else if (an.trend === 'Stagnan') kpi.stagnan++;
-                    else if (an.trend === 'Deindex') kpi.deindex++;
-                }
-            });
-            const strip = document.getElementById('seoKpiStrip');
-            if (strip) {
-                const vals = [kpi.total, kpi.indexed, kpi.page1, kpi.noIndex, kpi.stabil, kpi.naik, kpi.drop, kpi.stagnan, kpi.deindex];
-                strip.querySelectorAll('.seo-kpi-val').forEach((el, idx) => { el.textContent = vals[idx] ?? 0; });
-            }
-        }
-
-        function addTpKeyword() {
-            if (!tpData.keywords) tpData.keywords = [];
-            tpData.keywords.push({ keyword: '', start_pos: '', current_pos: '', monthly_pos: {}, kw_status: 'Aktif', target_pos: 'Page 1', status: 'Proses' });
-            renderWorkspace();
-        }
-
-        function addTpArticle() {
-            const m = tpData.months[tpMonthIdx];
-            if (!m.articles) m.articles = [];
-            m.articles.push({ title: '', url: '', keyword: '', date: new Date().toISOString().slice(0, 10) });
-            renderWorkspace();
-        }
-
-        function addRenewalMonth() {
-            const nextNum = (tpData.months || []).length + 1;
-            const tplTasks = (tpData.months?.[0]?.tasks || []).map(t => ({ label: t.label, done: false }));
-            tpData.months.push({
-                month: nextNum,
-                label: 'Bulan ' + nextNum + (nextNum > 12 ? ' (Renewal)' : ''),
-                target_articles: tpMode === 'social' ? 12 : 4,
-                tasks: tplTasks,
-                articles: [],
-                report_url: '',
-                notes: ''
-            });
-            tpMonthIdx = tpData.months.length - 1;
-            renderWorkspace();
-        }
-
-        function removeRenewalMonth(idx) {
-            const mo = tpData.months[idx];
-            if (!mo || Number(mo.month || 1) <= 12) return;
-            if (!confirm('Hapus "' + (mo.label || 'Bulan Renewal') + '"?')) return;
-            tpData.months.splice(idx, 1);
-            tpData.months.forEach((item, i) => {
-                item.month = i + 1;
-                if (i >= 12) item.label = 'Bulan ' + (i + 1) + ' (Renewal)';
-            });
-            tpMonthIdx = Math.max(0, Math.min(tpMonthIdx, tpData.months.length - 1));
-            renderWorkspace();
-        }
-
-        function addChecklistItem(gi) {
-            const lbl = prompt('Nama page / item checklist baru:');
-            if (!lbl || !lbl.trim()) return;
-            tpData.groups[gi].items.push({ label: lbl.trim(), done: false });
-            renderWorkspace();
-        }
-
-        async function checkSerpRankings() {
-            const btn = document.getElementById('btnCheckSerp');
-            const dom = (document.getElementById('tpTargetDomain')?.value || tpData.target_domain || tpClientWeb || '').trim();
-            if (!dom) {
-                showTpToast('Isi Domain Target terlebih dahulu!', true);
-                return;
-            }
-            const activeIndices = (tpData.keywords || []).reduce((acc, kw, idx) => {
-                if ((kw.kw_status || 'Aktif') !== 'Non Aktif' && String(kw.keyword || '').trim() !== '') {
-                    acc.push(idx);
-                }
-                return acc;
-            }, []);
-            if (!activeIndices.length) {
-                showTpToast('Tidak ada keyword aktif untuk dicek.', true);
-                return;
-            }
-
-            const chunkSize = 15;
-            const chunks = [];
-            for (let i = 0; i < activeIndices.length; i += chunkSize) {
-                chunks.push(activeIndices.slice(i, i + chunkSize));
-            }
-
-            btn.disabled = true;
-            let totalChecked = 0;
-            let totalFound = 0;
-            try {
-                for (let c = 0; c < chunks.length; c++) {
-                    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Mengecek ${totalChecked}/${activeIndices.length}...`;
-                    const isLast = c === chunks.length - 1;
-                    const r = await fetch(`/dashboard/clients/${encodeURIComponent(tpClientId)}/tracker/${encodeURIComponent(tpServiceId)}/check-serp`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': tpCsrf, 'Accept': 'application/json' },
-                        body: JSON.stringify({
-                            target_domain: dom,
-                            active_month: tpMonthIdx + 1,
-                            tracker_data: tpData,
-                            indices: chunks[c],
-                            skip_history: !isLast,
-                            total_checked: totalChecked + chunks[c].length,
-                            total_found: totalFound
-                        })
-                    });
-                    const res = await r.json().catch(() => ({}));
-                    if (!r.ok || !res.ok) {
-                        showTpToast(res.message || 'Gagal cek ranking Serper.', true);
-                        return;
-                    }
-                    totalChecked += (res.checked || 0);
-                    totalFound += (res.found || 0);
-                    tpData = res.tracker_data || tpData;
-                    if (Array.isArray(res.history)) tpHistory = res.history;
-                    renderWorkspace();
-                }
-                showTpToast(`${totalChecked} keyword dicek (${totalFound} ditemukan di Top 100 Google)!`);
-            } catch (e) {
-                showTpToast('Gagal menghubungi server.', true);
-            } finally {
-                const b = document.getElementById('btnCheckSerp');
-                if (b) { b.disabled = false; b.innerHTML = '<i class="fa-solid fa-magnifying-glass-chart" style="color:var(--lime-solid);"></i> Cek Ranking (Serper)'; }
-            }
-        }
-
-        function saveTrackerPage() {
-            const btn = document.getElementById('tpSaveBtn');
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
-            fetch(`/dashboard/clients/${encodeURIComponent(tpClientId)}/tracker/${encodeURIComponent(tpServiceId)}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': tpCsrf, 'Accept': 'application/json' },
-                body: JSON.stringify({ tracker_data: tpData })
-            })
-                .then(r => r.json())
-                .then(res => {
-                    if (res.ok) {
-                        if (Array.isArray(res.history)) tpHistory = res.history;
-                        document.getElementById('tpMetaStatus').textContent = '• Tersimpan barusan oleh ' + (res.updated_by || 'Tim');
-                        showTpToast('Progress tracker berhasil disimpan!');
-                    } else {
-                        showTpToast(res.message || 'Gagal menyimpan tracker.', true);
-                    }
-                })
-                .catch(() => showTpToast('Koneksi gagal saat menyimpan.', true))
-                .finally(() => {
-                    btn.disabled = false;
-                    btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan Progress';
-                });
-        }
-
-        let tpHistory = @json($history ?? []);
-
-        function openHistoryModal() {
-            renderHistoryList();
-            document.getElementById('tpHistoryModal')?.classList.add('open');
-        }
-        function closeHistoryModal() {
-            document.getElementById('tpHistoryModal')?.classList.remove('open');
-        }
-        function renderHistoryList() {
-            const box = document.getElementById('tpHistoryList');
-            if (!box) return;
-            if (!tpHistory || !tpHistory.length) {
-                box.innerHTML = '<div style="text-align:center;padding:24px;font-size:0.78rem;color:var(--text-muted);">Belum ada riwayat perubahan tercatat.</div>';
-                return;
-            }
-            box.innerHTML = tpHistory.map(item => {
-                const actor = esc(item.actor || 'Tim HVM');
-                const initial = esc((item.actor || 'T').trim().charAt(0).toUpperCase());
-                const ava = item.photo
-                    ? `<img src="${esc(item.photo)}" alt="${actor}" class="tp-hist-ava">`
-                    : `<div class="tp-hist-init">${initial}</div>`;
-                return `
-                    <div class="tp-hist-item">
-                        ${ava}
-                        <div class="tp-hist-meta">
-                            <div class="tp-hist-actor">${actor}</div>
-                            <div class="tp-hist-act">${esc(item.action || 'Update')}</div>
+                            <div>
+                                <label class="f-lbl">Link Admin Login</label>
+                                <div class="tp-inp-group">
+                                    <input type="text" class="f-inp" value="${esc(meta.admin_url || '')}" placeholder="https://domainklien.com/admin" oninput="tpData.meta.admin_url=this.value">
+                                    <button type="button" class="tp-ico-btn" onclick="openMetaUrl(tpData.meta.admin_url)" title="Buka Halaman Login Admin">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="f-lbl">Email / Username Login</label>
+                                <div class="tp-inp-group">
+                                    <input type="text" class="f-inp" value="${esc(meta.admin_user || '')}" placeholder="admin@domainklien.com" oninput="tpData.meta.admin_user=this.value">
+                                    <button type="button" class="tp-ico-btn" onclick="copyMetaVal(tpData.meta.admin_user, 'Email / Username')" title="Salin Email / Username">
+                                        <i class="fa-regular fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="f-lbl">Password Login</label>
+                                <div class="tp-inp-group">
+                                    <input type="password" id="tpAdminPassInp" class="f-inp" value="${esc(meta.admin_pass || '')}" placeholder="••••••••" oninput="tpData.meta.admin_pass=this.value">
+                                    <button type="button" class="tp-ico-btn" onclick="toggleAdminPass(this)" title="Lihat / Sembunyikan Password">
+                                        <i class="fa-regular fa-eye"></i>
+                                    </button>
+                                    <button type="button" class="tp-ico-btn" onclick="copyMetaVal(tpData.meta.admin_pass, 'Password')" title="Salin Password">
+                                        <i class="fa-regular fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div><label class="f-lbl">GA4 Measurement ID</label><input type="text" class="f-inp" value="${esc(meta.ga4_id || '')}" placeholder="G-XXXXXXXXXX" oninput="tpData.meta.ga4_id=this.value"></div>
+                            <div><label class="f-lbl">GTM Container ID</label><input type="text" class="f-inp" value="${esc(meta.gtm_id || '')}" placeholder="GTM-XXXXXXX" oninput="tpData.meta.gtm_id=this.value"></div>
+                            <div style="grid-column:1 / -1;"><label class="f-lbl">Catatan Teknis</label><input type="text" class="f-inp" value="${esc(meta.notes || '')}" placeholder="Catatan tambahan..." oninput="tpData.meta.notes=this.value"></div>
                         </div>
-                        <div class="tp-hist-time">${esc(item.label || item.timestamp || '')}</div>
-                    </div>
-                `;
-            }).join('');
-        }
+                       </div>`
+                        : `<div class="tp-canvas"><label class="f-lbl">Catatan / Link Layanan</label><input type="text" class="f-inp" value="${esc(meta.notes || '')}" oninput="tpData.meta.notes=this.value"></div>`;
 
-        renderWorkspace();
-    </script>
+                    root.innerHTML = metaCard + `<div class="web-grid">` + groups.map((g, gi) => {
+                        const doneCnt = (g.items || []).filter(i => i.done).length;
+                        const totCnt = (g.items || []).length;
+                        return `
+                    <div class="tp-canvas" style="margin-bottom:0;">
+                        <div class="tp-sec-head">
+                            <div class="tp-sec-title">${esc(g.title || 'Checklist')} <span class="tp-badge">${doneCnt}/${totCnt}</span></div>
+                            <button type="button" class="tp-btn" style="padding:5px 10px;font-size:0.7rem;" onclick="addChecklistItem(${gi})"><i class="fa-solid fa-plus"></i> Item</button>
+                        </div>
+                        <div style="display:flex;flex-direction:column;gap:7px;">
+                            ${(g.items || []).map((it, ii) => `
+                                <div class="chk-item">
+                                    <label>
+                                        <input type="checkbox" ${it.done ? 'checked' : ''} onchange="tpData.groups[${gi}].items[${ii}].done=this.checked;calcLiveProgress();renderWorkspace();">
+                                        <span style="${it.done ? 'text-decoration:line-through;opacity:0.65;' : ''}">${esc(it.label || '')}</span>
+                                    </label>
+                                    <button type="button" onclick="tpData.groups[${gi}].items.splice(${ii},1);calcLiveProgress();renderWorkspace();" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.95rem;" title="Hapus">&times;</button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>`;
+                    }).join('') + `</div>`;
+                }
+                calcLiveProgress();
+            }
+
+            function setMonthlyCell(ki, mKey, val) {
+                if (!tpData.keywords[ki].monthly_pos) tpData.keywords[ki].monthly_pos = {};
+                tpData.keywords[ki].monthly_pos[mKey] = val;
+                refreshSeoMatrixSummary();
+            }
+
+            function refreshSeoMatrixSummary() {
+                const totalCols = Math.max(12, (tpData.months || []).length);
+                const kws = tpData.keywords || [];
+                let kpi = { total: kws.length, indexed: 0, page1: 0, noIndex: 0, stabil: 0, naik: 0, drop: 0, stagnan: 0, deindex: 0 };
+                kws.forEach((k, ki) => {
+                    const an = analyzeKeywordMatrix(k, totalCols);
+                    k.current_pos = an.lastLabel === '-' ? '' : an.lastLabel;
+                    k.status = an.trend;
+                    const lastEl = document.getElementById('kwLast_' + ki);
+                    const trEl = document.getElementById('kwTrend_' + ki);
+                    if (lastEl) {
+                        lastEl.textContent = an.lastLabel;
+                        lastEl.style.color = an.page1 ? '#4ade80' : (an.lastNum > 100 ? '#f87171' : 'var(--text)');
+                    }
+                    if (trEl) {
+                        const trIcon = an.trend === 'Naik' ? 'fa-arrow-trend-up' : (an.trend === 'Drop' || an.trend === 'Deindex' ? 'fa-arrow-trend-down' : (an.trend === 'Stabil' ? 'fa-fire' : (an.trend === 'Stagnan' ? 'fa-triangle-exclamation' : 'fa-spinner')));
+                        trEl.innerHTML = `<span class="trend-pill tr-${an.trend.toLowerCase()}"><i class="fa-solid ${trIcon}"></i> ${an.trend}</span>`;
+                    }
+                    if ((k.kw_status || 'Aktif') === 'Aktif') {
+                        if (an.indexed) kpi.indexed++;
+                        if (an.page1) kpi.page1++;
+                        if (an.lastNum !== null && !an.indexed) kpi.noIndex++;
+                        if (an.trend === 'Stabil') kpi.stabil++;
+                        else if (an.trend === 'Naik') kpi.naik++;
+                        else if (an.trend === 'Drop') kpi.drop++;
+                        else if (an.trend === 'Stagnan') kpi.stagnan++;
+                        else if (an.trend === 'Deindex') kpi.deindex++;
+                    }
+                });
+                const strip = document.getElementById('seoKpiStrip');
+                if (strip) {
+                    const vals = [kpi.total, kpi.indexed, kpi.page1, kpi.noIndex, kpi.stabil, kpi.naik, kpi.drop, kpi.stagnan, kpi.deindex];
+                    strip.querySelectorAll('.seo-kpi-val').forEach((el, idx) => { el.textContent = vals[idx] ?? 0; });
+                }
+            }
+
+            function addTpKeyword() {
+                if (!tpData.keywords) tpData.keywords = [];
+                tpData.keywords.push({ keyword: '', start_pos: '', current_pos: '', monthly_pos: {}, kw_status: 'Aktif', target_pos: 'Page 1', status: 'Proses' });
+                renderWorkspace();
+            }
+
+            function addTpArticle() {
+                const m = tpData.months[tpMonthIdx];
+                if (!m.articles) m.articles = [];
+                m.articles.push({ title: '', url: '', keyword: '', date: new Date().toISOString().slice(0, 10) });
+                renderWorkspace();
+            }
+
+            function addRenewalMonth() {
+                const nextNum = (tpData.months || []).length + 1;
+                const tplTasks = (tpData.months?.[0]?.tasks || []).map(t => ({ label: t.label, done: false }));
+                tpData.months.push({
+                    month: nextNum,
+                    label: 'Bulan ' + nextNum + (nextNum > 12 ? ' (Renewal)' : ''),
+                    target_articles: tpMode === 'social' ? 12 : 4,
+                    tasks: tplTasks,
+                    articles: [],
+                    report_url: '',
+                    notes: ''
+                });
+                tpMonthIdx = tpData.months.length - 1;
+                renderWorkspace();
+            }
+
+            function removeRenewalMonth(idx) {
+                const mo = tpData.months[idx];
+                if (!mo || Number(mo.month || 1) <= 12) return;
+                if (!confirm('Hapus "' + (mo.label || 'Bulan Renewal') + '"?')) return;
+                tpData.months.splice(idx, 1);
+                tpData.months.forEach((item, i) => {
+                    item.month = i + 1;
+                    if (i >= 12) item.label = 'Bulan ' + (i + 1) + ' (Renewal)';
+                });
+                tpMonthIdx = Math.max(0, Math.min(tpMonthIdx, tpData.months.length - 1));
+                renderWorkspace();
+            }
+
+            function openMetaUrl(raw) {
+                let u = String(raw || '').trim();
+                if (!u) { showTpToast('URL belum diisi.', true); return; }
+                if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+                window.open(u, '_blank', 'noopener,noreferrer');
+            }
+
+            function copyMetaVal(val, label) {
+                const txt = String(val || '').trim();
+                if (!txt) { showTpToast((label || 'Data') + ' masih kosong.', true); return; }
+                navigator.clipboard?.writeText(txt).then(() => showTpToast((label || 'Data') + ' berhasil disalin!'));
+            }
+
+            function toggleAdminPass(btn) {
+                const inp = document.getElementById('tpAdminPassInp');
+                if (!inp) return;
+                const show = inp.type === 'password';
+                inp.type = show ? 'text' : 'password';
+                const ico = btn.querySelector('i');
+                if (ico) ico.className = show ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
+            }
+
+            function addChecklistItem(gi) {
+                const lbl = prompt('Nama page / item checklist baru:');
+                if (!lbl || !lbl.trim()) return;
+                tpData.groups[gi].items.push({ label: lbl.trim(), done: false });
+                renderWorkspace();
+            }
+
+            async function checkSerpRankings() {
+                const btn = document.getElementById('btnCheckSerp');
+                const dom = (document.getElementById('tpTargetDomain')?.value || tpData.target_domain || tpClientWeb || '').trim();
+                if (!dom) {
+                    showTpToast('Isi Domain Target terlebih dahulu!', true);
+                    return;
+                }
+                const activeIndices = (tpData.keywords || []).reduce((acc, kw, idx) => {
+                    if ((kw.kw_status || 'Aktif') !== 'Non Aktif' && String(kw.keyword || '').trim() !== '') {
+                        acc.push(idx);
+                    }
+                    return acc;
+                }, []);
+                if (!activeIndices.length) {
+                    showTpToast('Tidak ada keyword aktif untuk dicek.', true);
+                    return;
+                }
+
+                const chunkSize = 15;
+                const chunks = [];
+                for (let i = 0; i < activeIndices.length; i += chunkSize) {
+                    chunks.push(activeIndices.slice(i, i + chunkSize));
+                }
+
+                btn.disabled = true;
+                let totalChecked = 0;
+                let totalFound = 0;
+                try {
+                    for (let c = 0; c < chunks.length; c++) {
+                        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Mengecek ${totalChecked}/${activeIndices.length}...`;
+                        const isLast = c === chunks.length - 1;
+                        const r = await fetch(`/dashboard/clients/${encodeURIComponent(tpClientId)}/tracker/${encodeURIComponent(tpServiceId)}/check-serp`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': tpCsrf, 'Accept': 'application/json' },
+                            body: JSON.stringify({
+                                target_domain: dom,
+                                active_month: tpMonthIdx + 1,
+                                tracker_data: tpData,
+                                indices: chunks[c],
+                                skip_history: !isLast,
+                                total_checked: totalChecked + chunks[c].length,
+                                total_found: totalFound
+                            })
+                        });
+                        const res = await r.json().catch(() => ({}));
+                        if (!r.ok || !res.ok) {
+                            showTpToast(res.message || 'Gagal cek ranking Serper.', true);
+                            return;
+                        }
+                        totalChecked += (res.checked || 0);
+                        totalFound += (res.found || 0);
+                        tpData = res.tracker_data || tpData;
+                        if (Array.isArray(res.history)) tpHistory = res.history;
+                        renderWorkspace();
+                    }
+                    showTpToast(`${totalChecked} keyword dicek (${totalFound} ditemukan di Top 100 Google)!`);
+                } catch (e) {
+                    showTpToast('Gagal menghubungi server.', true);
+                } finally {
+                    const b = document.getElementById('btnCheckSerp');
+                    if (b) { b.disabled = false; b.innerHTML = '<i class="fa-solid fa-magnifying-glass-chart" style="color:var(--lime-solid);"></i> Cek Ranking (Serper)'; }
+                }
+            }
+
+            function saveTrackerPage() {
+                const btn = document.getElementById('tpSaveBtn');
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+                fetch(`/dashboard/clients/${encodeURIComponent(tpClientId)}/tracker/${encodeURIComponent(tpServiceId)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': tpCsrf, 'Accept': 'application/json' },
+                    body: JSON.stringify({ tracker_data: tpData })
+                })
+                    .then(r => r.json())
+                    .then(res => {
+                        if (res.ok) {
+                            if (Array.isArray(res.history)) tpHistory = res.history;
+                            document.getElementById('tpMetaStatus').textContent = '• Tersimpan barusan oleh ' + (res.updated_by || 'Tim');
+                            showTpToast('Progress tracker berhasil disimpan!');
+                        } else {
+                            showTpToast(res.message || 'Gagal menyimpan tracker.', true);
+                        }
+                    })
+                    .catch(() => showTpToast('Koneksi gagal saat menyimpan.', true))
+                    .finally(() => {
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan Progress';
+                    });
+            }
+
+            let tpHistory = @json($history ?? []);
+
+            function openHistoryModal() {
+                renderHistoryList();
+                document.getElementById('tpHistoryModal')?.classList.add('open');
+            }
+            function closeHistoryModal() {
+                document.getElementById('tpHistoryModal')?.classList.remove('open');
+            }
+            function renderHistoryList() {
+                const box = document.getElementById('tpHistoryList');
+                if (!box) return;
+                if (!tpHistory || !tpHistory.length) {
+                    box.innerHTML = '<div style="text-align:center;padding:24px;font-size:0.78rem;color:var(--text-muted);">Belum ada riwayat perubahan tercatat.</div>';
+                    return;
+                }
+                box.innerHTML = tpHistory.map(item => {
+                    const actor = esc(item.actor || 'Tim HVM');
+                    const initial = esc((item.actor || 'T').trim().charAt(0).toUpperCase());
+                    const ava = item.photo
+                        ? `<img src="${esc(item.photo)}" alt="${actor}" class="tp-hist-ava">`
+                        : `<div class="tp-hist-init">${initial}</div>`;
+                    return `
+                        <div class="tp-hist-item">
+                            ${ava}
+                            <div class="tp-hist-meta">
+                                <div class="tp-hist-actor">${actor}</div>
+                                <div class="tp-hist-act">${esc(item.action || 'Update')}</div>
+                            </div>
+                            <div class="tp-hist-time">${esc(item.label || item.timestamp || '')}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            renderWorkspace();
+        </script>
 @endpush
