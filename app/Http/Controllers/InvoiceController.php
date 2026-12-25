@@ -214,16 +214,19 @@ class InvoiceController extends Controller
         );
 
         $syncedMsg = '';
-        if ($savedInv->status === 'Lunas' && $prevStatus !== 'Lunas') {
-            $savedInv->update([
-                'payment_status' => 'paid',
-                'payment_method' => $savedInv->payment_method ?: 'manual_transfer',
-                'paid_at'        => $savedInv->paid_at ?: now(),
-            ]);
-            if ($this->syncInvoiceToIncomePublic($savedInv, $invDate, 'manual_transfer')) {
+        if ($savedInv->status === 'Lunas') {
+            if ($prevStatus !== 'Lunas') {
+                $savedInv->update([
+                    'payment_status' => 'paid',
+                    'payment_method' => $savedInv->payment_method ?: 'manual_transfer',
+                    'paid_at'        => $savedInv->paid_at ?: now(),
+                ]);
+            }
+            $payDate = $existingInv ? date('Y-m-d') : $invDate;
+            if ($this->syncInvoiceToIncomePublic($savedInv, $payDate, $savedInv->payment_method ?: 'manual_transfer')) {
                 $syncedMsg = ' & otomatis masuk ke Payment Income!';
             }
-            if ($this->notifyPaidSafe($savedInv->fresh())) {
+            if ($prevStatus !== 'Lunas' && $this->notifyPaidSafe($savedInv->fresh())) {
                 $syncedMsg .= ' Email pelunasan terkirim!';
             }
         } elseif ($savedInv->status !== 'Lunas' && $savedInv->show_instant_pay && empty($savedInv->payment_link_url)) {
@@ -274,16 +277,18 @@ class InvoiceController extends Controller
         $inv->update(['status' => $newStatus]);
 
         $syncedMsg = '';
-        if ($newStatus === 'Lunas' && $prevStatus !== 'Lunas') {
-            $inv->update([
-                'payment_status' => 'paid',
-                'payment_method' => $inv->payment_method ?: 'manual_transfer',
-                'paid_at'        => $inv->paid_at ?: now(),
-            ]);
-            if ($this->syncInvoiceToIncomePublic($inv, date('Y-m-d'), 'manual_transfer')) {
+        if ($newStatus === 'Lunas') {
+            if ($prevStatus !== 'Lunas') {
+                $inv->update([
+                    'payment_status' => 'paid',
+                    'payment_method' => $inv->payment_method ?: 'manual_transfer',
+                    'paid_at'        => $inv->paid_at ?: now(),
+                ]);
+            }
+            if ($this->syncInvoiceToIncomePublic($inv, date('Y-m-d'), $inv->payment_method ?: 'manual_transfer')) {
                 $syncedMsg = ' & otomatis masuk ke Payment Income!';
             }
-            if ($this->notifyPaidSafe($inv->fresh())) {
+            if ($prevStatus !== 'Lunas' && $this->notifyPaidSafe($inv->fresh())) {
                 $syncedMsg .= ' Email pelunasan terkirim!';
             }
         }
@@ -457,7 +462,11 @@ class InvoiceController extends Controller
     private function syncInvoiceToIncome(Invoice $inv, string $payDate, string $method = 'manual_transfer'): bool
     {
         $invNo = trim((string) $inv->inv_no);
-        if ($invNo === '' || Payment::where('invoice_no', $invNo)->exists()) {
+        if ($invNo === '') {
+            return false;
+        }
+        $displayNo = str_starts_with($invNo, 'HVM') ? $invNo : ('HVM-' . $invNo);
+        if (Payment::whereIn('invoice_no', [$invNo, $displayNo])->exists()) {
             return false;
         }
 
@@ -466,16 +475,23 @@ class InvoiceController extends Controller
         $rom = $romans[(int) date('n', $ts)] ?? 'I';
         $year = (int) date('Y', $ts);
         $prefix = "HVM/$rom/$year/";
-        $last = Payment::where('payment_id', 'like', $prefix . '%')->orderByDesc('payment_id')->value('payment_id');
+        $last = Payment::withTrashed()->where('payment_id', 'like', $prefix . '%')->orderByDesc('payment_id')->value('payment_id');
         $seq = $last ? str_pad(((int) substr($last, -3)) + 1, 3, '0', STR_PAD_LEFT) : '001';
         $payId = $prefix . $seq;
 
+        $clientId = ($inv->client_ref_type === 'client' && !empty($inv->client_ref_id))
+            ? (string) $inv->client_ref_id
+            : null;
         $clientEmail = '';
-        if (!empty($inv->client_ref_id)) {
-            $clientEmail = (string) (Client::where('client_id', $inv->client_ref_id)->value('email') ?? '');
+        if ($clientId !== null) {
+            $clientEmail = (string) (Client::where('client_id', $clientId)->value('email') ?? '');
         }
         if ($clientEmail === '' && !empty($inv->client_name)) {
-            $clientEmail = (string) (Client::where('company_name', $inv->client_name)->value('email') ?? '');
+            $cl = Client::where('company_name', $inv->client_name)->first(['client_id', 'email']);
+            if ($cl) {
+                $clientId = $clientId ?: (string) $cl->client_id;
+                $clientEmail = (string) ($cl->email ?? '');
+            }
         }
         if ($clientEmail === '') {
             $clientEmail = trim((string) ($inv->email ?? ''));
@@ -484,6 +500,7 @@ class InvoiceController extends Controller
         $amount = (float) $inv->total;
         Payment::create([
             'payment_id'   => $payId,
+            'client_id'    => $clientId,
             'email'        => $clientEmail,
             'company_name' => (string) $inv->client_name,
             'amount'       => $amount,

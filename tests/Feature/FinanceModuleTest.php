@@ -200,4 +200,54 @@ class FinanceModuleTest extends TestCase
 
         $s->forceDelete();
     }
+
+    public function test_marking_invoice_lunas_syncs_to_payment_income_without_collision(): void
+    {
+        $session = ['admin' => 'Ilham Maulana', 'role' => 'super_admin'];
+
+        $inv = \App\Models\Invoice::create([
+            'id'            => 'inv_sync_9901',
+            'inv_no'        => 'HVM/2026/12/SYNC1',
+            'client_name'   => 'PT Sync Lunas',
+            'email'         => 'sync@example.com',
+            'service_label' => 'SEO',
+            'total'         => 1250000,
+            'status'        => 'Pending',
+            'pay_type'      => 'Lunas',
+        ]);
+
+        $this->withSession($session)->post("/dashboard/invoice/{$inv->id}/status", [
+            'status' => 'Lunas',
+        ])->assertRedirect();
+
+        $p1 = Payment::where('invoice_no', 'HVM/2026/12/SYNC1')->first();
+        $this->assertNotNull($p1);
+        $this->assertEquals(1250000.0, (float) $p1->amount);
+
+        // Soft-delete p1 and mark a second invoice Lunas in the same month -> must not collide on payment_id
+        $p1->delete();
+
+        $inv2 = \App\Models\Invoice::create([
+            'id'            => 'inv_sync_9902',
+            'inv_no'        => 'HVM/2026/12/SYNC2',
+            'client_name'   => 'PT Sync Lunas 2',
+            'email'         => 'sync2@example.com',
+            'service_label' => 'Web Dev',
+            'total'         => 2500000,
+            'status'        => 'Pending',
+            'pay_type'      => 'Lunas',
+        ]);
+
+        $this->withSession($session)->post("/dashboard/invoice/{$inv2->id}/mark-paid")
+            ->assertRedirect();
+
+        $p2 = Payment::where('invoice_no', 'HVM/2026/12/SYNC2')->first();
+        $this->assertNotNull($p2);
+        $this->assertNotEquals($p1->payment_id, $p2->payment_id);
+
+        $p1->forceDelete();
+        $p2->forceDelete();
+        $inv->delete();
+        $inv2->delete();
+    }
 }
