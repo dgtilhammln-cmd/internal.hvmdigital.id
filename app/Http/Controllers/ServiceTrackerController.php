@@ -92,6 +92,7 @@ class ServiceTrackerController extends Controller
             }
             $data['meta'] = array_merge([
                 'live_url'          => '',
+                'web_status'        => 'Development',
                 'admin_url'         => '',
                 'admin_user'        => '',
                 'admin_pass'        => '',
@@ -169,6 +170,7 @@ class ServiceTrackerController extends Controller
             }
             $data['meta'] = array_merge([
                 'live_url'          => '',
+                'web_status'        => 'Development',
                 'admin_url'         => '',
                 'admin_user'        => '',
                 'admin_pass'        => '',
@@ -613,6 +615,7 @@ class ServiceTrackerController extends Controller
             }
             $data['meta'] = array_merge([
                 'live_url'          => '',
+                'web_status'        => 'Development',
                 'admin_url'         => '',
                 'admin_user'        => '',
                 'admin_pass'        => '',
