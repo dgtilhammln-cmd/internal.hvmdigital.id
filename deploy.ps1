@@ -1,4 +1,4 @@
-﻿# deploy.ps1 — HVM Digital Laravel 13 Deploy Script
+# deploy.ps1 — HVM Digital Laravel 13 Deploy Script
 # Jalankan: .\deploy.ps1
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
