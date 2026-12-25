@@ -116,6 +116,10 @@ class SocialContentCalendarTest extends TestCase
             ['setting_key' => 'youtube_api_key'],
             ['setting_value' => 'test-yt-key']
         );
+        DB::table('ai_settings')->updateOrInsert(
+            ['setting_key' => 'meta_access_token'],
+            ['setting_value' => 'test-meta-token']
+        );
 
         Http::fake([
             'www.googleapis.com/youtube/v3/*' => Http::response([
@@ -134,6 +138,30 @@ class SocialContentCalendarTest extends TestCase
                     'digg_count'    => 610,
                     'comment_count' => 32,
                     'share_count'   => 19,
+                ],
+            ], 200),
+            'graph.facebook.com/v21.0/me/accounts*' => Http::response([
+                'data' => [[
+                    'id'                         => 'pg_1',
+                    'name'                       => 'HVM Client Page',
+                    'instagram_business_account' => ['id' => 'ig_100', 'username' => 'hvmclient'],
+                ]],
+            ], 200),
+            'graph.facebook.com/v21.0/ig_100/media*' => Http::response([
+                'data' => [[
+                    'id'             => 'media_999',
+                    'permalink'      => 'https://www.instagram.com/reel/CxYz123AbC/',
+                    'like_count'     => 412,
+                    'comments_count' => 27,
+                    'media_type'     => 'VIDEO',
+                ]],
+            ], 200),
+            'graph.facebook.com/v21.0/media_999/insights*' => Http::response([
+                'data' => [
+                    ['name' => 'views', 'values' => [['value' => 15200]]],
+                    ['name' => 'reach', 'values' => [['value' => 11900]]],
+                    ['name' => 'saved', 'values' => [['value' => 88]]],
+                    ['name' => 'shares', 'values' => [['value' => 34]]],
                 ],
             ], 200),
         ]);
@@ -167,6 +195,23 @@ class SocialContentCalendarTest extends TestCase
 
         $this->withSession($session)
             ->postJson('/dashboard/clients/9962/tracker/svc_soc_9962/fetch-social-metrics', [
+                'url' => 'https://www.instagram.com/reel/CxYz123AbC/',
+            ])
+            ->assertStatus(200)
+            ->assertJson([
+                'ok'       => true,
+                'platform' => 'Instagram',
+                'source'   => 'meta_graph_api',
+                'views'    => 15200,
+                'reach'    => 11900,
+                'likes'    => 412,
+                'comments' => 27,
+                'shares'   => 34,
+                'saves'    => 88,
+            ]);
+
+        $this->withSession($session)
+            ->postJson('/dashboard/clients/9962/tracker/svc_soc_9962/fetch-social-metrics', [
                 'url' => 'not-a-valid-url',
             ])
             ->assertStatus(422)
@@ -196,7 +241,9 @@ class SocialContentCalendarTest extends TestCase
             ->assertJson(['ok' => true, 'is_active' => true]);
 
         $token1 = $res1->json('token');
-        $this->assertEquals(40, strlen($token1));
+        $url1 = (string) $res1->json('url');
+        $this->assertEquals(16, strlen($token1));
+        $this->assertStringContainsString('/pt-public-link-test/social-media/' . $token1, $url1);
 
         // Toggle inactive
         $this->withSession($session)

@@ -9,7 +9,9 @@ use App\Services\SocialMetricsScraperService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class ServiceTrackerController extends Controller
@@ -89,13 +91,19 @@ class ServiceTrackerController extends Controller
                 $meta['admin_url'] = $creds['wp_login'];
             }
             $data['meta'] = array_merge([
-                'live_url'   => '',
-                'admin_url'  => '',
-                'admin_user' => '',
-                'admin_pass' => '',
-                'ga4_id'     => '',
-                'gtm_id'     => '',
-                'notes'      => '',
+                'live_url'          => '',
+                'admin_url'         => '',
+                'admin_user'        => '',
+                'admin_pass'        => '',
+                'ga4_id'            => '',
+                'gtm_id'            => '',
+                'ps_desktop'        => '',
+                'ps_mobile'         => '',
+                'ps_accessibility'  => '',
+                'ps_best_practices' => '',
+                'ps_seo'            => '',
+                'ps_checked_at'     => '',
+                'notes'             => '',
             ], $meta);
         }
 
@@ -112,21 +120,25 @@ class ServiceTrackerController extends Controller
         $publicLink = Schema::hasTable('public_report_links')
             ? DB::table('public_report_links')->where('client_id', $clientId)->where('service_id', $serviceId)->first()
             : null;
+        $publicLinkUrl = $publicLink
+            ? $this->buildPublicReportUrl($client, $service, (string) $publicLink->token)
+            : '';
 
         return view('clients.tracker-page', [
-            'client'      => $client,
-            'allServices' => $allServices,
-            'service'     => $service,
-            'serviceId'   => $serviceId,
-            'mode'        => $mode,
-            'trackerData' => $data,
-            'progressPct' => $pct,
-            'history'     => $history,
-            'teamsList'   => $teamsList,
-            'cloudFiles'  => $cloudFiles,
-            'publicLink'  => $publicLink,
-            'updatedBy'   => $row->updated_by ?? null,
-            'updatedAt'   => $row->updated_at ?? null,
+            'client'        => $client,
+            'allServices'   => $allServices,
+            'service'       => $service,
+            'serviceId'     => $serviceId,
+            'mode'          => $mode,
+            'trackerData'   => $data,
+            'progressPct'   => $pct,
+            'history'       => $history,
+            'teamsList'     => $teamsList,
+            'cloudFiles'    => $cloudFiles,
+            'publicLink'    => $publicLink,
+            'publicLinkUrl' => $publicLinkUrl,
+            'updatedBy'     => $row->updated_by ?? null,
+            'updatedAt'     => $row->updated_at ?? null,
         ]);
     }
 
@@ -156,13 +168,19 @@ class ServiceTrackerController extends Controller
                 $meta['admin_url'] = $creds['wp_login'];
             }
             $data['meta'] = array_merge([
-                'live_url'   => '',
-                'admin_url'  => '',
-                'admin_user' => '',
-                'admin_pass' => '',
-                'ga4_id'     => '',
-                'gtm_id'     => '',
-                'notes'      => '',
+                'live_url'          => '',
+                'admin_url'         => '',
+                'admin_user'        => '',
+                'admin_pass'        => '',
+                'ga4_id'            => '',
+                'gtm_id'            => '',
+                'ps_desktop'        => '',
+                'ps_mobile'         => '',
+                'ps_accessibility'  => '',
+                'ps_best_practices' => '',
+                'ps_seo'            => '',
+                'ps_checked_at'     => '',
+                'notes'             => '',
             ], $meta);
         }
 
@@ -308,11 +326,85 @@ class ServiceTrackerController extends Controller
         return response()->json($res, !empty($res['ok']) ? 200 : 422);
     }
 
+    public function checkPageSpeed(Request $request, string $clientId, string $serviceId): JsonResponse
+    {
+        if (!Team::canAccessClient($request, $clientId)) abort(403, 'Anda tidak memiliki akses ke client ini.');
+        $client = Client::where('client_id', $clientId)->firstOrFail();
+
+        $url = trim((string) ($request->input('url') ?: $client->link_website ?: ''));
+        if ($url !== '' && !preg_match('#^https?://#i', $url)) {
+            $url = 'https://' . $url;
+        }
+        if ($url === '' || !filter_var($url, FILTER_VALIDATE_URL)) {
+            return response()->json(['ok' => false, 'message' => 'URL Live Website belum diisi atau tidak valid.'], 422);
+        }
+
+        $apiKey = trim((string) (DB::table('ai_settings')->where('setting_key', 'youtube_api_key')->value('setting_value') ?? ''));
+        @set_time_limit(60);
+
+        $buildParams = function (string $strategy, array $categories) use ($url, $apiKey): string {
+            $parts = ['url=' . rawurlencode($url), 'strategy=' . rawurlencode($strategy)];
+            foreach ($categories as $cat) {
+                $parts[] = 'category=' . rawurlencode($cat);
+            }
+            if ($apiKey !== '') {
+                $parts[] = 'key=' . rawurlencode($apiKey);
+            }
+            return 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed?' . implode('&', $parts);
+        };
+
+        try {
+            $deskResp = Http::timeout(45)->get($buildParams('desktop', ['performance', 'accessibility', 'best-practices', 'seo']));
+            if (!$deskResp->successful()) {
+                return response()->json([
+                    'ok'      => false,
+                    'message' => 'Google PageSpeed Insights tidak merespons (HTTP ' . $deskResp->status() . '). Anda tetap bisa mengisi skor PageSpeed secara manual.',
+                ], 422);
+            }
+            $cats = $deskResp->json('lighthouseResult.categories') ?: [];
+            $toScore = fn($k) => isset($cats[$k]['score']) ? (int) round(((float) $cats[$k]['score']) * 100) : null;
+
+            $psDesktop = $toScore('performance');
+            $psAccess  = $toScore('accessibility');
+            $psBest    = $toScore('best-practices');
+            $psSeo     = $toScore('seo');
+
+            $psMobile = null;
+            try {
+                $mobResp = Http::timeout(40)->get($buildParams('mobile', ['performance']));
+                if ($mobResp->successful()) {
+                    $mScore = $mobResp->json('lighthouseResult.categories.performance.score');
+                    if ($mScore !== null) {
+                        $psMobile = (int) round(((float) $mScore) * 100);
+                    }
+                }
+            } catch (\Throwable) {
+                // Optional mobile score
+            }
+
+            return response()->json([
+                'ok'                => true,
+                'ps_desktop'        => $psDesktop,
+                'ps_mobile'         => $psMobile,
+                'ps_accessibility'  => $psAccess,
+                'ps_best_practices' => $psBest,
+                'ps_seo'            => $psSeo,
+                'ps_checked_at'     => now()->format('Y-m-d H:i'),
+                'message'           => 'Skor PageSpeed Insights berhasil diambil! Jangan lupa klik Simpan Progress.',
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'ok'      => false,
+                'message' => 'Gagal menghubungi Google PageSpeed API. Anda dapat mengisi skor PageSpeed secara manual.',
+            ], 422);
+        }
+    }
+
     public function publicLink(Request $request, string $clientId, string $serviceId): JsonResponse
     {
         if (!Team::canAccessClient($request, $clientId)) abort(403, 'Anda tidak memiliki akses ke client ini.');
         $client = Client::where('client_id', $clientId)->firstOrFail();
-        $this->findService($client, $serviceId);
+        $service = $this->findService($client, $serviceId);
 
         if (!Schema::hasTable('public_report_links')) {
             return response()->json(['ok' => false, 'message' => 'Tabel public_report_links belum dimigrasi.'], 500);
@@ -327,7 +419,7 @@ class ServiceTrackerController extends Controller
             ->first();
 
         if (!$existing || $action === 'regenerate') {
-            $token = bin2hex(random_bytes(20));
+            $token = bin2hex(random_bytes(8));
             if ($existing) {
                 DB::table('public_report_links')
                     ->where('id', $existing->id)
@@ -381,18 +473,24 @@ class ServiceTrackerController extends Controller
             ->where('service_id', $serviceId)
             ->first();
 
-        $baseUrl = rtrim((string) env('REPORT_BASE_URL', 'https://report.hvmdigital.id'), '/');
-
         return response()->json([
             'ok'             => true,
             'token'          => $row->token,
-            'url'            => $baseUrl . '/r/' . $row->token,
+            'url'            => $this->buildPublicReportUrl($client, $service, (string) $row->token),
             'is_active'      => (bool) $row->is_active,
             'expires_at'     => $row->expires_at ? substr((string) $row->expires_at, 0, 10) : '',
             'has_pin'        => !empty($row->access_pin_hash),
             'view_count'     => (int) ($row->view_count ?? 0),
             'last_viewed_at' => $row->last_viewed_at,
         ]);
+    }
+
+    private function buildPublicReportUrl(Client $client, array $service, string $token): string
+    {
+        $baseUrl = rtrim((string) env('REPORT_BASE_URL', 'https://report.hvmdigital.id'), '/');
+        $companySlug = Str::slug((string) ($client->company_name ?: 'client')) ?: 'client';
+        $serviceSlug = Str::slug((string) ($service['type'] ?? $service['name'] ?? 'service')) ?: 'service';
+        return $baseUrl . '/' . $companySlug . '/' . $serviceSlug . '/' . $token;
     }
 
     public function report(Request $request, string $clientId, string $serviceId): View
@@ -421,13 +519,19 @@ class ServiceTrackerController extends Controller
                 $meta['admin_url'] = $creds['wp_login'];
             }
             $data['meta'] = array_merge([
-                'live_url'   => '',
-                'admin_url'  => '',
-                'admin_user' => '',
-                'admin_pass' => '',
-                'ga4_id'     => '',
-                'gtm_id'     => '',
-                'notes'      => '',
+                'live_url'          => '',
+                'admin_url'         => '',
+                'admin_user'        => '',
+                'admin_pass'        => '',
+                'ga4_id'            => '',
+                'gtm_id'            => '',
+                'ps_desktop'        => '',
+                'ps_mobile'         => '',
+                'ps_accessibility'  => '',
+                'ps_best_practices' => '',
+                'ps_seo'            => '',
+                'ps_checked_at'     => '',
+                'notes'             => '',
             ], $meta);
         }
 

@@ -1316,13 +1316,11 @@
                 <div style="display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin-bottom:12px;">
                     <input type="text" id="pubLinkUrlInput" class="f-inp" readonly
                         style="flex:1;min-width:220px;font-family:monospace;font-size:0.78rem;"
-                        value="{{ $publicLink ? (rtrim((string) env('REPORT_BASE_URL', 'https://report.hvmdigital.id'), '/') . '/r/' . $publicLink->token) : '' }}"
-                        placeholder="Membuat link unik...">
+                        value="{{ $publicLinkUrl ?? '' }}" placeholder="Membuat link unik...">
                     <button type="button" class="tp-btn prim" onclick="copyPublicLink()"><i class="fa-regular fa-copy"></i>
                         Salin</button>
-                    <a id="pubLinkOpenBtn"
-                        href="{{ $publicLink ? (rtrim((string) env('REPORT_BASE_URL', 'https://report.hvmdigital.id'), '/') . '/r/' . $publicLink->token) : '#' }}"
-                        target="_blank" class="tp-btn"><i class="fa-solid fa-arrow-up-right-from-square"></i> Buka</a>
+                    <a id="pubLinkOpenBtn" href="{{ !empty($publicLinkUrl) ? $publicLinkUrl : '#' }}" target="_blank"
+                        class="tp-btn"><i class="fa-solid fa-arrow-up-right-from-square"></i> Buka</a>
                 </div>
                 <div
                     style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid var(--card-border);">
@@ -1529,20 +1527,20 @@
                     const holCls = hol ? (hol.is_cuti ? 'is-cuti' : 'is-holiday') : '';
                     const holTag = hol ? `<div class="sc-hol-tag ${hol.is_cuti ? 'cuti' : ''}" title="${esc(hol.name)}">${esc(hol.name)}</div>` : '';
                     cells += `<div class="sc-day ${ds === todayStr ? 'is-today' : ''} ${holCls}" style="cursor:pointer;" onclick="openScModal(null,'${ds}')" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dropScItem(event,'${ds}',this)">
-                                        <div class="sc-day-top"><span style="${(hol && !hol.is_cuti) || isSun ? 'color:#f87171;' : (hol && hol.is_cuti ? 'color:#fbbf24;' : '')}">${d}</span><button type="button" class="sc-day-add" onclick="event.stopPropagation();openScModal(null,'${ds}')" title="Tambah konten"><i class="fa-solid fa-plus"></i></button></div>
-                                        ${holTag}
-                                        ${dayItems.map(it => `
-                                            <div class="sc-chip" draggable="true" ondragstart="scDragId='${esc(it.id)}'" style="border-left-color:${scPlatColor(it.platform)};" onclick="event.stopPropagation();openScModal('${esc(it.id)}')">
-                                                <div class="sc-chip-t">${esc(it.title)}</div>
-                                                <div class="sc-chip-m"><span>${esc(it.platform)}</span><span>${esc(it.status)}</span></div>
-                                            </div>
-                                        `).join('')}
-                                    </div>`;
+                                                                                            <div class="sc-day-top"><span style="${(hol && !hol.is_cuti) || isSun ? 'color:#f87171;' : (hol && hol.is_cuti ? 'color:#fbbf24;' : '')}">${d}</span><button type="button" class="sc-day-add" onclick="event.stopPropagation();openScModal(null,'${ds}')" title="Tambah konten"><i class="fa-solid fa-plus"></i></button></div>
+                                                                                            ${holTag}
+                                                                                            ${dayItems.map(it => `
+                                                                                                <div class="sc-chip" draggable="true" ondragstart="scDragId='${esc(it.id)}'" style="border-left-color:${scPlatColor(it.platform)};" onclick="event.stopPropagation();openScModal('${esc(it.id)}')">
+                                                                                                    <div class="sc-chip-t">${esc(it.title)}</div>
+                                                                                                    <div class="sc-chip-m"><span>${esc(it.platform)}</span><span>${esc(it.status)}</span></div>
+                                                                                                </div>
+                                                                                            `).join('')}
+                                                                                        </div>`;
                 }
                 calHtml = `<div class="sc-cal-wrap"><div class="sc-cal-grid">
-                                    ${['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'].map(w => `<div class="sc-dow">${w}</div>`).join('')}
-                                    ${cells}
-                                </div></div>`;
+                                                                                        ${['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'].map(w => `<div class="sc-dow">${w}</div>`).join('')}
+                                                                                        ${cells}
+                                                                                    </div></div>`;
             } else if (scViewMode === 'week') {
                 const startOfWeek = new Date(scCalDate);
                 startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
@@ -1556,90 +1554,90 @@
                     const holCls = hol ? (hol.is_cuti ? 'is-cuti' : 'is-holiday') : '';
                     const holTag = hol ? `<div class="sc-hol-tag ${hol.is_cuti ? 'cuti' : ''}" title="${esc(hol.name)}">${esc(hol.name)}</div>` : '';
                     wCards += `<div class="sc-day ${ds === todayStr ? 'is-today' : ''} ${holCls}" style="min-height:140px;cursor:pointer;" onclick="openScModal(null,'${ds}')">
-                                        <div class="sc-day-top"><span style="${(hol && !hol.is_cuti) || isSun ? 'color:#f87171;' : (hol && hol.is_cuti ? 'color:#fbbf24;' : '')}">${['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'][i]}, ${d.getDate()} ${monthNames[d.getMonth()].slice(0, 3)}</span><button type="button" class="sc-day-add" onclick="event.stopPropagation();openScModal(null,'${ds}')"><i class="fa-solid fa-plus"></i></button></div>
-                                        ${holTag}
-                                        ${dayItems.map(it => `<div class="sc-chip" style="border-left-color:${scPlatColor(it.platform)};" onclick="event.stopPropagation();openScModal('${esc(it.id)}')"><div class="sc-chip-t">${esc(it.title)}</div><div class="sc-chip-m"><span>${esc(it.platform)}</span><span>${esc(it.status)}</span></div></div>`).join('') || '<div style="font-size:0.68rem;color:var(--text-muted);padding:8px 2px;">Kosong</div>'}
-                                    </div>`;
+                                                                                            <div class="sc-day-top"><span style="${(hol && !hol.is_cuti) || isSun ? 'color:#f87171;' : (hol && hol.is_cuti ? 'color:#fbbf24;' : '')}">${['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'][i]}, ${d.getDate()} ${monthNames[d.getMonth()].slice(0, 3)}</span><button type="button" class="sc-day-add" onclick="event.stopPropagation();openScModal(null,'${ds}')"><i class="fa-solid fa-plus"></i></button></div>
+                                                                                            ${holTag}
+                                                                                            ${dayItems.map(it => `<div class="sc-chip" style="border-left-color:${scPlatColor(it.platform)};" onclick="event.stopPropagation();openScModal('${esc(it.id)}')"><div class="sc-chip-t">${esc(it.title)}</div><div class="sc-chip-m"><span>${esc(it.platform)}</span><span>${esc(it.status)}</span></div></div>`).join('') || '<div style="font-size:0.68rem;color:var(--text-muted);padding:8px 2px;">Kosong</div>'}
+                                                                                        </div>`;
                 }
                 calHtml = `<div class="sc-week-grid" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;">${wCards}</div>`;
             } else {
                 const sorted = [...curMonthItems].sort((a, b) => String(a.publish_date || '').localeCompare(String(b.publish_date || '')));
                 calHtml = sorted.length ? `<div style="display:flex;flex-direction:column;gap:8px;">${sorted.map(it => `
-                                    <div class="chk-item" style="cursor:pointer;flex-wrap:wrap;gap:8px;" onclick="openScModal('${esc(it.id)}')">
-                                        <div style="min-width:0;flex:1;">
-                                            <div style="font-weight:700;font-size:0.82rem;color:var(--text);">${esc(it.title)}</div>
-                                            <div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">${esc(it.publish_date || '-')} &bull; ${esc(it.platform)} &bull; ${esc(it.pillar || '-')} ${it.pic ? '&bull; ' + esc(it.pic) : ''}</div>
-                                        </div>
-                                        <div style="display:flex;gap:6px;align-items:center;">
-                                            ${Number((it.metrics && it.metrics.views) || 0) > 0 ? `<span class="sc-badge"><i class="fa-regular fa-eye" style="margin-right:4px;"></i>${Number(it.metrics.views).toLocaleString('id-ID')}</span>` : ''}
-                                            <span class="sc-badge ${scStatusClass(it.status)}">${esc(it.status)}</span>
-                                        </div>
-                                    </div>
-                                `).join('')}</div>` : '<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:0.78rem;">Belum ada konten di bulan ini. Klik <strong>+ Tambah Konten</strong> atau generate lewat MCP!</div>';
+                                                                                        <div class="chk-item" style="cursor:pointer;flex-wrap:wrap;gap:8px;" onclick="openScModal('${esc(it.id)}')">
+                                                                                            <div style="min-width:0;flex:1;">
+                                                                                                <div style="font-weight:700;font-size:0.82rem;color:var(--text);">${esc(it.title)}</div>
+                                                                                                <div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">${esc(it.publish_date || '-')} &bull; ${esc(it.platform)} &bull; ${esc(it.pillar || '-')} ${it.pic ? '&bull; ' + esc(it.pic) : ''}</div>
+                                                                                            </div>
+                                                                                            <div style="display:flex;gap:6px;align-items:center;">
+                                                                                                ${Number((it.metrics && it.metrics.views) || 0) > 0 ? `<span class="sc-badge"><i class="fa-regular fa-eye" style="margin-right:4px;"></i>${Number(it.metrics.views).toLocaleString('id-ID')}</span>` : ''}
+                                                                                                <span class="sc-badge ${scStatusClass(it.status)}">${esc(it.status)}</span>
+                                                                                            </div>
+                                                                                        </div>
+                                                                                    `).join('')}</div>` : '<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:0.78rem;">Belum ada konten di bulan ini. Klik <strong>+ Tambah Konten</strong> atau generate lewat MCP!</div>';
             }
 
             root.innerHTML = `
-                                <div class="tp-canvas" style="margin-bottom:14px;">
-                                    <div class="seo-kpi-strip sc-kpi-6">
-                                        <div class="seo-kpi-box"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Konten</span></div><div class="seo-kpi-val">${curMonthItems.length}/${quota}</div></div>
-                                        <div class="seo-kpi-box is-lime"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Published</span></div><div class="seo-kpi-val">${pubCnt}</div></div>
-                                        <div class="seo-kpi-box"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Siap Tayang</span></div><div class="seo-kpi-val" style="color:#38bdf8;">${readyCnt}</div></div>
-                                        <div class="seo-kpi-box"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Produksi</span></div><div class="seo-kpi-val">${prodCnt}</div></div>
-                                        <div class="seo-kpi-box ${revCnt > 0 ? 'is-warn' : ''}"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Revisi</span></div><div class="seo-kpi-val">${revCnt}</div></div>
-                                        <div class="seo-kpi-box"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Total Views</span></div><div class="seo-kpi-val">${totalViews.toLocaleString('id-ID')}</div></div>
-                                    </div>
+                                                                                    <div class="tp-canvas" style="margin-bottom:14px;">
+                                                                                        <div class="seo-kpi-strip sc-kpi-6">
+                                                                                            <div class="seo-kpi-box"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Konten</span></div><div class="seo-kpi-val">${curMonthItems.length}/${quota}</div></div>
+                                                                                            <div class="seo-kpi-box is-lime"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Published</span></div><div class="seo-kpi-val">${pubCnt}</div></div>
+                                                                                            <div class="seo-kpi-box"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Siap Tayang</span></div><div class="seo-kpi-val" style="color:#38bdf8;">${readyCnt}</div></div>
+                                                                                            <div class="seo-kpi-box"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Produksi</span></div><div class="seo-kpi-val">${prodCnt}</div></div>
+                                                                                            <div class="seo-kpi-box ${revCnt > 0 ? 'is-warn' : ''}"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Revisi</span></div><div class="seo-kpi-val">${revCnt}</div></div>
+                                                                                            <div class="seo-kpi-box"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Total Views</span></div><div class="seo-kpi-val">${totalViews.toLocaleString('id-ID')}</div></div>
+                                                                                        </div>
 
-                                    <div class="sc-toolbar">
-                                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                                            <button type="button" class="tp-btn" onclick="navScCal(-1)"><i class="fa-solid fa-chevron-left"></i></button>
-                                            <strong style="font-size:0.9rem;color:var(--text);min-width:130px;text-align:center;">${monthNames[mo]} ${y}</strong>
-                                            <button type="button" class="tp-btn" onclick="navScCal(1)"><i class="fa-solid fa-chevron-right"></i></button>
-                                            <button type="button" class="tp-btn" onclick="scCalDate=new Date();renderWorkspace();">Hari Ini</button>
-                                        </div>
-                                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                                            <div class="sc-view-pills">
-                                                <button type="button" class="sc-vbtn ${scViewMode === 'month' ? 'active' : ''}" onclick="scViewMode='month';renderWorkspace();">Kalender</button>
-                                                <button type="button" class="sc-vbtn ${scViewMode === 'week' ? 'active' : ''}" onclick="scViewMode='week';renderWorkspace();">Mingguan</button>
-                                                <button type="button" class="sc-vbtn ${scViewMode === 'list' ? 'active' : ''}" onclick="scViewMode='list';renderWorkspace();">List</button>
-                                            </div>
-                                            <button type="button" class="tp-btn prim" onclick="openScModal()"><i class="fa-solid fa-plus"></i> Tambah Konten</button>
-                                        </div>
-                                    </div>
+                                                                                        <div class="sc-toolbar">
+                                                                                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                                                                                <button type="button" class="tp-btn" onclick="navScCal(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+                                                                                                <strong style="font-size:0.9rem;color:var(--text);min-width:130px;text-align:center;">${monthNames[mo]} ${y}</strong>
+                                                                                                <button type="button" class="tp-btn" onclick="navScCal(1)"><i class="fa-solid fa-chevron-right"></i></button>
+                                                                                                <button type="button" class="tp-btn" onclick="scCalDate=new Date();renderWorkspace();">Hari Ini</button>
+                                                                                            </div>
+                                                                                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                                                                                <div class="sc-view-pills">
+                                                                                                    <button type="button" class="sc-vbtn ${scViewMode === 'month' ? 'active' : ''}" onclick="scViewMode='month';renderWorkspace();">Kalender</button>
+                                                                                                    <button type="button" class="sc-vbtn ${scViewMode === 'week' ? 'active' : ''}" onclick="scViewMode='week';renderWorkspace();">Mingguan</button>
+                                                                                                    <button type="button" class="sc-vbtn ${scViewMode === 'list' ? 'active' : ''}" onclick="scViewMode='list';renderWorkspace();">List</button>
+                                                                                                </div>
+                                                                                                <button type="button" class="tp-btn prim" onclick="openScModal()"><i class="fa-solid fa-plus"></i> Tambah Konten</button>
+                                                                                            </div>
+                                                                                        </div>
 
-                                    <div class="sc-filters">
-                                        <input type="text" class="f-inp" placeholder="Cari judul konten..." value="${esc(scSearchQ)}" oninput="scSearchQ=this.value;renderWorkspace();">
-                                        <select class="f-inp" onchange="scFilterPlat=this.value;renderWorkspace();">
-                                            <option value="">Semua Platform</option>
-                                            ${['All Sosmed (Cross-Post)', 'IG Reels', 'IG Feed', 'IG Carousel', 'IG Story', 'TikTok', 'TikTok Carousel', 'YouTube Shorts', 'YouTube Video', 'Facebook', 'Threads', 'X / Twitter', 'LinkedIn', 'Pinterest', 'WhatsApp Channel', 'Google Business'].map(p => `<option value="${p}" ${scFilterPlat === p ? 'selected' : ''}>${p}</option>`).join('')}
-                                        </select>
-                                        <select class="f-inp" onchange="scFilterStatus=this.value;renderWorkspace();">
-                                            <option value="">Semua Status</option>
-                                            ${['Ide', 'Script', 'Produksi', 'Revisi', 'Siap Tayang', 'Published'].map(s => `<option value="${s}" ${scFilterStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
-                                        </select>
-                                        <div style="margin-left:auto;display:flex;align-items:center;gap:6px;">
-                                            <span style="font-size:0.7rem;color:var(--text-muted);font-weight:700;">Kuota/Bln:</span>
-                                            <input type="number" class="f-inp" style="width:72px;min-width:72px;" min="1" value="${quota}" oninput="tpData.target_quota=Math.max(1,parseInt(this.value||12,10));calcLiveProgress();">
-                                        </div>
-                                    </div>
+                                                                                        <div class="sc-filters">
+                                                                                            <input type="text" class="f-inp" placeholder="Cari judul konten..." value="${esc(scSearchQ)}" oninput="scSearchQ=this.value;renderWorkspace();">
+                                                                                            <select class="f-inp" onchange="scFilterPlat=this.value;renderWorkspace();">
+                                                                                                <option value="">Semua Platform</option>
+                                                                                                ${['All Sosmed (Cross-Post)', 'IG Reels', 'IG Feed', 'IG Carousel', 'IG Story', 'TikTok', 'TikTok Carousel', 'YouTube Shorts', 'YouTube Video', 'Facebook', 'Threads', 'X / Twitter', 'LinkedIn', 'Pinterest', 'WhatsApp Channel', 'Google Business'].map(p => `<option value="${p}" ${scFilterPlat === p ? 'selected' : ''}>${p}</option>`).join('')}
+                                                                                            </select>
+                                                                                            <select class="f-inp" onchange="scFilterStatus=this.value;renderWorkspace();">
+                                                                                                <option value="">Semua Status</option>
+                                                                                                ${['Ide', 'Script', 'Produksi', 'Revisi', 'Siap Tayang', 'Published'].map(s => `<option value="${s}" ${scFilterStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
+                                                                                            </select>
+                                                                                            <div style="margin-left:auto;display:flex;align-items:center;gap:6px;">
+                                                                                                <span style="font-size:0.7rem;color:var(--text-muted);font-weight:700;">Kuota/Bln:</span>
+                                                                                                <input type="number" class="f-inp" style="width:72px;min-width:72px;" min="1" value="${quota}" oninput="tpData.target_quota=Math.max(1,parseInt(this.value||12,10));calcLiveProgress();">
+                                                                                            </div>
+                                                                                        </div>
 
-                                    ${calHtml}
-                                </div>
+                                                                                        ${calHtml}
+                                                                                    </div>
 
-                                <div class="tp-canvas">
-                                    <div class="tp-sec-head"><div class="tp-sec-title"><i class="fa-solid fa-list-check" style="color:var(--lime-solid);"></i> Checklist Bulanan &amp; Catatan (${esc(m.label)})</div></div>
-                                    <div class="chk-grid" style="margin-bottom:12px;">
-                                        ${(m.tasks || []).map((t, ti) => `
-                                            <div class="chk-item">
-                                                <label><input type="checkbox" ${t.done ? 'checked' : ''} onchange="tpData.months[${tpMonthIdx}].tasks[${ti}].done=this.checked;calcLiveProgress();"><span>${esc(t.label)}</span></label>
-                                            </div>
-                                        `).join('')}
-                                    </div>
-                                    <div class="web-grid">
-                                        <div><label class="f-lbl">Link Report / Insights</label><input type="text" class="f-inp" value="${esc(m.report_url || '')}" placeholder="https://..." oninput="tpData.months[${tpMonthIdx}].report_url=this.value"></div>
-                                        <div><label class="f-lbl">Catatan Bulan Ini</label><input type="text" class="f-inp" value="${esc(m.notes || '')}" placeholder="Highlight konten..." oninput="tpData.months[${tpMonthIdx}].notes=this.value"></div>
-                                    </div>
-                                </div>
-                            `;
+                                                                                    <div class="tp-canvas">
+                                                                                        <div class="tp-sec-head"><div class="tp-sec-title"><i class="fa-solid fa-list-check" style="color:var(--lime-solid);"></i> Checklist Bulanan &amp; Catatan (${esc(m.label)})</div></div>
+                                                                                        <div class="chk-grid" style="margin-bottom:12px;">
+                                                                                            ${(m.tasks || []).map((t, ti) => `
+                                                                                                <div class="chk-item">
+                                                                                                    <label><input type="checkbox" ${t.done ? 'checked' : ''} onchange="tpData.months[${tpMonthIdx}].tasks[${ti}].done=this.checked;calcLiveProgress();"><span>${esc(t.label)}</span></label>
+                                                                                                </div>
+                                                                                            `).join('')}
+                                                                                        </div>
+                                                                                        <div class="web-grid">
+                                                                                            <div><label class="f-lbl">Link Report / Insights</label><input type="text" class="f-inp" value="${esc(m.report_url || '')}" placeholder="https://..." oninput="tpData.months[${tpMonthIdx}].report_url=this.value"></div>
+                                                                                            <div><label class="f-lbl">Catatan Bulan Ini</label><input type="text" class="f-inp" value="${esc(m.notes || '')}" placeholder="Highlight konten..." oninput="tpData.months[${tpMonthIdx}].notes=this.value"></div>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                `;
         }
 
         function navScCal(delta) {
@@ -1707,9 +1705,11 @@
                     return;
                 }
                 if (json.views !== null && json.views !== undefined) document.getElementById('scMViews').value = json.views;
+                if (json.reach !== null && json.reach !== undefined) document.getElementById('scMReach').value = json.reach;
                 if (json.likes !== null && json.likes !== undefined) document.getElementById('scMLikes').value = json.likes;
                 if (json.comments !== null && json.comments !== undefined) document.getElementById('scMComments').value = json.comments;
                 if (json.shares !== null && json.shares !== undefined) document.getElementById('scMShares').value = json.shares;
+                if (json.saves !== null && json.saves !== undefined) document.getElementById('scMSaves').value = json.saves;
                 if (statusEl) { statusEl.style.color = '#22c55e'; statusEl.textContent = json.message || 'Metrik berhasil diperbarui.'; }
             } catch (e) {
                 if (statusEl) { statusEl.style.color = '#f87171'; statusEl.textContent = 'Koneksi gagal saat mengambil metrik.'; }
@@ -1817,86 +1817,86 @@
                     }).join('');
 
                     kwSection = `
-                                    <div class="tp-canvas">
-                                        <div class="tp-sec-head">
-                                            <div class="tp-sec-title"><i class="fa-solid fa-table-cells" style="color:var(--lime-solid);"></i> SEO Tracking Matrix (B1 - B${totalCols})</div>
-                                            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                                                <button type="button" id="btnCheckSerp" class="tp-btn" style="padding:7px 13px;font-size:0.72rem;" onclick="checkSerpRankings()"><i class="fa-solid fa-magnifying-glass-chart" style="color:var(--lime-solid);"></i> Cek B${tpMonthIdx + 1} (Serper)</button>
-                                                <button type="button" class="tp-btn prim" style="padding:7px 13px;font-size:0.72rem;" onclick="addTpKeyword()"><i class="fa-solid fa-plus"></i> Tambah Keyword</button>
-                                            </div>
-                                        </div>
+                                                                                        <div class="tp-canvas">
+                                                                                            <div class="tp-sec-head">
+                                                                                                <div class="tp-sec-title"><i class="fa-solid fa-table-cells" style="color:var(--lime-solid);"></i> SEO Tracking Matrix (B1 - B${totalCols})</div>
+                                                                                                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                                                                                    <button type="button" id="btnCheckSerp" class="tp-btn" style="padding:7px 13px;font-size:0.72rem;" onclick="checkSerpRankings()"><i class="fa-solid fa-magnifying-glass-chart" style="color:var(--lime-solid);"></i> Cek B${tpMonthIdx + 1} (Serper)</button>
+                                                                                                    <button type="button" class="tp-btn prim" style="padding:7px 13px;font-size:0.72rem;" onclick="addTpKeyword()"><i class="fa-solid fa-plus"></i> Tambah Keyword</button>
+                                                                                                </div>
+                                                                                            </div>
 
-                                        <div class="seo-kpi-strip" id="seoKpiStrip">
-                                            <div class="seo-kpi-box">
-                                                <div class="seo-kpi-top"><span class="seo-kpi-lbl">Total</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></div>
-                                                <div class="seo-kpi-val">${kpi.total}</div>
-                                            </div>
-                                            <div class="seo-kpi-box">
-                                                <div class="seo-kpi-top"><span class="seo-kpi-lbl">Terindeks</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></div>
-                                                <div class="seo-kpi-val">${kpi.indexed}</div>
-                                            </div>
-                                            <div class="seo-kpi-box is-lime">
-                                                <div class="seo-kpi-top"><span class="seo-kpi-lbl">Page 1</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></div>
-                                                <div class="seo-kpi-val">${kpi.page1}</div>
-                                            </div>
-                                            <div class="seo-kpi-box ${kpi.noIndex > 0 ? 'is-warn' : ''}">
-                                                <div class="seo-kpi-top"><span class="seo-kpi-lbl">No Index</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg></div>
-                                                <div class="seo-kpi-val">${kpi.noIndex}</div>
-                                            </div>
-                                            <div class="seo-kpi-box">
-                                                <div class="seo-kpi-top"><span class="seo-kpi-lbl">Stabil</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></div>
-                                                <div class="seo-kpi-val">${kpi.stabil}</div>
-                                            </div>
-                                            <div class="seo-kpi-box is-lime">
-                                                <div class="seo-kpi-top"><span class="seo-kpi-lbl">Naik</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
-                                                <div class="seo-kpi-val">${kpi.naik}</div>
-                                            </div>
-                                            <div class="seo-kpi-box ${kpi.drop > 0 ? 'is-warn' : ''}">
-                                                <div class="seo-kpi-top"><span class="seo-kpi-lbl">Drop</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg></div>
-                                                <div class="seo-kpi-val">${kpi.drop}</div>
-                                            </div>
-                                            <div class="seo-kpi-box">
-                                                <div class="seo-kpi-top"><span class="seo-kpi-lbl">Stagnan</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></div>
-                                                <div class="seo-kpi-val">${kpi.stagnan}</div>
-                                            </div>
-                                            <div class="seo-kpi-box ${kpi.deindex > 0 ? 'is-warn' : ''}">
-                                                <div class="seo-kpi-top"><span class="seo-kpi-lbl">Deindex</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
-                                                <div class="seo-kpi-val">${kpi.deindex}</div>
-                                            </div>
-                                        </div>
+                                                                                            <div class="seo-kpi-strip" id="seoKpiStrip">
+                                                                                                <div class="seo-kpi-box">
+                                                                                                    <div class="seo-kpi-top"><span class="seo-kpi-lbl">Total</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></div>
+                                                                                                    <div class="seo-kpi-val">${kpi.total}</div>
+                                                                                                </div>
+                                                                                                <div class="seo-kpi-box">
+                                                                                                    <div class="seo-kpi-top"><span class="seo-kpi-lbl">Terindeks</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></div>
+                                                                                                    <div class="seo-kpi-val">${kpi.indexed}</div>
+                                                                                                </div>
+                                                                                                <div class="seo-kpi-box is-lime">
+                                                                                                    <div class="seo-kpi-top"><span class="seo-kpi-lbl">Page 1</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></div>
+                                                                                                    <div class="seo-kpi-val">${kpi.page1}</div>
+                                                                                                </div>
+                                                                                                <div class="seo-kpi-box ${kpi.noIndex > 0 ? 'is-warn' : ''}">
+                                                                                                    <div class="seo-kpi-top"><span class="seo-kpi-lbl">No Index</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg></div>
+                                                                                                    <div class="seo-kpi-val">${kpi.noIndex}</div>
+                                                                                                </div>
+                                                                                                <div class="seo-kpi-box">
+                                                                                                    <div class="seo-kpi-top"><span class="seo-kpi-lbl">Stabil</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></div>
+                                                                                                    <div class="seo-kpi-val">${kpi.stabil}</div>
+                                                                                                </div>
+                                                                                                <div class="seo-kpi-box is-lime">
+                                                                                                    <div class="seo-kpi-top"><span class="seo-kpi-lbl">Naik</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
+                                                                                                    <div class="seo-kpi-val">${kpi.naik}</div>
+                                                                                                </div>
+                                                                                                <div class="seo-kpi-box ${kpi.drop > 0 ? 'is-warn' : ''}">
+                                                                                                    <div class="seo-kpi-top"><span class="seo-kpi-lbl">Drop</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg></div>
+                                                                                                    <div class="seo-kpi-val">${kpi.drop}</div>
+                                                                                                </div>
+                                                                                                <div class="seo-kpi-box">
+                                                                                                    <div class="seo-kpi-top"><span class="seo-kpi-lbl">Stagnan</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></div>
+                                                                                                    <div class="seo-kpi-val">${kpi.stagnan}</div>
+                                                                                                </div>
+                                                                                                <div class="seo-kpi-box ${kpi.deindex > 0 ? 'is-warn' : ''}">
+                                                                                                    <div class="seo-kpi-top"><span class="seo-kpi-lbl">Deindex</span><svg class="seo-kpi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+                                                                                                    <div class="seo-kpi-val">${kpi.deindex}</div>
+                                                                                                </div>
+                                                                                            </div>
 
-                                        <div class="web-grid" style="margin-bottom:12px;gap:10px;">
-                                            <div>
-                                                <label class="f-lbl">Domain Target (Untuk Auto-SERP)</label>
-                                                <input type="text" id="tpTargetDomain" class="f-inp" value="${esc(defDomain)}" placeholder="contoh: globalgenset.co.id" oninput="tpData.target_domain=this.value">
-                                            </div>
-                                            <div style="display:flex;gap:10px;align-items:flex-end;">
-                                                <div style="flex:1;">
-                                                    <label class="f-lbl">Tgl Auto-Cek Bulanan (1-28)</label>
-                                                    <input type="number" min="1" max="28" class="f-inp" value="${Math.min(28, Math.max(1, defDay))}" onchange="tpData.auto_check_day=Math.min(28,Math.max(1,Number(this.value||1)))">
-                                                </div>
-                                                <div style="font-size:0.7rem;color:var(--text-muted);padding-bottom:8px;">
-                                                    ${tpData.last_serp_sync ? 'Update: ' + esc(tpData.last_serp_sync) : 'Belum auto-cek'}
-                                                </div>
-                                            </div>
-                                        </div>
+                                                                                            <div class="web-grid" style="margin-bottom:12px;gap:10px;">
+                                                                                                <div>
+                                                                                                    <label class="f-lbl">Domain Target (Untuk Auto-SERP)</label>
+                                                                                                    <input type="text" id="tpTargetDomain" class="f-inp" value="${esc(defDomain)}" placeholder="contoh: globalgenset.co.id" oninput="tpData.target_domain=this.value">
+                                                                                                </div>
+                                                                                                <div style="display:flex;gap:10px;align-items:flex-end;">
+                                                                                                    <div style="flex:1;">
+                                                                                                        <label class="f-lbl">Tgl Auto-Cek Bulanan (1-28)</label>
+                                                                                                        <input type="number" min="1" max="28" class="f-inp" value="${Math.min(28, Math.max(1, defDay))}" onchange="tpData.auto_check_day=Math.min(28,Math.max(1,Number(this.value||1)))">
+                                                                                                    </div>
+                                                                                                    <div style="font-size:0.7rem;color:var(--text-muted);padding-bottom:8px;">
+                                                                                                        ${tpData.last_serp_sync ? 'Update: ' + esc(tpData.last_serp_sync) : 'Belum auto-cek'}
+                                                                                                    </div>
+                                                                                                </div>
+                                                                                            </div>
 
-                                        <div class="sheet-wrap">
-                                            <table class="sheet-tbl">
-                                                <thead>
-                                                    <tr>
-                                                        <th style="width:36px;text-align:center;">No</th>
-                                                        <th class="sheet-sticky-kw">Keyword</th>
-                                                        <th style="width:74px;text-align:center;">Awal</th>
-                                                        ${bHeaders}
-                                                        <th style="width:82px;text-align:center;">Terakhir</th>
-                                                        <th style="width:105px;text-align:center;">Trend</th>
-                                                        <th style="width:108px;text-align:center;">Status</th>
-                                                        <th style="width:42px;"></th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    ${kws.length ? kws.map((k, ki) => {
+                                                                                            <div class="sheet-wrap">
+                                                                                                <table class="sheet-tbl">
+                                                                                                    <thead>
+                                                                                                        <tr>
+                                                                                                            <th style="width:36px;text-align:center;">No</th>
+                                                                                                            <th class="sheet-sticky-kw">Keyword</th>
+                                                                                                            <th style="width:74px;text-align:center;">Awal</th>
+                                                                                                            ${bHeaders}
+                                                                                                            <th style="width:82px;text-align:center;">Terakhir</th>
+                                                                                                            <th style="width:105px;text-align:center;">Trend</th>
+                                                                                                            <th style="width:108px;text-align:center;">Status</th>
+                                                                                                            <th style="width:42px;"></th>
+                                                                                                        </tr>
+                                                                                                    </thead>
+                                                                                                    <tbody>
+                                                                                                        ${kws.length ? kws.map((k, ki) => {
                         const an = analyzed[ki];
                         const trCls = 'tr-' + an.trend.toLowerCase();
                         const trIcon = an.trend === 'Naik' ? 'fa-arrow-trend-up' : (an.trend === 'Drop' || an.trend === 'Deindex' ? 'fa-arrow-trend-down' : (an.trend === 'Stabil' ? 'fa-fire' : (an.trend === 'Stagnan' ? 'fa-triangle-exclamation' : 'fa-spinner')));
@@ -1906,40 +1906,40 @@
                             return `<td style="text-align:center;" class="${(bi === tpMonthIdx) ? 'm-col-active' : ''}"><input type="text" class="m-num-inp" value="${esc(mVal)}" placeholder="-" oninput="setMonthlyCell(${ki}, '${mKey}', this.value)"></td>`;
                         }).join('');
                         return `
-                                                        <tr>
-                                                            <td style="text-align:center;color:var(--text-muted);font-weight:700;font-size:0.74rem;">${ki + 1}</td>
-                                                            <td class="sheet-sticky-kw">
-                                                                <input type="text" class="s-cell-inp" style="font-weight:600;" value="${esc(k.keyword || '')}" placeholder="Keyword..." oninput="tpData.keywords[${ki}].keyword=this.value">
-                                                                ${k.matched_url ? `<div style="font-size:0.62rem;color:var(--text-muted);padding-left:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><a href="${esc(k.matched_url)}" target="_blank" style="color:var(--text-muted);">${esc(k.matched_url)}</a></div>` : ''}
-                                                            </td>
-                                                            <td style="text-align:center;"><input type="text" class="m-num-inp" value="${esc(k.start_pos || '')}" placeholder="100" oninput="tpData.keywords[${ki}].start_pos=this.value;refreshSeoMatrixSummary();"></td>
-                                                            ${bCells}
-                                                            <td style="text-align:center;font-weight:800;font-size:0.84rem;color:${an.page1 ? '#4ade80' : (an.lastNum > 100 ? '#f87171' : 'var(--text)')};" id="kwLast_${ki}">${an.lastLabel}</td>
-                                                            <td style="text-align:center;" id="kwTrend_${ki}"><span class="trend-pill ${trCls}"><i class="fa-solid ${trIcon}"></i> ${an.trend}</span></td>
-                                                            <td>
-                                                                <select class="s-cell-inp" style="font-size:0.72rem;font-weight:700;padding:5px 6px;" onchange="tpData.keywords[${ki}].kw_status=this.value;refreshSeoMatrixSummary();">
-                                                                    <option value="Aktif" ${(k.kw_status || 'Aktif') === 'Aktif' ? 'selected' : ''}>Aktif</option>
-                                                                    <option value="Non Aktif" ${k.kw_status === 'Non Aktif' ? 'selected' : ''}>Non Aktif</option>
-                                                                </select>
-                                                            </td>
-                                                            <td><button type="button" class="tp-btn danger" style="padding:5px 8px;" onclick="tpData.keywords.splice(${ki},1);renderWorkspace()">&times;</button></td>
-                                                        </tr>`;
+                                                                                                            <tr>
+                                                                                                                <td style="text-align:center;color:var(--text-muted);font-weight:700;font-size:0.74rem;">${ki + 1}</td>
+                                                                                                                <td class="sheet-sticky-kw">
+                                                                                                                    <input type="text" class="s-cell-inp" style="font-weight:600;" value="${esc(k.keyword || '')}" placeholder="Keyword..." oninput="tpData.keywords[${ki}].keyword=this.value">
+                                                                                                                    ${k.matched_url ? `<div style="font-size:0.62rem;color:var(--text-muted);padding-left:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><a href="${esc(k.matched_url)}" target="_blank" style="color:var(--text-muted);">${esc(k.matched_url)}</a></div>` : ''}
+                                                                                                                </td>
+                                                                                                                <td style="text-align:center;"><input type="text" class="m-num-inp" value="${esc(k.start_pos || '')}" placeholder="100" oninput="tpData.keywords[${ki}].start_pos=this.value;refreshSeoMatrixSummary();"></td>
+                                                                                                                ${bCells}
+                                                                                                                <td style="text-align:center;font-weight:800;font-size:0.84rem;color:${an.page1 ? '#4ade80' : (an.lastNum > 100 ? '#f87171' : 'var(--text)')};" id="kwLast_${ki}">${an.lastLabel}</td>
+                                                                                                                <td style="text-align:center;" id="kwTrend_${ki}"><span class="trend-pill ${trCls}"><i class="fa-solid ${trIcon}"></i> ${an.trend}</span></td>
+                                                                                                                <td>
+                                                                                                                    <select class="s-cell-inp" style="font-size:0.72rem;font-weight:700;padding:5px 6px;" onchange="tpData.keywords[${ki}].kw_status=this.value;refreshSeoMatrixSummary();">
+                                                                                                                        <option value="Aktif" ${(k.kw_status || 'Aktif') === 'Aktif' ? 'selected' : ''}>Aktif</option>
+                                                                                                                        <option value="Non Aktif" ${k.kw_status === 'Non Aktif' ? 'selected' : ''}>Non Aktif</option>
+                                                                                                                    </select>
+                                                                                                                </td>
+                                                                                                                <td><button type="button" class="tp-btn danger" style="padding:5px 8px;" onclick="tpData.keywords.splice(${ki},1);renderWorkspace()">&times;</button></td>
+                                                                                                            </tr>`;
                     }).join('') : `<tr><td colspan="${totalCols + 7}" style="text-align:center;padding:22px;color:var(--text-muted);">Belum ada keyword. Klik "+ Tambah Keyword" untuk mulai.</td></tr>`}
-                                                </tbody>
-                                            </table>
-                                        </div>
+                                                                                                    </tbody>
+                                                                                                </table>
+                                                                                            </div>
 
-                                        <div class="seo-legend-grid">
-                                            <div>
-                                                <strong style="color:var(--text);display:block;margin-bottom:4px;">Keterangan Posisi Keyword</strong>
-                                                <div><strong>1-10:</strong> Page 1 &bull; <strong>11-20:</strong> Page 2, dst &bull; <strong>&gt;100:</strong> Dalam proses optimasi</div>
-                                            </div>
-                                            <div>
-                                                <strong style="color:var(--text);display:block;margin-bottom:4px;">Status Keyword</strong>
-                                                <div><strong>Aktif:</strong> Sedang dioptimasi &bull; <strong>Non Aktif:</strong> Diganti / dihentikan di tengah periode</div>
-                                            </div>
-                                        </div>
-                                    </div>`;
+                                                                                            <div class="seo-legend-grid">
+                                                                                                <div>
+                                                                                                    <strong style="color:var(--text);display:block;margin-bottom:4px;">Keterangan Posisi Keyword</strong>
+                                                                                                    <div><strong>1-10:</strong> Page 1 &bull; <strong>11-20:</strong> Page 2, dst &bull; <strong>&gt;100:</strong> Dalam proses optimasi</div>
+                                                                                                </div>
+                                                                                                <div>
+                                                                                                    <strong style="color:var(--text);display:block;margin-bottom:4px;">Status Keyword</strong>
+                                                                                                    <div><strong>Aktif:</strong> Sedang dioptimasi &bull; <strong>Non Aktif:</strong> Diganti / dihentikan di tengah periode</div>
+                                                                                                </div>
+                                                                                            </div>
+                                                                                        </div>`;
                 }
 
                 const monthPills = months.map((mo, idx) => {
@@ -1947,174 +1947,225 @@
                     const artCount = (mo.articles || []).length;
                     const isRenewal = Number(mo.month || (idx + 1)) > 12;
                     return `
-                                    <div class="m-pill-wrap ${isAct ? 'active' : ''}">
-                                        <button type="button" class="m-pill-btn" onclick="tpMonthIdx=${idx};renderWorkspace()">
-                                            ${esc(mo.label || ('Bulan ' + (idx + 1)))}${artCount ? ` (${artCount})` : ''}
-                                        </button>
-                                        ${isRenewal ? `<button type="button" class="m-pill-del" title="Hapus Bulan Renewal" onclick="removeRenewalMonth(${idx})">&times;</button>` : ''}
-                                    </div>`;
+                                                                                        <div class="m-pill-wrap ${isAct ? 'active' : ''}">
+                                                                                            <button type="button" class="m-pill-btn" onclick="tpMonthIdx=${idx};renderWorkspace()">
+                                                                                                ${esc(mo.label || ('Bulan ' + (idx + 1)))}${artCount ? ` (${artCount})` : ''}
+                                                                                            </button>
+                                                                                            ${isRenewal ? `<button type="button" class="m-pill-del" title="Hapus Bulan Renewal" onclick="removeRenewalMonth(${idx})">&times;</button>` : ''}
+                                                                                        </div>`;
                 }).join('');
 
                 const artRows = (m.articles || []).map((a, ai) => `
-                                    <tr>
-                                        <td style="color:var(--text-muted);font-weight:700;font-size:0.74rem;padding-left:12px;">${ai + 1}</td>
-                                        <td><input type="text" class="s-cell-inp" value="${esc(a.title || '')}" placeholder="Judul Artikel / Konten..." oninput="tpData.months[${tpMonthIdx}].articles[${ai}].title=this.value"></td>
-                                        <td>
-                                            <div style="display:flex;align-items:center;gap:4px;">
-                                                <input type="url" class="s-cell-inp" value="${esc(a.url || '')}" placeholder="https://..." oninput="tpData.months[${tpMonthIdx}].articles[${ai}].url=this.value">
-                                                ${a.url ? `<a href="${esc(a.url)}" target="_blank" class="tp-btn" style="padding:5px 8px;" title="Buka Link"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>` : ''}
-                                            </div>
-                                        </td>
-                                        <td><input type="text" class="s-cell-inp" value="${esc(a.keyword || '')}" placeholder="Keyword..." oninput="tpData.months[${tpMonthIdx}].articles[${ai}].keyword=this.value"></td>
-                                        <td><input type="date" class="s-cell-inp" value="${esc(a.date || '')}" onchange="tpData.months[${tpMonthIdx}].articles[${ai}].date=this.value"></td>
-                                        <td><button type="button" class="tp-btn danger" style="padding:5px 9px;" onclick="tpData.months[${tpMonthIdx}].articles.splice(${ai},1);renderWorkspace()">&times;</button></td>
-                                    </tr>
-                                `).join('');
+                                                                                        <tr>
+                                                                                            <td style="color:var(--text-muted);font-weight:700;font-size:0.74rem;padding-left:12px;">${ai + 1}</td>
+                                                                                            <td><input type="text" class="s-cell-inp" value="${esc(a.title || '')}" placeholder="Judul Artikel / Konten..." oninput="tpData.months[${tpMonthIdx}].articles[${ai}].title=this.value"></td>
+                                                                                            <td>
+                                                                                                <div style="display:flex;align-items:center;gap:4px;">
+                                                                                                    <input type="url" class="s-cell-inp" value="${esc(a.url || '')}" placeholder="https://..." oninput="tpData.months[${tpMonthIdx}].articles[${ai}].url=this.value">
+                                                                                                    ${a.url ? `<a href="${esc(a.url)}" target="_blank" class="tp-btn" style="padding:5px 8px;" title="Buka Link"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>` : ''}
+                                                                                                </div>
+                                                                                            </td>
+                                                                                            <td><input type="text" class="s-cell-inp" value="${esc(a.keyword || '')}" placeholder="Keyword..." oninput="tpData.months[${tpMonthIdx}].articles[${ai}].keyword=this.value"></td>
+                                                                                            <td><input type="date" class="s-cell-inp" value="${esc(a.date || '')}" onchange="tpData.months[${tpMonthIdx}].articles[${ai}].date=this.value"></td>
+                                                                                            <td><button type="button" class="tp-btn danger" style="padding:5px 9px;" onclick="tpData.months[${tpMonthIdx}].articles.splice(${ai},1);renderWorkspace()">&times;</button></td>
+                                                                                        </tr>
+                                                                                    `).join('');
 
                 root.innerHTML = `
-                                    ${kwSection}
-                                    <div class="tp-canvas">
-                                        <div class="m-pills-bar">
-                                            ${monthPills}
-                                            <button type="button" class="tp-btn" style="padding:6px 12px;font-size:0.72rem;flex-shrink:0;" onclick="addRenewalMonth()">
-                                                <i class="fa-solid fa-plus"></i> Renewal
-                                            </button>
-                                        </div>
+                                                                                        ${kwSection}
+                                                                                        <div class="tp-canvas">
+                                                                                            <div class="m-pills-bar">
+                                                                                                ${monthPills}
+                                                                                                <button type="button" class="tp-btn" style="padding:6px 12px;font-size:0.72rem;flex-shrink:0;" onclick="addRenewalMonth()">
+                                                                                                    <i class="fa-solid fa-plus"></i> Renewal
+                                                                                                </button>
+                                                                                            </div>
 
-                                        <div class="tp-sec-head">
-                                            <div class="tp-sec-title">
-                                                <span>${esc(m.label || '')}</span>
-                                                <span class="tp-badge">${(m.articles || []).length} / ${Number(m.target_articles ?? 4)} Artikel</span>
-                                            </div>
-                                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                                                <div style="display:flex;align-items:center;gap:6px;font-size:0.74rem;color:var(--text-muted);">
-                                                    <span>Target:</span>
-                                                    <input type="number" min="0" class="f-inp" style="width:68px;padding:5px 8px;text-align:center;" value="${Number(m.target_articles ?? 4)}" onchange="tpData.months[${tpMonthIdx}].target_articles=Number(this.value||0);calcLiveProgress();renderWorkspace();">
-                                                </div>
-                                                ${Number(m.month || 1) > 12 ? `<button type="button" class="tp-btn danger" style="padding:6px 11px;font-size:0.72rem;" onclick="removeRenewalMonth(${tpMonthIdx})"><i class="fa-solid fa-trash"></i> Hapus Bulan Ini</button>` : ''}
-                                            </div>
-                                        </div>
+                                                                                            <div class="tp-sec-head">
+                                                                                                <div class="tp-sec-title">
+                                                                                                    <span>${esc(m.label || '')}</span>
+                                                                                                    <span class="tp-badge">${(m.articles || []).length} / ${Number(m.target_articles ?? 4)} Artikel</span>
+                                                                                                </div>
+                                                                                                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                                                                                    <div style="display:flex;align-items:center;gap:6px;font-size:0.74rem;color:var(--text-muted);">
+                                                                                                        <span>Target:</span>
+                                                                                                        <input type="number" min="0" class="f-inp" style="width:68px;padding:5px 8px;text-align:center;" value="${Number(m.target_articles ?? 4)}" onchange="tpData.months[${tpMonthIdx}].target_articles=Number(this.value||0);calcLiveProgress();renderWorkspace();">
+                                                                                                    </div>
+                                                                                                    ${Number(m.month || 1) > 12 ? `<button type="button" class="tp-btn danger" style="padding:6px 11px;font-size:0.72rem;" onclick="removeRenewalMonth(${tpMonthIdx})"><i class="fa-solid fa-trash"></i> Hapus Bulan Ini</button>` : ''}
+                                                                                                </div>
+                                                                                            </div>
 
-                                        <div class="chk-grid">
-                                            ${(m.tasks || []).map((t, ti) => `
-                                                <div class="chk-item">
-                                                    <label>
-                                                        <input type="checkbox" ${t.done ? 'checked' : ''} onchange="tpData.months[${tpMonthIdx}].tasks[${ti}].done=this.checked;calcLiveProgress();">
-                                                        <span>${esc(t.label || '')}</span>
-                                                    </label>
-                                                </div>
-                                            `).join('')}
-                                        </div>
+                                                                                            <div class="chk-grid">
+                                                                                                ${(m.tasks || []).map((t, ti) => `
+                                                                                                    <div class="chk-item">
+                                                                                                        <label>
+                                                                                                            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="tpData.months[${tpMonthIdx}].tasks[${ti}].done=this.checked;calcLiveProgress();">
+                                                                                                            <span>${esc(t.label || '')}</span>
+                                                                                                        </label>
+                                                                                                    </div>
+                                                                                                `).join('')}
+                                                                                            </div>
 
-                                        <div class="tp-sec-head" style="margin-top:8px;">
-                                            <div class="tp-sec-title" style="font-size:0.82rem;"><i class="fa-solid fa-newspaper" style="color:var(--lime-solid);"></i> Spreadsheet Link Artikel &amp; Judul</div>
-                                            <button type="button" class="tp-btn prim" style="padding:6px 12px;font-size:0.72rem;" onclick="addTpArticle()"><i class="fa-solid fa-plus"></i> Tambah Artikel</button>
-                                        </div>
+                                                                                            <div class="tp-sec-head" style="margin-top:8px;">
+                                                                                                <div class="tp-sec-title" style="font-size:0.82rem;"><i class="fa-solid fa-newspaper" style="color:var(--lime-solid);"></i> Spreadsheet Link Artikel &amp; Judul</div>
+                                                                                                <button type="button" class="tp-btn prim" style="padding:6px 12px;font-size:0.72rem;" onclick="addTpArticle()"><i class="fa-solid fa-plus"></i> Tambah Artikel</button>
+                                                                                            </div>
 
-                                        <div class="sheet-wrap" style="margin-bottom:14px;">
-                                            <table class="sheet-tbl">
-                                                <thead>
-                                                    <tr>
-                                                        <th style="width:40px;">#</th>
-                                                        <th>Judul Artikel / Konten</th>
-                                                        <th>URL Link Artikel</th>
-                                                        <th style="width:160px;">Keyword Target</th>
-                                                        <th style="width:140px;">Tgl Publish</th>
-                                                        <th style="width:46px;"></th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    ${artRows || '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-muted);">Belum ada artikel di bulan ini. Klik "+ Tambah Artikel".</td></tr>'}
-                                                </tbody>
-                                            </table>
-                                        </div>
+                                                                                            <div class="sheet-wrap" style="margin-bottom:14px;">
+                                                                                                <table class="sheet-tbl">
+                                                                                                    <thead>
+                                                                                                        <tr>
+                                                                                                            <th style="width:40px;">#</th>
+                                                                                                            <th>Judul Artikel / Konten</th>
+                                                                                                            <th>URL Link Artikel</th>
+                                                                                                            <th style="width:160px;">Keyword Target</th>
+                                                                                                            <th style="width:140px;">Tgl Publish</th>
+                                                                                                            <th style="width:46px;"></th>
+                                                                                                        </tr>
+                                                                                                    </thead>
+                                                                                                    <tbody>
+                                                                                                        ${artRows || '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-muted);">Belum ada artikel di bulan ini. Klik "+ Tambah Artikel".</td></tr>'}
+                                                                                                    </tbody>
+                                                                                                </table>
+                                                                                            </div>
 
-                                        <div class="web-grid">
-                                            <div>
-                                                <label class="f-lbl">Link Report (GSC / Looker Studio)</label>
-                                                <input type="text" class="f-inp" value="${esc(m.report_url || '')}" placeholder="https://..." oninput="tpData.months[${tpMonthIdx}].report_url=this.value">
-                                            </div>
-                                            <div>
-                                                <label class="f-lbl">Catatan Bulan Ini</label>
-                                                <input type="text" class="f-inp" value="${esc(m.notes || '')}" placeholder="Highlight hasil / kendala bulan ini..." oninput="tpData.months[${tpMonthIdx}].notes=this.value">
-                                            </div>
-                                        </div>
-                                    </div>
-                                `;
+                                                                                            <div class="web-grid">
+                                                                                                <div>
+                                                                                                    <label class="f-lbl">Link Report (GSC / Looker Studio)</label>
+                                                                                                    <input type="text" class="f-inp" value="${esc(m.report_url || '')}" placeholder="https://..." oninput="tpData.months[${tpMonthIdx}].report_url=this.value">
+                                                                                                </div>
+                                                                                                <div>
+                                                                                                    <label class="f-lbl">Catatan Bulan Ini</label>
+                                                                                                    <input type="text" class="f-inp" value="${esc(m.notes || '')}" placeholder="Highlight hasil / kendala bulan ini..." oninput="tpData.months[${tpMonthIdx}].notes=this.value">
+                                                                                                </div>
+                                                                                            </div>
+                                                                                        </div>
+                                                                                    `;
             } else {
                 const meta = tpData.meta || {};
                 const groups = tpData.groups || [];
                 const metaCard = tpMode === 'web'
                     ? `<div class="tp-canvas">
-                                        <div class="tp-sec-head"><div class="tp-sec-title"><i class="fa-solid fa-globe" style="color:var(--lime-solid);"></i> Info Teknis , Akses Admin &amp; Tracking Website</div></div>
-                                        <div class="web-grid">
-                                            <div>
-                                                <label class="f-lbl">URL Live Website</label>
-                                                <div class="tp-inp-group">
-                                                    <input type="text" class="f-inp" value="${esc(meta.live_url || '')}" placeholder="https://domainklien.com" oninput="tpData.meta.live_url=this.value">
-                                                    <button type="button" class="tp-ico-btn" onclick="openMetaUrl(tpData.meta.live_url)" title="Buka URL Website">
-                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <label class="f-lbl">Link Admin Login</label>
-                                                <div class="tp-inp-group">
-                                                    <input type="text" class="f-inp" value="${esc(meta.admin_url || '')}" placeholder="https://domainklien.com/admin" oninput="tpData.meta.admin_url=this.value">
-                                                    <button type="button" class="tp-ico-btn" onclick="openMetaUrl(tpData.meta.admin_url)" title="Buka Halaman Login Admin">
-                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <label class="f-lbl">Email / Username Login</label>
-                                                <div class="tp-inp-group">
-                                                    <input type="text" class="f-inp" value="${esc(meta.admin_user || '')}" placeholder="admin@domainklien.com" oninput="tpData.meta.admin_user=this.value">
-                                                    <button type="button" class="tp-ico-btn" onclick="copyMetaVal(tpData.meta.admin_user, 'Email / Username')" title="Salin Email / Username">
-                                                        <i class="fa-regular fa-copy"></i>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <label class="f-lbl">Password Login</label>
-                                                <div class="tp-inp-group">
-                                                    <input type="password" id="tpAdminPassInp" class="f-inp" value="${esc(meta.admin_pass || '')}" placeholder="••••••••" oninput="tpData.meta.admin_pass=this.value">
-                                                    <button type="button" class="tp-ico-btn" onclick="toggleAdminPass(this)" title="Lihat / Sembunyikan Password">
-                                                        <i class="fa-regular fa-eye"></i>
-                                                    </button>
-                                                    <button type="button" class="tp-ico-btn" onclick="copyMetaVal(tpData.meta.admin_pass, 'Password')" title="Salin Password">
-                                                        <i class="fa-regular fa-copy"></i>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                            <div><label class="f-lbl">GA4 Measurement ID</label><input type="text" class="f-inp" value="${esc(meta.ga4_id || '')}" placeholder="G-XXXXXXXXXX" oninput="tpData.meta.ga4_id=this.value"></div>
-                                            <div><label class="f-lbl">GTM Container ID</label><input type="text" class="f-inp" value="${esc(meta.gtm_id || '')}" placeholder="GTM-XXXXXXX" oninput="tpData.meta.gtm_id=this.value"></div>
-                                            <div style="grid-column:1 / -1;"><label class="f-lbl">Catatan Teknis</label><input type="text" class="f-inp" value="${esc(meta.notes || '')}" placeholder="Catatan tambahan..." oninput="tpData.meta.notes=this.value"></div>
-                                        </div>
-                                       </div>`
+                                                                                            <div class="tp-sec-head"><div class="tp-sec-title"><i class="fa-solid fa-globe" style="color:var(--lime-solid);"></i> Info Teknis , Akses Admin &amp; Tracking Website</div></div>
+                                                                                            <div class="web-grid">
+                                                                                                <div>
+                                                                                                    <label class="f-lbl">URL Live Website</label>
+                                                                                                    <div class="tp-inp-group">
+                                                                                                        <input type="text" class="f-inp" value="${esc(meta.live_url || '')}" placeholder="https://domainklien.com" oninput="tpData.meta.live_url=this.value">
+                                                                                                        <button type="button" class="tp-ico-btn" onclick="openMetaUrl(tpData.meta.live_url)" title="Buka URL Website">
+                                                                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                                                                                                        </button>
+                                                                                                    </div>
+                                                                                                </div>
+                                                                                                <div>
+                                                                                                    <label class="f-lbl">Link Admin Login</label>
+                                                                                                    <div class="tp-inp-group">
+                                                                                                        <input type="text" class="f-inp" value="${esc(meta.admin_url || '')}" placeholder="https://domainklien.com/admin" oninput="tpData.meta.admin_url=this.value">
+                                                                                                        <button type="button" class="tp-ico-btn" onclick="openMetaUrl(tpData.meta.admin_url)" title="Buka Halaman Login Admin">
+                                                                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                                                                                                        </button>
+                                                                                                    </div>
+                                                                                                </div>
+                                                                                                <div>
+                                                                                                    <label class="f-lbl">Email / Username Login</label>
+                                                                                                    <div class="tp-inp-group">
+                                                                                                        <input type="text" class="f-inp" value="${esc(meta.admin_user || '')}" placeholder="admin@domainklien.com" oninput="tpData.meta.admin_user=this.value">
+                                                                                                        <button type="button" class="tp-ico-btn" onclick="copyMetaVal(tpData.meta.admin_user, 'Email / Username')" title="Salin Email / Username">
+                                                                                                            <i class="fa-regular fa-copy"></i>
+                                                                                                        </button>
+                                                                                                    </div>
+                                                                                                </div>
+                                                                                                <div>
+                                                                                                    <label class="f-lbl">Password Login</label>
+                                                                                                    <div class="tp-inp-group">
+                                                                                                        <input type="password" id="tpAdminPassInp" class="f-inp" value="${esc(meta.admin_pass || '')}" placeholder="••••••••" oninput="tpData.meta.admin_pass=this.value">
+                                                                                                        <button type="button" class="tp-ico-btn" onclick="toggleAdminPass(this)" title="Lihat / Sembunyikan Password">
+                                                                                                            <i class="fa-regular fa-eye"></i>
+                                                                                                        </button>
+                                                                                                        <button type="button" class="tp-ico-btn" onclick="copyMetaVal(tpData.meta.admin_pass, 'Password')" title="Salin Password">
+                                                                                                            <i class="fa-regular fa-copy"></i>
+                                                                                                        </button>
+                                                                                                    </div>
+                                                                                                </div>
+                                                                                                <div><label class="f-lbl">GA4 Measurement ID</label><input type="text" class="f-inp" value="${esc(meta.ga4_id || '')}" placeholder="G-XXXXXXXXXX" oninput="tpData.meta.ga4_id=this.value"></div>
+                                                                                                <div><label class="f-lbl">GTM Container ID</label><input type="text" class="f-inp" value="${esc(meta.gtm_id || '')}" placeholder="GTM-XXXXXXX" oninput="tpData.meta.gtm_id=this.value"></div>
+                                                                                                <div style="grid-column:1 / -1;"><label class="f-lbl">Catatan Teknis</label><input type="text" class="f-inp" value="${esc(meta.notes || '')}" placeholder="Catatan tambahan..." oninput="tpData.meta.notes=this.value"></div>
+                                                                                            </div>
+                                                                                        </div>
+                                                                                        <div>
+                                                                                            <label class="f-lbl">Link Admin Login</label>
+                                                                                            <div class="tp-inp-group">
+                                                                                                <input type="text" class="f-inp" value="${esc(meta.admin_url || '')}" placeholder="https://domainklien.com/admin" oninput="tpData.meta.admin_url=this.value">
+                                                                                                <button type="button" class="tp-ico-btn" onclick="openMetaUrl(tpData.meta.admin_url)" title="Buka Halaman Login Admin">
+                                                                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                                                                                                </button>
+                                                                                            </div>
+                                                                                        </div>
+                                                                                        <div>
+                                                                                            <label class="f-lbl">Email / Username Login</label>
+                                                                                            <div class="tp-inp-group">
+                                                                                                <input type="text" class="f-inp" value="${esc(meta.admin_user || '')}" placeholder="admin@domainklien.com" oninput="tpData.meta.admin_user=this.value">
+                                                                                                <button type="button" class="tp-ico-btn" onclick="copyMetaVal(tpData.meta.admin_user, 'Email / Username')" title="Salin Email / Username">
+                                                                                                    <i class="fa-regular fa-copy"></i>
+                                                                                                </button>
+                                                                                            </div>
+                                                                                        </div>
+                                                                                        <div>
+                                                                                            <label class="f-lbl">Password Login</label>
+                                                                                            <div class="tp-inp-group">
+                                                                                                <input type="password" id="tpAdminPassInp" class="f-inp" value="${esc(meta.admin_pass || '')}" placeholder="••••••••" oninput="tpData.meta.admin_pass=this.value">
+                                                                                                <button type="button" class="tp-ico-btn" onclick="toggleAdminPass(this)" title="Lihat / Sembunyikan Password">
+                                                                                                    <i class="fa-regular fa-eye"></i>
+                                                                                                </button>
+                                                                                                <button type="button" class="tp-ico-btn" onclick="copyMetaVal(tpData.meta.admin_pass, 'Password')" title="Salin Password">
+                                                                                                    <i class="fa-regular fa-copy"></i>
+                                                                                                </button>
+                                                                                            </div>
+                                                                                        </div>
+                                                                                        <div><label class="f-lbl">GA4 Measurement ID</label><input type="text" class="f-inp" value="${esc(meta.ga4_id || '')}" placeholder="G-XXXXXXXXXX" oninput="tpData.meta.ga4_id=this.value"></div>
+                                                                                        <div><label class="f-lbl">GTM Container ID</label><input type="text" class="f-inp" value="${esc(meta.gtm_id || '')}" placeholder="GTM-XXXXXXX" oninput="tpData.meta.gtm_id=this.value"></div>
+                                                                                        <div style="grid-column:1 / -1;padding:12px 14px;border-radius:14px;border:1px solid var(--card-border);background:rgba(255,255,255,0.02);">
+                                                                                            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                                                                                                <div>
+                                                                                                    <div style="font-size:0.78rem;font-weight:700;color:var(--text);"><i class="fa-solid fa-gauge-high" style="color:var(--lime-solid);margin-right:5px;"></i> Skor PageSpeed Insights (Tampil di Report Publik)</div>
+                                                                                                    <div id="tpPsMeta" style="font-size:0.68rem;color:var(--text-muted);margin-top:2px;">${meta.ps_checked_at ? 'Terakhir dicek: ' + esc(meta.ps_checked_at) : 'Isi manual (0-100) atau klik Auto Cek PageSpeed'}</div>
+                                                                                                </div>
+                                                                                                <button type="button" id="tpPsBtn" class="tp-btn" style="padding:6px 12px;font-size:0.72rem;" onclick="runPageSpeedCheck()"><i class="fa-solid fa-bolt"></i> Auto Cek PageSpeed</button>
+                                                                                            </div>
+                                                                                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;">
+                                                                                                <div><label class="f-lbl">Desktop Speed</label><input type="number" id="psDeskInp" min="0" max="100" class="f-inp" value="${esc(meta.ps_desktop ?? '')}" placeholder="0-100" oninput="tpData.meta.ps_desktop=this.value"></div>
+                                                                                                <div><label class="f-lbl">Mobile Speed</label><input type="number" id="psMobInp" min="0" max="100" class="f-inp" value="${esc(meta.ps_mobile ?? '')}" placeholder="0-100" oninput="tpData.meta.ps_mobile=this.value"></div>
+                                                                                                <div><label class="f-lbl">Accessibility</label><input type="number" id="psAccInp" min="0" max="100" class="f-inp" value="${esc(meta.ps_accessibility ?? '')}" placeholder="0-100" oninput="tpData.meta.ps_accessibility=this.value"></div>
+                                                                                                <div><label class="f-lbl">Best Practices</label><input type="number" id="psBpInp" min="0" max="100" class="f-inp" value="${esc(meta.ps_best_practices ?? '')}" placeholder="0-100" oninput="tpData.meta.ps_best_practices=this.value"></div>
+                                                                                                <div><label class="f-lbl">SEO Score</label><input type="number" id="psSeoInp" min="0" max="100" class="f-inp" value="${esc(meta.ps_seo ?? '')}" placeholder="0-100" oninput="tpData.meta.ps_seo=this.value"></div>
+                                                                                            </div>
+                                                                                        </div>
+                                                                                        <div style="grid-column:1 / -1;"><label class="f-lbl">Catatan Teknis</label><input type="text" class="f-inp" value="${esc(meta.notes || '')}" placeholder="Catatan tambahan..." oninput="tpData.meta.notes=this.value"></div>
+                                                                                    </div>
+                                                                                   </div>`
                     : `<div class="tp-canvas"><label class="f-lbl">Catatan / Link Layanan</label><input type="text" class="f-inp" value="${esc(meta.notes || '')}" oninput="tpData.meta.notes=this.value"></div>`;
 
                 root.innerHTML = metaCard + `<div class="web-grid">` + groups.map((g, gi) => {
                     const doneCnt = (g.items || []).filter(i => i.done).length;
                     const totCnt = (g.items || []).length;
                     return `
-                                    <div class="tp-canvas" style="margin-bottom:0;">
-                                        <div class="tp-sec-head">
-                                            <div class="tp-sec-title">${esc(g.title || 'Checklist')} <span class="tp-badge">${doneCnt}/${totCnt}</span></div>
-                                            <button type="button" class="tp-btn" style="padding:5px 10px;font-size:0.7rem;" onclick="addChecklistItem(${gi})"><i class="fa-solid fa-plus"></i> Item</button>
-                                        </div>
-                                        <div style="display:flex;flex-direction:column;gap:7px;">
-                                            ${(g.items || []).map((it, ii) => `
-                                                <div class="chk-item">
-                                                    <label>
-                                                        <input type="checkbox" ${it.done ? 'checked' : ''} onchange="tpData.groups[${gi}].items[${ii}].done=this.checked;calcLiveProgress();renderWorkspace();">
-                                                        <span style="${it.done ? 'text-decoration:line-through;opacity:0.65;' : ''}">${esc(it.label || '')}</span>
-                                                    </label>
-                                                    <button type="button" onclick="tpData.groups[${gi}].items.splice(${ii},1);calcLiveProgress();renderWorkspace();" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.95rem;" title="Hapus">&times;</button>
-                                                </div>
-                                            `).join('')}
-                                        </div>
-                                    </div>`;
+                                                                                        <div class="tp-canvas" style="margin-bottom:0;">
+                                                                                            <div class="tp-sec-head">
+                                                                                                <div class="tp-sec-title">${esc(g.title || 'Checklist')} <span class="tp-badge">${doneCnt}/${totCnt}</span></div>
+                                                                                                <button type="button" class="tp-btn" style="padding:5px 10px;font-size:0.7rem;" onclick="addChecklistItem(${gi})"><i class="fa-solid fa-plus"></i> Item</button>
+                                                                                            </div>
+                                                                                            <div style="display:flex;flex-direction:column;gap:7px;">
+                                                                                                ${(g.items || []).map((it, ii) => `
+                                                                                                    <div class="chk-item">
+                                                                                                        <label>
+                                                                                                            <input type="checkbox" ${it.done ? 'checked' : ''} onchange="tpData.groups[${gi}].items[${ii}].done=this.checked;calcLiveProgress();renderWorkspace();">
+                                                                                                            <span style="${it.done ? 'text-decoration:line-through;opacity:0.65;' : ''}">${esc(it.label || '')}</span>
+                                                                                                        </label>
+                                                                                                        <button type="button" onclick="tpData.groups[${gi}].items.splice(${ii},1);calcLiveProgress();renderWorkspace();" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.95rem;" title="Hapus">&times;</button>
+                                                                                                    </div>
+                                                                                                `).join('')}
+                                                                                            </div>
+                                                                                        </div>`;
                 }).join('') + `</div>`;
             }
             calcLiveProgress();
@@ -2346,15 +2397,15 @@
                     ? `<img src="${esc(item.photo)}" alt="${actor}" class="tp-hist-ava">`
                     : `<div class="tp-hist-init">${initial}</div>`;
                 return `
-                                        <div class="tp-hist-item">
-                                            ${ava}
-                                            <div class="tp-hist-meta">
-                                                <div class="tp-hist-actor">${actor}</div>
-                                                <div class="tp-hist-act">${esc(item.action || 'Update')}</div>
-                                            </div>
-                                            <div class="tp-hist-time">${esc(item.label || item.timestamp || '')}</div>
-                                        </div>
-                                    `;
+                                                                                            <div class="tp-hist-item">
+                                                                                                ${ava}
+                                                                                                <div class="tp-hist-meta">
+                                                                                                    <div class="tp-hist-actor">${actor}</div>
+                                                                                                    <div class="tp-hist-act">${esc(item.action || 'Update')}</div>
+                                                                                                </div>
+                                                                                                <div class="tp-hist-time">${esc(item.label || item.timestamp || '')}</div>
+                                                                                            </div>
+                                                                                        `;
             }).join('');
         }
 
@@ -2365,60 +2416,96 @@
             }
         }
         function closePublicLinkModal() {
-                document.getElementById('publicLinkModal').classList.remove('open');
-            }
-            async function managePublicLink(action, extra = {}) {
-                try {
-                    const res = await fetch({!! json_encode(route('clients.tracker.public_link', [$client->client_id, $serviceId], false)) !!}, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': tpCsrf },
-                        body: JSON.stringify(Object.assign({ action }, extra))
-                    });
-                    const rawText = await res.text();
-                    let json = {};
-                    try { json = JSON.parse(rawText); } catch (_) { }
-                    if (!res.ok || !json.ok) {
-                        const errMsg = json.message || ('Gagal memproses link report (HTTP ' + res.status + ').');
-                        document.getElementById('pubLinkStatusText').textContent = errMsg;
-                        return showTpToast(errMsg, true);
-                    }
-                    document.getElementById('pubLinkUrlInput').value = json.url || '';
-                    document.getElementById('pubLinkOpenBtn').href = json.url || '#';
-                    document.getElementById('pubLinkStatusText').textContent = json.is_active ? 'Link Aktif — Bisa diakses klien' : 'Link Nonaktif';
-                    document.getElementById('pubLinkToggleBtn').textContent = json.is_active ? 'Nonaktifkan' : 'Aktifkan';
-                    document.getElementById('pubLinkViewsText').textContent = 'Total dibuka: ' + (json.view_count || 0) + 'x';
-                    if (json.expires_at !== undefined) document.getElementById('pubLinkExpires').value = json.expires_at || '';
-                    const pinBadge = document.getElementById('pubLinkPinBadge');
-                    const clearBtn = document.getElementById('pubLinkClearPinBtn');
-                    if (pinBadge) pinBadge.textContent = json.has_pin ? '(PIN Aktif)' : '';
-                    if (clearBtn) clearBtn.style.display = json.has_pin ? 'inline-flex' : 'none';
-                    if (action === 'configure') {
-                        document.getElementById('pubLinkPin').value = '';
-                        showTpToast('Pengaturan keamanan link disimpan.');
-                    } else if (action === 'regenerate') {
-                        showTpToast('Link report baru berhasil dibuat.');
-                    }
-                } catch (e) {
-                    document.getElementById('pubLinkStatusText').textContent = 'Gagal terhubung ke server.';
-                    showTpToast('Gagal terhubung ke server.', true);
+            document.getElementById('publicLinkModal').classList.remove('open');
+        }
+        async function managePublicLink(action, extra = {}) {
+            try {
+                const res = await fetch({!! json_encode(route('clients.tracker.public_link', [$client->client_id, $serviceId], false)) !!}, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': tpCsrf },
+                    body: JSON.stringify(Object.assign({ action }, extra))
+                });
+                const rawText = await res.text();
+                let json = {};
+                try { json = JSON.parse(rawText); } catch (_) { }
+                if (!res.ok || !json.ok) {
+                    const errMsg = json.message || ('Gagal memproses link report (HTTP ' + res.status + ').');
+                    document.getElementById('pubLinkStatusText').textContent = errMsg;
+                    return showTpToast(errMsg, true);
                 }
+                document.getElementById('pubLinkUrlInput').value = json.url || '';
+                document.getElementById('pubLinkOpenBtn').href = json.url || '#';
+                document.getElementById('pubLinkStatusText').textContent = json.is_active ? 'Link Aktif — Bisa diakses klien' : 'Link Nonaktif';
+                document.getElementById('pubLinkToggleBtn').textContent = json.is_active ? 'Nonaktifkan' : 'Aktifkan';
+                document.getElementById('pubLinkViewsText').textContent = 'Total dibuka: ' + (json.view_count || 0) + 'x';
+                if (json.expires_at !== undefined) document.getElementById('pubLinkExpires').value = json.expires_at || '';
+                const pinBadge = document.getElementById('pubLinkPinBadge');
+                const clearBtn = document.getElementById('pubLinkClearPinBtn');
+                if (pinBadge) pinBadge.textContent = json.has_pin ? '(PIN Aktif)' : '';
+                if (clearBtn) clearBtn.style.display = json.has_pin ? 'inline-flex' : 'none';
+                if (action === 'configure') {
+                    document.getElementById('pubLinkPin').value = '';
+                    showTpToast('Pengaturan keamanan link disimpan.');
+                } else if (action === 'regenerate') {
+                    showTpToast('Link report baru berhasil dibuat.');
+                }
+            } catch (e) {
+                document.getElementById('pubLinkStatusText').textContent = 'Gagal terhubung ke server.';
+                showTpToast('Gagal terhubung ke server.', true);
             }
-            function savePublicLinkSecurity() {
-                managePublicLink('configure', {
-                    expires_at: document.getElementById('pubLinkExpires').value,
-                    pin: document.getElementById('pubLinkPin').value
+        }
+        function savePublicLinkSecurity() {
+            managePublicLink('configure', {
+                expires_at: document.getElementById('pubLinkExpires').value,
+                pin: document.getElementById('pubLinkPin').value
+            });
+        }
+        function copyPublicLink() {
+            const inp = document.getElementById('pubLinkUrlInput');
+            if (!inp || !inp.value) return;
+            navigator.clipboard.writeText(inp.value).then(() => showTpToast('Link report disalin!')).catch(() => {
+                inp.select();
+                document.execCommand('copy');
+                showTpToast('Link report disalin!');
+            });
+        }
+        async function runPageSpeedCheck() {
+            const url = (tpData.meta && tpData.meta.live_url) ? tpData.meta.live_url.trim() : '';
+            if (!url) return showTpToast('Isi URL Live Website terlebih dahulu!', true);
+            const btn = document.getElementById('tpPsBtn');
+            const metaEl = document.getElementById('tpPsMeta');
+            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengecek...'; }
+            if (metaEl) metaEl.textContent = 'Menghubungi Google PageSpeed Insights (±10-20 detik)...';
+            try {
+                const res = await fetch({!! json_encode(route('clients.tracker.pagespeed', [$client->client_id, $serviceId], false)) !!}, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': tpCsrf },
+                    body: JSON.stringify({ url })
                 });
+                const raw = await res.text();
+                let json = {};
+                try { json = JSON.parse(raw); } catch (_) {}
+                if (!res.ok || !json.ok) {
+                    if (metaEl) metaEl.textContent = json.message || 'Gagal cek PageSpeed otomatis.';
+                    return showTpToast(json.message || 'Gagal cek PageSpeed.', true);
+                }
+                if (!tpData.meta) tpData.meta = {};
+                if (json.ps_desktop !== null && json.ps_desktop !== undefined) { tpData.meta.ps_desktop = json.ps_desktop; const el = document.getElementById('psDeskInp'); if (el) el.value = json.ps_desktop; }
+                if (json.ps_mobile !== null && json.ps_mobile !== undefined) { tpData.meta.ps_mobile = json.ps_mobile; const el = document.getElementById('psMobInp'); if (el) el.value = json.ps_mobile; }
+                if (json.ps_accessibility !== null && json.ps_accessibility !== undefined) { tpData.meta.ps_accessibility = json.ps_accessibility; const el = document.getElementById('psAccInp'); if (el) el.value = json.ps_accessibility; }
+                if (json.ps_best_practices !== null && json.ps_best_practices !== undefined) { tpData.meta.ps_best_practices = json.ps_best_practices; const el = document.getElementById('psBpInp'); if (el) el.value = json.ps_best_practices; }
+                if (json.ps_seo !== null && json.ps_seo !== undefined) { tpData.meta.ps_seo = json.ps_seo; const el = document.getElementById('psSeoInp'); if (el) el.value = json.ps_seo; }
+                tpData.meta.ps_checked_at = json.ps_checked_at || '';
+                if (metaEl) metaEl.textContent = 'Terakhir dicek: ' + tpData.meta.ps_checked_at;
+                showTpToast(json.message || 'Skor PageSpeed diperbarui!');
+            } catch (e) {
+                if (metaEl) metaEl.textContent = 'Koneksi gagal saat mengecek PageSpeed.';
+                showTpToast('Koneksi gagal saat mengecek PageSpeed.', true);
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-bolt"></i> Auto Cek PageSpeed'; }
             }
-            function copyPublicLink() {
-                const inp = document.getElementById('pubLinkUrlInput');
-                if (!inp || !inp.value) return;
-                navigator.clipboard.writeText(inp.value).then(() => showTpToast('Link report disalin!')).catch(() => {
-                    inp.select();
-                    document.execCommand('copy');
-                    showTpToast('Link report disalin!');
-                });
-            }
+        }
 
-            renderWorkspace();
+        renderWorkspace();
     </script>
 @endpush

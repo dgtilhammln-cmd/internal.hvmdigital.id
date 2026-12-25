@@ -231,6 +231,13 @@ input[type="file"].f-inp { padding: 8px 10px; font-size: 0.76rem; }
                     </div>
                 </div>
                 <div class="stg-row">
+                    <div><div class="stg-row-lbl">Meta Graph API Access Token</div><div class="stg-row-hint">Resmi (Gratis) — auto-fetch Views, Reach, Likes, Comments, Shares &amp; Saves IG Reels/Feed</div></div>
+                    <div style="position:relative;">
+                        <input type="password" name="meta_access_token" id="metaAccessTokenInput" class="f-inp" style="padding-right:42px;" value="{{ $aiSettings['meta_access_token'] ?? '' }}" placeholder="EAA... (System User / Graph API Token dari Meta for Developers)">
+                        <button type="button" onclick="toggleSecretField('metaAccessTokenInput', this)" aria-label="Show/Hide Key" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;padding:4px;"><i class="fa-regular fa-eye"></i></button>
+                    </div>
+                </div>
+                <div class="stg-row">
                     <div><div class="stg-row-lbl">Instagram Session Cookie</div><div class="stg-row-hint">Opsional — cookie <code>sessionid</code> untuk auto-fetch IG Reels/Post</div></div>
                     <div style="position:relative;">
                         <input type="password" name="instagram_session_id" id="igSessionIdInput" class="f-inp" style="padding-right:42px;" value="{{ $aiSettings['instagram_session_id'] ?? '' }}" placeholder="Opsional: cookie sessionid IG">

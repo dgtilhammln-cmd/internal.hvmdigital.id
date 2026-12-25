@@ -9,7 +9,7 @@ class SocialMetricsScraperService
 {
     private const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
-    public function fetch(string $url, ?string $youtubeApiKey = null, ?string $igSessionId = null): array
+    public function fetch(string $url, ?string $youtubeApiKey = null, ?string $igSessionId = null, ?string $metaAccessToken = null): array
     {
         $url = trim($url);
         if ($url === '' || !filter_var($url, FILTER_VALIDATE_URL)) {
@@ -32,8 +32,9 @@ class SocialMetricsScraperService
         }
 
         if (str_contains($host, 'instagram.com')) {
+            $metaToken = $metaAccessToken ?? $this->getSetting('meta_access_token');
             $sessionId = $igSessionId ?? $this->getSetting('instagram_session_id');
-            return $this->fetchInstagram($url, $sessionId);
+            return $this->fetchInstagram($url, $sessionId, $metaToken);
         }
 
         return [
@@ -198,7 +199,7 @@ class SocialMetricsScraperService
         ];
     }
 
-    private function fetchInstagram(string $url, string $sessionId): array
+    private function fetchInstagram(string $url, string $sessionId, string $metaToken = ''): array
     {
         $shortcode = $this->extractInstagramShortcode($url);
         if ($shortcode === null) {
@@ -207,6 +208,13 @@ class SocialMetricsScraperService
                 'platform' => 'Instagram',
                 'message' => 'Shortcode postingan Instagram tidak ditemukan pada URL tersebut.',
             ];
+        }
+
+        if (trim($metaToken) !== '') {
+            $graphRes = $this->fetchInstagramViaMetaGraph($shortcode, trim($metaToken));
+            if ($graphRes !== null) {
+                return $graphRes;
+            }
         }
 
         if (trim($sessionId) !== '') {
@@ -283,6 +291,110 @@ class SocialMetricsScraperService
             'platform' => 'Instagram',
             'message' => 'Instagram membatasi akses otomatis tanpa login/token. Input metrik manual dulu, atau isi Instagram Session Cookie di Settings / hubungkan Meta Graph API.',
         ];
+    }
+
+    private function fetchInstagramViaMetaGraph(string $shortcode, string $token): ?array
+    {
+        try {
+            $accResp = Http::timeout(12)->get('https://graph.facebook.com/v21.0/me/accounts', [
+                'fields'       => 'id,name,instagram_business_account{id,username}',
+                'limit'        => 50,
+                'access_token' => $token,
+            ]);
+
+            if (!$accResp->successful()) {
+                return null;
+            }
+
+            $pages = $accResp->json('data');
+            if (!is_array($pages)) {
+                return null;
+            }
+
+            foreach ($pages as $page) {
+                $igId = $page['instagram_business_account']['id'] ?? null;
+                if (!$igId) {
+                    continue;
+                }
+
+                $mediaResp = Http::timeout(12)->get("https://graph.facebook.com/v21.0/{$igId}/media", [
+                    'fields'       => 'id,permalink,like_count,comments_count,media_type',
+                    'limit'        => 50,
+                    'access_token' => $token,
+                ]);
+                if (!$mediaResp->successful()) {
+                    continue;
+                }
+
+                $items = $mediaResp->json('data');
+                if (!is_array($items)) {
+                    continue;
+                }
+
+                foreach ($items as $item) {
+                    $permalink = (string) ($item['permalink'] ?? '');
+                    if ($permalink === '' || !str_contains($permalink, '/' . $shortcode)) {
+                        continue;
+                    }
+
+                    $mediaId = (string) ($item['id'] ?? '');
+                    $likes = isset($item['like_count']) ? (int) $item['like_count'] : null;
+                    $comments = isset($item['comments_count']) ? (int) $item['comments_count'] : null;
+                    $views = null;
+                    $reach = null;
+                    $shares = null;
+                    $saves = null;
+
+                    if ($mediaId !== '') {
+                        $insResp = Http::timeout(12)->get("https://graph.facebook.com/v21.0/{$mediaId}/insights", [
+                            'metric'       => 'views,reach,saved,shares',
+                            'access_token' => $token,
+                        ]);
+                        if (!$insResp->successful()) {
+                            $insResp = Http::timeout(12)->get("https://graph.facebook.com/v21.0/{$mediaId}/insights", [
+                                'metric'       => 'plays,reach,saved,shares',
+                                'access_token' => $token,
+                            ]);
+                        }
+                        if ($insResp->successful() && is_array($insResp->json('data'))) {
+                            foreach ($insResp->json('data') as $metric) {
+                                $mName = (string) ($metric['name'] ?? '');
+                                $mVal = $metric['values'][0]['value'] ?? null;
+                                if ($mVal === null) {
+                                    continue;
+                                }
+                                if (in_array($mName, ['views', 'plays'], true)) {
+                                    $views = (int) $mVal;
+                                } elseif ($mName === 'reach') {
+                                    $reach = (int) $mVal;
+                                } elseif ($mName === 'shares') {
+                                    $shares = (int) $mVal;
+                                } elseif ($mName === 'saved') {
+                                    $saves = (int) $mVal;
+                                }
+                            }
+                        }
+                    }
+
+                    return [
+                        'ok'       => true,
+                        'platform' => 'Instagram',
+                        'source'   => 'meta_graph_api',
+                        'views'    => $views,
+                        'reach'    => $reach,
+                        'likes'    => $likes,
+                        'comments' => $comments,
+                        'shares'   => $shares,
+                        'saves'    => $saves,
+                        'message'  => 'Metrik Instagram lengkap berhasil diambil resmi via Meta Graph API.',
+                    ];
+                }
+            }
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return null;
     }
 
     private function extractYouTubeId(string $url): ?string
