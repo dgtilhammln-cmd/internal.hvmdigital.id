@@ -1101,7 +1101,7 @@
                     </div>
                     <div>
                         <label class="f-lbl">PIN Akses Opsional <span id="pubLinkPinBadge" style="color:var(--accent);font-weight:800;">{{ ($publicLink && !empty($publicLink->access_pin_hash)) ? '(PIN Aktif)' : '' }}</span></label>
-                        <input type="password" id="pubLinkPin" class="f-inp" placeholder="{{ ($publicLink && !empty($publicLink->access_pin_hash)) ? 'Isi PIN baru jika ganti' : '4-16 karakter (kosong = tanpa PIN)' }}">
+                        <input type="password" id="pubLinkPin" name="report_pin_optional" autocomplete="new-password" class="f-inp" placeholder="{{ ($publicLink && !empty($publicLink->access_pin_hash)) ? 'Isi PIN baru jika ganti' : '4-16 karakter (kosong = tanpa PIN)' }}">
                     </div>
                     <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
                         <button type="button" id="pubLinkClearPinBtn" class="tp-btn" style="display:{{ ($publicLink && !empty($publicLink->access_pin_hash)) ? 'inline-flex' : 'none' }};color:#f87171;" onclick="managePublicLink('configure', { clear_pin: true })">Hapus PIN</button>
@@ -1441,7 +1441,7 @@
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengambil...';
             if (statusEl) { statusEl.style.display = 'block'; statusEl.style.color = 'var(--text-muted)'; statusEl.textContent = 'Menarik metrik engagement dari URL...'; }
             try {
-                const res = await fetch(@json(route('clients.tracker.fetch_social_metrics', [$client->client_id, $serviceId])), {
+                const res = await fetch({!! json_encode(route('clients.tracker.fetch_social_metrics', [$client->client_id, $serviceId], false)) !!}, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
                     body: JSON.stringify({ url })
@@ -2114,14 +2114,16 @@
             }
             async function managePublicLink(action, extra = {}) {
                 try {
-                    const res = await fetch(@json(route('clients.tracker.public_link', [$client->client_id, $serviceId])), {
+                    const res = await fetch({!! json_encode(route('clients.tracker.public_link', [$client->client_id, $serviceId], false)) !!}, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
                         body: JSON.stringify(Object.assign({ action }, extra))
                     });
-                    const json = await res.json();
+                    const rawText = await res.text();
+                    let json = {};
+                    try { json = JSON.parse(rawText); } catch (_) {}
                     if (!res.ok || !json.ok) {
-                        const errMsg = json.message || 'Gagal memproses link report.';
+                        const errMsg = json.message || ('Gagal memproses link report (HTTP ' + res.status + ').');
                         document.getElementById('pubLinkStatusText').textContent = errMsg;
                         return showTpToast(errMsg, true);
                     }
