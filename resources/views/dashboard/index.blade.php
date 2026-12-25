@@ -2491,7 +2491,12 @@
             if (!val) return;
             const [y, m] = val.split('-');
             curCalDate = new Date(parseInt(y), parseInt(m) - 1, 1);
+            window.calHolidays = {};
+        renderCalendar();
+        fetch('/dashboard/holidays').then(r => r.json()).then(h => {
+            window.calHolidays = h || {};
             renderCalendar();
+        }).catch(() => {});
         if (window.innerWidth >= 1024) {
             setSplitLayout(3);
         }
@@ -2642,7 +2647,12 @@
             if (curCalMode === 'month') curCalDate.setMonth(curCalDate.getMonth() + dir);
             else if (curCalMode === 'week') curCalDate.setDate(curCalDate.getDate() + dir * 7);
             else curCalDate.setDate(curCalDate.getDate() + dir);
+            window.calHolidays = {};
+        renderCalendar();
+        fetch('/dashboard/holidays').then(r => r.json()).then(h => {
+            window.calHolidays = h || {};
             renderCalendar();
+        }).catch(() => {});
         if (window.innerWidth >= 1024) {
             setSplitLayout(3);
         }
@@ -2792,7 +2802,12 @@
             curCalMode = m;
             document.querySelectorAll('#modeMonth,#modeWeek,#modeDay').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
+            window.calHolidays = {};
+        renderCalendar();
+        fetch('/dashboard/holidays').then(r => r.json()).then(h => {
+            window.calHolidays = h || {};
             renderCalendar();
+        }).catch(() => {});
         if (window.innerWidth >= 1024) {
             setSplitLayout(3);
         }
@@ -2966,9 +2981,11 @@
             const getDots = (ds) => {
                 const evs = calEvents.filter(e => e.event_date === ds);
                 const exps = expClients.filter(c => c.contract_end === ds);
+                const hol = (window.calHolidays || {})[ds];
                 let html = '';
-                evs.forEach(e => html += `<span class="c-dot ${e.color === 'red' ? 'hol' : 'meet'}" title="${e.title}"></span>`);
-                exps.forEach(c => html += `<span class="c-dot exp" title="Expired: ${c.company_name}"></span>`);
+                if (hol) html += `<span class="c-dot hol" style="${hol.is_cuti ? 'background:#fbbf24;' : ''}" title="${escAttr(hol.name)}"></span>`;
+                evs.forEach(e => html += `<span class="c-dot ${e.color === 'red' ? 'hol' : 'meet'}" title="${escAttr(e.title)}"></span>`);
+                exps.forEach(c => html += `<span class="c-dot exp" title="Expired: ${escAttr(c.company_name)}"></span>`);
                 return html;
             };
 
@@ -2996,7 +3013,10 @@
                 for (let i = 0; i < 7; i++) {
                     const d = new Date(start); d.setDate(start.getDate() + i);
                     const ds = fmtDate(d);
-                    html += `<div class="cal-cell ${ds === todayStr ? 'today' : ''}" onclick="openDayDetail('${ds}')"><span class="cal-day-num">${d.getDate()}</span><div class="cal-dots">${getDots(ds)}</div></div>`;
+                    const hol = (window.calHolidays || {})[ds];
+                    const holStyle = hol ? (hol.is_cuti ? 'color:#fbbf24;' : 'color:#f87171;') : (d.getDay() === 0 ? 'color:#f87171;' : '');
+                    const holTitle = hol ? ` title="${escAttr((hol.is_cuti ? 'Cuti Bersama: ' : 'Libur Nasional: ') + hol.name)}"` : '';
+                    html += `<div class="cal-cell ${ds === todayStr ? 'today' : ''}"${holTitle} onclick="openDayDetail('${ds}')"><span class="cal-day-num" style="${holStyle}">${d.getDate()}</span><div class="cal-dots">${getDots(ds)}</div></div>`;
                 }
                 vp.innerHTML = html + '</div>';
                 return;
@@ -3007,7 +3027,11 @@
             for (let i = 0; i < firstDay; i++) html += `<div class="cal-cell other"></div>`;
             for (let day = 1; day <= daysInMonth; day++) {
                 const ds = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-                html += `<div class="cal-cell ${ds === todayStr ? 'today' : ''}" onclick="openDayDetail('${ds}')"><span class="cal-day-num">${day}</span><div class="cal-dots">${getDots(ds)}</div></div>`;
+                const hol = (window.calHolidays || {})[ds];
+                const isSun = new Date(y, m, day).getDay() === 0;
+                const holStyle = hol ? (hol.is_cuti ? 'color:#fbbf24;' : 'color:#f87171;') : (isSun ? 'color:#f87171;' : '');
+                const holTitle = hol ? ` title="${escAttr((hol.is_cuti ? 'Cuti Bersama: ' : 'Libur Nasional: ') + hol.name)}"` : '';
+                html += `<div class="cal-cell ${ds === todayStr ? 'today' : ''}"${holTitle} onclick="openDayDetail('${ds}')"><span class="cal-day-num" style="${holStyle}">${day}</span><div class="cal-dots">${getDots(ds)}</div></div>`;
             }
             vp.innerHTML = html + '</div>';
         }
@@ -3035,6 +3059,14 @@
                 };
             }
             let html = '';
+            const hol = (window.calHolidays || {})[ds];
+            if (hol) {
+                const bg = hol.is_cuti ? 'rgba(251,191,36,0.12)' : 'rgba(248,113,113,0.12)';
+                const bd = hol.is_cuti ? 'rgba(251,191,36,0.35)' : 'rgba(248,113,113,0.35)';
+                const cl = hol.is_cuti ? '#f59e0b' : '#ef4444';
+                const lbl = hol.is_cuti ? 'Cuti Bersama' : 'Libur Nasional';
+                html += `<div style="padding:10px 14px;border-radius:12px;background:${bg};border:1px solid ${bd};margin-bottom:10px;display:flex;align-items:center;gap:10px;"><span style="width:10px;height:10px;border-radius:50%;background:${cl};flex-shrink:0;"></span><div><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:${cl};">${lbl}</div><div style="font-size:13px;font-weight:700;">${escAttr(hol.name)}</div></div></div>`;
+            }
             if (evs.length) {
                 html += evs.map(e => {
                     let imgs = [];
@@ -3414,7 +3446,12 @@
             document.getElementById('eventModal').classList.add('active');
         }
 
+        window.calHolidays = {};
         renderCalendar();
+        fetch('/dashboard/holidays').then(r => r.json()).then(h => {
+            window.calHolidays = h || {};
+            renderCalendar();
+        }).catch(() => {});
         if (window.innerWidth >= 1024) {
             setSplitLayout(3);
         }

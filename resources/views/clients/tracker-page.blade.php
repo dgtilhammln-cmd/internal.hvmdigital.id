@@ -662,6 +662,7 @@
         }
 
         /* Social Media Content Calendar */
+        .sc-kpi-6 { grid-template-columns:repeat(6, minmax(0, 1fr)) !important; margin-bottom:14px; }
         .sc-toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
         .sc-view-pills { display:inline-flex; gap:4px; padding:3px; border-radius:12px; background:var(--pill-bg); border:1px solid var(--card-border); }
         .sc-vbtn { padding:6px 12px; border-radius:9px; border:none; background:transparent; color:var(--text-muted); font-size:0.74rem; font-weight:700; cursor:pointer; font-family:inherit; }
@@ -673,11 +674,17 @@
         .sc-dow { text-align:center; font-size:0.66rem; font-weight:800; text-transform:uppercase; color:var(--text-muted); padding:6px 4px; }
         .sc-day {
             background:var(--pill-bg); border:1px solid var(--card-border); border-radius:12px;
-            min-height:110px; padding:6px; display:flex; flex-direction:column; gap:5px; transition:border-color 0.15s, background 0.15s;
+            min-height:112px; padding:6px; display:flex; flex-direction:column; gap:5px; transition:border-color 0.15s, background 0.15s;
         }
         .sc-day.is-today { border-color:var(--lime-solid); }
+        .sc-day.is-holiday { background:rgba(239,68,68,0.06); border-color:rgba(239,68,68,0.3); }
+        .sc-day.is-cuti { background:rgba(245,158,11,0.06); border-color:rgba(245,158,11,0.3); }
         .sc-day.drag-over { border-color:var(--lime-solid); background:rgba(161,255,90,0.08); }
         .sc-day-top { display:flex; align-items:center; justify-content:space-between; font-size:0.72rem; font-weight:800; color:var(--text); }
+        .sc-hol-tag { font-size:0.58rem; font-weight:700; padding:2px 6px; border-radius:6px; background:rgba(239,68,68,0.16); color:#f87171; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .sc-hol-tag.cuti { background:rgba(245,158,11,0.16); color:#fbbf24; }
+        html[data-theme="light"] .sc-hol-tag { background:#fee2e2; color:#dc2626; }
+        html[data-theme="light"] .sc-hol-tag.cuti { background:#fef3c7; color:#b45309; }
         .sc-day-add { width:20px; height:20px; border-radius:6px; border:1px solid var(--card-border); background:var(--card-bg); color:var(--text-muted); font-size:0.7rem; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
         .sc-day-add:hover { border-color:var(--lime-solid); color:var(--lime-solid); }
         .sc-chip {
@@ -692,7 +699,11 @@
         html[data-theme="light"] .sc-badge.pub { background:#dcfce7; border-color:#bbf7d0; color:#15803d; }
         .sc-badge.rev { background:rgba(248,113,113,0.15); border-color:rgba(248,113,113,0.35); color:#f87171; }
         .sc-badge.ready { background:rgba(56,189,248,0.15); border-color:rgba(56,189,248,0.35); color:#38bdf8; }
+        @media (max-width:1024px) {
+            .sc-kpi-6 { grid-template-columns:repeat(3, minmax(0, 1fr)) !important; }
+        }
         @media (max-width:768px) {
+            .sc-kpi-6 { grid-template-columns:repeat(2, minmax(0, 1fr)) !important; }
             .sc-filters .f-inp { flex:1; min-width:110px; }
             .sc-week-grid { grid-template-columns:1fr !important; }
         }
@@ -925,12 +936,13 @@
     </div>
 
     <!-- MODAL CONTENT PLANNER (SOCIAL MEDIA) -->
-    <div class="tp-modal-ov" id="scContentModal" onclick="if(event.target===this) closeScModal()">
-        <div class="tp-modal" style="max-width:660px;width:95%;">
-            <div class="tp-modal-head">
+    <div class="tp-hist-backdrop" id="scContentModal" onclick="if(event.target===this) closeScModal()">
+        <div class="tp-hist-modal" style="max-width:660px;width:95%;">
+            <div class="tp-hist-head">
                 <div class="tp-sec-title" style="font-size:0.96rem;" id="scModalTitle"><i class="fa-solid fa-calendar-plus" style="color:var(--lime-solid);"></i> Detail Konten</div>
                 <button type="button" onclick="closeScModal()" style="background:none;border:none;color:var(--text-muted);font-size:1.25rem;cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
             </div>
+            <div style="overflow-y:auto;padding-right:4px;">
             <input type="hidden" id="scId">
             <div class="web-grid" style="gap:10px;">
                 <div style="grid-column:1/-1;">
@@ -1036,6 +1048,7 @@
                     <button type="button" class="tp-btn prim" onclick="saveScItem()"><i class="fa-solid fa-check"></i> Simpan Konten</button>
                 </div>
             </div>
+            </div>
         </div>
     </div>
 @endsection
@@ -1138,6 +1151,11 @@
         let scFilterPillar = '';
         let scSearchQ = '';
         let scDragId = null;
+        let scHolidays = {};
+        fetch('/dashboard/holidays').then(r => r.json()).then(h => {
+            scHolidays = h || {};
+            if (tpMode === 'social') renderWorkspace();
+        }).catch(() => {});
 
         function scPlatColor(p) {
             if (String(p).includes('TikTok')) return '#ec4899';
@@ -1191,8 +1209,13 @@
                 for (let d = 1; d <= daysInMo; d++) {
                     const ds = `${ym}-${String(d).padStart(2, '0')}`;
                     const dayItems = curMonthItems.filter(c => c.publish_date === ds);
-                    cells += `<div class="sc-day ${ds === todayStr ? 'is-today' : ''}" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dropScItem(event,'${ds}',this)">
-                        <div class="sc-day-top"><span>${d}</span><button type="button" class="sc-day-add" onclick="openScModal(null,'${ds}')" title="Tambah konten"><i class="fa-solid fa-plus"></i></button></div>
+                    const hol = scHolidays[ds] || null;
+                    const isSun = new Date(y, mo, d).getDay() === 0;
+                    const holCls = hol ? (hol.is_cuti ? 'is-cuti' : 'is-holiday') : '';
+                    const holTag = hol ? `<div class="sc-hol-tag ${hol.is_cuti ? 'cuti' : ''}" title="${esc(hol.name)}">${esc(hol.name)}</div>` : '';
+                    cells += `<div class="sc-day ${ds === todayStr ? 'is-today' : ''} ${holCls}" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dropScItem(event,'${ds}',this)">
+                        <div class="sc-day-top"><span style="${(hol && !hol.is_cuti) || isSun ? 'color:#f87171;' : (hol && hol.is_cuti ? 'color:#fbbf24;' : '')}">${d}</span><button type="button" class="sc-day-add" onclick="openScModal(null,'${ds}')" title="Tambah konten"><i class="fa-solid fa-plus"></i></button></div>
+                        ${holTag}
                         ${dayItems.map(it => `
                             <div class="sc-chip" draggable="true" ondragstart="scDragId='${esc(it.id)}'" style="border-left-color:${scPlatColor(it.platform)};" onclick="openScModal('${esc(it.id)}')">
                                 <div class="sc-chip-t">${esc(it.title)}</div>
@@ -1237,13 +1260,13 @@
 
             root.innerHTML = `
                 <div class="tp-canvas" style="margin-bottom:14px;">
-                    <div class="tp-kpi-row" style="grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:14px;">
-                        <div class="tp-kpi"><div class="tp-kpi-lbl">Konten Bulan Ini</div><div class="tp-kpi-val">${curMonthItems.length}/${quota}</div></div>
-                        <div class="tp-kpi"><div class="tp-kpi-lbl">Published</div><div class="tp-kpi-val" style="color:#4ade80;">${pubCnt}</div></div>
-                        <div class="tp-kpi"><div class="tp-kpi-lbl">Siap Tayang</div><div class="tp-kpi-val" style="color:#38bdf8;">${readyCnt}</div></div>
-                        <div class="tp-kpi"><div class="tp-kpi-lbl">Produksi / Ide</div><div class="tp-kpi-val">${prodCnt}</div></div>
-                        <div class="tp-kpi"><div class="tp-kpi-lbl">Revisi</div><div class="tp-kpi-val" style="color:#f87171;">${revCnt}</div></div>
-                        <div class="tp-kpi"><div class="tp-kpi-lbl">Total Views</div><div class="tp-kpi-val">${totalViews.toLocaleString('id-ID')}</div></div>
+                    <div class="seo-kpi-strip sc-kpi-6">
+                        <div class="seo-kpi-box"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Konten</span></div><div class="seo-kpi-val">${curMonthItems.length}/${quota}</div></div>
+                        <div class="seo-kpi-box is-lime"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Published</span></div><div class="seo-kpi-val">${pubCnt}</div></div>
+                        <div class="seo-kpi-box"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Siap Tayang</span></div><div class="seo-kpi-val" style="color:#38bdf8;">${readyCnt}</div></div>
+                        <div class="seo-kpi-box"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Produksi</span></div><div class="seo-kpi-val">${prodCnt}</div></div>
+                        <div class="seo-kpi-box ${revCnt > 0 ? 'is-warn' : ''}"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Revisi</span></div><div class="seo-kpi-val">${revCnt}</div></div>
+                        <div class="seo-kpi-box"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Total Views</span></div><div class="seo-kpi-val">${totalViews.toLocaleString('id-ID')}</div></div>
                     </div>
 
                     <div class="sc-toolbar">
@@ -1336,9 +1359,9 @@
             document.getElementById('scMSaves').value = mt.saves || 0;
             document.getElementById('scDelBtn').style.display = it ? 'inline-flex' : 'none';
             document.getElementById('scDupBtn').style.display = it ? 'inline-flex' : 'none';
-            document.getElementById('scContentModal').classList.add('active');
+            document.getElementById('scContentModal').classList.add('open');
         }
-        function closeScModal() { document.getElementById('scContentModal').classList.remove('active'); }
+        function closeScModal() { document.getElementById('scContentModal').classList.remove('open'); }
         function saveScItem() {
             const title = document.getElementById('scTitle').value.trim();
             if (!title) return showTpToast('Judul / Hook konten wajib diisi!', true);

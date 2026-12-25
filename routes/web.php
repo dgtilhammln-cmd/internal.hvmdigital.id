@@ -38,6 +38,10 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
 
     Route::middleware(['page.access:dashboard'])->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/holidays', function (\Illuminate\Http\Request $request) {
+            $y = $request->query('y') ? (int) $request->query('y') : null;
+            return response()->json(\App\Services\HolidayService::getHolidays($y));
+        })->name('dashboard.holidays');
         Route::get('/events/map', [DashboardController::class, 'mapMeetings'])->name('dashboard.events.map');
         Route::get('/visits-media/{file}', [DashboardController::class, 'serveVisitPhoto'])->where('file', '[A-Za-z0-9._-]+')->name('dashboard.visits.media');
         Route::post('/events', [DashboardController::class, 'storeEvent'])->name('dashboard.events.store');
