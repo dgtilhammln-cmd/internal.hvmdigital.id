@@ -39,6 +39,7 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
     Route::middleware(['page.access:dashboard'])->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/events/map', [DashboardController::class, 'mapMeetings'])->name('dashboard.events.map');
+        Route::get('/visits-media/{file}', [DashboardController::class, 'serveVisitPhoto'])->where('file', '[A-Za-z0-9._-]+')->name('dashboard.visits.media');
         Route::post('/events', [DashboardController::class, 'storeEvent'])->name('dashboard.events.store');
         Route::post('/events/{id}/update', [DashboardController::class, 'updateEvent'])->whereNumber('id')->name('dashboard.events.update');
         Route::post('/events/log', [DashboardController::class, 'updateEventLog'])->name('dashboard.events.log');

@@ -334,14 +334,14 @@ class DashboardController extends Controller
                             $im->writeImage($dir . DIRECTORY_SEPARATOR . $fn);
                             $im->clear();
                             $im->destroy();
-                            $photos[] = '/uploads/visits/' . $fn;
+                            $photos[] = '/dashboard/visits-media/' . $fn;
                             continue;
                         } catch (\Throwable $e) {
                         }
                     }
                     $fn = $base . '.' . $ext;
                     $file->move($dir, $fn);
-                    $photos[] = '/uploads/visits/' . $fn;
+                    $photos[] = '/dashboard/visits-media/' . $fn;
                 }
             }
         }
@@ -429,14 +429,14 @@ class DashboardController extends Controller
                             $im->writeImage($dir . DIRECTORY_SEPARATOR . $fn);
                             $im->clear();
                             $im->destroy();
-                            $existingPhotos[] = '/uploads/visits/' . $fn;
+                            $existingPhotos[] = '/dashboard/visits-media/' . $fn;
                             continue;
                         } catch (\Throwable $e) {
                         }
                     }
                     $fn = $base . '.' . $ext;
                     $file->move($dir, $fn);
-                    $existingPhotos[] = '/uploads/visits/' . $fn;
+                    $existingPhotos[] = '/dashboard/visits-media/' . $fn;
                 }
             }
         }
@@ -463,6 +463,24 @@ class DashboardController extends Controller
         }
 
         return redirect()->route('dashboard')->with('popup', 'Meeting berhasil diperbarui!');
+    }
+
+    public function serveVisitPhoto(string $file)
+    {
+        $safe = basename($file);
+        $candidates = [
+            public_path('uploads/visits/' . $safe),
+            base_path('../public_html/uploads/visits/' . $safe),
+        ];
+        if (!empty($_SERVER['DOCUMENT_ROOT'])) {
+            $candidates[] = rtrim((string) $_SERVER['DOCUMENT_ROOT'], '/\\') . '/uploads/visits/' . $safe;
+        }
+        foreach ($candidates as $path) {
+            if (is_file($path)) {
+                return response()->file($path);
+            }
+        }
+        abort(404);
     }
 
     public function updateEventLog(Request $request): JsonResponse

@@ -1574,16 +1574,22 @@ async function deleteClientMeeting(id) {
 }
 
 (async function hydrateClientHeic() {
-    if (typeof heic2any !== 'function') return;
     for (const img of document.querySelectorAll('.cd-heic-img')) {
-        const src = img.getAttribute('src') || '';
-        if (!/\.heic(\?|$)|\.heif(\?|$)/i.test(src)) continue;
+        let src = img.getAttribute('src') || '';
+        if (src.startsWith('/uploads/visits/')) {
+            src = '/dashboard/visits-media/' + src.split('/').pop();
+            img.src = src;
+            img.style.display = '';
+        }
+        if (!/\.heic(\?|$)|\.heif(\?|$)/i.test(src) || typeof heic2any !== 'function') continue;
         try {
             const res = await fetch(src);
+            if (!res.ok) continue;
             const blob = await res.blob();
             const conv = await heic2any({ blob, toType: 'image/jpeg', quality: 0.9 });
             const out = Array.isArray(conv) ? conv[0] : conv;
             img.src = URL.createObjectURL(out);
+            img.style.display = '';
         } catch (e) { }
     }
 })();

@@ -2486,7 +2486,7 @@
                         let imgs = [];
                         try { imgs = JSON.parse(ev.photos || '[]'); } catch (err) { }
                         const imgThumb = imgs.length
-                            ? `<img src="${imgs[0]}" class="heic-aware" style="width:100%;height:88px;object-fit:cover;border-radius:8px;margin-bottom:7px;display:block;" alt="foto">`
+                            ? `<img src="${imgs[0]}" class="heic-aware" onerror="this.style.display='none'" style="width:100%;height:88px;object-fit:cover;border-radius:8px;margin-bottom:7px;display:block;" alt="foto">`
                             : '';
                         const popupHtml = `<div style="color:#111;font-family:Montserrat,sans-serif;width:195px;max-width:100%;">
                                 ${imgThumb}
@@ -2533,7 +2533,7 @@
                         let imgs = [];
                         try { imgs = JSON.parse(ev.photos || '[]'); } catch (e) { }
                         return `<div class="gal-card" style="cursor:pointer;" onclick="openDayDetail('${ev.event_date}')">
-                                        ${imgs.length ? `<img src="${imgs[0]}" class="gal-img heic-aware" alt="doc">` : ''}
+                                        ${imgs.length ? `<img src="${imgs[0]}" class="gal-img heic-aware" onerror="this.style.display='none'" alt="doc">` : ''}
                                         <strong style="color:var(--text);">${ev.title}</strong>
                                         <div style="color:var(--text-muted);font-size:0.72rem;margin-top:2px;">${ev.event_date} • ${ev.meeting_mode || ''} ${ev.location || ''}</div>
                                         ${ev.log_hasil ? `<div style="margin-top:6px;color:var(--text);">${ev.log_hasil}</div>` : ''}
@@ -2545,23 +2545,31 @@
 
         const heicBlobCache = new Map();
         async function hydrateHeicImages(rootEl) {
-            if (!rootEl || typeof heic2any !== 'function') return;
+            if (!rootEl) return;
             const imgs = rootEl.querySelectorAll('img');
             for (const img of imgs) {
-                const rawSrc = img.getAttribute('src') || '';
-                if (!/\.heic(\?|$)|\.heif(\?|$)/i.test(rawSrc)) continue;
+                let rawSrc = img.getAttribute('src') || '';
+                if (rawSrc.startsWith('/uploads/visits/')) {
+                    rawSrc = '/dashboard/visits-media/' + rawSrc.split('/').pop();
+                    img.src = rawSrc;
+                    img.style.display = '';
+                }
+                if (!/\.heic(\?|$)|\.heif(\?|$)/i.test(rawSrc) || typeof heic2any !== 'function') continue;
                 try {
                     if (heicBlobCache.has(rawSrc)) {
                         img.src = heicBlobCache.get(rawSrc);
+                        img.style.display = '';
                         continue;
                     }
                     const res = await fetch(rawSrc);
+                    if (!res.ok) continue;
                     const blob = await res.blob();
                     const conv = await heic2any({ blob, toType: 'image/jpeg', quality: 0.9 });
                     const outBlob = Array.isArray(conv) ? conv[0] : conv;
                     const objUrl = URL.createObjectURL(outBlob);
                     heicBlobCache.set(rawSrc, objUrl);
                     img.src = objUrl;
+                    img.style.display = '';
                 } catch (err) { }
             }
         }

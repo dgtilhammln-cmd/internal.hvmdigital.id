@@ -179,8 +179,13 @@ class ClientController extends Controller
             if (!empty($sel)) {
                 $mq = DB::table('events');
                 $mq->where(function ($w) use ($id, $client, $evCols) {
-                    if (in_array('target_id', $evCols, true)) {
-                        $w->where('target_id', $id)->orWhere('target_id', (int) $id);
+                    if (in_array('target_id', $evCols, true) && in_array('target_type', $evCols, true)) {
+                        $w->where(function ($c) use ($id) {
+                            $c->where('target_type', 'Client')
+                              ->where(function ($ci) use ($id) {
+                                  $ci->where('target_id', $id)->orWhere('target_id', (int) $id);
+                              });
+                        });
                     }
                     if (!empty($client->company_name)) {
                         if (in_array('target_name', $evCols, true)) {
