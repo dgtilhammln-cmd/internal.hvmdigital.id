@@ -348,7 +348,7 @@ class DashboardController extends Controller
 
         $detail = "[$meetMode] $title" . ($location !== '' ? " | Lokasi: $location" : '');
 
-        DB::table('events')->insert([
+        $eventPayload = [
             'title'          => $title,
             'detail'         => $detail,
             'event_date'     => $request->input('event_date') ?: date('Y-m-d'),
@@ -365,7 +365,14 @@ class DashboardController extends Controller
             'coords_raw'     => $coordsRaw ?: null,
             'photos'         => !empty($photos) ? json_encode($photos) : null,
             'teams_involved' => $teamsStr ?: null,
-        ]);
+        ];
+
+        DB::table('events')->insert($eventPayload);
+
+        try {
+            app(\App\Services\InvoiceMailService::class)->notifyMeetingPic($eventPayload);
+        } catch (\Throwable $e) {
+        }
 
         return redirect()->route('dashboard')->with('popup', 'Meeting berhasil ditambahkan!');
     }

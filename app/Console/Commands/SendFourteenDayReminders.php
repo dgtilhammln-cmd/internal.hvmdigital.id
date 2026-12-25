@@ -124,6 +124,39 @@ class SendFourteenDayReminders extends Command
             }
         }
 
+        // 3. Meeting Hari Ini & Besok -> kirim ke email PIC yang berangkat (teams_involved)
+        if (Schema::hasTable('events')) {
+            $tomorrow = Carbon::today()->addDay()->toDateString();
+            $meetings = DB::table('events')
+                ->whereBetween('event_date', [$today->toDateString(), $tomorrow])
+                ->whereNotNull('teams_involved')
+                ->where('teams_involved', '!=', '')
+                ->get();
+
+            foreach ($meetings as $ev) {
+                $evDate = Carbon::parse($ev->event_date)->toDateString();
+                if ($this->alreadySent('meeting', (string) $ev->id, $evDate)) {
+                    continue;
+                }
+                if ($dry) {
+                    $this->line("[DRY] Meeting #{$ev->id} ({$ev->title}) -> {$ev->teams_involved} ({$evDate})");
+                    continue;
+                }
+                $sent = $mailer->notifyMeetingPic([
+                    'title'          => $ev->title,
+                    'event_date'     => $evDate,
+                    'time_start'     => $ev->time_start ?? '09:00',
+                    'meeting_mode'   => $ev->meeting_mode ?? 'Offline',
+                    'location'       => $ev->location ?? '',
+                    'teams_involved' => $ev->teams_involved,
+                ]);
+                if ($sent > 0) {
+                    $this->markSent('meeting', (string) $ev->id, $evDate, (string) $ev->teams_involved);
+                    $sentCount += $sent;
+                }
+            }
+        }
+
         $this->info("Selesai: {$sentCount} email reminder terkirim.");
         return self::SUCCESS;
     }

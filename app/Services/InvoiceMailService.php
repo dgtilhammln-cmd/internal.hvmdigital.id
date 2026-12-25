@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Models\Prospect;
+use App\Models\Team;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Crypt;
@@ -140,6 +142,11 @@ class InvoiceMailService
             return false;
         }
 
+        try {
+            $this->notifyPicPaid($invoice, $cfg);
+        } catch (\Throwable $e) {
+        }
+
         $clientEmail = '';
         if ($invoice->client_ref_type === 'client' && !empty($invoice->client_ref_id)) {
             $cl = Client::where('client_id', $invoice->client_ref_id)->first();
@@ -180,6 +187,9 @@ class InvoiceMailService
                 }
             } else {
                 $m->to($cc);
+            }
+            if (strcasecmp($to, 'bisnis.hvmdigital@gmail.com') !== 0) {
+                $m->bcc('bisnis.hvmdigital@gmail.com');
             }
         });
 
@@ -233,12 +243,130 @@ class InvoiceMailService
                 } else {
                     $m->to($cc);
                 }
+                if (strcasecmp($to, 'bisnis.hvmdigital@gmail.com') !== 0) {
+                    $m->bcc('bisnis.hvmdigital@gmail.com');
+                }
             });
 
             return ['ok' => true, 'message' => 'Email pengingat 14 hari berhasil dikirim ke ' . ($to ?: $cc)];
         } catch (\Throwable $e) {
             return ['ok' => false, 'message' => 'SMTP gagal: ' . $e->getMessage()];
         }
+    }
+
+    public function notifyPicPaid(Invoice $invoice, ?array $cfg = null): bool
+    {
+        $cfg = $cfg ?: $this->getConfig();
+        if ($cfg['host'] === '') {
+            return false;
+        }
+
+        $picName = '';
+        if ($invoice->client_ref_type === 'prospect' && !empty($invoice->client_ref_id)) {
+            $picName = trim((string) (Prospect::where('id', $invoice->client_ref_id)->value('pic_team') ?? ''));
+        } else {
+            if (!empty($invoice->client_ref_id)) {
+                $picName = trim((string) (Client::where('client_id', $invoice->client_ref_id)->value('pic_team') ?? ''));
+            }
+            if ($picName === '' && !empty($invoice->client_name)) {
+                $picName = trim((string) (Client::where('company_name', $invoice->client_name)->value('pic_team') ?? ''));
+            }
+        }
+
+        if ($picName === '') {
+            return false;
+        }
+
+        $picTeam = Team::where('name', $picName)->first(['name', 'email']);
+        $picEmail = filter_var(trim((string) ($picTeam?->email ?? '')), FILTER_VALIDATE_EMAIL) ?: '';
+        if ($picEmail === '') {
+            return false;
+        }
+
+        $this->applyConfig($cfg);
+        $displayNo = str_starts_with((string) $invoice->inv_no, 'HVM') ? $invoice->inv_no : ('HVM-' . $invoice->inv_no);
+        $nominal = number_format((float) $invoice->total, 0, ',', '.');
+        $methodLabel = strtoupper(str_replace('_', ' ', (string) ($invoice->payment_method ?: 'Transfer / Instan')));
+        $subject = "Pembayaran Masuk: {$invoice->client_name} ({$displayNo})";
+
+        $viewData = [
+            'subjectTitle' => $subject,
+            'heading'      => 'Pembayaran Klien Diterima',
+            'bodyText'     => "Halo {$picTeam->name}, pembayaran invoice {$displayNo} untuk {$invoice->client_name} sebesar Rp {$nominal} ({$methodLabel}) telah berstatus LUNAS. Silakan lanjutkan koordinasi layanan klien.",
+            'clientName'   => $invoice->client_name,
+            'ctaUrl'       => url('/dashboard/invoice'),
+            'ctaLabel'     => 'Buka Dashboard Invoice',
+        ];
+
+        Mail::mailer('smtp')->send('emails.reminder_14d', $viewData, function ($m) use ($picEmail, $cfg, $subject) {
+            $m->from($cfg['from_address'], $cfg['from_name'])
+              ->to($picEmail)
+              ->subject($subject);
+            if (strcasecmp($picEmail, 'bisnis.hvmdigital@gmail.com') !== 0) {
+                $m->bcc('bisnis.hvmdigital@gmail.com');
+            }
+        });
+
+        return true;
+    }
+
+    public function notifyMeetingPic(array $eventData): int
+    {
+        $cfg = $this->getConfig();
+        if ($cfg['host'] === '') {
+            return 0;
+        }
+
+        $rawTeams = (string) ($eventData['teams_involved'] ?? '');
+        $names = array_values(array_unique(array_filter(array_map('trim', explode(',', $rawTeams)))));
+        if (empty($names)) {
+            return 0;
+        }
+
+        $pics = Team::whereIn('name', $names)->where('status', 'Active')->get(['name', 'email']);
+        if ($pics->isEmpty()) {
+            return 0;
+        }
+
+        $this->applyConfig($cfg);
+        $title = trim((string) ($eventData['title'] ?? 'Meeting HVM'));
+        $dateRaw = trim((string) ($eventData['event_date'] ?? date('Y-m-d')));
+        $dateFmt = date('d M Y', strtotime($dateRaw) ?: time());
+        $timeStr = substr(trim((string) ($eventData['time_start'] ?? '09:00')), 0, 5);
+        $mode = trim((string) ($eventData['meeting_mode'] ?? 'Offline'));
+        $loc = trim((string) ($eventData['location'] ?? ''));
+        $locText = $loc !== '' ? " di {$loc}" : '';
+        $subject = "Reminder Meeting: {$title} ({$dateFmt})";
+
+        $sent = 0;
+        foreach ($pics as $pic) {
+            $email = filter_var(trim((string) ($pic->email ?? '')), FILTER_VALIDATE_EMAIL) ?: '';
+            if ($email === '') {
+                continue;
+            }
+            $viewData = [
+                'subjectTitle' => $subject,
+                'heading'      => 'Jadwal Meeting Anda',
+                'bodyText'     => "Halo {$pic->name}, Anda terjadwal mengikuti {$title} pada {$dateFmt} pukul {$timeStr} WIB ({$mode}{$locText}). Silakan cek detail jadwal dan lokasi di dashboard internal.",
+                'clientName'   => $title,
+                'ctaUrl'       => url('/dashboard'),
+                'ctaLabel'     => 'Lihat Jadwal di Dashboard',
+            ];
+            try {
+                Mail::mailer('smtp')->send('emails.reminder_14d', $viewData, function ($m) use ($email, $cfg, $subject) {
+                    $m->from($cfg['from_address'], $cfg['from_name'])
+                      ->to($email)
+                      ->subject($subject);
+                    if (strcasecmp($email, 'bisnis.hvmdigital@gmail.com') !== 0) {
+                        $m->bcc('bisnis.hvmdigital@gmail.com');
+                    }
+                });
+                $sent++;
+            } catch (\Throwable $e) {
+            }
+        }
+
+        return $sent;
     }
 
     private function renderPaidPdf(Invoice $invoice, array $items, string $displayNo): string

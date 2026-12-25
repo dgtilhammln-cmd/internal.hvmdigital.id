@@ -268,7 +268,7 @@ class ProspectController extends Controller
             }
         }
 
-        DB::table('events')->insert([
+        $eventPayload = [
             'title'          => $title,
             'target_name'    => $prospect->company_name,
             'event_date'     => $date,
@@ -280,7 +280,14 @@ class ProspectController extends Controller
             'teams_involved' => $teamsIn,
             'photos'         => count($photosArr) ? json_encode($photosArr) : null,
             'created_at'     => now(),
-        ]);
+        ];
+
+        DB::table('events')->insert($eventPayload);
+
+        try {
+            app(\App\Services\InvoiceMailService::class)->notifyMeetingPic($eventPayload);
+        } catch (\Throwable $e) {
+        }
 
         return redirect()->route('prospects.detail', $id)->with('popup', 'Meeting prospek berhasil dijadwalkan & tersinkron ke Kalender Dashboard!');
     }

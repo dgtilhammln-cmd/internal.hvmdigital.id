@@ -93,4 +93,54 @@ class ReminderEmailTest extends TestCase
             ->assertStatus(200)
             ->assertJsonPath('ok', true);
     }
+
+    public function test_meeting_and_paid_invoice_notify_handling_pic_email(): void
+    {
+        Mail::fake();
+
+        DB::table('ai_settings')->updateOrInsert(['setting_key' => 'smtp_host'], ['setting_value' => 'smtp.hostinger.com']);
+        DB::table('ai_settings')->updateOrInsert(['setting_key' => 'smtp_port'], ['setting_value' => '587']);
+        DB::table('ai_settings')->updateOrInsert(['setting_key' => 'smtp_from_address'], ['setting_value' => 'bisnis@hvmdigital.id']);
+
+        \App\Models\Team::create([
+            'team_id'  => '9982',
+            'name'     => 'Evi PIC Test',
+            'email'    => 'evi-pic@example.com',
+            'password' => bcrypt('secret'),
+            'role'     => 'staff',
+            'status'   => 'Active',
+        ]);
+
+        Client::create([
+            'client_id'    => '9983',
+            'company_name' => 'PT PIC Notify',
+            'email'        => 'client-pic@example.com',
+            'pic_team'     => 'Evi PIC Test',
+            'status'       => 'Active',
+        ]);
+
+        $inv = Invoice::create([
+            'id'              => 'inv_pic_9983',
+            'inv_no'          => 'HVM/PIC/9983',
+            'client_ref_type' => 'client',
+            'client_ref_id'   => '9983',
+            'client_name'     => 'PT PIC Notify',
+            'total'           => 2000000,
+            'status'          => 'Lunas',
+            'payment_method'  => 'bca_va',
+        ]);
+
+        $mailer = app(\App\Services\InvoiceMailService::class);
+        $this->assertTrue($mailer->notifyPicPaid($inv));
+
+        $sentCount = $mailer->notifyMeetingPic([
+            'title'          => 'Visit PT PIC Notify',
+            'event_date'     => Carbon::today()->toDateString(),
+            'time_start'     => '10:00',
+            'meeting_mode'   => 'Offline',
+            'location'       => 'Surabaya',
+            'teams_involved' => 'Evi PIC Test',
+        ]);
+        $this->assertEquals(1, $sentCount);
+    }
 }
