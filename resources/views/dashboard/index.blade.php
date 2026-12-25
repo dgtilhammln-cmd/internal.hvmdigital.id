@@ -2094,11 +2094,16 @@
 
     <!-- MODAL DETAIL HARIAN / MEETING -->
     <div class="modal-overlay" id="detailModal" onclick="if(event.target===this) this.classList.remove('active')">
-        <div class="modal-box">
-            <div class="m-head">
-                <h3 id="detailTitle">Detail Jadwal</h3>
-                <button type="button" onclick="document.getElementById('detailModal').classList.remove('active')"
-                    style="background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer;">&times;</button>
+        <div class="modal-box" style="max-width:520px;width:94%;padding:18px 20px;max-height:88vh;overflow-y:auto;">
+            <div class="m-head" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--divider);">
+                <h3 id="detailTitle" style="font-size:1rem;font-weight:800;margin:0;line-height:1.25;">Detail Jadwal</h3>
+                <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                    <button type="button" id="detailAddBtn" class="btn-add-meet" style="padding:6px 12px;font-size:0.72rem;border-radius:999px;">
+                        <i class="fa-solid fa-plus"></i> Buat
+                    </button>
+                    <button type="button" onclick="document.getElementById('detailModal').classList.remove('active')"
+                        style="background:var(--pill-bg);border:1px solid var(--card-border);width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:1.1rem;color:var(--text-muted);cursor:pointer;">&times;</button>
+                </div>
             </div>
             <div id="detailBody"></div>
         </div>
@@ -2300,41 +2305,128 @@
             vp.innerHTML = html + '</div>';
         }
 
+        function toggleEventEditMode(evId, on) {
+            const viewEl = document.getElementById('ev_view_' + evId);
+            const editEl = document.getElementById('ev_edit_' + evId);
+            if (viewEl) viewEl.style.display = on ? 'none' : 'block';
+            if (editEl) editEl.style.display = on ? 'block' : 'none';
+        }
+
+        function escAttr(s) {
+            return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+        }
+
         function openDayDetail(ds) {
             const evs = calEvents.filter(e => e.event_date === ds);
             const exps = expClients.filter(c => c.contract_end === ds);
-            document.getElementById('detailTitle').textContent = 'Jadwal Tanggal ' + ds;
-            let html = `<div style="margin-bottom:12px;display:flex;justify-content:flex-end;"><button type="button" class="btn-add-meet" onclick="document.getElementById('detailModal').classList.remove('active');openEventModal('${ds}')"><i class="fa-solid fa-plus"></i> Buat Meeting</button></div>`;
+            document.getElementById('detailTitle').textContent = 'Jadwal ' + ds;
+            const addBtn = document.getElementById('detailAddBtn');
+            if (addBtn) {
+                addBtn.onclick = () => {
+                    document.getElementById('detailModal').classList.remove('active');
+                    openEventModal(ds);
+                };
+            }
+            let html = '';
             if (evs.length) {
                 html += evs.map(e => {
                     let imgs = [];
                     try { imgs = JSON.parse(e.photos || '[]'); } catch (err) { }
                     const photosHtml = imgs.length
-                        ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;">${imgs.map(src => `<a href="${src}" target="_blank" style="display:block;"><img src="${src}" class="heic-aware" style="width:78px;height:62px;object-fit:cover;border-radius:8px;border:1px solid var(--card-border);" alt="foto"></a>`).join('')}</div>`
+                        ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;">${imgs.map(src => `<a href="${escAttr(src)}" target="_blank" style="display:block;"><img src="${escAttr(src)}" class="heic-aware" onerror="this.style.display='none'" style="width:82px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--card-border);" alt="foto"></a>`).join('')}</div>`
+                        : '';
+                    const keepInputs = imgs.map(src => `
+                        <label style="display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:8px;background:var(--pill-bg);border:1px solid var(--card-border);font-size:0.68rem;cursor:pointer;">
+                            <input type="checkbox" name="keep_photos[]" value="${escAttr(src)}" checked> Simpan Foto
+                        </label>
+                    `).join('');
+                    const teamChips = e.teams_involved
+                        ? `<div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:6px;"><i class="fa-solid fa-users" style="margin-right:4px;color:var(--lime-solid);"></i>${escAttr(e.teams_involved)}</div>`
                         : '';
                     return `
-                                <div class="gal-card" style="margin-bottom:10px;">
-                                    <div style="display:flex;justify-content:space-between;align-items:center;">
-                                        <strong style="font-size:0.88rem;">${e.title}</strong>
-                                        <form method="POST" action="/dashboard/events/${e.id}" onsubmit="return confirm('Hapus meeting ini?')">
-                                            <input type="hidden" name="_token" value="${csrfToken}">
-                                            <input type="hidden" name="_method" value="DELETE">
-                                            <button type="submit" class="cal-btn" style="color:var(--neon-red);">Hapus</button>
-                                        </form>
+                        <div class="gal-card" style="margin-bottom:10px;padding:13px 14px;border-radius:16px;">
+                            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                                <div style="min-width:0;flex:1;">
+                                    <div style="font-size:0.88rem;font-weight:800;color:var(--text);line-height:1.3;word-break:break-word;">${escAttr(e.title)}</div>
+                                    <div style="color:var(--text-muted);font-size:0.72rem;margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                                        <span><i class="fa-regular fa-clock"></i> ${(e.time_start || '09:00').substring(0, 5)}</span>
+                                        <span>&bull; ${escAttr(e.meeting_mode || 'Online')}</span>
+                                        ${e.location ? `<span>&bull; ${escAttr(e.location)}</span>` : ''}
                                     </div>
-                                    <div style="color:var(--text-muted);margin:4px 0 6px;">${(e.time_start || '').substring(0, 5)} • ${e.meeting_mode || 'Online'} ${e.location ? '• ' + e.location : ''}</div>
-                                    ${photosHtml}
-                                    <textarea id="log_${e.id}" class="f-inp" rows="2" placeholder="Catatan / Log hasil meeting...">${e.log_hasil || ''}</textarea>
-                                    <button type="button" class="cal-btn active" style="margin-top:6px;" onclick="saveMeetingLog(${e.id})">Simpan Log Hasil</button>
                                 </div>
-                            `;
+                                <div style="display:flex;gap:6px;flex-shrink:0;">
+                                    <button type="button" class="cal-btn" onclick="toggleEventEditMode(${e.id}, true)" style="padding:5px 10px;font-size:0.7rem;border-radius:999px;"><i class="fa-solid fa-pen"></i> Edit</button>
+                                    <form method="POST" action="/dashboard/events/${e.id}" onsubmit="return confirm('Hapus meeting ini?')" style="margin:0;">
+                                        <input type="hidden" name="_token" value="${csrfToken}">
+                                        <input type="hidden" name="_method" value="DELETE">
+                                        <button type="submit" class="cal-btn" style="padding:5px 10px;font-size:0.7rem;border-radius:999px;color:var(--neon-red);">Hapus</button>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <div id="ev_view_${e.id}" style="margin-top:8px;">
+                                ${teamChips}
+                                ${photosHtml}
+                                <textarea id="log_${e.id}" class="f-inp" rows="2" style="font-size:0.76rem;" placeholder="Catatan / Log hasil meeting...">${escAttr(e.log_hasil || '')}</textarea>
+                                <div style="display:flex;justify-content:flex-end;margin-top:6px;">
+                                    <button type="button" class="cal-btn active" style="padding:6px 12px;font-size:0.72rem;border-radius:999px;" onclick="saveMeetingLog(${e.id})"><i class="fa-solid fa-check"></i> Simpan Log</button>
+                                </div>
+                            </div>
+
+                            <form id="ev_edit_${e.id}" method="POST" action="/dashboard/events/${e.id}/update" enctype="multipart/form-data" style="display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--divider);">
+                                <input type="hidden" name="_token" value="${csrfToken}">
+                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+                                    <div style="grid-column:1/-1;">
+                                        <label style="font-size:0.65rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Judul Meeting</label>
+                                        <input type="text" name="title" class="f-inp" value="${escAttr(e.title)}" required style="padding:7px 10px;font-size:0.76rem;">
+                                    </div>
+                                    <div>
+                                        <label style="font-size:0.65rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Tanggal</label>
+                                        <input type="date" name="event_date" class="f-inp" value="${escAttr(e.event_date)}" required style="padding:7px 10px;font-size:0.76rem;">
+                                    </div>
+                                    <div>
+                                        <label style="font-size:0.65rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Jam</label>
+                                        <input type="time" name="time_start" class="f-inp" value="${escAttr((e.time_start || '09:00').substring(0, 5))}" style="padding:7px 10px;font-size:0.76rem;">
+                                    </div>
+                                    <div>
+                                        <label style="font-size:0.65rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Mode</label>
+                                        <select name="meeting_mode" class="f-inp" style="padding:7px 10px;font-size:0.76rem;">
+                                            <option value="Online" ${e.meeting_mode === 'Online' ? 'selected' : ''}>Online</option>
+                                            <option value="Offline" ${e.meeting_mode === 'Offline' ? 'selected' : ''}>Offline</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label style="font-size:0.65rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Lokasi / Link</label>
+                                        <input type="text" name="location" class="f-inp" value="${escAttr(e.location || '')}" style="padding:7px 10px;font-size:0.76rem;">
+                                    </div>
+                                    <div style="grid-column:1/-1;">
+                                        <label style="font-size:0.65rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">PIC Tim (pisahkan koma)</label>
+                                        <input type="text" name="teams_involved" class="f-inp" value="${escAttr(e.teams_involved || '')}" style="padding:7px 10px;font-size:0.76rem;">
+                                    </div>
+                                    <div style="grid-column:1/-1;">
+                                        <label style="font-size:0.65rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Log Hasil</label>
+                                        <textarea name="log_hasil" class="f-inp" rows="2" style="padding:7px 10px;font-size:0.76rem;">${escAttr(e.log_hasil || '')}</textarea>
+                                    </div>
+                                    ${imgs.length ? `<div style="grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;">${keepInputs}</div>` : ''}
+                                    <div style="grid-column:1/-1;">
+                                        <label style="font-size:0.65rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Tambah Foto / Kamera (Support HEIC)</label>
+                                        <input type="file" name="event_photos[]" accept="image/*,.heic,.heif" capture="environment" multiple class="f-inp" style="padding:6px 8px;font-size:0.74rem;">
+                                    </div>
+                                </div>
+                                <div style="display:flex;justify-content:flex-end;gap:6px;">
+                                    <button type="button" class="cal-btn" onclick="toggleEventEditMode(${e.id}, false)" style="padding:6px 12px;font-size:0.72rem;border-radius:999px;">Batal</button>
+                                    <button type="submit" class="btn-add-meet" style="padding:6px 14px;font-size:0.72rem;border-radius:999px;"><i class="fa-solid fa-save"></i> Simpan Perubahan</button>
+                                </div>
+                            </form>
+                        </div>
+                    `;
                 }).join('');
             }
             if (exps.length) {
-                html += exps.map(c => `<div class="gal-card" style="border-left:4px solid #ffb900;margin-bottom:8px;">Kontrak Berakhir: <strong>${c.company_name}</strong></div>`).join('');
+                html += exps.map(c => `<div class="gal-card" style="border-left:4px solid #ffb900;margin-bottom:8px;padding:10px 12px;font-size:0.78rem;">Kontrak Berakhir: <strong>${escAttr(c.company_name)}</strong></div>`).join('');
             }
             if (!evs.length && !exps.length) {
-                html += '<div style="text-align:center;color:var(--text-muted);padding:18px;">Belum ada jadwal pada tanggal ini.</div>';
+                html += '<div style="text-align:center;color:var(--text-muted);padding:20px;font-size:0.8rem;">Belum ada jadwal pada tanggal ini.</div>';
             }
             const detailBody = document.getElementById('detailBody');
             detailBody.innerHTML = html;

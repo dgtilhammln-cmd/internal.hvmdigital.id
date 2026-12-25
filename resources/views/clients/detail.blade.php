@@ -1236,26 +1236,144 @@
         <!-- TAB: MEETINGS -->
         <div id="cd_meetings" class="cd-pane">
             <div class="cd-card">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+                    <div>
+                        <div style="font-size:0.9rem;font-weight:800;color:var(--text);">Riwayat &amp; Jadwal Meeting ({{ count($meetings) }})</div>
+                        <div style="font-size:0.72rem;color:var(--text-muted);">Tersinkronisasi otomatis dengan Kalender Dashboard.</div>
+                    </div>
+                    <button type="button" class="cd-btn prim" onclick="document.getElementById('cdAddMeetBox').style.display = document.getElementById('cdAddMeetBox').style.display === 'none' ? 'block' : 'none'">
+                        <i class="fa-solid fa-plus"></i> Tambah Meeting
+                    </button>
+                </div>
+
+                <div id="cdAddMeetBox" style="display:none;background:var(--pill-bg);border:1px solid var(--card-border);border-radius:16px;padding:14px;margin-bottom:14px;">
+                    <div style="font-size:0.8rem;font-weight:800;color:var(--text);margin-bottom:10px;">Jadwalkan Meeting Baru</div>
+                    <div class="cd-kv-grid">
+                        <div>
+                            <div class="cd-kv-lbl">Judul Meeting</div>
+                            <input type="text" id="cmNewTitle" class="cd-inp" value="Meeting {{ $data->company_name }}" placeholder="Judul meeting...">
+                        </div>
+                        <div>
+                            <div class="cd-kv-lbl">Tanggal</div>
+                            <input type="date" id="cmNewDate" class="cd-inp" value="{{ date('Y-m-d') }}">
+                        </div>
+                        <div>
+                            <div class="cd-kv-lbl">Jam</div>
+                            <input type="time" id="cmNewTime" class="cd-inp" value="10:00">
+                        </div>
+                        <div>
+                            <div class="cd-kv-lbl">Mode</div>
+                            <select id="cmNewMode" class="cd-inp">
+                                <option value="Online">Online</option>
+                                <option value="Offline">Offline</option>
+                            </select>
+                        </div>
+                        <div>
+                            <div class="cd-kv-lbl">Lokasi / Link Meet</div>
+                            <input type="text" id="cmNewLoc" class="cd-inp" placeholder="Kantor / Google Meet...">
+                        </div>
+                        <div>
+                            <div class="cd-kv-lbl">PIC Tim (pisahkan koma)</div>
+                            <input type="text" id="cmNewTeams" class="cd-inp" value="{{ $data->pic_team }}" placeholder="Ilham Maulana, Evi...">
+                        </div>
+                        <div style="grid-column:1/-1;">
+                            <div class="cd-kv-lbl">Foto Dokumentasi (Opsional &bull; Support HEIC)</div>
+                            <input type="file" id="cmNewPhotos" class="cd-inp" accept="image/*,.heic,.heif" capture="environment" multiple>
+                        </div>
+                    </div>
+                    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
+                        <button type="button" class="cd-btn" onclick="document.getElementById('cdAddMeetBox').style.display='none'">Batal</button>
+                        <button type="button" class="cd-btn prim" onclick="submitClientNewMeeting('{{ $data->client_id }}', '{{ addslashes($data->company_name) }}')"><i class="fa-solid fa-save"></i> Simpan Meeting</button>
+                    </div>
+                </div>
+
                 @if(count($meetings))
-                    <div class="cd-table-wrap">
-                        <table class="cd-table">
-                            <thead>
-                                <tr>
-                                    <th>Tanggal</th>
-                                    <th>Judul</th>
-                                    <th>Mode / Lokasi</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($meetings as $m)
-                                    <tr>
-                                        <td>{{ $m->event_date ?? '-' }} {{ $m->time_start ?? '' }}</td>
-                                        <td><strong>{{ $m->title ?? 'Meeting' }}</strong></td>
-                                        <td>{{ $m->meeting_mode ?? '' }} {{ $m->location ?? '' }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
+                    <div style="display:flex;flex-direction:column;gap:10px;">
+                        @foreach($meetings as $m)
+                            @php
+                                $mPhotos = json_decode((string) ($m->photos ?? '[]'), true);
+                                if (!is_array($mPhotos)) $mPhotos = [];
+                            @endphp
+                            <div class="cd-kv" style="padding:14px;">
+                                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+                                    <div style="min-width:0;flex:1;">
+                                        <div style="font-size:0.9rem;font-weight:800;color:var(--text);">{{ $m->title ?? 'Meeting' }}</div>
+                                        <div style="font-size:0.73rem;color:var(--text-muted);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                                            <span><i class="fa-regular fa-calendar"></i> {{ $m->event_date ?? '-' }}</span>
+                                            <span><i class="fa-regular fa-clock"></i> {{ substr((string) ($m->time_start ?? '09:00'), 0, 5) }}</span>
+                                            <span class="cd-pill">{{ $m->meeting_mode ?? 'Online' }}</span>
+                                            @if(!empty($m->location))<span><i class="fa-solid fa-location-dot"></i> {{ $m->location }}</span>@endif
+                                        </div>
+                                    </div>
+                                    <div style="display:flex;gap:6px;flex-shrink:0;">
+                                        <button type="button" class="cd-btn" style="padding:6px 12px;font-size:0.72rem;" onclick="toggleClientMeetEdit({{ $m->id }})"><i class="fa-solid fa-pen"></i> Edit</button>
+                                        <button type="button" class="cd-btn" style="padding:6px 12px;font-size:0.72rem;color:#f87171;border-color:rgba(248,113,113,0.35);" onclick="deleteClientMeeting({{ $m->id }})"><i class="fa-solid fa-trash"></i></button>
+                                    </div>
+                                </div>
+
+                                <div id="cm_view_{{ $m->id }}" style="margin-top:8px;">
+                                    @if(!empty($m->teams_involved))
+                                        <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:6px;"><i class="fa-solid fa-users" style="color:var(--lime-solid);margin-right:4px;"></i> {{ $m->teams_involved }}</div>
+                                    @endif
+                                    @if(count($mPhotos))
+                                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;">
+                                            @foreach($mPhotos as $mp)
+                                                <a href="{{ $mp }}" target="_blank" style="display:block;">
+                                                    <img src="{{ $mp }}" class="cd-heic-img" onerror="this.style.display='none'" style="width:86px;height:66px;object-fit:cover;border-radius:10px;border:1px solid var(--card-border);" alt="foto">
+                                                </a>
+                                            @endforeach
+                                        </div>
+                                    @endif
+                                    @if(!empty($m->log_hasil))
+                                        <div style="font-size:0.76rem;color:var(--text);background:var(--card-bg);border:1px solid var(--card-border);border-radius:10px;padding:8px 11px;margin-top:6px;">{{ $m->log_hasil }}</div>
+                                    @endif
+                                </div>
+
+                                <div id="cm_edit_{{ $m->id }}" style="display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--divider);">
+                                    <div class="cd-kv-grid">
+                                        <div>
+                                            <div class="cd-kv-lbl">Judul</div>
+                                            <input type="text" id="cm_title_{{ $m->id }}" class="cd-inp" value="{{ $m->title }}">
+                                        </div>
+                                        <div>
+                                            <div class="cd-kv-lbl">Tanggal</div>
+                                            <input type="date" id="cm_date_{{ $m->id }}" class="cd-inp" value="{{ $m->event_date }}">
+                                        </div>
+                                        <div>
+                                            <div class="cd-kv-lbl">Jam</div>
+                                            <input type="time" id="cm_time_{{ $m->id }}" class="cd-inp" value="{{ substr((string) ($m->time_start ?? '09:00'), 0, 5) }}">
+                                        </div>
+                                        <div>
+                                            <div class="cd-kv-lbl">Mode</div>
+                                            <select id="cm_mode_{{ $m->id }}" class="cd-inp">
+                                                <option value="Online" @selected(($m->meeting_mode ?? '') === 'Online')>Online</option>
+                                                <option value="Offline" @selected(($m->meeting_mode ?? '') === 'Offline')>Offline</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <div class="cd-kv-lbl">Lokasi / Link</div>
+                                            <input type="text" id="cm_loc_{{ $m->id }}" class="cd-inp" value="{{ $m->location }}">
+                                        </div>
+                                        <div>
+                                            <div class="cd-kv-lbl">PIC Tim</div>
+                                            <input type="text" id="cm_teams_{{ $m->id }}" class="cd-inp" value="{{ $m->teams_involved ?? '' }}">
+                                        </div>
+                                        <div style="grid-column:1/-1;">
+                                            <div class="cd-kv-lbl">Catatan / Log Hasil</div>
+                                            <textarea id="cm_log_{{ $m->id }}" class="cd-inp" rows="2">{{ $m->log_hasil ?? '' }}</textarea>
+                                        </div>
+                                        <div style="grid-column:1/-1;">
+                                            <div class="cd-kv-lbl">Tambah Foto Baru (Opsional)</div>
+                                            <input type="file" id="cm_photos_{{ $m->id }}" class="cd-inp" accept="image/*,.heic,.heif" capture="environment" multiple>
+                                        </div>
+                                    </div>
+                                    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
+                                        <button type="button" class="cd-btn" onclick="toggleClientMeetEdit({{ $m->id }})">Batal</button>
+                                        <button type="button" class="cd-btn prim" onclick="saveClientMeetEdit({{ $m->id }})"><i class="fa-solid fa-save"></i> Simpan</button>
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
                     </div>
                 @else
                     <div style="text-align:center;color:var(--text-muted);padding:24px;">Belum ada riwayat meeting.</div>
@@ -1396,6 +1514,80 @@
 @endsection
 
 @push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+<script>
+function toggleClientMeetEdit(id) {
+    const v = document.getElementById('cm_view_' + id);
+    const e = document.getElementById('cm_edit_' + id);
+    if (!e) return;
+    const showEdit = e.style.display === 'none';
+    e.style.display = showEdit ? 'block' : 'none';
+    if (v) v.style.display = showEdit ? 'none' : 'block';
+}
+
+async function submitClientNewMeeting(clientId, companyName) {
+    const fd = new FormData();
+    fd.append('_token', '{{ csrf_token() }}');
+    fd.append('redirect_to', 'back');
+    fd.append('target_type', 'Client');
+    fd.append('target_id', clientId);
+    fd.append('target_name', companyName);
+    fd.append('event_title', document.getElementById('cmNewTitle')?.value || ('Meeting ' + companyName));
+    fd.append('event_date', document.getElementById('cmNewDate')?.value || '');
+    fd.append('time_start', document.getElementById('cmNewTime')?.value || '10:00');
+    fd.append('meeting_mode', document.getElementById('cmNewMode')?.value || 'Online');
+    fd.append('location', document.getElementById('cmNewLoc')?.value || '');
+    const teamsRaw = (document.getElementById('cmNewTeams')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
+    teamsRaw.forEach(t => fd.append('teams_involved[]', t));
+    const files = document.getElementById('cmNewPhotos')?.files || [];
+    for (const f of files) fd.append('event_photos[]', f);
+    const r = await fetch('/dashboard/events', { method: 'POST', body: fd });
+    if (r.ok) location.reload();
+    else alert('Gagal menyimpan meeting.');
+}
+
+async function saveClientMeetEdit(id) {
+    const fd = new FormData();
+    fd.append('_token', '{{ csrf_token() }}');
+    fd.append('redirect_to', 'back');
+    fd.append('title', document.getElementById('cm_title_' + id)?.value || '');
+    fd.append('event_date', document.getElementById('cm_date_' + id)?.value || '');
+    fd.append('time_start', document.getElementById('cm_time_' + id)?.value || '09:00');
+    fd.append('meeting_mode', document.getElementById('cm_mode_' + id)?.value || 'Online');
+    fd.append('location', document.getElementById('cm_loc_' + id)?.value || '');
+    fd.append('teams_involved', document.getElementById('cm_teams_' + id)?.value || '');
+    fd.append('log_hasil', document.getElementById('cm_log_' + id)?.value || '');
+    const files = document.getElementById('cm_photos_' + id)?.files || [];
+    for (const f of files) fd.append('event_photos[]', f);
+    const r = await fetch(`/dashboard/events/${id}/update`, { method: 'POST', body: fd });
+    if (r.ok) location.reload();
+    else alert('Gagal memperbarui meeting.');
+}
+
+async function deleteClientMeeting(id) {
+    if (!confirm('Hapus riwayat meeting ini?')) return;
+    const fd = new FormData();
+    fd.append('_token', '{{ csrf_token() }}');
+    fd.append('_method', 'DELETE');
+    const r = await fetch(`/dashboard/events/${id}`, { method: 'POST', body: fd });
+    if (r.ok) location.reload();
+}
+
+(async function hydrateClientHeic() {
+    if (typeof heic2any !== 'function') return;
+    for (const img of document.querySelectorAll('.cd-heic-img')) {
+        const src = img.getAttribute('src') || '';
+        if (!/\.heic(\?|$)|\.heif(\?|$)/i.test(src)) continue;
+        try {
+            const res = await fetch(src);
+            const blob = await res.blob();
+            const conv = await heic2any({ blob, toType: 'image/jpeg', quality: 0.9 });
+            const out = Array.isArray(conv) ? conv[0] : conv;
+            img.src = URL.createObjectURL(out);
+        } catch (e) { }
+    }
+})();
+</script>
 <script>
 function switchCdTab(name, btn) {
     document.querySelectorAll('.cd-pane').forEach(p => p.classList.remove('active'));

@@ -172,12 +172,26 @@ class ClientController extends Controller
         $meetings = [];
         if (Schema::hasTable('events')) {
             $evCols = Schema::getColumnListing('events');
-            $sel = array_values(array_intersect(['id', 'title', 'event_date', 'time_start', 'meeting_mode', 'location'], $evCols));
-            if (in_array('target_id', $evCols, true) && !empty($sel)) {
-                $meetings = DB::table('events')
-                    ->where('target_id', $id)
-                    ->orderByDesc('event_date')
-                    ->limit(15)
+            $sel = array_values(array_intersect([
+                'id', 'title', 'event_date', 'time_start', 'meeting_mode',
+                'location', 'log_hasil', 'teams_involved', 'photos',
+            ], $evCols));
+            if (!empty($sel)) {
+                $mq = DB::table('events');
+                $mq->where(function ($w) use ($id, $client, $evCols) {
+                    if (in_array('target_id', $evCols, true)) {
+                        $w->where('target_id', $id)->orWhere('target_id', (int) $id);
+                    }
+                    if (!empty($client->company_name)) {
+                        if (in_array('target_name', $evCols, true)) {
+                            $w->orWhere('target_name', $client->company_name);
+                        }
+                        $w->orWhere('title', 'like', '%' . $client->company_name . '%');
+                    }
+                });
+                $meetings = $mq->orderByDesc('event_date')
+                    ->orderByDesc('id')
+                    ->limit(25)
                     ->get($sel)
                     ->toArray();
             }

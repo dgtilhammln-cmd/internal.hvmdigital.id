@@ -374,7 +374,95 @@ class DashboardController extends Controller
         } catch (\Throwable $e) {
         }
 
+        if ($request->wantsJson() || $request->input('redirect_to') === 'back') {
+            return $request->wantsJson()
+                ? redirect()->back()->with('popup', 'Meeting berhasil ditambahkan!')
+                : redirect()->back()->with('popup', 'Meeting berhasil ditambahkan!');
+        }
+
         return redirect()->route('dashboard')->with('popup', 'Meeting berhasil ditambahkan!');
+    }
+
+    public function updateEvent(Request $request, int $id): RedirectResponse
+    {
+        if (!Schema::hasTable('events')) {
+            return redirect()->route('dashboard');
+        }
+        $ev = DB::table('events')->where('id', $id)->first();
+        if (!$ev) {
+            return redirect()->route('dashboard')->with('popup_err', 'Meeting tidak ditemukan.');
+        }
+
+        $title = trim((string) $request->input('title', $ev->title));
+        $meetMode = trim((string) $request->input('meeting_mode', $ev->meeting_mode ?: 'Online'));
+        $location = trim((string) $request->input('location', ''));
+        $coordsRaw = trim((string) $request->input('coords_raw', $ev->coords_raw ?? ''));
+        $lat = $ev->lat;
+        $lng = $ev->lng;
+        if ($coordsRaw !== '' && preg_match('/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/', $coordsRaw, $m)) {
+            $lat = (float) $m[1];
+            $lng = (float) $m[2];
+        }
+
+        $existingPhotos = json_decode((string) ($ev->photos ?? '[]'), true);
+        if (!is_array($existingPhotos)) {
+            $existingPhotos = [];
+        }
+        $keepPhotos = $request->input('keep_photos');
+        if (is_array($keepPhotos)) {
+            $existingPhotos = array_values(array_intersect($existingPhotos, $keepPhotos));
+        }
+
+        if ($request->hasFile('event_photos')) {
+            $dir = public_path('uploads/visits');
+            if (!is_dir($dir)) @mkdir($dir, 0755, true);
+            foreach ($request->file('event_photos') as $file) {
+                if ($file && $file->isValid()) {
+                    $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+                    $base = 'visit_' . time() . '_' . rand(100, 999);
+                    if (in_array($ext, ['heic', 'heif'], true) && extension_loaded('imagick')) {
+                        try {
+                            $im = new \Imagick($file->getRealPath());
+                            $im->setImageFormat('jpeg');
+                            $im->setImageCompressionQuality(92);
+                            $fn = $base . '.jpg';
+                            $im->writeImage($dir . DIRECTORY_SEPARATOR . $fn);
+                            $im->clear();
+                            $im->destroy();
+                            $existingPhotos[] = '/uploads/visits/' . $fn;
+                            continue;
+                        } catch (\Throwable $e) {
+                        }
+                    }
+                    $fn = $base . '.' . $ext;
+                    $file->move($dir, $fn);
+                    $existingPhotos[] = '/uploads/visits/' . $fn;
+                }
+            }
+        }
+
+        $teamsRaw = $request->input('teams_involved');
+        $teamsStr = is_array($teamsRaw) ? implode(',', $teamsRaw) : trim((string) ($teamsRaw ?? $ev->teams_involved ?? ''));
+
+        DB::table('events')->where('id', $id)->update([
+            'title'          => $title ?: $ev->title,
+            'event_date'     => $request->input('event_date') ?: $ev->event_date,
+            'time_start'     => $request->input('time_start') ?: ($ev->time_start ?: '09:00'),
+            'meeting_mode'   => $meetMode,
+            'location'       => $location ?: null,
+            'lat'            => $lat,
+            'lng'            => $lng,
+            'coords_raw'     => $coordsRaw ?: null,
+            'log_hasil'      => trim((string) $request->input('log_hasil', '')),
+            'teams_involved' => $teamsStr ?: null,
+            'photos'         => !empty($existingPhotos) ? json_encode(array_values($existingPhotos)) : null,
+        ]);
+
+        if ($request->input('redirect_to') === 'back') {
+            return redirect()->back()->with('popup', 'Meeting berhasil diperbarui!');
+        }
+
+        return redirect()->route('dashboard')->with('popup', 'Meeting berhasil diperbarui!');
     }
 
     public function updateEventLog(Request $request): JsonResponse
