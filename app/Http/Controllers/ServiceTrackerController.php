@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Client;
 use App\Models\Team;
 use App\Services\SerpRankingService;
+use App\Services\SocialMetricsScraperService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -290,6 +291,17 @@ class ServiceTrackerController extends Controller
             'tracker_data' => $updatedData,
             'history'      => $this->enrichHistoryWithPhotos($updatedData['history']),
         ]);
+    }
+
+    public function fetchSocialMetrics(Request $request, string $clientId, string $serviceId, SocialMetricsScraperService $scraper): JsonResponse
+    {
+        if (!Team::canAccessClient($request, $clientId)) abort(403, 'Anda tidak memiliki akses ke client ini.');
+        Client::where('client_id', $clientId)->firstOrFail();
+
+        $url = trim((string) $request->input('url', ''));
+        $res = $scraper->fetch($url);
+
+        return response()->json($res, !empty($res['ok']) ? 200 : 422);
     }
 
     public function report(Request $request, string $clientId, string $serviceId): View

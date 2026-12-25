@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Client;
 use App\Services\McpToolExecutor;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class SocialContentCalendarTest extends TestCase
@@ -92,5 +93,83 @@ class SocialContentCalendarTest extends TestCase
             ->assertSee('Progress Konten &amp; Social Media', false)
             ->assertSee('Hook Edukasi Filter Industri')
             ->assertSee('5,400');
+    }
+
+    public function test_fetch_social_metrics_youtube_and_tiktok(): void
+    {
+        $session = ['admin' => 'Ilham Maulana', 'role' => 'super_admin'];
+
+        Client::create([
+            'client_id'     => '9962',
+            'company_name'  => 'PT Sosmed Metrics Test',
+            'status'        => 'Active',
+            'services_data' => json_encode([
+                [
+                    'id'     => 'svc_soc_9962',
+                    'type'   => 'Social Media',
+                    'status' => 'Active',
+                ],
+            ]),
+        ]);
+
+        DB::table('ai_settings')->updateOrInsert(
+            ['setting_key' => 'youtube_api_key'],
+            ['setting_value' => 'test-yt-key']
+        );
+
+        Http::fake([
+            'www.googleapis.com/youtube/v3/*' => Http::response([
+                'items' => [[
+                    'statistics' => [
+                        'viewCount'    => '12500',
+                        'likeCount'    => '840',
+                        'commentCount' => '45',
+                    ],
+                ]],
+            ], 200),
+            'www.tikwm.com/api/*' => Http::response([
+                'code' => 0,
+                'data' => [
+                    'play_count'    => 9800,
+                    'digg_count'    => 610,
+                    'comment_count' => 32,
+                    'share_count'   => 19,
+                ],
+            ], 200),
+        ]);
+
+        $this->withSession($session)
+            ->postJson('/dashboard/clients/9962/tracker/svc_soc_9962/fetch-social-metrics', [
+                'url' => 'https://www.youtube.com/shorts/dQw4w9WgXcQ',
+            ])
+            ->assertStatus(200)
+            ->assertJson([
+                'ok'       => true,
+                'platform' => 'YouTube',
+                'views'    => 12500,
+                'likes'    => 840,
+                'comments' => 45,
+            ]);
+
+        $this->withSession($session)
+            ->postJson('/dashboard/clients/9962/tracker/svc_soc_9962/fetch-social-metrics', [
+                'url' => 'https://www.tiktok.com/@hvmdigital/video/7123456789012345678',
+            ])
+            ->assertStatus(200)
+            ->assertJson([
+                'ok'       => true,
+                'platform' => 'TikTok',
+                'views'    => 9800,
+                'likes'    => 610,
+                'comments' => 32,
+                'shares'   => 19,
+            ]);
+
+        $this->withSession($session)
+            ->postJson('/dashboard/clients/9962/tracker/svc_soc_9962/fetch-social-metrics', [
+                'url' => 'not-a-valid-url',
+            ])
+            ->assertStatus(422)
+            ->assertJson(['ok' => false]);
     }
 }

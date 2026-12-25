@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="id" data-theme="dark">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="HVM Internal">
@@ -12,14 +14,15 @@
     <link rel="shortcut icon" href="{{ asset('uploads/icon.png') }}" type="image/x-icon">
     <link rel="apple-touch-icon" href="{{ asset('uploads/icon.png') }}">
     <script>
-        (function(){
+        (function () {
             var t = localStorage.getItem('hvm_theme') || 'dark';
             document.documentElement.setAttribute('data-theme', t);
         })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css" rel="stylesheet">
     <style>
         :root {
@@ -34,6 +37,7 @@
             --lime-ink: #111318;
             --divider: rgba(255, 255, 255, 0.1);
         }
+
         html[data-theme="light"] {
             --bg-outer: #eef1f5;
             --bg-card: #ffffff;
@@ -47,7 +51,13 @@
             --divider: rgba(17, 24, 39, 0.1);
         }
 
-        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
         body {
             font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
             background: var(--bg-outer);
@@ -75,6 +85,7 @@
             position: relative;
             overflow: hidden;
         }
+
         html[data-theme="light"] .login-shell {
             box-shadow: 0 24px 60px rgba(17, 24, 39, 0.08);
         }
@@ -85,23 +96,27 @@
             justify-content: space-between;
             margin-bottom: 36px;
         }
+
         .brand-mark {
             display: inline-flex;
             align-items: center;
             gap: 10px;
         }
+
         .brand-mark img {
             width: 32px;
             height: 32px;
             object-fit: contain;
             border-radius: 9px;
         }
+
         .brand-mark span {
             font-size: 0.86rem;
             font-weight: 800;
             letter-spacing: 0.4px;
             color: var(--text-main);
         }
+
         .theme-pill {
             display: inline-flex;
             align-items: center;
@@ -116,12 +131,19 @@
             cursor: pointer;
             font-family: inherit;
         }
-        .theme-pill i { color: var(--lime); }
-        html[data-theme="light"] .theme-pill i { color: #111318; }
+
+        .theme-pill i {
+            color: var(--lime);
+        }
+
+        html[data-theme="light"] .theme-pill i {
+            color: #111318;
+        }
 
         .hero-text {
             margin-bottom: 28px;
         }
+
         .hero-text h1 {
             font-size: 1.75rem;
             font-weight: 800;
@@ -130,6 +152,7 @@
             margin-bottom: 6px;
             letter-spacing: -0.3px;
         }
+
         .hero-text p {
             font-size: 0.84rem;
             color: var(--text-sub);
@@ -163,10 +186,12 @@
             margin-bottom: 14px;
             transition: border-color 0.2s ease, box-shadow 0.2s ease;
         }
+
         .pill-field:focus-within {
             border-color: var(--lime);
             box-shadow: 0 0 0 3px rgba(198, 248, 50, 0.14);
         }
+
         .pill-ico {
             color: var(--lime);
             font-size: 0.98rem;
@@ -174,9 +199,11 @@
             text-align: center;
             flex-shrink: 0;
         }
+
         html[data-theme="light"] .pill-ico {
             color: #65a30d;
         }
+
         .pill-input {
             flex: 1;
             min-width: 0;
@@ -188,11 +215,13 @@
             font-weight: 500;
             font-family: inherit;
         }
+
         .pill-input::placeholder {
             color: var(--text-sub);
             opacity: 0.75;
             font-size: 0.88rem;
         }
+
         /* Override Chrome white autofill box */
         .pill-input:-webkit-autofill,
         .pill-input:-webkit-autofill:hover,
@@ -223,6 +252,7 @@
             font-size: 0.78rem;
             color: var(--text-sub);
         }
+
         .remember-lbl {
             display: inline-flex;
             align-items: center;
@@ -231,6 +261,7 @@
             font-weight: 600;
             user-select: none;
         }
+
         .remember-lbl input {
             appearance: none;
             -webkit-appearance: none;
@@ -242,10 +273,12 @@
             cursor: pointer;
             position: relative;
         }
+
         .remember-lbl input:checked {
             background: var(--lime);
             border-color: var(--lime);
         }
+
         .remember-lbl input:checked::after {
             content: '✓';
             position: absolute;
@@ -271,10 +304,12 @@
             box-shadow: 0 8px 26px rgba(198, 248, 50, 0.28);
             transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
+
         .btn-login-pill:hover {
             transform: translateY(-1px);
             box-shadow: 0 12px 32px rgba(198, 248, 50, 0.38);
         }
+
         .btn-login-pill:active {
             transform: scale(0.99);
         }
@@ -288,6 +323,7 @@
             font-size: 0.74rem;
             font-weight: 600;
         }
+
         .or-divider::before,
         .or-divider::after {
             content: '';
@@ -302,10 +338,12 @@
             color: var(--text-sub);
             font-weight: 500;
         }
+
         .bottom-note strong {
             color: var(--lime);
             font-weight: 700;
         }
+
         html[data-theme="light"] .bottom-note strong {
             color: #4d7c0f;
         }
@@ -316,6 +354,7 @@
                 background: var(--bg-card);
                 align-items: stretch;
             }
+
             .login-shell {
                 max-width: 100%;
                 min-height: 100dvh;
@@ -325,6 +364,7 @@
                 padding: calc(20px + env(safe-area-inset-top, 0px)) 22px calc(28px + env(safe-area-inset-bottom, 0px));
                 justify-content: center;
             }
+
             .top-row {
                 position: absolute;
                 top: calc(18px + env(safe-area-inset-top, 0px));
@@ -335,6 +375,7 @@
         }
     </style>
 </head>
+
 <body>
     <div class="login-shell">
         <div class="top-row">
@@ -370,12 +411,14 @@
             @csrf
             <div class="pill-field">
                 <i class="fa-solid fa-envelope pill-ico"></i>
-                <input type="text" name="username" class="pill-input" value="{{ old('username') }}" placeholder="Your Email or Username" required autocomplete="username">
+                <input type="text" name="username" class="pill-input" value="{{ old('username') }}"
+                    placeholder="Your Email or Username" required autocomplete="username">
             </div>
 
             <div class="pill-field">
                 <i class="fa-solid fa-key pill-ico"></i>
-                <input type="password" name="password" id="passInput" class="pill-input" placeholder="Your Password" required autocomplete="current-password">
+                <input type="password" name="password" id="passInput" class="pill-input" placeholder="Your Password"
+                    required autocomplete="current-password">
                 <button type="button" class="eye-btn" onclick="togglePass()" aria-label="Lihat Password">
                     <i class="fa-regular fa-eye" id="passEye"></i>
                 </button>
@@ -395,7 +438,7 @@
         <div class="or-divider">HVM Secure Gateway</div>
 
         <div class="bottom-note">
-            Ekosistem Internal &bull; <strong>Laravel 13 Engine</strong> &copy; {{ date('Y') }}
+            Ekosistem Internal &bull; &copy; {{ date('Y') }}
         </div>
     </div>
 
@@ -427,10 +470,11 @@
         }
         syncLT();
         if ('serviceWorker' in navigator) {
-            window.addEventListener('load', function() {
-                navigator.serviceWorker.register('/sw.js').catch(function(){});
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('/sw.js').catch(function () { });
             });
         }
     </script>
 </body>
+
 </html>

@@ -102,8 +102,10 @@ class SettingsController extends Controller
             'ai_base_url'    => (string) $request->input('ai_base_url', ''),
             'stt_provider'   => (string) $request->input('stt_provider', 'groq'),
             'stt_api_key'    => (string) $request->input('stt_api_key', ''),
-            'serper_api_key' => (string) $request->input('serper_api_key', ''),
-            'ai_name'        => (string) $request->input('ai_name', 'Asisten HVM'),
+            'serper_api_key'       => (string) $request->input('serper_api_key', ''),
+            'youtube_api_key'      => (string) $request->input('youtube_api_key', ''),
+            'instagram_session_id' => (string) $request->input('instagram_session_id', ''),
+            'ai_name'              => (string) $request->input('ai_name', 'Asisten HVM'),
             'ai_persona'     => (string) $request->input('ai_persona', ''),
         ];
 

@@ -1027,7 +1027,11 @@
                 </div>
                 <div style="grid-column:1/-1;">
                     <label class="f-lbl">Live Post URL (setelah tayang)</label>
-                    <input type="text" id="scLiveUrl" class="f-inp" placeholder="https://www.instagram.com/reel/...">
+                    <div style="display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;">
+                        <input type="text" id="scLiveUrl" class="f-inp" style="flex:1;min-width:200px;" placeholder="https://www.tiktok.com/... atau https://youtube.com/shorts/...">
+                        <button type="button" id="scFetchMetricsBtn" class="tp-btn" style="white-space:nowrap;" onclick="fetchScMetrics()"><i class="fa-solid fa-wand-magic-sparkles"></i> Ambil Metrik</button>
+                    </div>
+                    <div id="scFetchStatus" style="display:none;margin-top:6px;font-size:0.72rem;font-weight:700;"></div>
                 </div>
                 <div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
                     <div><label class="f-lbl">Views</label><input type="number" id="scMViews" class="f-inp" min="0" value="0"></div>
@@ -1213,11 +1217,11 @@
                     const isSun = new Date(y, mo, d).getDay() === 0;
                     const holCls = hol ? (hol.is_cuti ? 'is-cuti' : 'is-holiday') : '';
                     const holTag = hol ? `<div class="sc-hol-tag ${hol.is_cuti ? 'cuti' : ''}" title="${esc(hol.name)}">${esc(hol.name)}</div>` : '';
-                    cells += `<div class="sc-day ${ds === todayStr ? 'is-today' : ''} ${holCls}" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dropScItem(event,'${ds}',this)">
-                        <div class="sc-day-top"><span style="${(hol && !hol.is_cuti) || isSun ? 'color:#f87171;' : (hol && hol.is_cuti ? 'color:#fbbf24;' : '')}">${d}</span><button type="button" class="sc-day-add" onclick="openScModal(null,'${ds}')" title="Tambah konten"><i class="fa-solid fa-plus"></i></button></div>
+                    cells += `<div class="sc-day ${ds === todayStr ? 'is-today' : ''} ${holCls}" style="cursor:pointer;" onclick="openScModal(null,'${ds}')" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dropScItem(event,'${ds}',this)">
+                        <div class="sc-day-top"><span style="${(hol && !hol.is_cuti) || isSun ? 'color:#f87171;' : (hol && hol.is_cuti ? 'color:#fbbf24;' : '')}">${d}</span><button type="button" class="sc-day-add" onclick="event.stopPropagation();openScModal(null,'${ds}')" title="Tambah konten"><i class="fa-solid fa-plus"></i></button></div>
                         ${holTag}
                         ${dayItems.map(it => `
-                            <div class="sc-chip" draggable="true" ondragstart="scDragId='${esc(it.id)}'" style="border-left-color:${scPlatColor(it.platform)};" onclick="openScModal('${esc(it.id)}')">
+                            <div class="sc-chip" draggable="true" ondragstart="scDragId='${esc(it.id)}'" style="border-left-color:${scPlatColor(it.platform)};" onclick="event.stopPropagation();openScModal('${esc(it.id)}')">
                                 <div class="sc-chip-t">${esc(it.title)}</div>
                                 <div class="sc-chip-m"><span>${esc(it.platform)}</span><span>${esc(it.status)}</span></div>
                             </div>
@@ -1236,9 +1240,14 @@
                     const d = new Date(startOfWeek); d.setDate(d.getDate() + i);
                     const ds = d.toISOString().slice(0, 10);
                     const dayItems = filtered.filter(c => c.publish_date === ds);
-                    wCards += `<div class="sc-day" style="min-height:140px;">
-                        <div class="sc-day-top"><span>${['Min','Sen','Sel','Rab','Kam','Jum','Sab'][i]}, ${d.getDate()} ${monthNames[d.getMonth()].slice(0,3)}</span><button type="button" class="sc-day-add" onclick="openScModal(null,'${ds}')"><i class="fa-solid fa-plus"></i></button></div>
-                        ${dayItems.map(it => `<div class="sc-chip" style="border-left-color:${scPlatColor(it.platform)};" onclick="openScModal('${esc(it.id)}')"><div class="sc-chip-t">${esc(it.title)}</div><div class="sc-chip-m"><span>${esc(it.platform)}</span><span>${esc(it.status)}</span></div></div>`).join('') || '<div style="font-size:0.68rem;color:var(--text-muted);padding:8px 2px;">Kosong</div>'}
+                    const hol = scHolidays[ds] || null;
+                    const isSun = d.getDay() === 0;
+                    const holCls = hol ? (hol.is_cuti ? 'is-cuti' : 'is-holiday') : '';
+                    const holTag = hol ? `<div class="sc-hol-tag ${hol.is_cuti ? 'cuti' : ''}" title="${esc(hol.name)}">${esc(hol.name)}</div>` : '';
+                    wCards += `<div class="sc-day ${ds === todayStr ? 'is-today' : ''} ${holCls}" style="min-height:140px;cursor:pointer;" onclick="openScModal(null,'${ds}')">
+                        <div class="sc-day-top"><span style="${(hol && !hol.is_cuti) || isSun ? 'color:#f87171;' : (hol && hol.is_cuti ? 'color:#fbbf24;' : '')}">${['Min','Sen','Sel','Rab','Kam','Jum','Sab'][i]}, ${d.getDate()} ${monthNames[d.getMonth()].slice(0,3)}</span><button type="button" class="sc-day-add" onclick="event.stopPropagation();openScModal(null,'${ds}')"><i class="fa-solid fa-plus"></i></button></div>
+                        ${holTag}
+                        ${dayItems.map(it => `<div class="sc-chip" style="border-left-color:${scPlatColor(it.platform)};" onclick="event.stopPropagation();openScModal('${esc(it.id)}')"><div class="sc-chip-t">${esc(it.title)}</div><div class="sc-chip-m"><span>${esc(it.platform)}</span><span>${esc(it.status)}</span></div></div>`).join('') || '<div style="font-size:0.68rem;color:var(--text-muted);padding:8px 2px;">Kosong</div>'}
                     </div>`;
                 }
                 calHtml = `<div class="sc-week-grid" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;">${wCards}</div>`;
@@ -1350,6 +1359,8 @@
             document.getElementById('scAssetUrl').value = it ? (it.asset_url || '') : '';
             document.getElementById('scCloudFile').value = it ? (it.cloud_file_id || '') : '';
             document.getElementById('scLiveUrl').value = it ? (it.live_url || '') : '';
+            const stEl = document.getElementById('scFetchStatus');
+            if (stEl) { stEl.style.display = 'none'; stEl.textContent = ''; }
             const mt = (it && it.metrics) ? it.metrics : {};
             document.getElementById('scMViews').value = mt.views || 0;
             document.getElementById('scMReach').value = mt.reach || 0;
@@ -1362,6 +1373,40 @@
             document.getElementById('scContentModal').classList.add('open');
         }
         function closeScModal() { document.getElementById('scContentModal').classList.remove('open'); }
+        async function fetchScMetrics() {
+            const url = document.getElementById('scLiveUrl').value.trim();
+            const statusEl = document.getElementById('scFetchStatus');
+            const btn = document.getElementById('scFetchMetricsBtn');
+            if (!url) {
+                if (statusEl) { statusEl.style.display = 'block'; statusEl.style.color = '#f87171'; statusEl.textContent = 'Isi Live Post URL terlebih dahulu.'; }
+                return;
+            }
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengambil...';
+            if (statusEl) { statusEl.style.display = 'block'; statusEl.style.color = 'var(--text-muted)'; statusEl.textContent = 'Menarik metrik engagement dari URL...'; }
+            try {
+                const res = await fetch(@json(route('clients.tracker.fetch_social_metrics', [$client->client_id, $serviceId])), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                    body: JSON.stringify({ url })
+                });
+                const json = await res.json();
+                if (!res.ok || !json.ok) {
+                    if (statusEl) { statusEl.style.color = '#f59e0b'; statusEl.textContent = json.message || 'Gagal mengambil metrik.'; }
+                    return;
+                }
+                if (json.views !== null && json.views !== undefined) document.getElementById('scMViews').value = json.views;
+                if (json.likes !== null && json.likes !== undefined) document.getElementById('scMLikes').value = json.likes;
+                if (json.comments !== null && json.comments !== undefined) document.getElementById('scMComments').value = json.comments;
+                if (json.shares !== null && json.shares !== undefined) document.getElementById('scMShares').value = json.shares;
+                if (statusEl) { statusEl.style.color = '#22c55e'; statusEl.textContent = json.message || 'Metrik berhasil diperbarui.'; }
+            } catch (e) {
+                if (statusEl) { statusEl.style.color = '#f87171'; statusEl.textContent = 'Koneksi gagal saat mengambil metrik.'; }
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Ambil Metrik';
+            }
+        }
         function saveScItem() {
             const title = document.getElementById('scTitle').value.trim();
             if (!title) return showTpToast('Judul / Hook konten wajib diisi!', true);
