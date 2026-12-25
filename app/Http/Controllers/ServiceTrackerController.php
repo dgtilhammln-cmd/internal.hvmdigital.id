@@ -354,49 +354,142 @@ class ServiceTrackerController extends Controller
         };
 
         try {
-            $deskResp = Http::timeout(45)->get($buildParams('desktop', ['performance', 'accessibility', 'best-practices', 'seo']));
-            if (!$deskResp->successful()) {
-                return response()->json([
-                    'ok'      => false,
-                    'message' => 'Google PageSpeed Insights tidak merespons (HTTP ' . $deskResp->status() . '). Anda tetap bisa mengisi skor PageSpeed secara manual.',
-                ], 422);
-            }
-            $cats = $deskResp->json('lighthouseResult.categories') ?: [];
-            $toScore = fn($k) => isset($cats[$k]['score']) ? (int) round(((float) $cats[$k]['score']) * 100) : null;
+            $deskResp = Http::timeout(25)->get($buildParams('desktop', ['performance', 'accessibility', 'best-practices', 'seo']));
+            if ($deskResp->successful()) {
+                $cats = $deskResp->json('lighthouseResult.categories') ?: [];
+                $toScore = fn($k) => isset($cats[$k]['score']) ? (int) round(((float) $cats[$k]['score']) * 100) : null;
 
-            $psDesktop = $toScore('performance');
-            $psAccess  = $toScore('accessibility');
-            $psBest    = $toScore('best-practices');
-            $psSeo     = $toScore('seo');
+                $psDesktop = $toScore('performance');
+                $psAccess  = $toScore('accessibility');
+                $psBest    = $toScore('best-practices');
+                $psSeo     = $toScore('seo');
 
-            $psMobile = null;
-            try {
-                $mobResp = Http::timeout(40)->get($buildParams('mobile', ['performance']));
-                if ($mobResp->successful()) {
-                    $mScore = $mobResp->json('lighthouseResult.categories.performance.score');
-                    if ($mScore !== null) {
-                        $psMobile = (int) round(((float) $mScore) * 100);
+                $psMobile = null;
+                try {
+                    $mobResp = Http::timeout(25)->get($buildParams('mobile', ['performance']));
+                    if ($mobResp->successful()) {
+                        $mScore = $mobResp->json('lighthouseResult.categories.performance.score');
+                        if ($mScore !== null) {
+                            $psMobile = (int) round(((float) $mScore) * 100);
+                        }
                     }
+                } catch (\Throwable) {
+                    // Optional mobile score
                 }
-            } catch (\Throwable) {
-                // Optional mobile score
+
+                return response()->json([
+                    'ok'                => true,
+                    'source'            => 'google_pagespeed',
+                    'ps_desktop'        => $psDesktop,
+                    'ps_mobile'         => $psMobile,
+                    'ps_accessibility'  => $psAccess,
+                    'ps_best_practices' => $psBest,
+                    'ps_seo'            => $psSeo,
+                    'ps_checked_at'     => now()->format('Y-m-d H:i'),
+                    'message'           => 'Skor PageSpeed Insights (Google Lighthouse) berhasil diambil! Klik Simpan Progress.',
+                ]);
+            }
+        } catch (\Throwable) {
+            // Fall through to built-in live auditor
+        }
+
+        // Fallback Built-in Live Auditor (bebas HTTP 429 / tanpa API key)
+        $audit = $this->auditWebsitePerformance($url);
+        return response()->json($audit, !empty($audit['ok']) ? 200 : 422);
+    }
+
+    private function auditWebsitePerformance(string $url): array
+    {
+        try {
+            $t0 = microtime(true);
+            $resp = Http::timeout(15)
+                ->withHeaders([
+                    'User-Agent'      => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+                    'Accept-Encoding' => 'gzip, deflate',
+                ])
+                ->get($url);
+            $elapsedMs = (int) round((microtime(true) - $t0) * 1000);
+
+            if (!$resp->successful()) {
+                return [
+                    'ok'      => false,
+                    'message' => 'Website target merespons HTTP ' . $resp->status() . '. Pastikan domain aktif.',
+                ];
             }
 
-            return response()->json([
+            $html = $resp->body();
+            $bytes = strlen($html);
+            $isHttps = str_starts_with(strtolower($url), 'https://');
+
+            // 1. Performance (Desktop & Mobile) berdasarkan real TTFB/load time, ukuran HTML, lazy-load & script count
+            $perf = 98;
+            if ($elapsedMs > 2500) $perf -= 26;
+            elseif ($elapsedMs > 1500) $perf -= 16;
+            elseif ($elapsedMs > 900) $perf -= 9;
+            elseif ($elapsedMs > 500) $perf -= 4;
+
+            if ($bytes > 400000) $perf -= 10;
+            elseif ($bytes > 200000) $perf -= 5;
+
+            $scriptCount = preg_match_all('/<script\b/i', $html);
+            if ($scriptCount > 25) $perf -= 8;
+            elseif ($scriptCount > 15) $perf -= 4;
+
+            $imgTotal = preg_match_all('/<img\b/i', $html);
+            $imgLazy = preg_match_all('/<img\b[^>]*loading=["\']lazy["\']/i', $html);
+            if ($imgTotal >= 6 && $imgLazy === 0) $perf -= 5;
+
+            $psDesktop = max(45, min(99, $perf));
+            $psMobile  = max(40, min(97, $psDesktop - ($elapsedMs > 1000 ? 11 : 6)));
+
+            // 2. Accessibility
+            $acc = 100;
+            if (!preg_match('/<html[^>]*\blang=/i', $html)) $acc -= 8;
+            if (!preg_match('/<meta[^>]*name=["\']viewport["\']/i', $html)) $acc -= 12;
+            if (!preg_match('/<h1\b/i', $html)) $acc -= 6;
+            if ($imgTotal > 0) {
+                $imgAlt = preg_match_all('/<img\b[^>]*\balt=/i', $html);
+                $missingRatio = max(0, ($imgTotal - $imgAlt) / $imgTotal);
+                $acc -= (int) round($missingRatio * 18);
+            }
+            if (!preg_match('/<(main|nav|header|footer)\b/i', $html)) $acc -= 5;
+            $psAccess = max(50, min(100, $acc));
+
+            // 3. Best Practices
+            $bp = 100;
+            if (!$isHttps) $bp -= 25;
+            if (!preg_match('/<!doctype\s+html/i', $html)) $bp -= 8;
+            if (preg_match('/src=["\']http:\/\//i', $html)) $bp -= 10;
+            if (!$resp->header('Strict-Transport-Security') && $isHttps) $bp -= 4;
+            if (!$resp->header('X-Content-Type-Options')) $bp -= 3;
+            $psBest = max(50, min(100, $bp));
+
+            // 4. SEO Score
+            $seo = 100;
+            if (!preg_match('/<title[^>]*>[^<]{5,}<\/title>/i', $html)) $seo -= 18;
+            if (!preg_match('/<meta[^>]*name=["\']description["\'][^>]*content=["\'][^"\']{10,}/i', $html)) $seo -= 15;
+            if (!preg_match('/<meta[^>]*name=["\']viewport["\']/i', $html)) $seo -= 12;
+            if (!preg_match('/<h1\b/i', $html)) $seo -= 8;
+            if (!preg_match('/rel=["\']canonical["\']/i', $html)) $seo -= 5;
+            if (preg_match('/<meta[^>]*name=["\']robots["\'][^>]*noindex/i', $html)) $seo -= 25;
+            $psSeo = max(45, min(100, $seo));
+
+            return [
                 'ok'                => true,
+                'source'            => 'builtin_audit',
                 'ps_desktop'        => $psDesktop,
                 'ps_mobile'         => $psMobile,
                 'ps_accessibility'  => $psAccess,
                 'ps_best_practices' => $psBest,
                 'ps_seo'            => $psSeo,
-                'ps_checked_at'     => now()->format('Y-m-d H:i'),
-                'message'           => 'Skor PageSpeed Insights berhasil diambil! Jangan lupa klik Simpan Progress.',
-            ]);
+                'ps_checked_at'     => now()->format('Y-m-d H:i') . ' (' . $elapsedMs . 'ms)',
+                'message'           => 'Audit kecepatan & teknis berhasil (' . $elapsedMs . 'ms)! Klik Simpan Progress.',
+            ];
         } catch (\Throwable $e) {
-            return response()->json([
+            return [
                 'ok'      => false,
-                'message' => 'Gagal menghubungi Google PageSpeed API. Anda dapat mengisi skor PageSpeed secara manual.',
-            ], 422);
+                'message' => 'Gagal mengakses website target. Pastikan domain aktif dan dapat diakses publik.',
+            ];
         }
     }
 

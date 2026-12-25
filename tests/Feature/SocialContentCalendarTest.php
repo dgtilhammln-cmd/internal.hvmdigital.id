@@ -286,4 +286,45 @@ class SocialContentCalendarTest extends TestCase
                 'expires_at' => '',
             ]);
     }
+
+    public function test_pagespeed_fallback_builtin_audit_when_google_returns_429(): void
+    {
+        $session = ['admin' => 'Ilham Maulana', 'role' => 'super_admin'];
+
+        Client::create([
+            'client_id'     => '9964',
+            'company_name'  => 'PT Web Speed Test',
+            'link_website'  => 'https://example-client.test',
+            'status'        => 'Active',
+            'services_data' => json_encode([
+                [
+                    'id'     => 'svc_web_9964',
+                    'type'   => 'Website Development',
+                    'status' => 'Active',
+                ],
+            ]),
+        ]);
+
+        Http::fake([
+            'www.googleapis.com/pagespeedonline/*' => Http::response(['error' => 'rate limited'], 429),
+            'example-client.test*'                 => Http::response(
+                '<!doctype html><html lang="id"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>PT Web Speed Test - Official Site</title><meta name="description" content="Deskripsi resmi website perusahaan untuk uji kecepatan."><link rel="canonical" href="https://example-client.test/"></head><body><header><nav></nav></header><main><h1>Selamat Datang</h1><img src="/hero.webp" alt="Hero" loading="lazy"></main><footer></footer></body></html>',
+                200,
+                ['Strict-Transport-Security' => 'max-age=31536000', 'X-Content-Type-Options' => 'nosniff']
+            ),
+        ]);
+
+        $res = $this->withSession($session)
+            ->postJson('/dashboard/clients/9964/tracker/svc_web_9964/check-pagespeed', [
+                'url' => 'https://example-client.test',
+            ])
+            ->assertStatus(200)
+            ->assertJson([
+                'ok'     => true,
+                'source' => 'builtin_audit',
+            ]);
+
+        $this->assertGreaterThanOrEqual(80, (int) $res->json('ps_desktop'));
+        $this->assertEquals(100, (int) $res->json('ps_seo'));
+    }
 }
