@@ -115,6 +115,7 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
         Route::post('/clients/{clientId}/tracker/{serviceId}', [ServiceTrackerController::class, 'save'])->name('clients.tracker.save');
         Route::post('/clients/{clientId}/tracker/{serviceId}/check-serp', [ServiceTrackerController::class, 'checkSerp'])->name('clients.tracker.serp');
         Route::post('/clients/{clientId}/tracker/{serviceId}/fetch-social-metrics', [ServiceTrackerController::class, 'fetchSocialMetrics'])->name('clients.tracker.fetch_social_metrics');
+        Route::post('/clients/{clientId}/tracker/{serviceId}/public-link', [ServiceTrackerController::class, 'publicLink'])->name('clients.tracker.public_link');
         Route::get('/clients/{clientId}/tracker/{serviceId}/report', [ServiceTrackerController::class, 'report'])->name('clients.tracker.report');
         Route::get('/clients/{id}/detail', [ClientController::class, 'detailPage'])->name('clients.detail');
         Route::post('/clients/{id}/send-reminder', [ClientController::class, 'sendReminder'])->name('clients.send_reminder');

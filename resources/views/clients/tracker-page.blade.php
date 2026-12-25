@@ -892,6 +892,9 @@
                     class="tp-btn">
                     <i class="fa-solid fa-file-arrow-down"></i> Download Report
                 </a>
+                <button type="button" class="tp-btn" onclick="openPublicLinkModal()" title="Link Report Publik Klien">
+                    <i class="fa-solid fa-share-nodes"></i> Share Report
+                </button>
                 <button type="button" id="tpSaveBtn" class="tp-btn prim" onclick="saveTrackerPage()">
                     <i class="fa-solid fa-floppy-disk"></i> Simpan Progress
                 </button>
@@ -1052,6 +1055,36 @@
                     <button type="button" class="tp-btn prim" onclick="saveScItem()"><i class="fa-solid fa-check"></i> Simpan Konten</button>
                 </div>
             </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tp-hist-backdrop" id="publicLinkModal" onclick="if(event.target===this) closePublicLinkModal()">
+        <div class="tp-hist-modal" style="max-width:560px;">
+            <div class="tp-hist-head">
+                <div>
+                    <h3 style="margin:0;font-size:1rem;font-weight:800;"><i class="fa-solid fa-share-nodes" style="color:var(--accent);margin-right:6px;"></i> Link Report Publik Klien</h3>
+                    <div style="font-size:0.74rem;color:var(--text-muted);margin-top:2px;">Klien dapat memantau progress secara real-time tanpa login ke dashboard internal.</div>
+                </div>
+                <button type="button" class="tp-btn" onclick="closePublicLinkModal()" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div style="padding:16px 20px;">
+                <label class="f-lbl">URL Publik Unik (report.hvmdigital.id)</label>
+                <div style="display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin-bottom:12px;">
+                    <input type="text" id="pubLinkUrlInput" class="f-inp" readonly style="flex:1;min-width:220px;font-family:monospace;font-size:0.78rem;" value="{{ $publicLink ? (rtrim((string) env('REPORT_BASE_URL', 'https://report.hvmdigital.id'), '/') . '/r/' . $publicLink->token) : '' }}" placeholder="Membuat link unik...">
+                    <button type="button" class="tp-btn prim" onclick="copyPublicLink()"><i class="fa-regular fa-copy"></i> Salin</button>
+                    <a id="pubLinkOpenBtn" href="{{ $publicLink ? (rtrim((string) env('REPORT_BASE_URL', 'https://report.hvmdigital.id'), '/') . '/r/' . $publicLink->token) : '#' }}" target="_blank" class="tp-btn"><i class="fa-solid fa-arrow-up-right-from-square"></i> Buka</a>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid var(--card-border);">
+                    <div>
+                        <div id="pubLinkStatusText" style="font-size:0.8rem;font-weight:700;">{{ ($publicLink && $publicLink->is_active) ? 'Link Aktif — Bisa diakses klien' : ($publicLink ? 'Link Nonaktif' : 'Belum dibuat') }}</div>
+                        <div id="pubLinkViewsText" style="font-size:0.72rem;color:var(--text-muted);margin-top:2px;">Total dibuka: {{ (int) ($publicLink->view_count ?? 0) }}x</div>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="button" id="pubLinkToggleBtn" class="tp-btn" onclick="managePublicLink('toggle')">{{ ($publicLink && $publicLink->is_active) ? 'Nonaktifkan' : 'Aktifkan' }}</button>
+                        <button type="button" class="tp-btn" style="color:#f59e0b;border-color:rgba(245,158,11,0.35);" onclick="if(confirm('Buat ulang link baru? Link lama otomatis tidak bisa dibuka lagi.')) managePublicLink('regenerate')"><i class="fa-solid fa-arrows-rotate"></i> Reset Link</button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -2045,6 +2078,46 @@
                         </div>
                     `;
                 }).join('');
+            }
+
+            function openPublicLinkModal() {
+                document.getElementById('publicLinkModal').classList.add('open');
+                if (!document.getElementById('pubLinkUrlInput').value.trim()) {
+                    managePublicLink('ensure');
+                }
+            }
+            function closePublicLinkModal() {
+                document.getElementById('publicLinkModal').classList.remove('open');
+            }
+            async function managePublicLink(action) {
+                try {
+                    const res = await fetch(@json(route('clients.tracker.public_link', [$client->client_id, $serviceId])), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                        body: JSON.stringify({ action })
+                    });
+                    const json = await res.json();
+                    if (!res.ok || !json.ok) {
+                        return showTpToast(json.message || 'Gagal memproses link report.', true);
+                    }
+                    document.getElementById('pubLinkUrlInput').value = json.url || '';
+                    document.getElementById('pubLinkOpenBtn').href = json.url || '#';
+                    document.getElementById('pubLinkStatusText').textContent = json.is_active ? 'Link Aktif — Bisa diakses klien' : 'Link Nonaktif';
+                    document.getElementById('pubLinkToggleBtn').textContent = json.is_active ? 'Nonaktifkan' : 'Aktifkan';
+                    document.getElementById('pubLinkViewsText').textContent = 'Total dibuka: ' + (json.view_count || 0) + 'x';
+                    if (action === 'regenerate') showTpToast('Link report baru berhasil dibuat.');
+                } catch (e) {
+                    showTpToast('Gagal terhubung ke server.', true);
+                }
+            }
+            function copyPublicLink() {
+                const inp = document.getElementById('pubLinkUrlInput');
+                if (!inp || !inp.value) return;
+                navigator.clipboard.writeText(inp.value).then(() => showTpToast('Link report disalin!')).catch(() => {
+                    inp.select();
+                    document.execCommand('copy');
+                    showTpToast('Link report disalin!');
+                });
             }
 
             renderWorkspace();

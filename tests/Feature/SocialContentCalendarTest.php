@@ -172,4 +172,44 @@ class SocialContentCalendarTest extends TestCase
             ->assertStatus(422)
             ->assertJson(['ok' => false]);
     }
+
+    public function test_public_report_link_ensure_toggle_and_regenerate(): void
+    {
+        $session = ['admin' => 'Ilham Maulana', 'role' => 'super_admin'];
+
+        Client::create([
+            'client_id'     => '9963',
+            'company_name'  => 'PT Public Link Test',
+            'status'        => 'Active',
+            'services_data' => json_encode([
+                [
+                    'id'     => 'svc_soc_9963',
+                    'type'   => 'Social Media',
+                    'status' => 'Active',
+                ],
+            ]),
+        ]);
+
+        $res1 = $this->withSession($session)
+            ->postJson('/dashboard/clients/9963/tracker/svc_soc_9963/public-link', ['action' => 'ensure'])
+            ->assertStatus(200)
+            ->assertJson(['ok' => true, 'is_active' => true]);
+
+        $token1 = $res1->json('token');
+        $this->assertEquals(40, strlen($token1));
+
+        // Toggle inactive
+        $this->withSession($session)
+            ->postJson('/dashboard/clients/9963/tracker/svc_soc_9963/public-link', ['action' => 'toggle'])
+            ->assertStatus(200)
+            ->assertJson(['ok' => true, 'is_active' => false, 'token' => $token1]);
+
+        // Regenerate creates a new active token
+        $res3 = $this->withSession($session)
+            ->postJson('/dashboard/clients/9963/tracker/svc_soc_9963/public-link', ['action' => 'regenerate'])
+            ->assertStatus(200)
+            ->assertJson(['ok' => true, 'is_active' => true]);
+
+        $this->assertNotEquals($token1, $res3->json('token'));
+    }
 }

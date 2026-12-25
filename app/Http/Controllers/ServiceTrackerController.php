@@ -109,6 +109,9 @@ class ServiceTrackerController extends Controller
         $cloudFiles = Schema::hasTable('company_drive_items')
             ? DB::table('company_drive_items')->where('type', '!=', 'folder')->orderByDesc('id')->limit(150)->get(['id', 'name', 'type'])
             : collect();
+        $publicLink = Schema::hasTable('public_report_links')
+            ? DB::table('public_report_links')->where('client_id', $clientId)->where('service_id', $serviceId)->first()
+            : null;
 
         return view('clients.tracker-page', [
             'client'      => $client,
@@ -121,6 +124,7 @@ class ServiceTrackerController extends Controller
             'history'     => $history,
             'teamsList'   => $teamsList,
             'cloudFiles'  => $cloudFiles,
+            'publicLink'  => $publicLink,
             'updatedBy'   => $row->updated_by ?? null,
             'updatedAt'   => $row->updated_at ?? null,
         ]);
@@ -302,6 +306,73 @@ class ServiceTrackerController extends Controller
         $res = $scraper->fetch($url);
 
         return response()->json($res, !empty($res['ok']) ? 200 : 422);
+    }
+
+    public function publicLink(Request $request, string $clientId, string $serviceId): JsonResponse
+    {
+        if (!Team::canAccessClient($request, $clientId)) abort(403, 'Anda tidak memiliki akses ke client ini.');
+        $client = Client::where('client_id', $clientId)->firstOrFail();
+        $this->findService($client, $serviceId);
+
+        if (!Schema::hasTable('public_report_links')) {
+            return response()->json(['ok' => false, 'message' => 'Tabel public_report_links belum dimigrasi.'], 500);
+        }
+
+        $action = (string) $request->input('action', 'ensure');
+        $actor = (string) ($request->session()->get('admin') ?: 'Admin');
+        $now = now();
+        $existing = DB::table('public_report_links')
+            ->where('client_id', $clientId)
+            ->where('service_id', $serviceId)
+            ->first();
+
+        if (!$existing || $action === 'regenerate') {
+            $token = bin2hex(random_bytes(20));
+            if ($existing) {
+                DB::table('public_report_links')
+                    ->where('id', $existing->id)
+                    ->update([
+                        'token'      => $token,
+                        'is_active'  => true,
+                        'created_by' => $actor,
+                        'updated_at' => $now,
+                    ]);
+            } else {
+                DB::table('public_report_links')->insert([
+                    'token'      => $token,
+                    'client_id'  => $clientId,
+                    'service_id' => $serviceId,
+                    'is_active'  => true,
+                    'created_by' => $actor,
+                    'view_count' => 0,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            }
+        } elseif ($action === 'toggle') {
+            DB::table('public_report_links')
+                ->where('id', $existing->id)
+                ->update([
+                    'is_active'  => !$existing->is_active,
+                    'updated_at' => $now,
+                ]);
+        }
+
+        $row = DB::table('public_report_links')
+            ->where('client_id', $clientId)
+            ->where('service_id', $serviceId)
+            ->first();
+
+        $baseUrl = rtrim((string) env('REPORT_BASE_URL', 'https://report.hvmdigital.id'), '/');
+
+        return response()->json([
+            'ok'             => true,
+            'token'          => $row->token,
+            'url'            => $baseUrl . '/r/' . $row->token,
+            'is_active'      => (bool) $row->is_active,
+            'view_count'     => (int) ($row->view_count ?? 0),
+            'last_viewed_at' => $row->last_viewed_at,
+        ]);
     }
 
     public function report(Request $request, string $clientId, string $serviceId): View
