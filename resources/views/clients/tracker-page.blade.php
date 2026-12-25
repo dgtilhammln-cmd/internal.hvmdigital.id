@@ -661,6 +661,42 @@
             height: 15px;
         }
 
+        /* Social Media Content Calendar */
+        .sc-toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+        .sc-view-pills { display:inline-flex; gap:4px; padding:3px; border-radius:12px; background:var(--pill-bg); border:1px solid var(--card-border); }
+        .sc-vbtn { padding:6px 12px; border-radius:9px; border:none; background:transparent; color:var(--text-muted); font-size:0.74rem; font-weight:700; cursor:pointer; font-family:inherit; }
+        .sc-vbtn.active { background:var(--lime-solid); color:var(--lime-ink); font-weight:800; }
+        .sc-filters { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+        .sc-filters .f-inp { width:auto; min-width:130px; padding:7px 10px; font-size:0.74rem; }
+        .sc-cal-wrap { overflow-x:auto; }
+        .sc-cal-grid { display:grid; grid-template-columns:repeat(7, minmax(125px, 1fr)); gap:6px; min-width:780px; }
+        .sc-dow { text-align:center; font-size:0.66rem; font-weight:800; text-transform:uppercase; color:var(--text-muted); padding:6px 4px; }
+        .sc-day {
+            background:var(--pill-bg); border:1px solid var(--card-border); border-radius:12px;
+            min-height:110px; padding:6px; display:flex; flex-direction:column; gap:5px; transition:border-color 0.15s, background 0.15s;
+        }
+        .sc-day.is-today { border-color:var(--lime-solid); }
+        .sc-day.drag-over { border-color:var(--lime-solid); background:rgba(161,255,90,0.08); }
+        .sc-day-top { display:flex; align-items:center; justify-content:space-between; font-size:0.72rem; font-weight:800; color:var(--text); }
+        .sc-day-add { width:20px; height:20px; border-radius:6px; border:1px solid var(--card-border); background:var(--card-bg); color:var(--text-muted); font-size:0.7rem; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
+        .sc-day-add:hover { border-color:var(--lime-solid); color:var(--lime-solid); }
+        .sc-chip {
+            padding:5px 7px; border-radius:8px; background:var(--card-bg); border:1px solid var(--card-border);
+            border-left:3px solid var(--lime-solid); cursor:pointer; font-size:0.69rem; transition:transform 0.12s, border-color 0.12s;
+        }
+        .sc-chip:hover { border-color:var(--lime-solid); transform:translateY(-1px); }
+        .sc-chip-t { font-weight:700; color:var(--text); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.25; }
+        .sc-chip-m { font-size:0.61rem; color:var(--text-muted); margin-top:2px; display:flex; justify-content:space-between; gap:4px; }
+        .sc-badge { display:inline-flex; align-items:center; padding:2px 8px; border-radius:999px; font-size:0.66rem; font-weight:800; background:var(--pill-bg); border:1px solid var(--card-border); color:var(--text); }
+        .sc-badge.pub { background:rgba(34,197,94,0.15); border-color:rgba(34,197,94,0.35); color:#4ade80; }
+        html[data-theme="light"] .sc-badge.pub { background:#dcfce7; border-color:#bbf7d0; color:#15803d; }
+        .sc-badge.rev { background:rgba(248,113,113,0.15); border-color:rgba(248,113,113,0.35); color:#f87171; }
+        .sc-badge.ready { background:rgba(56,189,248,0.15); border-color:rgba(56,189,248,0.35); color:#38bdf8; }
+        @media (max-width:768px) {
+            .sc-filters .f-inp { flex:1; min-width:110px; }
+            .sc-week-grid { grid-template-columns:1fr !important; }
+        }
+
         .toast-msg {
             position: fixed;
             top: 20px;
@@ -887,6 +923,121 @@
             <div id="tpHistoryList" class="tp-hist-list"></div>
         </div>
     </div>
+
+    <!-- MODAL CONTENT PLANNER (SOCIAL MEDIA) -->
+    <div class="tp-modal-ov" id="scContentModal" onclick="if(event.target===this) closeScModal()">
+        <div class="tp-modal" style="max-width:660px;width:95%;">
+            <div class="tp-modal-head">
+                <div class="tp-sec-title" style="font-size:0.96rem;" id="scModalTitle"><i class="fa-solid fa-calendar-plus" style="color:var(--lime-solid);"></i> Detail Konten</div>
+                <button type="button" onclick="closeScModal()" style="background:none;border:none;color:var(--text-muted);font-size:1.25rem;cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <input type="hidden" id="scId">
+            <div class="web-grid" style="gap:10px;">
+                <div style="grid-column:1/-1;">
+                    <label class="f-lbl">Judul / Hook Utama</label>
+                    <input type="text" id="scTitle" class="f-inp" placeholder="Contoh: 5 Kesalahan Pilih Supplier Filter...">
+                </div>
+                <div>
+                    <label class="f-lbl">Platform &amp; Format</label>
+                    <select id="scPlatform" class="f-inp">
+                        <option value="IG Reels">IG Reels</option>
+                        <option value="IG Carousel">IG Carousel</option>
+                        <option value="IG Story">IG Story</option>
+                        <option value="TikTok">TikTok</option>
+                        <option value="YouTube Shorts">YouTube Shorts</option>
+                        <option value="LinkedIn">LinkedIn</option>
+                        <option value="Facebook">Facebook</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="f-lbl">Content Pillar</label>
+                    <select id="scPillar" class="f-inp">
+                        <option value="Edukasi">Edukasi</option>
+                        <option value="Soft Selling">Soft Selling</option>
+                        <option value="Promo">Promo / Hard Selling</option>
+                        <option value="Testimoni">Testimoni / Case Study</option>
+                        <option value="Behind the Scene">Behind the Scene</option>
+                        <option value="Engagement">Engagement / Interaktif</option>
+                        <option value="Trend">Trend / Hiburan</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="f-lbl">Status Produksi</label>
+                    <select id="scStatus" class="f-inp">
+                        <option value="Ide">Ide</option>
+                        <option value="Script">Script / Brief</option>
+                        <option value="Produksi">Produksi / Desain</option>
+                        <option value="Revisi">Revisi</option>
+                        <option value="Siap Tayang">Siap Tayang</option>
+                        <option value="Published">Published</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="f-lbl">PIC Produksi</label>
+                    <input type="text" id="scPic" list="scTeamsDatalist" class="f-inp" placeholder="Nama PIC...">
+                    <datalist id="scTeamsDatalist">
+                        @foreach(($teamsList ?? []) as $tm)
+                            <option value="{{ $tm->name }}"></option>
+                        @endforeach
+                    </datalist>
+                </div>
+                <div>
+                    <label class="f-lbl">Tanggal Produksi</label>
+                    <input type="date" id="scProdDate" class="f-inp">
+                </div>
+                <div>
+                    <label class="f-lbl">Tanggal Tayang (Publish)</label>
+                    <input type="date" id="scPubDate" class="f-inp">
+                </div>
+                <div style="grid-column:1/-1;">
+                    <label class="f-lbl">Script / Konsep Visual / Storyboard</label>
+                    <textarea id="scScript" class="f-inp" rows="3" placeholder="Scene 1: Hook... Scene 2: Masalah... CTA..."></textarea>
+                </div>
+                <div style="grid-column:1/-1;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                        <label class="f-lbl" style="margin:0;">Caption &amp; Hashtag</label>
+                        <button type="button" class="tp-btn" style="padding:3px 9px;font-size:0.66rem;" onclick="copyScCaption()"><i class="fa-regular fa-copy"></i> Copy Caption</button>
+                    </div>
+                    <textarea id="scCaption" class="f-inp" rows="3" placeholder="Tulis caption dan hashtag..."></textarea>
+                </div>
+                <div>
+                    <label class="f-lbl">Link Desain / Drive / Canva</label>
+                    <input type="text" id="scAssetUrl" class="f-inp" placeholder="https://drive.google.com/... / canva.com/...">
+                </div>
+                <div>
+                    <label class="f-lbl">Lampiran File HVM Cloud</label>
+                    <select id="scCloudFile" class="f-inp">
+                        <option value="">-- Tanpa File Cloud --</option>
+                        @foreach(($cloudFiles ?? []) as $cf)
+                            <option value="{{ $cf->id }}">{{ $cf->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div style="grid-column:1/-1;">
+                    <label class="f-lbl">Live Post URL (setelah tayang)</label>
+                    <input type="text" id="scLiveUrl" class="f-inp" placeholder="https://www.instagram.com/reel/...">
+                </div>
+                <div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
+                    <div><label class="f-lbl">Views</label><input type="number" id="scMViews" class="f-inp" min="0" value="0"></div>
+                    <div><label class="f-lbl">Reach</label><input type="number" id="scMReach" class="f-inp" min="0" value="0"></div>
+                    <div><label class="f-lbl">Likes</label><input type="number" id="scMLikes" class="f-inp" min="0" value="0"></div>
+                    <div><label class="f-lbl">Comments</label><input type="number" id="scMComments" class="f-inp" min="0" value="0"></div>
+                    <div><label class="f-lbl">Shares</label><input type="number" id="scMShares" class="f-inp" min="0" value="0"></div>
+                    <div><label class="f-lbl">Saves</label><input type="number" id="scMSaves" class="f-inp" min="0" value="0"></div>
+                </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap;">
+                <div style="display:flex;gap:6px;">
+                    <button type="button" class="tp-btn" id="scDelBtn" style="display:none;color:#f87171;border-color:rgba(248,113,113,0.35);" onclick="deleteScItem()"><i class="fa-solid fa-trash"></i> Hapus</button>
+                    <button type="button" class="tp-btn" id="scDupBtn" style="display:none;" onclick="duplicateScItem()"><i class="fa-regular fa-copy"></i> Duplikat</button>
+                </div>
+                <div style="display:flex;gap:8px;margin-left:auto;">
+                    <button type="button" class="tp-btn" onclick="closeScModal()">Batal</button>
+                    <button type="button" class="tp-btn prim" onclick="saveScItem()"><i class="fa-solid fa-check"></i> Simpan Konten</button>
+                </div>
+            </div>
+        </div>
+    </div>
 @endsection
 
 @push('scripts')
@@ -915,7 +1066,15 @@
 
         function calcLiveProgress() {
             let total = 0, done = 0;
-            if (tpMode === 'seo' || tpMode === 'social') {
+            if (tpMode === 'social' && Array.isArray(tpData.contents) && tpData.contents.length > 0) {
+                const curYm = new Date().toISOString().slice(0, 7);
+                const mItems = tpData.contents.filter(c => String(c.publish_date || '').startsWith(curYm));
+                const pool = mItems.length ? mItems : tpData.contents;
+                const quota = Math.max(1, Number(tpData.target_quota ?? 12));
+                const pub = pool.filter(c => c.status === 'Published').length;
+                total += quota; done += Math.min(quota, pub);
+                ((tpData.months && tpData.months[0] && tpData.months[0].tasks) || []).forEach(t => { total++; if (t.done) done++; });
+            } else if (tpMode === 'seo' || tpMode === 'social') {
                 (tpData.months || []).forEach(m => {
                     const tasks = m.tasks || [];
                     const arts = m.articles || [];
@@ -972,9 +1131,280 @@
             };
         }
 
+        let scViewMode = window.innerWidth < 768 ? 'list' : 'month';
+        let scCalDate = new Date();
+        let scFilterPlat = '';
+        let scFilterStatus = '';
+        let scFilterPillar = '';
+        let scSearchQ = '';
+        let scDragId = null;
+
+        function scPlatColor(p) {
+            if (String(p).includes('TikTok')) return '#ec4899';
+            if (String(p).includes('Reels')) return '#f97316';
+            if (String(p).includes('Carousel')) return '#a855f7';
+            if (String(p).includes('Story')) return '#eab308';
+            if (String(p).includes('YouTube')) return '#ef4444';
+            if (String(p).includes('LinkedIn')) return '#0ea5e9';
+            return '#a1ff5a';
+        }
+        function scStatusClass(s) {
+            if (s === 'Published') return 'pub';
+            if (s === 'Revisi') return 'rev';
+            if (s === 'Siap Tayang') return 'ready';
+            return '';
+        }
+
+        function renderSocialWorkspace(root) {
+            tpData.contents = Array.isArray(tpData.contents) ? tpData.contents : [];
+            const months = tpData.months || [];
+            if (tpMonthIdx >= months.length) tpMonthIdx = Math.max(0, months.length - 1);
+            const m = months[tpMonthIdx] || { month: 1, label: 'Bulan 1', target_articles: 12, tasks: [], report_url: '', notes: '' };
+
+            const y = scCalDate.getFullYear(), mo = scCalDate.getMonth();
+            const ym = `${y}-${String(mo + 1).padStart(2, '0')}`;
+            const monthNames = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+            const allItems = tpData.contents;
+            const filtered = allItems.filter(c => {
+                if (scFilterPlat && c.platform !== scFilterPlat) return false;
+                if (scFilterStatus && c.status !== scFilterStatus) return false;
+                if (scFilterPillar && c.pillar !== scFilterPillar) return false;
+                if (scSearchQ && !String(c.title || '').toLowerCase().includes(scSearchQ.toLowerCase())) return false;
+                return true;
+            });
+
+            const curMonthItems = filtered.filter(c => String(c.publish_date || '').startsWith(ym));
+            const pubCnt = curMonthItems.filter(c => c.status === 'Published').length;
+            const readyCnt = curMonthItems.filter(c => c.status === 'Siap Tayang').length;
+            const prodCnt = curMonthItems.filter(c => ['Ide','Script','Produksi'].includes(c.status)).length;
+            const revCnt = curMonthItems.filter(c => c.status === 'Revisi').length;
+            const totalViews = curMonthItems.reduce((acc, c) => acc + Number((c.metrics && c.metrics.views) || 0), 0);
+            const quota = Number(tpData.target_quota ?? 12);
+
+            let calHtml = '';
+            if (scViewMode === 'month') {
+                const firstDow = new Date(y, mo, 1).getDay();
+                const daysInMo = new Date(y, mo + 1, 0).getDate();
+                const todayStr = new Date().toISOString().slice(0, 10);
+                let cells = '';
+                for (let b = 0; b < firstDow; b++) cells += '<div class="sc-day" style="opacity:0.35;"></div>';
+                for (let d = 1; d <= daysInMo; d++) {
+                    const ds = `${ym}-${String(d).padStart(2, '0')}`;
+                    const dayItems = curMonthItems.filter(c => c.publish_date === ds);
+                    cells += `<div class="sc-day ${ds === todayStr ? 'is-today' : ''}" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dropScItem(event,'${ds}',this)">
+                        <div class="sc-day-top"><span>${d}</span><button type="button" class="sc-day-add" onclick="openScModal(null,'${ds}')" title="Tambah konten"><i class="fa-solid fa-plus"></i></button></div>
+                        ${dayItems.map(it => `
+                            <div class="sc-chip" draggable="true" ondragstart="scDragId='${esc(it.id)}'" style="border-left-color:${scPlatColor(it.platform)};" onclick="openScModal('${esc(it.id)}')">
+                                <div class="sc-chip-t">${esc(it.title)}</div>
+                                <div class="sc-chip-m"><span>${esc(it.platform)}</span><span>${esc(it.status)}</span></div>
+                            </div>
+                        `).join('')}
+                    </div>`;
+                }
+                calHtml = `<div class="sc-cal-wrap"><div class="sc-cal-grid">
+                    ${['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map(w => `<div class="sc-dow">${w}</div>`).join('')}
+                    ${cells}
+                </div></div>`;
+            } else if (scViewMode === 'week') {
+                const startOfWeek = new Date(scCalDate);
+                startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
+                let wCards = '';
+                for (let i = 0; i < 7; i++) {
+                    const d = new Date(startOfWeek); d.setDate(d.getDate() + i);
+                    const ds = d.toISOString().slice(0, 10);
+                    const dayItems = filtered.filter(c => c.publish_date === ds);
+                    wCards += `<div class="sc-day" style="min-height:140px;">
+                        <div class="sc-day-top"><span>${['Min','Sen','Sel','Rab','Kam','Jum','Sab'][i]}, ${d.getDate()} ${monthNames[d.getMonth()].slice(0,3)}</span><button type="button" class="sc-day-add" onclick="openScModal(null,'${ds}')"><i class="fa-solid fa-plus"></i></button></div>
+                        ${dayItems.map(it => `<div class="sc-chip" style="border-left-color:${scPlatColor(it.platform)};" onclick="openScModal('${esc(it.id)}')"><div class="sc-chip-t">${esc(it.title)}</div><div class="sc-chip-m"><span>${esc(it.platform)}</span><span>${esc(it.status)}</span></div></div>`).join('') || '<div style="font-size:0.68rem;color:var(--text-muted);padding:8px 2px;">Kosong</div>'}
+                    </div>`;
+                }
+                calHtml = `<div class="sc-week-grid" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;">${wCards}</div>`;
+            } else {
+                const sorted = [...curMonthItems].sort((a,b) => String(a.publish_date||'').localeCompare(String(b.publish_date||'')));
+                calHtml = sorted.length ? `<div style="display:flex;flex-direction:column;gap:8px;">${sorted.map(it => `
+                    <div class="chk-item" style="cursor:pointer;flex-wrap:wrap;gap:8px;" onclick="openScModal('${esc(it.id)}')">
+                        <div style="min-width:0;flex:1;">
+                            <div style="font-weight:700;font-size:0.82rem;color:var(--text);">${esc(it.title)}</div>
+                            <div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">${esc(it.publish_date || '-')} &bull; ${esc(it.platform)} &bull; ${esc(it.pillar || '-')} ${it.pic ? '&bull; ' + esc(it.pic) : ''}</div>
+                        </div>
+                        <div style="display:flex;gap:6px;align-items:center;">
+                            ${Number((it.metrics && it.metrics.views) || 0) > 0 ? `<span class="sc-badge"><i class="fa-regular fa-eye" style="margin-right:4px;"></i>${Number(it.metrics.views).toLocaleString('id-ID')}</span>` : ''}
+                            <span class="sc-badge ${scStatusClass(it.status)}">${esc(it.status)}</span>
+                        </div>
+                    </div>
+                `).join('')}</div>` : '<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:0.78rem;">Belum ada konten di bulan ini. Klik <strong>+ Tambah Konten</strong> atau generate lewat MCP!</div>';
+            }
+
+            root.innerHTML = `
+                <div class="tp-canvas" style="margin-bottom:14px;">
+                    <div class="tp-kpi-row" style="grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:14px;">
+                        <div class="tp-kpi"><div class="tp-kpi-lbl">Konten Bulan Ini</div><div class="tp-kpi-val">${curMonthItems.length}/${quota}</div></div>
+                        <div class="tp-kpi"><div class="tp-kpi-lbl">Published</div><div class="tp-kpi-val" style="color:#4ade80;">${pubCnt}</div></div>
+                        <div class="tp-kpi"><div class="tp-kpi-lbl">Siap Tayang</div><div class="tp-kpi-val" style="color:#38bdf8;">${readyCnt}</div></div>
+                        <div class="tp-kpi"><div class="tp-kpi-lbl">Produksi / Ide</div><div class="tp-kpi-val">${prodCnt}</div></div>
+                        <div class="tp-kpi"><div class="tp-kpi-lbl">Revisi</div><div class="tp-kpi-val" style="color:#f87171;">${revCnt}</div></div>
+                        <div class="tp-kpi"><div class="tp-kpi-lbl">Total Views</div><div class="tp-kpi-val">${totalViews.toLocaleString('id-ID')}</div></div>
+                    </div>
+
+                    <div class="sc-toolbar">
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <button type="button" class="tp-btn" onclick="navScCal(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+                            <strong style="font-size:0.9rem;color:var(--text);min-width:130px;text-align:center;">${monthNames[mo]} ${y}</strong>
+                            <button type="button" class="tp-btn" onclick="navScCal(1)"><i class="fa-solid fa-chevron-right"></i></button>
+                            <button type="button" class="tp-btn" onclick="scCalDate=new Date();renderWorkspace();">Hari Ini</button>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <div class="sc-view-pills">
+                                <button type="button" class="sc-vbtn ${scViewMode==='month'?'active':''}" onclick="scViewMode='month';renderWorkspace();">Kalender</button>
+                                <button type="button" class="sc-vbtn ${scViewMode==='week'?'active':''}" onclick="scViewMode='week';renderWorkspace();">Mingguan</button>
+                                <button type="button" class="sc-vbtn ${scViewMode==='list'?'active':''}" onclick="scViewMode='list';renderWorkspace();">List</button>
+                            </div>
+                            <button type="button" class="tp-btn prim" onclick="openScModal()"><i class="fa-solid fa-plus"></i> Tambah Konten</button>
+                        </div>
+                    </div>
+
+                    <div class="sc-filters">
+                        <input type="text" class="f-inp" placeholder="Cari judul konten..." value="${esc(scSearchQ)}" oninput="scSearchQ=this.value;renderWorkspace();">
+                        <select class="f-inp" onchange="scFilterPlat=this.value;renderWorkspace();">
+                            <option value="">Semua Platform</option>
+                            ${['IG Reels','IG Carousel','IG Story','TikTok','YouTube Shorts','LinkedIn','Facebook'].map(p => `<option value="${p}" ${scFilterPlat===p?'selected':''}>${p}</option>`).join('')}
+                        </select>
+                        <select class="f-inp" onchange="scFilterStatus=this.value;renderWorkspace();">
+                            <option value="">Semua Status</option>
+                            ${['Ide','Script','Produksi','Revisi','Siap Tayang','Published'].map(s => `<option value="${s}" ${scFilterStatus===s?'selected':''}>${s}</option>`).join('')}
+                        </select>
+                        <div style="margin-left:auto;display:flex;align-items:center;gap:6px;">
+                            <span style="font-size:0.7rem;color:var(--text-muted);font-weight:700;">Kuota/Bln:</span>
+                            <input type="number" class="f-inp" style="width:72px;min-width:72px;" min="1" value="${quota}" oninput="tpData.target_quota=Math.max(1,parseInt(this.value||12,10));calcLiveProgress();">
+                        </div>
+                    </div>
+
+                    ${calHtml}
+                </div>
+
+                <div class="tp-canvas">
+                    <div class="tp-sec-head"><div class="tp-sec-title"><i class="fa-solid fa-list-check" style="color:var(--lime-solid);"></i> Checklist Bulanan &amp; Catatan (${esc(m.label)})</div></div>
+                    <div class="chk-grid" style="margin-bottom:12px;">
+                        ${(m.tasks || []).map((t, ti) => `
+                            <div class="chk-item">
+                                <label><input type="checkbox" ${t.done ? 'checked' : ''} onchange="tpData.months[${tpMonthIdx}].tasks[${ti}].done=this.checked;calcLiveProgress();"><span>${esc(t.label)}</span></label>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="web-grid">
+                        <div><label class="f-lbl">Link Report / Insights</label><input type="text" class="f-inp" value="${esc(m.report_url || '')}" placeholder="https://..." oninput="tpData.months[${tpMonthIdx}].report_url=this.value"></div>
+                        <div><label class="f-lbl">Catatan Bulan Ini</label><input type="text" class="f-inp" value="${esc(m.notes || '')}" placeholder="Highlight konten..." oninput="tpData.months[${tpMonthIdx}].notes=this.value"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function navScCal(delta) {
+            if (scViewMode === 'week') scCalDate.setDate(scCalDate.getDate() + (delta * 7));
+            else scCalDate.setMonth(scCalDate.getMonth() + delta);
+            renderWorkspace();
+        }
+        function dropScItem(ev, ds, el) {
+            ev.preventDefault(); el.classList.remove('drag-over');
+            if (!scDragId) return;
+            const it = (tpData.contents || []).find(x => String(x.id) === String(scDragId));
+            if (it) { it.publish_date = ds; renderWorkspace(); showTpToast('Jadwal konten dipindahkan ke ' + ds); }
+            scDragId = null;
+        }
+        function openScModal(id = null, defDate = null) {
+            const it = id ? (tpData.contents || []).find(x => String(x.id) === String(id)) : null;
+            document.getElementById('scId').value = it ? it.id : '';
+            document.getElementById('scModalTitle').innerHTML = `<i class="fa-solid fa-calendar-plus" style="color:var(--lime-solid);"></i> ${it ? 'Detail & Edit Konten' : 'Tambah Konten Baru'}`;
+            document.getElementById('scTitle').value = it ? it.title : '';
+            document.getElementById('scPlatform').value = it ? (it.platform || 'IG Reels') : 'IG Reels';
+            document.getElementById('scPillar').value = it ? (it.pillar || 'Edukasi') : 'Edukasi';
+            document.getElementById('scStatus').value = it ? (it.status || 'Ide') : 'Ide';
+            document.getElementById('scPic').value = it ? (it.pic || '') : '';
+            document.getElementById('scProdDate').value = it ? (it.prod_date || '') : '';
+            document.getElementById('scPubDate').value = it ? (it.publish_date || '') : (defDate || new Date().toISOString().slice(0, 10));
+            document.getElementById('scScript').value = it ? (it.script || '') : '';
+            document.getElementById('scCaption').value = it ? (it.caption || '') : '';
+            document.getElementById('scAssetUrl').value = it ? (it.asset_url || '') : '';
+            document.getElementById('scCloudFile').value = it ? (it.cloud_file_id || '') : '';
+            document.getElementById('scLiveUrl').value = it ? (it.live_url || '') : '';
+            const mt = (it && it.metrics) ? it.metrics : {};
+            document.getElementById('scMViews').value = mt.views || 0;
+            document.getElementById('scMReach').value = mt.reach || 0;
+            document.getElementById('scMLikes').value = mt.likes || 0;
+            document.getElementById('scMComments').value = mt.comments || 0;
+            document.getElementById('scMShares').value = mt.shares || 0;
+            document.getElementById('scMSaves').value = mt.saves || 0;
+            document.getElementById('scDelBtn').style.display = it ? 'inline-flex' : 'none';
+            document.getElementById('scDupBtn').style.display = it ? 'inline-flex' : 'none';
+            document.getElementById('scContentModal').classList.add('active');
+        }
+        function closeScModal() { document.getElementById('scContentModal').classList.remove('active'); }
+        function saveScItem() {
+            const title = document.getElementById('scTitle').value.trim();
+            if (!title) return showTpToast('Judul / Hook konten wajib diisi!', true);
+            const id = document.getElementById('scId').value || ('cnt_' + Date.now());
+            const item = {
+                id,
+                title,
+                platform: document.getElementById('scPlatform').value,
+                pillar: document.getElementById('scPillar').value,
+                status: document.getElementById('scStatus').value,
+                pic: document.getElementById('scPic').value.trim(),
+                prod_date: document.getElementById('scProdDate').value,
+                publish_date: document.getElementById('scPubDate').value,
+                script: document.getElementById('scScript').value,
+                caption: document.getElementById('scCaption').value,
+                asset_url: document.getElementById('scAssetUrl').value.trim(),
+                cloud_file_id: document.getElementById('scCloudFile').value || null,
+                live_url: document.getElementById('scLiveUrl').value.trim(),
+                metrics: {
+                    views: Number(document.getElementById('scMViews').value || 0),
+                    reach: Number(document.getElementById('scMReach').value || 0),
+                    likes: Number(document.getElementById('scMLikes').value || 0),
+                    comments: Number(document.getElementById('scMComments').value || 0),
+                    shares: Number(document.getElementById('scMShares').value || 0),
+                    saves: Number(document.getElementById('scMSaves').value || 0),
+                }
+            };
+            tpData.contents = Array.isArray(tpData.contents) ? tpData.contents : [];
+            const idx = tpData.contents.findIndex(x => String(x.id) === String(id));
+            if (idx >= 0) tpData.contents[idx] = item;
+            else tpData.contents.push(item);
+            closeScModal();
+            calcLiveProgress();
+            renderWorkspace();
+            showTpToast('Konten diperbarui (klik Simpan Progress untuk menyimpan permanen).');
+        }
+        function deleteScItem() {
+            const id = document.getElementById('scId').value;
+            if (!id || !confirm('Hapus konten ini?')) return;
+            tpData.contents = (tpData.contents || []).filter(x => String(x.id) !== String(id));
+            closeScModal(); calcLiveProgress(); renderWorkspace();
+        }
+        function duplicateScItem() {
+            const id = document.getElementById('scId').value;
+            const src = (tpData.contents || []).find(x => String(x.id) === String(id));
+            if (!src) return;
+            const copy = JSON.parse(JSON.stringify(src));
+            copy.id = 'cnt_' + Date.now();
+            copy.title = src.title + ' (Copy)';
+            copy.status = 'Ide';
+            tpData.contents.push(copy);
+            closeScModal(); calcLiveProgress(); renderWorkspace();
+        }
+        function copyScCaption() {
+            const txt = document.getElementById('scCaption')?.value || '';
+            if (!txt.trim()) return showTpToast('Caption masih kosong.', true);
+            navigator.clipboard?.writeText(txt).then(() => showTpToast('Caption berhasil disalin!'));
+        }
+
         function renderWorkspace() {
             const root = document.getElementById('tpWorkspace');
-            if (tpMode === 'seo' || tpMode === 'social') {
+            if (tpMode === 'social') {
+                renderSocialWorkspace(root);
+                return;
+            }
+            if (tpMode === 'seo') {
                 const months = tpData.months || [];
                 if (tpMonthIdx >= months.length) tpMonthIdx = Math.max(0, months.length - 1);
                 const m = months[tpMonthIdx] || { month: 1, label: 'Bulan 1', target_articles: 4, tasks: [], articles: [], report_url: '', notes: '' };

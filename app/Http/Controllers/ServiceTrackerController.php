@@ -104,6 +104,10 @@ class ServiceTrackerController extends Controller
         $pct = $this->computeProgress($mode, $data);
 
         $history = $this->enrichHistoryWithPhotos(is_array($data['history'] ?? null) ? $data['history'] : []);
+        $teamsList = Team::where('status', 'Active')->orderBy('name')->get(['team_id', 'name']);
+        $cloudFiles = Schema::hasTable('company_drive_items')
+            ? DB::table('company_drive_items')->where('type', '!=', 'folder')->orderByDesc('id')->limit(150)->get(['id', 'name', 'type'])
+            : collect();
 
         return view('clients.tracker-page', [
             'client'      => $client,
@@ -114,6 +118,8 @@ class ServiceTrackerController extends Controller
             'trackerData' => $data,
             'progressPct' => $pct,
             'history'     => $history,
+            'teamsList'   => $teamsList,
+            'cloudFiles'  => $cloudFiles,
             'updatedBy'   => $row->updated_by ?? null,
             'updatedAt'   => $row->updated_at ?? null,
         ]);
@@ -465,7 +471,11 @@ class ServiceTrackerController extends Controller
                     'notes'           => '',
                 ];
             }
-            return ['months' => $months];
+            return [
+                'months'       => $months,
+                'contents'     => [],
+                'target_quota' => 12,
+            ];
         }
 
         // Generic checklist (Ads, Design, Maintenance, etc.)
@@ -579,6 +589,25 @@ class ServiceTrackerController extends Controller
     {
         $total = 0;
         $done = 0;
+
+        if ($mode === 'social') {
+            $contents = is_array($data['contents'] ?? null) ? $data['contents'] : [];
+            if (!empty($contents)) {
+                $curYm = date('Y-m');
+                $monthItems = array_values(array_filter($contents, fn ($c) => str_starts_with((string) ($c['publish_date'] ?? ''), $curYm)));
+                $pool = !empty($monthItems) ? $monthItems : $contents;
+                $quota = max(1, (int) ($data['target_quota'] ?? 12));
+                $pubCount = count(array_filter($pool, fn ($c) => ($c['status'] ?? '') === 'Published'));
+                $total += $quota;
+                $done += min($quota, $pubCount);
+                $m1Tasks = $data['months'][0]['tasks'] ?? [];
+                foreach ($m1Tasks as $t) {
+                    $total++;
+                    if (!empty($t['done'])) $done++;
+                }
+                return $total === 0 ? 0 : (int) min(100, round(($done / $total) * 100));
+            }
+        }
 
         if ($mode === 'seo' || $mode === 'social') {
             $months = $data['months'] ?? [];

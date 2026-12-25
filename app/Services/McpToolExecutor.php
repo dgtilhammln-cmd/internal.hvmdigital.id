@@ -429,6 +429,69 @@ class McpToolExecutor
                     ],
                 ],
             ],
+            [
+                'name'        => 'get_content_calendar',
+                'description' => 'Ambil daftar Content Calendar (Social Media / Content Creator) milik client beserta kuota dan statusnya.',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'required'   => ['company_name_or_id'],
+                    'properties' => [
+                        'company_name_or_id' => ['type' => 'string'],
+                        'month'              => ['type' => 'string', 'description' => 'Filter YYYY-MM opsional'],
+                    ],
+                ],
+            ],
+            [
+                'name'        => 'create_content_plan',
+                'description' => 'AI Content Planner via MCP: tambahkan 1 atau banyak rencana konten ke Content Calendar client (Hook/Judul, Platform, Pillar, Tanggal Tayang, Script, Caption, PIC).',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'required'   => ['company_name_or_id', 'items'],
+                    'properties' => [
+                        'company_name_or_id' => ['type' => 'string'],
+                        'items'              => [
+                            'type'  => 'array',
+                            'items' => [
+                                'type'       => 'object',
+                                'required'   => ['title', 'publish_date'],
+                                'properties' => [
+                                    'title'        => ['type' => 'string'],
+                                    'publish_date' => ['type' => 'string', 'description' => 'YYYY-MM-DD'],
+                                    'prod_date'    => ['type' => 'string', 'description' => 'YYYY-MM-DD opsional'],
+                                    'platform'     => ['type' => 'string', 'description' => 'IG Reels / IG Carousel / IG Story / TikTok / YouTube Shorts / LinkedIn / Facebook'],
+                                    'pillar'       => ['type' => 'string', 'description' => 'Edukasi / Soft Selling / Promo / Testimoni / Behind the Scene / Engagement / Trend'],
+                                    'status'       => ['type' => 'string', 'description' => 'Ide / Script / Produksi / Revisi / Siap Tayang / Published'],
+                                    'pic'          => ['type' => 'string'],
+                                    'script'       => ['type' => 'string'],
+                                    'caption'      => ['type' => 'string'],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'name'        => 'update_content_item',
+                'description' => 'Update status, caption, live_url, atau metrik performa (views, reach, likes, comments, shares, saves) item di Content Calendar client.',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'required'   => ['company_name_or_id', 'title_or_id'],
+                    'properties' => [
+                        'company_name_or_id' => ['type' => 'string'],
+                        'title_or_id'        => ['type' => 'string'],
+                        'status'             => ['type' => 'string'],
+                        'publish_date'       => ['type' => 'string'],
+                        'caption'            => ['type' => 'string'],
+                        'live_url'           => ['type' => 'string'],
+                        'views'              => ['type' => 'integer'],
+                        'reach'              => ['type' => 'integer'],
+                        'likes'              => ['type' => 'integer'],
+                        'comments'           => ['type' => 'integer'],
+                        'shares'             => ['type' => 'integer'],
+                        'saves'              => ['type' => 'integer'],
+                    ],
+                ],
+            ],
         ];
     }
 
@@ -464,6 +527,9 @@ class McpToolExecutor
             'add_service_note'       => $this->addServiceNote($args, $clientIp),
             'create_invoice_draft'   => $this->createInvoiceDraft($args, $clientIp),
             'trigger_pdf_report'     => $this->triggerPdfReport($args, $clientIp),
+            'get_content_calendar'   => $this->getContentCalendar($args),
+            'create_content_plan'    => $this->createContentPlan($args, $clientIp),
+            'update_content_item'    => $this->updateContentItem($args, $clientIp),
             default                  => ['ok' => false, 'status' => 'error', 'receipt' => "Tool '{$toolName}' tidak dikenali."],
         };
     }
@@ -1274,6 +1340,191 @@ class McpToolExecutor
         $receipt = "Catatan proyek ditambahkan: #{$cl->client_id} | {$cl->company_name}.";
         $this->audit('add_service_note', 'update', 'clients', (string) $cl->client_id, 'success', $old, ['notes' => $cl->notes], $receipt, $ip);
         return ['ok' => true, 'status' => 'updated', 'id' => $cl->client_id, 'receipt' => $receipt];
+    }
+
+    private function resolveSocialTracker(Client $cl): array
+    {
+        $svcs = json_decode((string) ($cl->services_data ?? '[]'), true) ?: [];
+        $svcId = null;
+        $svcType = 'Social Media';
+        foreach ($svcs as $idx => $s) {
+            $t = strtolower((string) ($s['type'] ?? ''));
+            if (str_contains($t, 'social') || str_contains($t, 'content') || str_contains($t, 'sosmed')) {
+                $svcId = (string) ($s['id'] ?? ('svc_' . $idx));
+                $svcType = (string) ($s['type'] ?? 'Social Media');
+                break;
+            }
+        }
+        if ($svcId === null) {
+            return ['found' => false];
+        }
+
+        $row = DB::table('client_service_trackers')
+            ->where('client_id', $cl->client_id)
+            ->where('service_id', $svcId)
+            ->first();
+
+        $data = $row && !empty($row->tracker_data)
+            ? (json_decode($row->tracker_data, true) ?: [])
+            : ['months' => [], 'contents' => [], 'target_quota' => 12];
+        $data['contents'] = is_array($data['contents'] ?? null) ? $data['contents'] : [];
+
+        return [
+            'found'        => true,
+            'service_id'   => $svcId,
+            'service_type' => $svcType,
+            'data'         => $data,
+        ];
+    }
+
+    private function getContentCalendar(array $args): array
+    {
+        $query = trim((string) ($args['company_name_or_id'] ?? ''));
+        $month = trim((string) ($args['month'] ?? ''));
+        $match = $this->fuzzyFindClient($query);
+        if ($match['status'] !== 'matched') {
+            return ['ok' => false, 'status' => $match['status'], 'receipt' => "Client '{$query}' tidak ditemukan atau ambigu."];
+        }
+        $cl = $match['client'];
+        $tr = $this->resolveSocialTracker($cl);
+        if (!$tr['found']) {
+            return ['ok' => false, 'status' => 'not_found', 'receipt' => "Client {$cl->company_name} belum memiliki layanan Social Media / Content Creator."];
+        }
+
+        $items = $tr['data']['contents'];
+        if ($month !== '') {
+            $items = array_values(array_filter($items, fn ($c) => str_starts_with((string) ($c['publish_date'] ?? ''), $month)));
+        }
+        $pub = count(array_filter($items, fn ($c) => ($c['status'] ?? '') === 'Published'));
+
+        return [
+            'ok'      => true,
+            'status'  => 'ok',
+            'receipt' => "Content Calendar #{$cl->client_id} {$cl->company_name}: " . count($items) . " konten ({$pub} Published).",
+            'data'    => ['target_quota' => (int) ($tr['data']['target_quota'] ?? 12), 'contents' => $items],
+        ];
+    }
+
+    private function createContentPlan(array $args, string $ip): array
+    {
+        $query = trim((string) ($args['company_name_or_id'] ?? ''));
+        $items = is_array($args['items'] ?? null) ? $args['items'] : [];
+        if (empty($items)) {
+            return ['ok' => false, 'status' => 'error', 'receipt' => 'Daftar items konten tidak boleh kosong.'];
+        }
+        $match = $this->fuzzyFindClient($query);
+        if ($match['status'] !== 'matched') {
+            return ['ok' => false, 'status' => $match['status'], 'receipt' => "Client '{$query}' tidak ditemukan atau ambigu."];
+        }
+        $cl = $match['client'];
+        $tr = $this->resolveSocialTracker($cl);
+        if (!$tr['found']) {
+            return ['ok' => false, 'status' => 'not_found', 'receipt' => "Client {$cl->company_name} belum memiliki layanan Social Media / Content Creator."];
+        }
+
+        $data = $tr['data'];
+        $added = 0;
+        foreach ($items as $raw) {
+            $title = trim((string) ($raw['title'] ?? ''));
+            if ($title === '') continue;
+            $data['contents'][] = [
+                'id'            => 'cnt_' . uniqid(),
+                'title'         => $title,
+                'publish_date'  => trim((string) ($raw['publish_date'] ?? date('Y-m-d'))),
+                'prod_date'     => trim((string) ($raw['prod_date'] ?? '')),
+                'platform'      => trim((string) ($raw['platform'] ?? 'IG Reels')) ?: 'IG Reels',
+                'pillar'        => trim((string) ($raw['pillar'] ?? 'Edukasi')) ?: 'Edukasi',
+                'status'        => trim((string) ($raw['status'] ?? 'Ide')) ?: 'Ide',
+                'pic'           => trim((string) ($raw['pic'] ?? '')),
+                'script'        => trim((string) ($raw['script'] ?? '')),
+                'caption'       => trim((string) ($raw['caption'] ?? '')),
+                'asset_url'     => '',
+                'cloud_file_id' => null,
+                'live_url'      => '',
+                'metrics'       => ['views' => 0, 'reach' => 0, 'likes' => 0, 'comments' => 0, 'shares' => 0, 'saves' => 0],
+            ];
+            $added++;
+        }
+
+        $quota = max(1, (int) ($data['target_quota'] ?? 12));
+        $pub = count(array_filter($data['contents'], fn ($c) => ($c['status'] ?? '') === 'Published'));
+        $pct = (int) min(100, round(($pub / $quota) * 100));
+
+        DB::table('client_service_trackers')->updateOrInsert(
+            ['client_id' => $cl->client_id, 'service_id' => $tr['service_id']],
+            [
+                'service_type' => mb_substr($tr['service_type'], 0, 80),
+                'progress_pct' => $pct,
+                'tracker_data' => json_encode($data, JSON_UNESCAPED_UNICODE),
+                'updated_by'   => 'MCP AI Planner',
+                'updated_at'   => now(),
+                'created_at'   => now(),
+            ]
+        );
+
+        $receipt = "Berhasil menambahkan {$added} konten ke Content Calendar #{$cl->client_id} {$cl->company_name}.";
+        $this->audit('create_content_plan', 'create', 'client_service_trackers', (string) $cl->client_id, 'success', null, ['added' => $added], $receipt, $ip);
+        return ['ok' => true, 'status' => 'created', 'added' => $added, 'receipt' => $receipt];
+    }
+
+    private function updateContentItem(array $args, string $ip): array
+    {
+        $query = trim((string) ($args['company_name_or_id'] ?? ''));
+        $key   = trim((string) ($args['title_or_id'] ?? ''));
+        $match = $this->fuzzyFindClient($query);
+        if ($match['status'] !== 'matched') {
+            return ['ok' => false, 'status' => $match['status'], 'receipt' => "Client '{$query}' tidak ditemukan atau ambigu."];
+        }
+        $cl = $match['client'];
+        $tr = $this->resolveSocialTracker($cl);
+        if (!$tr['found']) {
+            return ['ok' => false, 'status' => 'not_found', 'receipt' => "Client {$cl->company_name} belum memiliki layanan Social Media."];
+        }
+
+        $data = $tr['data'];
+        $foundIdx = null;
+        foreach ($data['contents'] as $i => $c) {
+            if (($c['id'] ?? '') === $key || stripos((string) ($c['title'] ?? ''), $key) !== false) {
+                $foundIdx = $i;
+                break;
+            }
+        }
+        if ($foundIdx === null) {
+            return ['ok' => false, 'status' => 'not_found', 'receipt' => "Konten '{$key}' tidak ditemukan di kalender {$cl->company_name}."];
+        }
+
+        foreach (['status', 'publish_date', 'caption', 'live_url'] as $fld) {
+            if (isset($args[$fld])) {
+                $data['contents'][$foundIdx][$fld] = trim((string) $args[$fld]);
+            }
+        }
+        $m = is_array($data['contents'][$foundIdx]['metrics'] ?? null) ? $data['contents'][$foundIdx]['metrics'] : [];
+        foreach (['views', 'reach', 'likes', 'comments', 'shares', 'saves'] as $mf) {
+            if (isset($args[$mf])) {
+                $m[$mf] = (int) $args[$mf];
+            }
+        }
+        $data['contents'][$foundIdx]['metrics'] = $m;
+
+        $quota = max(1, (int) ($data['target_quota'] ?? 12));
+        $pub = count(array_filter($data['contents'], fn ($c) => ($c['status'] ?? '') === 'Published'));
+        $pct = (int) min(100, round(($pub / $quota) * 100));
+
+        DB::table('client_service_trackers')->updateOrInsert(
+            ['client_id' => $cl->client_id, 'service_id' => $tr['service_id']],
+            [
+                'service_type' => mb_substr($tr['service_type'], 0, 80),
+                'progress_pct' => $pct,
+                'tracker_data' => json_encode($data, JSON_UNESCAPED_UNICODE),
+                'updated_by'   => 'MCP AI Planner',
+                'updated_at'   => now(),
+            ]
+        );
+
+        $tTitle = $data['contents'][$foundIdx]['title'] ?? $key;
+        $receipt = "Konten '{$tTitle}' ({$cl->company_name}) diperbarui => Status: {$data['contents'][$foundIdx]['status']}.";
+        $this->audit('update_content_item', 'update', 'client_service_trackers', (string) $cl->client_id, 'success', null, $data['contents'][$foundIdx], $receipt, $ip);
+        return ['ok' => true, 'status' => 'updated', 'receipt' => $receipt];
     }
 
     private function createInvoiceDraft(array $args, string $ip): array

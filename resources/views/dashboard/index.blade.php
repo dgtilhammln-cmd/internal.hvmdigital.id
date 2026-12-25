@@ -1364,6 +1364,140 @@
             background: rgba(184, 248, 59, 0.14);
         }
 
+        /* Swipeable Top Widget Carousel (Prayer + Meeting Terdekat) */
+        .pw-deck {
+            position: relative;
+            margin-bottom: 14px;
+        }
+
+        .pw-track {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            scroll-behavior: smooth;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .pw-track::-webkit-scrollbar {
+            display: none;
+        }
+
+        .pw-track>.pw-card {
+            flex: 0 0 100%;
+            width: 100%;
+            min-width: 100%;
+            margin-bottom: 0;
+            scroll-snap-align: start;
+            box-sizing: border-box;
+        }
+
+        .pw-dots {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 7px;
+        }
+
+        .pw-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 999px;
+            border: none;
+            padding: 0;
+            background: var(--card-border);
+            cursor: pointer;
+            transition: width 0.2s, background 0.2s;
+        }
+
+        .pw-dot.active {
+            width: 18px;
+            background: var(--lime-solid);
+        }
+
+        .pw-meet-body {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: var(--pill-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 8px 11px;
+            min-width: 0;
+        }
+
+        .pw-meet-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .pw-meet-title {
+            font-size: 0.8rem;
+            font-weight: 800;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .pw-meet-meta {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .pw-meet-acts {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+
+        .pw-act-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 9px;
+            border-radius: 999px;
+            border: 1px solid var(--card-border);
+            background: var(--card-bg);
+            color: var(--text);
+            font-size: 0.68rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            transition: 0.15s;
+        }
+
+        .pw-act-pill:hover {
+            border-color: var(--lime-solid);
+        }
+
+        .pw-act-pill.prim {
+            background: var(--lime-solid);
+            color: var(--lime-ink);
+            border-color: transparent;
+            font-weight: 800;
+        }
+
+        @media (max-width: 520px) {
+            .pw-meet-body {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 7px;
+            }
+
+            .pw-meet-acts {
+                justify-content: flex-end;
+            }
+        }
+
         .pw-p-name {
             font-size: 0.56rem;
             font-weight: 700;
@@ -1465,8 +1599,12 @@
                 width: 100%;
             }
         }
+
         /* DASHBOARD SKELETON SHIMMER (DESKTOP & MOBILE) */
-        .main-content { position: relative; }
+        .main-content {
+            position: relative;
+        }
+
         .dash-skeleton {
             position: absolute;
             inset: 0;
@@ -1480,40 +1618,107 @@
             transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1);
             overflow: hidden;
         }
+
         .dash-skeleton.fade-out {
             opacity: 0;
             pointer-events: none;
         }
+
         .sk-block {
-            background: linear-gradient(90deg, var(--pill-bg) 25%, rgba(255,255,255,0.08) 50%, var(--pill-bg) 75%);
+            background: linear-gradient(90deg, var(--pill-bg) 25%, rgba(255, 255, 255, 0.08) 50%, var(--pill-bg) 75%);
             background-size: 200% 100%;
             animation: skShimmer 1.35s infinite linear;
             border-radius: 16px;
         }
+
         html[data-theme="light"] .sk-block {
             background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
             background-size: 200% 100%;
         }
+
         @keyframes skShimmer {
-            0% { background-position: 200% 0; }
-            100% { background-position: -200% 0; }
+            0% {
+                background-position: 200% 0;
+            }
+
+            100% {
+                background-position: -200% 0;
+            }
         }
-        .sk-hero { height: 158px; border-radius: 22px; }
-        .sk-pw { height: 78px; border-radius: 18px; }
-        .sk-mob-teams { display: none; gap: 12px; }
-        .sk-mob-ava { width: 54px; height: 54px; border-radius: 50%; flex-shrink: 0; }
-        .sk-planner { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
-        .sk-planner-box { height: 320px; border-radius: 22px; }
-        .sk-bottom-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-        .sk-bot-box { height: 190px; border-radius: 20px; }
+
+        .sk-hero {
+            height: 158px;
+            border-radius: 22px;
+        }
+
+        .sk-pw {
+            height: 78px;
+            border-radius: 18px;
+        }
+
+        .sk-mob-teams {
+            display: none;
+            gap: 12px;
+        }
+
+        .sk-mob-ava {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .sk-planner {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 14px;
+        }
+
+        .sk-planner-box {
+            height: 320px;
+            border-radius: 22px;
+        }
+
+        .sk-bottom-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+        }
+
+        .sk-bot-box {
+            height: 190px;
+            border-radius: 20px;
+        }
+
         @media (max-width: 768px) {
-            .sk-hero { height: 186px; border-radius: 22px; }
-            .sk-mob-teams { display: flex; }
-            .sk-planner { grid-template-columns: 1fr; }
-            .sk-planner-box:last-child { display: none; }
-            .sk-planner-box { height: 280px; }
-            .sk-bottom-3 { grid-template-columns: 1fr; }
-            .sk-bot-box { height: 130px; }
+            .sk-hero {
+                height: 186px;
+                border-radius: 22px;
+            }
+
+            .sk-mob-teams {
+                display: flex;
+            }
+
+            .sk-planner {
+                grid-template-columns: 1fr;
+            }
+
+            .sk-planner-box:last-child {
+                display: none;
+            }
+
+            .sk-planner-box {
+                height: 280px;
+            }
+
+            .sk-bottom-3 {
+                grid-template-columns: 1fr;
+            }
+
+            .sk-bot-box {
+                height: 130px;
+            }
         }
     </style>
 @endpush
@@ -1560,7 +1765,7 @@
                 @endphp
                 <div style="min-width:0;">
                     <div class="hw-welcome" id="hwGreeting">Semangat {{ $greetWord }},</div>
-                    <div class="hw-name sensor-val">{{ $userName }}</div>
+                    <div class="hw-name">{{ $userName }}</div>
                 </div>
             </div>
             <div class="hw-icons">
@@ -1604,7 +1809,7 @@
         </div>
 
         @php
-            $dashCan = fn (string $k): bool => in_array($k, $hvmAllowedPages ?? [], true);
+            $dashCan = fn(string $k): bool => in_array($k, $hvmAllowedPages ?? [], true);
         @endphp
         <div class="hw-shortcuts">
             @if($dashCan('payment'))
@@ -1693,26 +1898,30 @@
         <div class="modal-box" style="max-width:480px;padding:18px;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
                 <div style="display:flex;align-items:center;gap:10px;">
-                    <div style="width:36px;height:36px;border-radius:12px;background:rgba(184,248,59,0.14);color:var(--lime-solid);display:flex;align-items:center;justify-content:center;font-size:0.95rem;">
+                    <div
+                        style="width:36px;height:36px;border-radius:12px;background:rgba(184,248,59,0.14);color:var(--lime-solid);display:flex;align-items:center;justify-content:center;font-size:0.95rem;">
                         <i class="fa-solid fa-bell"></i>
                     </div>
                     <div>
                         <h3 style="margin:0;font-size:1rem;font-weight:800;color:var(--text);">Notifikasi Terbaru</h3>
-                        <div style="font-size:0.7rem;color:var(--text-muted);">{{ count($notifications) }} aktivitas terkini</div>
+                        <div style="font-size:0.7rem;color:var(--text-muted);">{{ count($notifications) }} aktivitas terkini
+                        </div>
                     </div>
                 </div>
                 <button type="button" onclick="document.getElementById('notifModal').classList.remove('active')"
                     style="width:32px;height:32px;border-radius:50%;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text-muted);font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;">&times;</button>
             </div>
 
-            <div style="display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px;padding-bottom:2px;" id="notifFilterPills">
-                @foreach(['all'=>'Semua','in'=>'Pemasukan','out'=>'Pengeluaran','other'=>'Client & Tim'] as $fk => $fl)
+            <div style="display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px;padding-bottom:2px;"
+                id="notifFilterPills">
+                @foreach(['all' => 'Semua', 'in' => 'Pemasukan', 'out' => 'Pengeluaran', 'other' => 'Client & Tim'] as $fk => $fl)
                     <button type="button" onclick="filterNotifSheet('{{ $fk }}', this)"
-                        style="padding:5px 12px;border-radius:999px;border:1px solid var(--card-border);background:{{ $fk==='all' ? 'var(--lime-solid)' : 'var(--pill-bg)' }};color:{{ $fk==='all' ? 'var(--lime-ink)' : 'var(--text-muted)' }};font-size:0.71rem;font-weight:700;cursor:pointer;white-space:nowrap;transition:0.15s;">{{ $fl }}</button>
+                        style="padding:5px 12px;border-radius:999px;border:1px solid var(--card-border);background:{{ $fk === 'all' ? 'var(--lime-solid)' : 'var(--pill-bg)' }};color:{{ $fk === 'all' ? 'var(--lime-ink)' : 'var(--text-muted)' }};font-size:0.71rem;font-weight:700;cursor:pointer;white-space:nowrap;transition:0.15s;">{{ $fl }}</button>
                 @endforeach
             </div>
 
-            <div id="notifSheetList" style="display:flex;flex-direction:column;gap:8px;max-height:58dvh;overflow-y:auto;padding-right:2px;">
+            <div id="notifSheetList"
+                style="display:flex;flex-direction:column;gap:8px;max-height:58dvh;overflow-y:auto;padding-right:2px;">
                 @forelse($notifications as $nf)
                     @php
                         $nType = strtolower((string) ($nf->type ?? 'info'));
@@ -1724,29 +1933,37 @@
                         $nCat = $isIn ? 'in' : ($isOut ? 'out' : 'other');
                         $nIco = $isIn ? 'fa-arrow-trend-up' : ($isOut ? 'fa-arrow-trend-down' : ($isClient ? 'fa-user-plus' : 'fa-bell'));
                         $nCol = $isIn ? '#22c55e' : ($isOut ? '#f87171' : ($isClient ? 'var(--lime-solid)' : '#38bdf8'));
-                        $nBg  = $isIn ? 'rgba(34,197,94,0.14)' : ($isOut ? 'rgba(248,113,113,0.14)' : ($isClient ? 'rgba(184,248,59,0.14)' : 'rgba(56,189,248,0.14)'));
+                        $nBg = $isIn ? 'rgba(34,197,94,0.14)' : ($isOut ? 'rgba(248,113,113,0.14)' : ($isClient ? 'rgba(184,248,59,0.14)' : 'rgba(56,189,248,0.14)'));
                         $nHref = ($isIn || $isOut) ? ($dashCan('payment') ? route('payment.index') : '#') : ($isClient && $dashCan('clients') ? route('clients.index') : '#');
                         $nTime = !empty($nf->created_at) ? \Carbon\Carbon::parse($nf->created_at)->diffForHumans() : 'Baru saja';
                     @endphp
-                    <a href="{{ $nHref }}" @if($nHref === '#') onclick="event.preventDefault()" @endif class="notif-sheet-item" data-cat="{{ $nCat }}"
-                       style="display:flex;align-items:flex-start;gap:11px;padding:11px 12px;border-radius:16px;background:var(--pill-bg);border:1px solid var(--card-border);text-decoration:none;transition:transform 0.15s,border-color 0.15s;">
-                        <div style="width:36px;height:36px;border-radius:11px;background:{{ $nBg }};color:{{ $nCol }};display:flex;align-items:center;justify-content:center;font-size:0.86rem;flex-shrink:0;margin-top:1px;">
+                    <a href="{{ $nHref }}" @if($nHref === '#') onclick="event.preventDefault()" @endif class="notif-sheet-item"
+                        data-cat="{{ $nCat }}"
+                        style="display:flex;align-items:flex-start;gap:11px;padding:11px 12px;border-radius:16px;background:var(--pill-bg);border:1px solid var(--card-border);text-decoration:none;transition:transform 0.15s,border-color 0.15s;">
+                        <div
+                            style="width:36px;height:36px;border-radius:11px;background:{{ $nBg }};color:{{ $nCol }};display:flex;align-items:center;justify-content:center;font-size:0.86rem;flex-shrink:0;margin-top:1px;">
                             <i class="fa-solid {{ $nIco }}"></i>
                         </div>
                         <div style="flex:1;min-width:0;">
                             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                                <strong style="font-size:0.8rem;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $nTitle }}</strong>
-                                <span style="font-size:0.65rem;color:var(--text-muted);white-space:nowrap;flex-shrink:0;">{{ $nTime }}</span>
+                                <strong
+                                    style="font-size:0.8rem;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $nTitle }}</strong>
+                                <span
+                                    style="font-size:0.65rem;color:var(--text-muted);white-space:nowrap;flex-shrink:0;">{{ $nTime }}</span>
                             </div>
-                            <div style="font-size:0.75rem;color:var(--text-muted);margin-top:3px;line-height:1.4;word-break:break-word;">{{ $nMsg }}</div>
+                            <div
+                                style="font-size:0.75rem;color:var(--text-muted);margin-top:3px;line-height:1.4;word-break:break-word;">
+                                {{ $nMsg }}</div>
                         </div>
                         @if($nHref !== '#')
-                            <i class="fa-solid fa-chevron-right" style="font-size:0.68rem;color:var(--text-muted);margin-top:10px;flex-shrink:0;"></i>
+                            <i class="fa-solid fa-chevron-right"
+                                style="font-size:0.68rem;color:var(--text-muted);margin-top:10px;flex-shrink:0;"></i>
                         @endif
                     </a>
                 @empty
                     <div style="text-align:center;color:var(--text-muted);padding:32px 16px;font-size:0.82rem;">
-                        <i class="fa-regular fa-bell-slash" style="font-size:1.6rem;margin-bottom:8px;display:block;opacity:0.5;"></i>
+                        <i class="fa-regular fa-bell-slash"
+                            style="font-size:1.6rem;margin-bottom:8px;display:block;opacity:0.5;"></i>
                         Belum ada notifikasi baru.
                     </div>
                 @endforelse
@@ -1754,360 +1971,427 @@
         </div>
     </div>
     <script>
-    function filterNotifSheet(cat, btn) {
-        document.querySelectorAll('#notifFilterPills button').forEach(b => {
-            b.style.background = 'var(--pill-bg)';
-            b.style.color = 'var(--text-muted)';
-        });
-        if (btn) {
-            btn.style.background = 'var(--lime-solid)';
-            btn.style.color = 'var(--lime-ink)';
+        function filterNotifSheet(cat, btn) {
+            document.querySelectorAll('#notifFilterPills button').forEach(b => {
+                b.style.background = 'var(--pill-bg)';
+                b.style.color = 'var(--text-muted)';
+            });
+            if (btn) {
+                btn.style.background = 'var(--lime-solid)';
+                btn.style.color = 'var(--lime-ink)';
+            }
+            document.querySelectorAll('#notifSheetList .notif-sheet-item').forEach(el => {
+                el.style.display = (cat === 'all' || el.dataset.cat === cat) ? 'flex' : 'none';
+            });
         }
-        document.querySelectorAll('#notifSheetList .notif-sheet-item').forEach(el => {
-            el.style.display = (cat === 'all' || el.dataset.cat === cat) ? 'flex' : 'none';
-        });
-    }
-    </script>
+        </script>
 
-    @if(session('popup'))
-        <div class="toast-msg" id="toastMsg"><i class="fa-solid fa-circle-check" style="color:#b8f83b"></i>
-            {{ session('popup') }}
-        </div>
-    @endif
-
-    <!-- COMPACT GPS WEATHER & PRAYER CARD -->
-    <div class="pw-card" id="prayerWeatherCard">
-        <div class="pw-top">
-            <div class="pw-loc">
-                <i class="fa-solid fa-location-dot" style="color:var(--lime-solid);font-size:0.75rem;"></i>
-                <span id="pwCity">Mendeteksi lokasi...</span>
-                <span id="pwNextBadge" style="font-size:0.65rem;color:var(--text-muted);font-weight:600;"></span>
+        @if(session('popup'))
+            <div class="toast-msg" id="toastMsg"><i class="fa-solid fa-circle-check" style="color:#b8f83b"></i>
+                {{ session('popup') }}
             </div>
-            <div class="pw-right">
-                <span class="pw-weather" id="pwWeather"><i class="fa-solid fa-cloud-sun"></i> --°C</span>
-                <button type="button" class="pw-close" onclick="dismissPrayerCard()" aria-label="Tutup">&times;</button>
-            </div>
-        </div>
-        <div class="pw-prayers" id="pwPrayersRow">
-            @foreach(['Subuh', 'Dzuhur', 'Ashar', 'Maghrib', 'Isya'] as $pName)
-                <div class="pw-p-item" data-prayer="{{ $pName }}">
-                    <div class="pw-p-name">{{ $pName }}</div>
-                    <div class="pw-p-time">--:--</div>
-                </div>
-            @endforeach
-        </div>
-    </div>
+        @endif
 
-    <!-- MOBILE ONLY: TEAMS QUICK STRIP -->
-    <div class="mob-teams-sec">
-        <div class="mob-teams-title">Teams</div>
-        <div class="mob-teams-row">
-            <a href="{{ route('teams.index') }}" class="mob-team-item">
-                <div class="mob-team-ava add"><i class="fa-solid fa-plus"></i></div>
-                <span class="mob-team-name">Add new</span>
-            </a>
-            @foreach($teamsList as $tm)
-                @php $firstName = explode(' ', trim((string) $tm->name))[0]; @endphp
-                <button type="button" class="mob-team-item"
-                    style="background:none;border:none;padding:0;cursor:pointer;font-family:inherit;"
-                    onclick='openTeamIdCard(@json($tm))'>
-                    <div class="mob-team-ava">
-                        @if(!empty($tm->photo))
-                            <img src="{{ asset('uploads/teams/' . $tm->photo) }}" alt="{{ $firstName }}"
-                                onerror="this.style.display='none';this.parentElement.textContent='{{ strtoupper(substr($firstName, 0, 2)) }}'">
-                        @else
-                            {{ strtoupper(substr($firstName, 0, 2)) }}
-                        @endif
+        <!-- SWIPEABLE COMPACT WIDGET DECK: PRAYER + MEETING TERDEKAT -->
+        <div class="pw-deck">
+            <div class="pw-track" id="pwTrack" onscroll="onPwTrackScroll()">
+                <!-- SLIDE 1: GPS WEATHER & PRAYER CARD -->
+                <div class="pw-card" id="prayerWeatherCard">
+                    <div class="pw-top">
+                        <div class="pw-loc">
+                            <i class="fa-solid fa-location-dot" style="color:var(--lime-solid);font-size:0.75rem;"></i>
+                            <span id="pwCity">Mendeteksi lokasi...</span>
+                            <span id="pwNextBadge" style="font-size:0.65rem;color:var(--text-muted);font-weight:600;"></span>
+                        </div>
+                        <div class="pw-right">
+                            <span class="pw-weather" id="pwWeather"><i class="fa-solid fa-cloud-sun"></i> --°C</span>
+                            <button type="button" class="pw-close" onclick="dismissPrayerCard()" aria-label="Tutup">&times;</button>
+                        </div>
                     </div>
-                    <span class="mob-team-name sensor-val">{{ $firstName }}</span>
-                </button>
-            @endforeach
-        </div>
-    </div>
-
-    <!-- MODAL POPUP ID CARD TEAM -->
-    <div class="modal-overlay" id="teamIdCardModal" onclick="if(event.target===this) this.classList.remove('active')">
-        <div class="modal-box" style="max-width:400px;text-align:center;">
-            <div class="m-head">
-                <h3 id="ticTitle">ID Card</h3>
-                <button type="button" onclick="document.getElementById('teamIdCardModal').classList.remove('active')"
-                    style="background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer;">&times;</button>
-            </div>
-            <div id="ticBody" style="padding:6px 0;"></div>
-        </div>
-    </div>
-
-    <!-- PLANNER DECK: KALENDER + PETA KUNJUNGAN + DOKUMENTASI MEETING -->
-    <div class="planner-deck">
-        <div class="planner-top">
-            <div class="p-tabs">
-                <button type="button" class="p-tab active" id="tabBtnCalendar" onclick="switchPlannerTab('calendar')"><i
-                        class="fa-solid fa-calendar-days"></i> Kalender</button>
-                <button type="button" class="p-tab" id="tabBtnMap" onclick="switchPlannerTab('map')"><i
-                        class="fa-solid fa-map-location-dot"></i> <span class="tab-full">Kunjungan</span><span
-                        class="tab-short">Peta</span></button>
-                <button type="button" class="p-tab" id="tabBtnGallery" onclick="switchPlannerTab('gallery')"><i
-                        class="fa-solid fa-images"></i> <span class="tab-full">Meeting</span><span
-                        class="tab-short">Galeri</span></button>
-            </div>
-            <div class="p-controls">
-                <div class="split-bar">
-                    <button type="button" class="split-btn active" id="btnSplit1" onclick="setSplitLayout(1)">Full</button>
-                    <button type="button" class="split-btn" id="btnSplit2" onclick="setSplitLayout(2)">Split 2</button>
-                    <button type="button" class="split-btn" id="btnSplit3" onclick="setSplitLayout(3)">Split 3</button>
-                </div>
-                <button type="button" class="btn-add-meet" onclick="openEventModal()"><i class="fa-solid fa-plus"></i> <span
-                        class="tab-full">Buat Meeting</span><span class="tab-short">Meet</span></button>
-            </div>
-        </div>
-
-        <div class="panels-grid" id="panelsGrid">
-            <!-- PANEL 1: KALENDER -->
-            <div class="p-panel" id="panelCalendar">
-                <div class="p-subbar">
-                    <label style="position:relative;">
-                        <span class="cal-title" id="calTitle">{{ strtoupper($monthLabel) }} {{ $selectedYear }} <i
-                                class="fa-solid fa-chevron-down" style="font-size:0.7rem;"></i></span>
-                        <input type="month" id="monthPicker" value="{{ $selectedYear }}-{{ $selectedMonth }}"
-                            onchange="jumpToMonth(this.value)" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
-                    </label>
-                    <div class="cal-nav">
-                        <button type="button" class="cal-btn" onclick="goToday()">TODAY</button>
-                        <button type="button" class="cal-btn" onclick="navCal(-1)"><i
-                                class="fa-solid fa-chevron-left"></i></button>
-                        <button type="button" class="cal-btn" onclick="navCal(1)"><i
-                                class="fa-solid fa-chevron-right"></i></button>
-                        <button type="button" class="cal-btn active" id="modeMonth"
-                            onclick="setCalMode('month', this)">Month</button>
-                        <button type="button" class="cal-btn" id="modeWeek" onclick="setCalMode('week', this)">Week</button>
-                        <button type="button" class="cal-btn" id="modeDay" onclick="setCalMode('day', this)">Day</button>
+                    <div class="pw-prayers" id="pwPrayersRow">
+                        @foreach(['Subuh', 'Dzuhur', 'Ashar', 'Maghrib', 'Isya'] as $pName)
+                            <div class="pw-p-item" data-prayer="{{ $pName }}">
+                                <div class="pw-p-name">{{ $pName }}</div>
+                                <div class="pw-p-time">--:--</div>
+                            </div>
+                        @endforeach
                     </div>
                 </div>
-                <div class="cal-legend">
-                    <span><span class="leg-dot" style="background:#a1ff5a;"></span>Meeting</span>
-                    <span><span class="leg-dot" style="background:#ff5a5a;"></span>Libur Hari Besar</span>
-                    <span><span class="leg-dot" style="background:#ffb900;"></span>Expired</span>
+
+                <!-- SLIDE 2: MEETING TERDEKAT -->
+                <div class="pw-card" id="nearestMeetingCard">
+                    <div class="pw-top">
+                        <div class="pw-loc">
+                            <i class="fa-solid fa-calendar-check" style="color:var(--lime-solid);font-size:0.75rem;"></i>
+                            <span>Meeting Terdekat</span>
+                            <span id="pwMeetCountdown" style="font-size:0.65rem;color:var(--lime-solid);font-weight:700;"></span>
+                        </div>
+                        <div class="pw-right">
+                            <button type="button" class="pw-act-pill" onclick="scrollPwSlide(0)" title="Kembali ke Jadwal Sholat"><i class="fa-solid fa-chevron-left"></i></button>
+                        </div>
+                    </div>
+                    <div class="pw-meet-body" id="pwMeetBody">
+                        <div class="pw-meet-info">
+                            <div class="pw-meet-title">Memuat jadwal meeting...</div>
+                        </div>
+                    </div>
                 </div>
-                <div id="calendarViewport"></div>
+            </div>
+            <div class="pw-dots">
+                <button type="button" class="pw-dot active" onclick="scrollPwSlide(0)" aria-label="Jadwal Sholat"></button>
+                <button type="button" class="pw-dot" onclick="scrollPwSlide(1)" aria-label="Meeting Terdekat"></button>
+            </div>
+        </div>
+
+        <!-- MOBILE ONLY: TEAMS QUICK STRIP -->
+        <div class="mob-teams-sec">
+            <div class="mob-teams-title">Teams</div>
+            <div class="mob-teams-row">
+                <a href="{{ route('teams.index') }}" class="mob-team-item">
+                    <div class="mob-team-ava add"><i class="fa-solid fa-plus"></i></div>
+                    <span class="mob-team-name">Add new</span>
+                </a>
+                @foreach($teamsList as $tm)
+                    @php $firstName = explode(' ', trim((string) $tm->name))[0]; @endphp
+                    <button type="button" class="mob-team-item"
+                        style="background:none;border:none;padding:0;cursor:pointer;font-family:inherit;"
+                        onclick='openTeamIdCard(@json($tm))'>
+                        <div class="mob-team-ava">
+                            @if(!empty($tm->photo))
+                                <img src="{{ asset('uploads/teams/' . $tm->photo) }}" alt="{{ $firstName }}"
+                                    onerror="this.style.display='none';this.parentElement.textContent='{{ strtoupper(substr($firstName, 0, 2)) }}'">
+                            @else
+                                {{ strtoupper(substr($firstName, 0, 2)) }}
+                            @endif
+                        </div>
+                        <span class="mob-team-name sensor-val">{{ $firstName }}</span>
+                    </button>
+                @endforeach
+            </div>
+        </div>
+
+        <!-- MODAL POPUP ID CARD TEAM -->
+        <div class="modal-overlay" id="teamIdCardModal" onclick="if(event.target===this) this.classList.remove('active')">
+            <div class="modal-box" style="max-width:400px;text-align:center;">
+                <div class="m-head">
+                    <h3 id="ticTitle">ID Card</h3>
+                    <button type="button" onclick="document.getElementById('teamIdCardModal').classList.remove('active')"
+                        style="background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer;">&times;</button>
+                </div>
+                <div id="ticBody" style="padding:6px 0;"></div>
+            </div>
+        </div>
+
+        <!-- PLANNER DECK: KALENDER + PETA KUNJUNGAN + DOKUMENTASI MEETING -->
+        <div class="planner-deck">
+            <div class="planner-top">
+                <div class="p-tabs">
+                    <button type="button" class="p-tab active" id="tabBtnCalendar" onclick="switchPlannerTab('calendar')"><i
+                            class="fa-solid fa-calendar-days"></i> Kalender</button>
+                    <button type="button" class="p-tab" id="tabBtnMap" onclick="switchPlannerTab('map')"><i
+                            class="fa-solid fa-map-location-dot"></i> <span class="tab-full">Kunjungan</span><span
+                            class="tab-short">Peta</span></button>
+                    <button type="button" class="p-tab" id="tabBtnGallery" onclick="switchPlannerTab('gallery')"><i
+                            class="fa-solid fa-images"></i> <span class="tab-full">Meeting</span><span
+                            class="tab-short">Galeri</span></button>
+                </div>
+                <div class="p-controls">
+                    <div class="split-bar">
+                        <button type="button" class="split-btn active" id="btnSplit1" onclick="setSplitLayout(1)">Full</button>
+                        <button type="button" class="split-btn" id="btnSplit2" onclick="setSplitLayout(2)">Split 2</button>
+                        <button type="button" class="split-btn" id="btnSplit3" onclick="setSplitLayout(3)">Split 3</button>
+                    </div>
+                    <button type="button" class="btn-add-meet" onclick="openEventModal()"><i class="fa-solid fa-plus"></i> <span
+                            class="tab-full">Buat Meeting</span><span class="tab-short">Meet</span></button>
+                </div>
             </div>
 
-            <!-- PANEL 2: PETA KUNJUNGAN -->
-            <div class="p-panel" id="panelMap" style="display:none;">
-                <div class="p-subbar">
-                    <strong style="font-size:0.86rem;color:var(--text);"><i class="fa-solid fa-map-location-dot"
-                            style="margin-right:6px;"></i>Kunjungan (<span id="mapPeriodLabel">{{ $monthLabel }}
-                            {{ $selectedYear }}</span>)</strong>
-                    <div style="display:flex;gap:6px;">
-                        <button type="button" class="cal-btn" id="btnMapTheme" onclick="toggleMapTheme()"><i
-                                class="fa-solid fa-moon"></i> Dark Map</button>
-                        <button type="button" class="cal-btn active" onclick="loadMapMeetings()"><i
+            <div class="panels-grid" id="panelsGrid">
+                <!-- PANEL 1: KALENDER -->
+                <div class="p-panel" id="panelCalendar">
+                    <div class="p-subbar">
+                        <label style="position:relative;">
+                            <span class="cal-title" id="calTitle">{{ strtoupper($monthLabel) }} {{ $selectedYear }} <i
+                                    class="fa-solid fa-chevron-down" style="font-size:0.7rem;"></i></span>
+                            <input type="month" id="monthPicker" value="{{ $selectedYear }}-{{ $selectedMonth }}"
+                                onchange="jumpToMonth(this.value)" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
+                        </label>
+                        <div class="cal-nav">
+                            <button type="button" class="cal-btn" onclick="goToday()">TODAY</button>
+                            <button type="button" class="cal-btn" onclick="navCal(-1)"><i
+                                    class="fa-solid fa-chevron-left"></i></button>
+                            <button type="button" class="cal-btn" onclick="navCal(1)"><i
+                                    class="fa-solid fa-chevron-right"></i></button>
+                            <button type="button" class="cal-btn active" id="modeMonth"
+                                onclick="setCalMode('month', this)">Month</button>
+                            <button type="button" class="cal-btn" id="modeWeek" onclick="setCalMode('week', this)">Week</button>
+                            <button type="button" class="cal-btn" id="modeDay" onclick="setCalMode('day', this)">Day</button>
+                        </div>
+                    </div>
+                    <div class="cal-legend">
+                        <span><span class="leg-dot" style="background:#a1ff5a;"></span>Meeting</span>
+                        <span><span class="leg-dot" style="background:#ff5a5a;"></span>Libur Hari Besar</span>
+                        <span><span class="leg-dot" style="background:#ffb900;"></span>Expired</span>
+                    </div>
+                    <div id="calendarViewport"></div>
+                </div>
+
+                <!-- PANEL 2: PETA KUNJUNGAN -->
+                <div class="p-panel" id="panelMap" style="display:none;">
+                    <div class="p-subbar">
+                        <strong style="font-size:0.86rem;color:var(--text);"><i class="fa-solid fa-map-location-dot"
+                                style="margin-right:6px;"></i>Kunjungan (<span id="mapPeriodLabel">{{ $monthLabel }}
+                                {{ $selectedYear }}</span>)</strong>
+                        <div style="display:flex;gap:6px;">
+                            <button type="button" class="cal-btn" id="btnMapTheme" onclick="toggleMapTheme()"><i
+                                    class="fa-solid fa-moon"></i> Dark Map</button>
+                            <button type="button" class="cal-btn active" onclick="loadMapMeetings()"><i
+                                    class="fa-solid fa-rotate"></i> Refresh</button>
+                        </div>
+                    </div>
+                    <div id="meetingMap" class="map-box"></div>
+                </div>
+
+                <!-- PANEL 3: DOKUMENTASI MEETING -->
+                <div class="p-panel" id="panelGallery" style="display:none;">
+                    <div class="p-subbar">
+                        <strong style="font-size:0.86rem;color:var(--text);"><i class="fa-solid fa-images"
+                                style="margin-right:6px;"></i>Meeting (<span id="galleryPeriodLabel">{{ $monthLabel }}
+                                {{ $selectedYear }}</span>)</strong>
+                        <button type="button" class="cal-btn active" onclick="loadGalleryVisits()"><i
                                 class="fa-solid fa-rotate"></i> Refresh</button>
                     </div>
+                    <div id="galleryGrid" class="gal-grid"></div>
                 </div>
-                <div id="meetingMap" class="map-box"></div>
-            </div>
-
-            <!-- PANEL 3: DOKUMENTASI MEETING -->
-            <div class="p-panel" id="panelGallery" style="display:none;">
-                <div class="p-subbar">
-                    <strong style="font-size:0.86rem;color:var(--text);"><i class="fa-solid fa-images"
-                            style="margin-right:6px;"></i>Meeting (<span id="galleryPeriodLabel">{{ $monthLabel }}
-                            {{ $selectedYear }}</span>)</strong>
-                    <button type="button" class="cal-btn active" onclick="loadGalleryVisits()"><i
-                            class="fa-solid fa-rotate"></i> Refresh</button>
-                </div>
-                <div id="galleryGrid" class="gal-grid"></div>
             </div>
         </div>
-    </div>
 
-    <!-- BOTTOM PANELS -->
-    <div class="dash-bottom-grid">
-        <!-- 1. Meeting Terdekat -->
-        <div class="panel-box">
-            <div class="panel-head">
-                <div class="panel-title"><i class="fa-solid fa-calendar-day"></i> Meeting Terdekat</div>
-                <span class="pr-pill">14 Hari</span>
-            </div>
-            @forelse($upcomingMeetings as $mt)
-                <div class="panel-row">
-                    <div class="pr-main">
-                        <div class="pr-title">{{ $mt->title ?: ($mt->target_name ?? 'Meeting') }}</div>
-                        <div class="pr-sub">{{ date('d M Y', strtotime($mt->event_date)) }} &bull;
-                            {{ substr((string) ($mt->time_start ?? '00:00'), 0, 5) }} &bull; {{ $mt->meeting_mode ?? 'Online' }}
+        <!-- BOTTOM PANELS -->
+        <div class="dash-bottom-grid">
+            <!-- 1. Meeting Terdekat -->
+            <div class="panel-box">
+                <div class="panel-head">
+                    <div class="panel-title"><i class="fa-solid fa-calendar-day"></i> Meeting Terdekat</div>
+                    <span class="pr-pill">14 Hari</span>
+                </div>
+                @forelse($upcomingMeetings as $mt)
+                    <div class="panel-row">
+                        <div class="pr-main">
+                            <div class="pr-title">{{ $mt->title ?: ($mt->target_name ?? 'Meeting') }}</div>
+                            <div class="pr-sub">{{ date('d M Y', strtotime($mt->event_date)) }} &bull;
+                                {{ substr((string) ($mt->time_start ?? '00:00'), 0, 5) }} &bull; {{ $mt->meeting_mode ?? 'Online' }}
+                            </div>
                         </div>
                     </div>
-                </div>
-            @empty
-                <div style="font-size:0.8rem;color:var(--text-muted);padding:16px 6px;text-align:center;">Tidak ada meeting
-                    dalam 14 hari ke depan.</div>
-            @endforelse
-        </div>
-
-        <!-- 2. Layanan Aktif -->
-        <div class="panel-box">
-            <div class="panel-head">
-                <div class="panel-title"><i class="fa-solid fa-layer-group"></i> Layanan Klien Aktif</div>
-                @if($dashCan('clients'))
-                    <a href="{{ route('clients.index') }}" class="pr-pill" style="text-decoration:none;">Clients</a>
-                @endif
+                @empty
+                    <div style="font-size:0.8rem;color:var(--text-muted);padding:16px 6px;text-align:center;">Tidak ada meeting
+                        dalam 14 hari ke depan.</div>
+                @endforelse
             </div>
-            @foreach($services as $svc)
-                <div class="panel-row">
-                    <div class="pr-main">
-                        <div class="pr-title"><i class="fa-solid {{ $svc['icon'] }}"
-                                style="margin-right:6px;color:var(--neon-main);"></i>{{ $svc['label'] }}</div>
+
+            <!-- 2. Layanan Aktif -->
+            <div class="panel-box">
+                <div class="panel-head">
+                    <div class="panel-title"><i class="fa-solid fa-layer-group"></i> Layanan Klien Aktif</div>
+                    @if($dashCan('clients'))
+                        <a href="{{ route('clients.index') }}" class="pr-pill" style="text-decoration:none;">Clients</a>
+                    @endif
+                </div>
+                @foreach($services as $svc)
+                    <div class="panel-row">
+                        <div class="pr-main">
+                            <div class="pr-title"><i class="fa-solid {{ $svc['icon'] }}"
+                                    style="margin-right:6px;color:var(--neon-main);"></i>{{ $svc['label'] }}</div>
+                        </div>
+                        <span class="pr-pill">{{ $svc['count'] }} Klien</span>
                     </div>
-                    <span class="pr-pill">{{ $svc['count'] }} Klien</span>
-                </div>
-            @endforeach
-        </div>
-
-        <!-- 3. Pemasukan Terbaru -->
-        <div class="panel-box">
-            <div class="panel-head">
-                <div class="panel-title"><i class="fa-solid fa-wallet"></i> Pemasukan Terbaru</div>
-                @if($dashCan('payment'))
-                    <a href="{{ route('payment.index') }}" class="pr-pill" style="text-decoration:none;">Semua</a>
-                @endif
+                @endforeach
             </div>
-            @forelse($recentPayments as $rp)
-                <div class="panel-row">
-                    <div class="pr-main">
-                        <div class="pr-title">{{ $rp->company_name ?: '-' }}</div>
-                        <div class="pr-sub">{{ $rp->payment_date ? date('d M Y', strtotime($rp->payment_date)) : '-' }} &bull;
-                            {{ $rp->payment_type ?: 'Payment' }}
+
+            <!-- 3. Pemasukan Terbaru -->
+            <div class="panel-box">
+                <div class="panel-head">
+                    <div class="panel-title"><i class="fa-solid fa-wallet"></i> Pemasukan Terbaru</div>
+                    @if($dashCan('payment'))
+                        <a href="{{ route('payment.index') }}" class="pr-pill" style="text-decoration:none;">Semua</a>
+                    @endif
+                </div>
+                @forelse($recentPayments as $rp)
+                    <div class="panel-row">
+                        <div class="pr-main">
+                            <div class="pr-title">{{ $rp->company_name ?: '-' }}</div>
+                            <div class="pr-sub">{{ $rp->payment_date ? date('d M Y', strtotime($rp->payment_date)) : '-' }} &bull;
+                                {{ $rp->payment_type ?: 'Payment' }}
+                            </div>
+                        </div>
+                        <span
+                            class="pr-pill sensor-val">{{ $isSuper ? '+ Rp ' . number_format((float) $rp->amount, 0, ',', '.') : '•••••' }}</span>
+                    </div>
+                @empty
+                    <div style="font-size:0.8rem;color:var(--text-muted);padding:16px 6px;text-align:center;">Belum ada transaksi.
+                    </div>
+                @endforelse
+            </div>
+        </div>
+        <!-- MODAL BUAT MEETING -->
+        <div class="modal-overlay" id="eventModal" onclick="if(event.target===this) this.classList.remove('active')">
+            <div class="modal-box">
+                <div class="m-head">
+                    <h3><i class="fa-solid fa-calendar-plus" style="color:var(--lime-solid);margin-right:8px;"></i>Buat Meeting
+                    </h3>
+                    <button type="button" onclick="document.getElementById('eventModal').classList.remove('active')"
+                        style="background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer;">&times;</button>
+                </div>
+                <form method="POST" action="{{ route('dashboard.events.store') }}" enctype="multipart/form-data">
+                    @csrf
+                    <div class="f-grp">
+                        <label>Jenis Meeting</label>
+                        <div class="chip-row">
+                            @foreach(['Prospek', 'Maintenance', 'After Sales', 'Internal', 'Presentasi'] as $idx => $mt)
+                                <label style="cursor:pointer;">
+                                    <input type="radio" name="meeting_type" value="{{ $mt }}" {{ $idx === 0 ? 'checked' : '' }}
+                                        style="display:none;"
+                                        onchange="this.closest('.chip-row').querySelectorAll('.chip-opt').forEach(c=>c.classList.remove('active'));this.nextElementSibling.classList.add('active')">
+                                    <span class="chip-opt {{ $idx === 0 ? 'active' : '' }}">{{ $mt }}</span>
+                                </label>
+                            @endforeach
                         </div>
                     </div>
-                    <span
-                        class="pr-pill sensor-val">{{ $isSuper ? '+ Rp ' . number_format((float) $rp->amount, 0, ',', '.') : '•••••' }}</span>
-                </div>
-            @empty
-                <div style="font-size:0.8rem;color:var(--text-muted);padding:16px 6px;text-align:center;">Belum ada transaksi.
-                </div>
-            @endforelse
-        </div>
-    </div>
-    <!-- MODAL BUAT MEETING -->
-    <div class="modal-overlay" id="eventModal" onclick="if(event.target===this) this.classList.remove('active')">
-        <div class="modal-box">
-            <div class="m-head">
-                <h3><i class="fa-solid fa-calendar-plus" style="color:var(--lime-solid);margin-right:8px;"></i>Buat Meeting
-                </h3>
-                <button type="button" onclick="document.getElementById('eventModal').classList.remove('active')"
-                    style="background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer;">&times;</button>
-            </div>
-            <form method="POST" action="{{ route('dashboard.events.store') }}" enctype="multipart/form-data">
-                @csrf
-                <div class="f-grp">
-                    <label>Jenis Meeting</label>
-                    <div class="chip-row">
-                        @foreach(['Prospek', 'Maintenance', 'After Sales', 'Internal', 'Presentasi'] as $idx => $mt)
+                    <div class="f-grp">
+                        <label>Mode Meeting</label>
+                        <div class="chip-row">
                             <label style="cursor:pointer;">
-                                <input type="radio" name="meeting_type" value="{{ $mt }}" {{ $idx === 0 ? 'checked' : '' }}
-                                    style="display:none;"
+                                <input type="radio" name="meeting_mode" value="Online" checked style="display:none;"
                                     onchange="this.closest('.chip-row').querySelectorAll('.chip-opt').forEach(c=>c.classList.remove('active'));this.nextElementSibling.classList.add('active')">
-                                <span class="chip-opt {{ $idx === 0 ? 'active' : '' }}">{{ $mt }}</span>
+                                <span class="chip-opt active"><i class="fa-solid fa-video"></i> Online</span>
                             </label>
-                        @endforeach
-                    </div>
-                </div>
-                <div class="f-grp">
-                    <label>Mode Meeting</label>
-                    <div class="chip-row">
-                        <label style="cursor:pointer;">
-                            <input type="radio" name="meeting_mode" value="Online" checked style="display:none;"
-                                onchange="this.closest('.chip-row').querySelectorAll('.chip-opt').forEach(c=>c.classList.remove('active'));this.nextElementSibling.classList.add('active')">
-                            <span class="chip-opt active"><i class="fa-solid fa-video"></i> Online</span>
-                        </label>
-                        <label style="cursor:pointer;">
-                            <input type="radio" name="meeting_mode" value="Offline" style="display:none;"
-                                onchange="this.closest('.chip-row').querySelectorAll('.chip-opt').forEach(c=>c.classList.remove('active'));this.nextElementSibling.classList.add('active')">
-                            <span class="chip-opt"><i class="fa-solid fa-location-dot"></i> Offline</span>
-                        </label>
-                    </div>
-                </div>
-                <div class="f-grp">
-                    <label>Perusahaan</label>
-                    <div class="chip-row" style="margin-bottom:6px;">
-                        <button type="button" class="chip-opt active" id="mTargetClient"
-                            onclick="switchMeetTarget('Client')">Clients</button>
-                        <button type="button" class="chip-opt" id="mTargetProspect"
-                            onclick="switchMeetTarget('Prospect')">Prospects</button>
-                    </div>
-                    <input type="hidden" name="target_type" id="m_target_type" value="Client">
-                    <input type="hidden" name="target_id" id="m_target_id" value="">
-                    <select name="target_name" id="m_company_sel" class="f-inp" onchange="onMeetCompanyChange(this)">
-                        <option value="">-- Pilih Perusahaan --</option>
-                    </select>
-                </div>
-                <div class="f-grid">
-                    <div class="f-grp"><label>Tanggal *</label><input type="date" name="event_date" id="m_event_date"
-                            class="f-inp" required></div>
-                    <div class="f-grp"><label>Jam</label><input type="time" name="time_start" class="f-inp" value="10:00">
-                    </div>
-                    <div class="f-grp"><label>Nama Lokasi / Link Meet</label><input type="text" name="location"
-                            class="f-inp" placeholder="Graha Pena Surabaya / Google Meet"></div>
-                    <div class="f-grp"><label>Koordinat (Opsional)</label><input type="text" name="coords" class="f-inp"
-                            placeholder="-7.3164, 112.7342"></div>
-                </div>
-                <div class="f-grp">
-                    <label>Tim yang Hadir</label>
-                    <div class="chip-row">
-                        @foreach($teamsList as $tm)
                             <label style="cursor:pointer;">
-                                <input type="checkbox" name="teams_involved[]" value="{{ $tm->name }}" style="display:none;"
-                                    onchange="this.nextElementSibling.classList.toggle('active', this.checked)">
-                                <span class="chip-opt">{{ $tm->name }}</span>
+                                <input type="radio" name="meeting_mode" value="Offline" style="display:none;"
+                                    onchange="this.closest('.chip-row').querySelectorAll('.chip-opt').forEach(c=>c.classList.remove('active'));this.nextElementSibling.classList.add('active')">
+                                <span class="chip-opt"><i class="fa-solid fa-location-dot"></i> Offline</span>
                             </label>
-                        @endforeach
-                    </div>
-                </div>
-                <div class="f-grp">
-                    <label>Foto Dokumentasi Meeting (Opsional &bull; Support HEIC &amp; HD Auto-Optimize)</label>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
-                        <button type="button" class="cal-btn active" onclick="document.getElementById('evPhotosInp').click()" style="padding:7px 12px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;">
-                            <i class="fa-solid fa-folder-open"></i> Pilih File / Galeri
-                        </button>
-                        <button type="button" class="cal-btn" onclick="openLiveCamera()" style="padding:7px 12px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;border-color:var(--lime-solid);color:var(--text);">
-                            <i class="fa-solid fa-camera" style="color:var(--lime-solid);"></i> Buka Kamera HD
-                        </button>
-                    </div>
-                    <input type="file" id="evPhotosInp" name="event_photos[]" accept="image/*,.heic,.heif" multiple style="display:none;" onchange="handleEventPhotoSelect(this.files)">
-                    <input type="file" id="evCameraFallbackInp" accept="image/*" capture="environment" style="display:none;" onchange="handleEventPhotoSelect(this.files)">
-                    <div id="evCameraBox" style="display:none;margin-bottom:10px;background:#000;border-radius:12px;overflow:hidden;border:1px solid var(--card-border);">
-                        <video id="evCameraVideo" autoplay playsinline style="width:100%;max-height:240px;object-fit:cover;display:block;"></video>
-                        <div style="display:flex;justify-content:center;gap:8px;padding:8px;background:var(--card-bg);">
-                            <button type="button" class="btn-add-meet" onclick="snapLiveCamera()" style="padding:7px 14px;font-size:0.74rem;"><i class="fa-solid fa-camera"></i> Ambil Foto HD</button>
-                            <button type="button" class="cal-btn" onclick="closeLiveCamera()" style="padding:7px 12px;font-size:0.74rem;">Tutup</button>
                         </div>
                     </div>
-                    <div id="evPhotosStatus" style="font-size:0.7rem;color:var(--text-muted);margin-bottom:4px;"></div>
-                    <div id="evPhotosPreview" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
-                </div>
-                <button type="submit" class="btn-add-meet"
-                    style="width:100%;justify-content:center;padding:12px;margin-top:6px;"><i class="fa-solid fa-check"></i>
-                    Simpan Meeting</button>
-            </form>
+                    <div class="f-grp">
+                        <label>Perusahaan</label>
+                        <div class="chip-row" style="margin-bottom:6px;">
+                            <button type="button" class="chip-opt active" id="mTargetClient"
+                                onclick="switchMeetTarget('Client')">Clients</button>
+                            <button type="button" class="chip-opt" id="mTargetProspect"
+                                onclick="switchMeetTarget('Prospect')">Prospects</button>
+                        </div>
+                        <input type="hidden" name="target_type" id="m_target_type" value="Client">
+                        <input type="hidden" name="target_id" id="m_target_id" value="">
+                        <select name="target_name" id="m_company_sel" class="f-inp" onchange="onMeetCompanyChange(this)">
+                            <option value="">-- Pilih Perusahaan --</option>
+                        </select>
+                    </div>
+                    <div class="f-grid">
+                        <div class="f-grp"><label>Tanggal *</label><input type="date" name="event_date" id="m_event_date"
+                                class="f-inp" required></div>
+                        <div class="f-grp"><label>Jam</label><input type="time" name="time_start" class="f-inp" value="10:00">
+                        </div>
+                        <div class="f-grp"><label>Nama Lokasi / Link Meet</label><input type="text" name="location"
+                                class="f-inp" placeholder="Graha Pena Surabaya / Google Meet"></div>
+                        <div class="f-grp"><label>Koordinat (Opsional)</label><input type="text" name="coords" class="f-inp"
+                                placeholder="-7.3164, 112.7342"></div>
+                    </div>
+                    <div class="f-grp">
+                        <label>Tim yang Hadir</label>
+                        <div class="chip-row">
+                            @foreach($teamsList as $tm)
+                                <label style="cursor:pointer;">
+                                    <input type="checkbox" name="teams_involved[]" value="{{ $tm->name }}" style="display:none;"
+                                        onchange="this.nextElementSibling.classList.toggle('active', this.checked)">
+                                    <span class="chip-opt">{{ $tm->name }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+                    <div class="f-grp">
+                        <label>Foto Dokumentasi Meeting (Opsional &bull; Support HEIC &amp; HD Auto-Optimize)</label>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+                            <button type="button" class="cal-btn active" onclick="document.getElementById('evPhotosInp').click()" style="padding:7px 12px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;">
+                                <i class="fa-solid fa-folder-open"></i> Pilih File / Galeri
+                            </button>
+                            <button type="button" class="cal-btn" onclick="openLiveCamera()" style="padding:7px 12px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;border-color:var(--lime-solid);color:var(--text);">
+                                <i class="fa-solid fa-camera" style="color:var(--lime-solid);"></i> Buka Kamera HD
+                            </button>
+                        </div>
+                        <input type="file" id="evPhotosInp" name="event_photos[]" accept="image/*,.heic,.heif" multiple style="display:none;" onchange="handleEventPhotoSelect(this.files)">
+                        <input type="file" id="evCameraFallbackInp" accept="image/*" capture="environment" style="display:none;" onchange="handleEventPhotoSelect(this.files)">
+                        <div id="evCameraBox" style="display:none;margin-bottom:10px;background:#000;border-radius:12px;overflow:hidden;border:1px solid var(--card-border);">
+                            <video id="evCameraVideo" autoplay playsinline style="width:100%;max-height:240px;object-fit:cover;display:block;"></video>
+                            <div style="display:flex;justify-content:center;gap:8px;padding:8px;background:var(--card-bg);">
+                                <button type="button" class="btn-add-meet" onclick="snapLiveCamera()" style="padding:7px 14px;font-size:0.74rem;"><i class="fa-solid fa-camera"></i> Ambil Foto HD</button>
+                                <button type="button" class="cal-btn" onclick="closeLiveCamera()" style="padding:7px 12px;font-size:0.74rem;">Tutup</button>
+                            </div>
+                        </div>
+                        <div id="evPhotosStatus" style="font-size:0.7rem;color:var(--text-muted);margin-bottom:4px;"></div>
+                        <div id="evPhotosPreview" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+                    </div>
+                    <button type="submit" class="btn-add-meet"
+                        style="width:100%;justify-content:center;padding:12px;margin-top:6px;"><i class="fa-solid fa-check"></i>
+                        Simpan Meeting</button>
+                </form>
+            </div>
         </div>
-    </div>
 
-    <!-- MODAL DETAIL HARIAN / MEETING -->
-    <div class="modal-overlay" id="detailModal" onclick="if(event.target===this) this.classList.remove('active')">
-        <div class="modal-box" style="max-width:520px;width:94%;padding:18px 20px;max-height:88vh;overflow-y:auto;">
-            <div class="m-head" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--divider);">
-                <h3 id="detailTitle" style="font-size:1rem;font-weight:800;margin:0;line-height:1.25;">Detail Jadwal</h3>
-                <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
-                    <button type="button" id="detailAddBtn" class="btn-add-meet" style="padding:6px 12px;font-size:0.72rem;border-radius:999px;">
-                        <i class="fa-solid fa-plus"></i> Buat
+        <!-- MODAL QUICK UPLOAD & CAMERA HD (MEETING TERDEKAT) -->
+        <div class="modal-overlay" id="quickMediaModal" onclick="if(event.target===this) closeQuickMediaModal()">
+            <div class="modal-box" style="max-width:440px;width:94%;padding:18px 20px;">
+                <div class="m-head" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--divider);">
+                    <div>
+                        <h3 style="font-size:0.96rem;font-weight:800;margin:0;">Dokumentasi Meeting</h3>
+                        <div id="qmSubTitle" style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;"></div>
+                    </div>
+                    <button type="button" onclick="closeQuickMediaModal()" style="background:var(--pill-bg);border:1px solid var(--card-border);width:30px;height:30px;border-radius:50%;color:var(--text-muted);cursor:pointer;">&times;</button>
+                </div>
+                <input type="hidden" id="qmEventId">
+                <div style="display:flex;gap:8px;margin-bottom:10px;">
+                    <button type="button" class="cal-btn active" style="flex:1;justify-content:center;padding:8px;border-radius:12px;display:inline-flex;align-items:center;gap:6px;" onclick="document.getElementById('qmFileInp').click()">
+                        <i class="fa-solid fa-images"></i> Pilih Foto / HEIC
                     </button>
-                    <button type="button" onclick="document.getElementById('detailModal').classList.remove('active')"
-                        style="background:var(--pill-bg);border:1px solid var(--card-border);width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:1.1rem;color:var(--text-muted);cursor:pointer;">&times;</button>
+                    <button type="button" class="btn-add-meet" style="flex:1;justify-content:center;padding:8px;border-radius:12px;" onclick="openQuickCamera()">
+                        <i class="fa-solid fa-camera"></i> Kamera HD
+                    </button>
+                </div>
+                <input type="file" id="qmFileInp" accept="image/*,.heic,.heif" multiple style="display:none;" onchange="handleQuickMediaFiles(this.files)">
+                <input type="file" id="qmCamFallback" accept="image/*" capture="environment" style="display:none;" onchange="handleQuickMediaFiles(this.files)">
+                <div id="qmCamBox" style="display:none;position:relative;background:#000;border-radius:16px;overflow:hidden;border:1px solid var(--card-border);margin-bottom:10px;">
+                    <video id="qmCamVideo" autoplay playsinline style="width:100%;max-height:260px;object-fit:cover;display:block;"></video>
+                    <div style="position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:14px;">
+                        <button type="button" onclick="snapQuickCamera()" aria-label="Ambil Foto" style="width:52px;height:52px;border-radius:50%;border:3px solid #fff;background:var(--lime-solid);box-shadow:0 6px 20px rgba(0,0,0,0.45);cursor:pointer;display:flex;align-items:center;justify-content:center;color:#111;font-size:1.1rem;">
+                            <i class="fa-solid fa-camera"></i>
+                        </button>
+                        <button type="button" onclick="closeQuickCamera()" style="padding:7px 12px;border-radius:999px;border:none;background:rgba(15,15,20,0.78);color:#fff;font-size:0.72rem;font-weight:700;cursor:pointer;">Tutup</button>
+                    </div>
+                </div>
+                <div id="qmStatus" style="font-size:0.72rem;color:var(--text-muted);margin-bottom:6px;"></div>
+                <div id="qmPreview" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;"></div>
+                <div style="display:flex;justify-content:flex-end;gap:8px;">
+                    <button type="button" class="cal-btn" onclick="closeQuickMediaModal()" style="padding:8px 14px;border-radius:999px;">Batal</button>
+                    <button type="button" id="qmSaveBtn" class="btn-add-meet" onclick="submitQuickMedia()" style="padding:8px 16px;border-radius:999px;"><i class="fa-solid fa-cloud-arrow-up"></i> Simpan Foto</button>
                 </div>
             </div>
-            <div id="detailBody"></div>
         </div>
-    </div>
+
+        <!-- MODAL DETAIL HARIAN / MEETING -->
+        <div class="modal-overlay" id="detailModal" onclick="if(event.target===this) this.classList.remove('active')">
+            <div class="modal-box" style="max-width:520px;width:94%;padding:18px 20px;max-height:88vh;overflow-y:auto;">
+                <div class="m-head" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--divider);">
+                    <h3 id="detailTitle" style="font-size:1rem;font-weight:800;margin:0;line-height:1.25;">Detail Jadwal</h3>
+                    <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                        <button type="button" id="detailAddBtn" class="btn-add-meet" style="padding:6px 12px;font-size:0.72rem;border-radius:999px;">
+                            <i class="fa-solid fa-plus"></i> Buat
+                        </button>
+                        <button type="button" onclick="document.getElementById('detailModal').classList.remove('active')"
+                            style="background:var(--pill-bg);border:1px solid var(--card-border);width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:1.1rem;color:var(--text-muted);cursor:pointer;">&times;</button>
+                    </div>
+                </div>
+                <div id="detailBody"></div>
+            </div>
+        </div>
 
 @endsection
 
@@ -2211,6 +2495,147 @@
         if (window.innerWidth >= 1024) {
             setSplitLayout(3);
         }
+        renderNearestMeetingCard();
+
+        function scrollPwSlide(idx) {
+            const tr = document.getElementById('pwTrack');
+            if (!tr) return;
+            tr.scrollTo({ left: idx * tr.clientWidth, behavior: 'smooth' });
+            document.querySelectorAll('.pw-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+        }
+
+        function onPwTrackScroll() {
+            const tr = document.getElementById('pwTrack');
+            if (!tr || !tr.clientWidth) return;
+            const idx = Math.round(tr.scrollLeft / tr.clientWidth);
+            document.querySelectorAll('.pw-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+        }
+
+        function renderNearestMeetingCard() {
+            const body = document.getElementById('pwMeetBody');
+            const cd = document.getElementById('pwMeetCountdown');
+            if (!body) return;
+            const todayStr = fmtDate(new Date());
+            const upcoming = calEvents
+                .filter(e => e.event_date && e.event_date >= todayStr)
+                .sort((a, b) => (a.event_date + (a.time_start || '')).localeCompare(b.event_date + (b.time_start || '')));
+            const ev = upcoming[0] || calEvents[calEvents.length - 1] || null;
+            if (!ev) {
+                if (cd) cd.textContent = '';
+                body.innerHTML = `<div class="pw-meet-info"><div class="pw-meet-title">Belum ada jadwal meeting</div><div class="pw-meet-meta">Buat jadwal meeting baru dari tombol di bawah</div></div>
+                    <div class="pw-meet-acts"><button type="button" class="pw-act-pill prim" onclick="openEventModal()"><i class="fa-solid fa-plus"></i> Buat</button></div>`;
+                return;
+            }
+            const diffDays = Math.round((new Date(ev.event_date + 'T00:00:00') - new Date(todayStr + 'T00:00:00')) / 86400000);
+            if (cd) {
+                cd.textContent = diffDays === 0 ? '• Hari Ini' : (diffDays === 1 ? '• Besok' : (diffDays > 1 ? `• H-${diffDays}` : '• Terakhir'));
+            }
+            const timeStr = (ev.time_start || '09:00').substring(0, 5);
+            body.innerHTML = `
+                <div class="pw-meet-info">
+                    <div class="pw-meet-title">${escAttr(ev.title || 'Meeting')}</div>
+                    <div class="pw-meet-meta">${escAttr(ev.event_date)} &bull; ${escAttr(timeStr)} &bull; ${escAttr(ev.meeting_mode || 'Online')}${ev.location ? ' &bull; ' + escAttr(ev.location) : ''}</div>
+                </div>
+                <div class="pw-meet-acts">
+                    <button type="button" class="pw-act-pill prim" onclick="openDayDetail('${escAttr(ev.event_date)}')"><i class="fa-solid fa-eye"></i> View</button>
+                    <button type="button" class="pw-act-pill" onclick="openQuickMediaModal(${ev.id}, false)" title="Upload Foto"><i class="fa-solid fa-upload"></i></button>
+                    <button type="button" class="pw-act-pill" onclick="openQuickMediaModal(${ev.id}, true)" title="Buka Kamera HD"><i class="fa-solid fa-camera" style="color:var(--lime-solid);"></i></button>
+                </div>
+            `;
+        }
+
+        let qmFiles = [];
+        let qmStream = null;
+
+        function openQuickMediaModal(eventId, autoCam) {
+            const ev = calEvents.find(x => String(x.id) === String(eventId));
+            document.getElementById('qmEventId').value = eventId;
+            document.getElementById('qmSubTitle').textContent = ev ? `${ev.title} (${ev.event_date})` : '';
+            qmFiles = [];
+            document.getElementById('qmPreview').innerHTML = '';
+            document.getElementById('qmStatus').textContent = '';
+            document.getElementById('quickMediaModal').classList.add('open');
+            document.getElementById('quickMediaModal').classList.add('active');
+            if (autoCam) openQuickCamera();
+        }
+
+        function closeQuickMediaModal() {
+            closeQuickCamera();
+            document.getElementById('quickMediaModal').classList.remove('active', 'open');
+        }
+
+        async function handleQuickMediaFiles(list) {
+            if (!list || !list.length) return;
+            document.getElementById('qmStatus').textContent = 'Mengoptimasi ke HD...';
+            for (const f of Array.from(list)) {
+                try { qmFiles.push(await optimizePhotoToHd(f)); } catch (e) { qmFiles.push(f); }
+            }
+            renderQuickMediaPreview();
+        }
+
+        function renderQuickMediaPreview() {
+            document.getElementById('qmStatus').textContent = qmFiles.length ? `${qmFiles.length} foto HD siap diunggah.` : '';
+            document.getElementById('qmPreview').innerHTML = qmFiles.map((f, i) => `
+                <div style="position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;border:1px solid var(--card-border);">
+                    <img src="${URL.createObjectURL(f)}" style="width:100%;height:100%;object-fit:cover;">
+                    <button type="button" onclick="qmFiles.splice(${i},1);renderQuickMediaPreview();" style="position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;border:none;background:rgba(0,0,0,0.75);color:#fff;font-size:11px;cursor:pointer;">&times;</button>
+                </div>
+            `).join('');
+        }
+
+        async function openQuickCamera() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                document.getElementById('qmCamFallback')?.click();
+                return;
+            }
+            try {
+                qmStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+                document.getElementById('qmCamVideo').srcObject = qmStream;
+                document.getElementById('qmCamBox').style.display = 'block';
+            } catch (e) {
+                document.getElementById('qmCamFallback')?.click();
+            }
+        }
+
+        function snapQuickCamera() {
+            const vid = document.getElementById('qmCamVideo');
+            if (!vid || !vid.videoWidth) return;
+            const c = document.createElement('canvas');
+            c.width = vid.videoWidth; c.height = vid.videoHeight;
+            c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
+            c.toBlob(b => {
+                if (b) {
+                    qmFiles.push(new File([b], `cam_${Date.now()}.jpg`, { type: 'image/jpeg' }));
+                    renderQuickMediaPreview();
+                }
+                closeQuickCamera();
+            }, 'image/jpeg', 0.94);
+        }
+
+        function closeQuickCamera() {
+            if (qmStream) { qmStream.getTracks().forEach(t => t.stop()); qmStream = null; }
+            const box = document.getElementById('qmCamBox');
+            if (box) box.style.display = 'none';
+        }
+
+        async function submitQuickMedia() {
+            const id = document.getElementById('qmEventId').value;
+            if (!id || !qmFiles.length) { alert('Pilih atau ambil minimal 1 foto terlebih dahulu.'); return; }
+            const btn = document.getElementById('qmSaveBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengunggah...';
+            const fd = new FormData();
+            fd.append('_token', csrfToken);
+            fd.append('redirect_to', 'back');
+            qmFiles.forEach(f => fd.append('event_photos[]', f));
+            const r = await fetch(`/dashboard/events/${id}/update`, { method: 'POST', body: fd });
+            if (r.ok) location.reload();
+            else {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Simpan Foto';
+                alert('Gagal mengunggah foto.');
+            }
+        }
         }
         function goToday() { curCalDate = new Date(); renderCalendar(); }
         function navCal(dir) {
@@ -2221,6 +2646,147 @@
         if (window.innerWidth >= 1024) {
             setSplitLayout(3);
         }
+        renderNearestMeetingCard();
+
+        function scrollPwSlide(idx) {
+            const tr = document.getElementById('pwTrack');
+            if (!tr) return;
+            tr.scrollTo({ left: idx * tr.clientWidth, behavior: 'smooth' });
+            document.querySelectorAll('.pw-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+        }
+
+        function onPwTrackScroll() {
+            const tr = document.getElementById('pwTrack');
+            if (!tr || !tr.clientWidth) return;
+            const idx = Math.round(tr.scrollLeft / tr.clientWidth);
+            document.querySelectorAll('.pw-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+        }
+
+        function renderNearestMeetingCard() {
+            const body = document.getElementById('pwMeetBody');
+            const cd = document.getElementById('pwMeetCountdown');
+            if (!body) return;
+            const todayStr = fmtDate(new Date());
+            const upcoming = calEvents
+                .filter(e => e.event_date && e.event_date >= todayStr)
+                .sort((a, b) => (a.event_date + (a.time_start || '')).localeCompare(b.event_date + (b.time_start || '')));
+            const ev = upcoming[0] || calEvents[calEvents.length - 1] || null;
+            if (!ev) {
+                if (cd) cd.textContent = '';
+                body.innerHTML = `<div class="pw-meet-info"><div class="pw-meet-title">Belum ada jadwal meeting</div><div class="pw-meet-meta">Buat jadwal meeting baru dari tombol di bawah</div></div>
+                    <div class="pw-meet-acts"><button type="button" class="pw-act-pill prim" onclick="openEventModal()"><i class="fa-solid fa-plus"></i> Buat</button></div>`;
+                return;
+            }
+            const diffDays = Math.round((new Date(ev.event_date + 'T00:00:00') - new Date(todayStr + 'T00:00:00')) / 86400000);
+            if (cd) {
+                cd.textContent = diffDays === 0 ? '• Hari Ini' : (diffDays === 1 ? '• Besok' : (diffDays > 1 ? `• H-${diffDays}` : '• Terakhir'));
+            }
+            const timeStr = (ev.time_start || '09:00').substring(0, 5);
+            body.innerHTML = `
+                <div class="pw-meet-info">
+                    <div class="pw-meet-title">${escAttr(ev.title || 'Meeting')}</div>
+                    <div class="pw-meet-meta">${escAttr(ev.event_date)} &bull; ${escAttr(timeStr)} &bull; ${escAttr(ev.meeting_mode || 'Online')}${ev.location ? ' &bull; ' + escAttr(ev.location) : ''}</div>
+                </div>
+                <div class="pw-meet-acts">
+                    <button type="button" class="pw-act-pill prim" onclick="openDayDetail('${escAttr(ev.event_date)}')"><i class="fa-solid fa-eye"></i> View</button>
+                    <button type="button" class="pw-act-pill" onclick="openQuickMediaModal(${ev.id}, false)" title="Upload Foto"><i class="fa-solid fa-upload"></i></button>
+                    <button type="button" class="pw-act-pill" onclick="openQuickMediaModal(${ev.id}, true)" title="Buka Kamera HD"><i class="fa-solid fa-camera" style="color:var(--lime-solid);"></i></button>
+                </div>
+            `;
+        }
+
+        let qmFiles = [];
+        let qmStream = null;
+
+        function openQuickMediaModal(eventId, autoCam) {
+            const ev = calEvents.find(x => String(x.id) === String(eventId));
+            document.getElementById('qmEventId').value = eventId;
+            document.getElementById('qmSubTitle').textContent = ev ? `${ev.title} (${ev.event_date})` : '';
+            qmFiles = [];
+            document.getElementById('qmPreview').innerHTML = '';
+            document.getElementById('qmStatus').textContent = '';
+            document.getElementById('quickMediaModal').classList.add('open');
+            document.getElementById('quickMediaModal').classList.add('active');
+            if (autoCam) openQuickCamera();
+        }
+
+        function closeQuickMediaModal() {
+            closeQuickCamera();
+            document.getElementById('quickMediaModal').classList.remove('active', 'open');
+        }
+
+        async function handleQuickMediaFiles(list) {
+            if (!list || !list.length) return;
+            document.getElementById('qmStatus').textContent = 'Mengoptimasi ke HD...';
+            for (const f of Array.from(list)) {
+                try { qmFiles.push(await optimizePhotoToHd(f)); } catch (e) { qmFiles.push(f); }
+            }
+            renderQuickMediaPreview();
+        }
+
+        function renderQuickMediaPreview() {
+            document.getElementById('qmStatus').textContent = qmFiles.length ? `${qmFiles.length} foto HD siap diunggah.` : '';
+            document.getElementById('qmPreview').innerHTML = qmFiles.map((f, i) => `
+                <div style="position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;border:1px solid var(--card-border);">
+                    <img src="${URL.createObjectURL(f)}" style="width:100%;height:100%;object-fit:cover;">
+                    <button type="button" onclick="qmFiles.splice(${i},1);renderQuickMediaPreview();" style="position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;border:none;background:rgba(0,0,0,0.75);color:#fff;font-size:11px;cursor:pointer;">&times;</button>
+                </div>
+            `).join('');
+        }
+
+        async function openQuickCamera() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                document.getElementById('qmCamFallback')?.click();
+                return;
+            }
+            try {
+                qmStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+                document.getElementById('qmCamVideo').srcObject = qmStream;
+                document.getElementById('qmCamBox').style.display = 'block';
+            } catch (e) {
+                document.getElementById('qmCamFallback')?.click();
+            }
+        }
+
+        function snapQuickCamera() {
+            const vid = document.getElementById('qmCamVideo');
+            if (!vid || !vid.videoWidth) return;
+            const c = document.createElement('canvas');
+            c.width = vid.videoWidth; c.height = vid.videoHeight;
+            c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
+            c.toBlob(b => {
+                if (b) {
+                    qmFiles.push(new File([b], `cam_${Date.now()}.jpg`, { type: 'image/jpeg' }));
+                    renderQuickMediaPreview();
+                }
+                closeQuickCamera();
+            }, 'image/jpeg', 0.94);
+        }
+
+        function closeQuickCamera() {
+            if (qmStream) { qmStream.getTracks().forEach(t => t.stop()); qmStream = null; }
+            const box = document.getElementById('qmCamBox');
+            if (box) box.style.display = 'none';
+        }
+
+        async function submitQuickMedia() {
+            const id = document.getElementById('qmEventId').value;
+            if (!id || !qmFiles.length) { alert('Pilih atau ambil minimal 1 foto terlebih dahulu.'); return; }
+            const btn = document.getElementById('qmSaveBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengunggah...';
+            const fd = new FormData();
+            fd.append('_token', csrfToken);
+            fd.append('redirect_to', 'back');
+            qmFiles.forEach(f => fd.append('event_photos[]', f));
+            const r = await fetch(`/dashboard/events/${id}/update`, { method: 'POST', body: fd });
+            if (r.ok) location.reload();
+            else {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Simpan Foto';
+                alert('Gagal mengunggah foto.');
+            }
+        }
         }
         function setCalMode(m, btn) {
             curCalMode = m;
@@ -2229,6 +2795,147 @@
             renderCalendar();
         if (window.innerWidth >= 1024) {
             setSplitLayout(3);
+        }
+        renderNearestMeetingCard();
+
+        function scrollPwSlide(idx) {
+            const tr = document.getElementById('pwTrack');
+            if (!tr) return;
+            tr.scrollTo({ left: idx * tr.clientWidth, behavior: 'smooth' });
+            document.querySelectorAll('.pw-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+        }
+
+        function onPwTrackScroll() {
+            const tr = document.getElementById('pwTrack');
+            if (!tr || !tr.clientWidth) return;
+            const idx = Math.round(tr.scrollLeft / tr.clientWidth);
+            document.querySelectorAll('.pw-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+        }
+
+        function renderNearestMeetingCard() {
+            const body = document.getElementById('pwMeetBody');
+            const cd = document.getElementById('pwMeetCountdown');
+            if (!body) return;
+            const todayStr = fmtDate(new Date());
+            const upcoming = calEvents
+                .filter(e => e.event_date && e.event_date >= todayStr)
+                .sort((a, b) => (a.event_date + (a.time_start || '')).localeCompare(b.event_date + (b.time_start || '')));
+            const ev = upcoming[0] || calEvents[calEvents.length - 1] || null;
+            if (!ev) {
+                if (cd) cd.textContent = '';
+                body.innerHTML = `<div class="pw-meet-info"><div class="pw-meet-title">Belum ada jadwal meeting</div><div class="pw-meet-meta">Buat jadwal meeting baru dari tombol di bawah</div></div>
+                    <div class="pw-meet-acts"><button type="button" class="pw-act-pill prim" onclick="openEventModal()"><i class="fa-solid fa-plus"></i> Buat</button></div>`;
+                return;
+            }
+            const diffDays = Math.round((new Date(ev.event_date + 'T00:00:00') - new Date(todayStr + 'T00:00:00')) / 86400000);
+            if (cd) {
+                cd.textContent = diffDays === 0 ? '• Hari Ini' : (diffDays === 1 ? '• Besok' : (diffDays > 1 ? `• H-${diffDays}` : '• Terakhir'));
+            }
+            const timeStr = (ev.time_start || '09:00').substring(0, 5);
+            body.innerHTML = `
+                <div class="pw-meet-info">
+                    <div class="pw-meet-title">${escAttr(ev.title || 'Meeting')}</div>
+                    <div class="pw-meet-meta">${escAttr(ev.event_date)} &bull; ${escAttr(timeStr)} &bull; ${escAttr(ev.meeting_mode || 'Online')}${ev.location ? ' &bull; ' + escAttr(ev.location) : ''}</div>
+                </div>
+                <div class="pw-meet-acts">
+                    <button type="button" class="pw-act-pill prim" onclick="openDayDetail('${escAttr(ev.event_date)}')"><i class="fa-solid fa-eye"></i> View</button>
+                    <button type="button" class="pw-act-pill" onclick="openQuickMediaModal(${ev.id}, false)" title="Upload Foto"><i class="fa-solid fa-upload"></i></button>
+                    <button type="button" class="pw-act-pill" onclick="openQuickMediaModal(${ev.id}, true)" title="Buka Kamera HD"><i class="fa-solid fa-camera" style="color:var(--lime-solid);"></i></button>
+                </div>
+            `;
+        }
+
+        let qmFiles = [];
+        let qmStream = null;
+
+        function openQuickMediaModal(eventId, autoCam) {
+            const ev = calEvents.find(x => String(x.id) === String(eventId));
+            document.getElementById('qmEventId').value = eventId;
+            document.getElementById('qmSubTitle').textContent = ev ? `${ev.title} (${ev.event_date})` : '';
+            qmFiles = [];
+            document.getElementById('qmPreview').innerHTML = '';
+            document.getElementById('qmStatus').textContent = '';
+            document.getElementById('quickMediaModal').classList.add('open');
+            document.getElementById('quickMediaModal').classList.add('active');
+            if (autoCam) openQuickCamera();
+        }
+
+        function closeQuickMediaModal() {
+            closeQuickCamera();
+            document.getElementById('quickMediaModal').classList.remove('active', 'open');
+        }
+
+        async function handleQuickMediaFiles(list) {
+            if (!list || !list.length) return;
+            document.getElementById('qmStatus').textContent = 'Mengoptimasi ke HD...';
+            for (const f of Array.from(list)) {
+                try { qmFiles.push(await optimizePhotoToHd(f)); } catch (e) { qmFiles.push(f); }
+            }
+            renderQuickMediaPreview();
+        }
+
+        function renderQuickMediaPreview() {
+            document.getElementById('qmStatus').textContent = qmFiles.length ? `${qmFiles.length} foto HD siap diunggah.` : '';
+            document.getElementById('qmPreview').innerHTML = qmFiles.map((f, i) => `
+                <div style="position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;border:1px solid var(--card-border);">
+                    <img src="${URL.createObjectURL(f)}" style="width:100%;height:100%;object-fit:cover;">
+                    <button type="button" onclick="qmFiles.splice(${i},1);renderQuickMediaPreview();" style="position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;border:none;background:rgba(0,0,0,0.75);color:#fff;font-size:11px;cursor:pointer;">&times;</button>
+                </div>
+            `).join('');
+        }
+
+        async function openQuickCamera() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                document.getElementById('qmCamFallback')?.click();
+                return;
+            }
+            try {
+                qmStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+                document.getElementById('qmCamVideo').srcObject = qmStream;
+                document.getElementById('qmCamBox').style.display = 'block';
+            } catch (e) {
+                document.getElementById('qmCamFallback')?.click();
+            }
+        }
+
+        function snapQuickCamera() {
+            const vid = document.getElementById('qmCamVideo');
+            if (!vid || !vid.videoWidth) return;
+            const c = document.createElement('canvas');
+            c.width = vid.videoWidth; c.height = vid.videoHeight;
+            c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
+            c.toBlob(b => {
+                if (b) {
+                    qmFiles.push(new File([b], `cam_${Date.now()}.jpg`, { type: 'image/jpeg' }));
+                    renderQuickMediaPreview();
+                }
+                closeQuickCamera();
+            }, 'image/jpeg', 0.94);
+        }
+
+        function closeQuickCamera() {
+            if (qmStream) { qmStream.getTracks().forEach(t => t.stop()); qmStream = null; }
+            const box = document.getElementById('qmCamBox');
+            if (box) box.style.display = 'none';
+        }
+
+        async function submitQuickMedia() {
+            const id = document.getElementById('qmEventId').value;
+            if (!id || !qmFiles.length) { alert('Pilih atau ambil minimal 1 foto terlebih dahulu.'); return; }
+            const btn = document.getElementById('qmSaveBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengunggah...';
+            const fd = new FormData();
+            fd.append('_token', csrfToken);
+            fd.append('redirect_to', 'back');
+            qmFiles.forEach(f => fd.append('event_photos[]', f));
+            const r = await fetch(`/dashboard/events/${id}/update`, { method: 'POST', body: fd });
+            if (r.ok) location.reload();
+            else {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Simpan Foto';
+                alert('Gagal mengunggah foto.');
+            }
         }
         }
 
@@ -2710,6 +3417,147 @@
         renderCalendar();
         if (window.innerWidth >= 1024) {
             setSplitLayout(3);
+        }
+        renderNearestMeetingCard();
+
+        function scrollPwSlide(idx) {
+            const tr = document.getElementById('pwTrack');
+            if (!tr) return;
+            tr.scrollTo({ left: idx * tr.clientWidth, behavior: 'smooth' });
+            document.querySelectorAll('.pw-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+        }
+
+        function onPwTrackScroll() {
+            const tr = document.getElementById('pwTrack');
+            if (!tr || !tr.clientWidth) return;
+            const idx = Math.round(tr.scrollLeft / tr.clientWidth);
+            document.querySelectorAll('.pw-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+        }
+
+        function renderNearestMeetingCard() {
+            const body = document.getElementById('pwMeetBody');
+            const cd = document.getElementById('pwMeetCountdown');
+            if (!body) return;
+            const todayStr = fmtDate(new Date());
+            const upcoming = calEvents
+                .filter(e => e.event_date && e.event_date >= todayStr)
+                .sort((a, b) => (a.event_date + (a.time_start || '')).localeCompare(b.event_date + (b.time_start || '')));
+            const ev = upcoming[0] || calEvents[calEvents.length - 1] || null;
+            if (!ev) {
+                if (cd) cd.textContent = '';
+                body.innerHTML = `<div class="pw-meet-info"><div class="pw-meet-title">Belum ada jadwal meeting</div><div class="pw-meet-meta">Buat jadwal meeting baru dari tombol di bawah</div></div>
+                    <div class="pw-meet-acts"><button type="button" class="pw-act-pill prim" onclick="openEventModal()"><i class="fa-solid fa-plus"></i> Buat</button></div>`;
+                return;
+            }
+            const diffDays = Math.round((new Date(ev.event_date + 'T00:00:00') - new Date(todayStr + 'T00:00:00')) / 86400000);
+            if (cd) {
+                cd.textContent = diffDays === 0 ? '• Hari Ini' : (diffDays === 1 ? '• Besok' : (diffDays > 1 ? `• H-${diffDays}` : '• Terakhir'));
+            }
+            const timeStr = (ev.time_start || '09:00').substring(0, 5);
+            body.innerHTML = `
+                <div class="pw-meet-info">
+                    <div class="pw-meet-title">${escAttr(ev.title || 'Meeting')}</div>
+                    <div class="pw-meet-meta">${escAttr(ev.event_date)} &bull; ${escAttr(timeStr)} &bull; ${escAttr(ev.meeting_mode || 'Online')}${ev.location ? ' &bull; ' + escAttr(ev.location) : ''}</div>
+                </div>
+                <div class="pw-meet-acts">
+                    <button type="button" class="pw-act-pill prim" onclick="openDayDetail('${escAttr(ev.event_date)}')"><i class="fa-solid fa-eye"></i> View</button>
+                    <button type="button" class="pw-act-pill" onclick="openQuickMediaModal(${ev.id}, false)" title="Upload Foto"><i class="fa-solid fa-upload"></i></button>
+                    <button type="button" class="pw-act-pill" onclick="openQuickMediaModal(${ev.id}, true)" title="Buka Kamera HD"><i class="fa-solid fa-camera" style="color:var(--lime-solid);"></i></button>
+                </div>
+            `;
+        }
+
+        let qmFiles = [];
+        let qmStream = null;
+
+        function openQuickMediaModal(eventId, autoCam) {
+            const ev = calEvents.find(x => String(x.id) === String(eventId));
+            document.getElementById('qmEventId').value = eventId;
+            document.getElementById('qmSubTitle').textContent = ev ? `${ev.title} (${ev.event_date})` : '';
+            qmFiles = [];
+            document.getElementById('qmPreview').innerHTML = '';
+            document.getElementById('qmStatus').textContent = '';
+            document.getElementById('quickMediaModal').classList.add('open');
+            document.getElementById('quickMediaModal').classList.add('active');
+            if (autoCam) openQuickCamera();
+        }
+
+        function closeQuickMediaModal() {
+            closeQuickCamera();
+            document.getElementById('quickMediaModal').classList.remove('active', 'open');
+        }
+
+        async function handleQuickMediaFiles(list) {
+            if (!list || !list.length) return;
+            document.getElementById('qmStatus').textContent = 'Mengoptimasi ke HD...';
+            for (const f of Array.from(list)) {
+                try { qmFiles.push(await optimizePhotoToHd(f)); } catch (e) { qmFiles.push(f); }
+            }
+            renderQuickMediaPreview();
+        }
+
+        function renderQuickMediaPreview() {
+            document.getElementById('qmStatus').textContent = qmFiles.length ? `${qmFiles.length} foto HD siap diunggah.` : '';
+            document.getElementById('qmPreview').innerHTML = qmFiles.map((f, i) => `
+                <div style="position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;border:1px solid var(--card-border);">
+                    <img src="${URL.createObjectURL(f)}" style="width:100%;height:100%;object-fit:cover;">
+                    <button type="button" onclick="qmFiles.splice(${i},1);renderQuickMediaPreview();" style="position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;border:none;background:rgba(0,0,0,0.75);color:#fff;font-size:11px;cursor:pointer;">&times;</button>
+                </div>
+            `).join('');
+        }
+
+        async function openQuickCamera() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                document.getElementById('qmCamFallback')?.click();
+                return;
+            }
+            try {
+                qmStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+                document.getElementById('qmCamVideo').srcObject = qmStream;
+                document.getElementById('qmCamBox').style.display = 'block';
+            } catch (e) {
+                document.getElementById('qmCamFallback')?.click();
+            }
+        }
+
+        function snapQuickCamera() {
+            const vid = document.getElementById('qmCamVideo');
+            if (!vid || !vid.videoWidth) return;
+            const c = document.createElement('canvas');
+            c.width = vid.videoWidth; c.height = vid.videoHeight;
+            c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
+            c.toBlob(b => {
+                if (b) {
+                    qmFiles.push(new File([b], `cam_${Date.now()}.jpg`, { type: 'image/jpeg' }));
+                    renderQuickMediaPreview();
+                }
+                closeQuickCamera();
+            }, 'image/jpeg', 0.94);
+        }
+
+        function closeQuickCamera() {
+            if (qmStream) { qmStream.getTracks().forEach(t => t.stop()); qmStream = null; }
+            const box = document.getElementById('qmCamBox');
+            if (box) box.style.display = 'none';
+        }
+
+        async function submitQuickMedia() {
+            const id = document.getElementById('qmEventId').value;
+            if (!id || !qmFiles.length) { alert('Pilih atau ambil minimal 1 foto terlebih dahulu.'); return; }
+            const btn = document.getElementById('qmSaveBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengunggah...';
+            const fd = new FormData();
+            fd.append('_token', csrfToken);
+            fd.append('redirect_to', 'back');
+            qmFiles.forEach(f => fd.append('event_photos[]', f));
+            const r = await fetch(`/dashboard/events/${id}/update`, { method: 'POST', body: fd });
+            if (r.ok) location.reload();
+            else {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Simpan Foto';
+                alert('Gagal mengunggah foto.');
+            }
         }
         setTimeout(() => { const t = document.getElementById('toastMsg'); if (t) t.style.display = 'none'; }, 3200);
 

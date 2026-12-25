@@ -1249,6 +1249,77 @@
                             @endif
                         </div>
                     </section>
+                @elseif($mode === 'social')
+                    @php
+                        $scItems = is_array($trackerData['contents'] ?? null) ? $trackerData['contents'] : [];
+                        $scPub = count(array_filter($scItems, fn ($c) => ($c['status'] ?? '') === 'Published'));
+                        $scReady = count(array_filter($scItems, fn ($c) => ($c['status'] ?? '') === 'Siap Tayang'));
+                        $scViews = array_sum(array_map(fn ($c) => (int) ($c['metrics']['views'] ?? 0), $scItems));
+                        $scLikes = array_sum(array_map(fn ($c) => (int) ($c['metrics']['likes'] ?? 0), $scItems));
+                        $scQuota = (int) ($trackerData['target_quota'] ?? 12);
+                    @endphp
+                    <section class="pdf-slide">
+                        <div class="slide-topbar">
+                            <h2>Progress Konten &amp; Social Media</h2>
+                            <div style="font-size:0.78rem;font-weight:700;opacity:0.94;">{{ $client->company_name }} &bull; Kuota {{ count($scItems) }}/{{ $scQuota }}</div>
+                        </div>
+                        <div class="slide-body">
+                            <div class="matrix-card">
+                                <div class="matrix-header">
+                                    <div style="display:flex;align-items:center;gap:12px;">
+                                        <div class="brand-pill" style="padding:7px 14px;box-shadow:none;">
+                                            <img src="{{ asset('uploads/logohvm.png') }}" alt="HVM Digital" style="height:18px;">
+                                        </div>
+                                        <div>
+                                            <div style="font-size:0.86rem;font-weight:800;color:#0f172a;">Content Calendar &amp; Performance</div>
+                                            <div style="font-size:0.64rem;color:#64748b;">{{ $client->company_name }} &bull; {{ $service['type'] ?? 'Social Media' }}</div>
+                                        </div>
+                                    </div>
+                                    <div style="text-align:right;font-size:0.64rem;color:#64748b;">
+                                        <div>Progress: <strong style="color:#15803d;">{{ $progressPct }}%</strong></div>
+                                        <div>Update: <strong style="color:#0f172a;">{{ $todayLabel }}</strong></div>
+                                    </div>
+                                </div>
+
+                                <div class="matrix-kpi-strip" style="grid-template-columns:repeat(5,1fr);">
+                                    <div class="mkpi"><div class="mkpi-l">Total Konten</div><div class="mkpi-v">{{ count($scItems) }}</div></div>
+                                    <div class="mkpi"><div class="mkpi-l">Published</div><div class="mkpi-v" style="color:#15803d;">{{ $scPub }}</div></div>
+                                    <div class="mkpi"><div class="mkpi-l">Siap Tayang</div><div class="mkpi-v" style="color:#0284c7;">{{ $scReady }}</div></div>
+                                    <div class="mkpi"><div class="mkpi-l">Total Views</div><div class="mkpi-v">{{ number_format($scViews) }}</div></div>
+                                    <div class="mkpi"><div class="mkpi-l">Total Likes</div><div class="mkpi-v">{{ number_format($scLikes) }}</div></div>
+                                </div>
+
+                                <table class="matrix-tbl">
+                                    <thead>
+                                        <tr>
+                                            <th style="width:28px;">No</th>
+                                            <th style="text-align:left;">Judul / Hook Konten</th>
+                                            <th>Platform</th>
+                                            <th>Pillar</th>
+                                            <th>Tgl Tayang</th>
+                                            <th>Status</th>
+                                            <th>Views / Likes</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse(array_slice($scItems, 0, 12) as $si => $sc)
+                                            <tr>
+                                                <td>{{ $si + 1 }}</td>
+                                                <td class="kw-cell">{{ \Illuminate\Support\Str::limit($sc['title'] ?? '-', 44) }}</td>
+                                                <td>{{ $sc['platform'] ?? '-' }}</td>
+                                                <td>{{ $sc['pillar'] ?? '-' }}</td>
+                                                <td>{{ $sc['publish_date'] ?? '-' }}</td>
+                                                <td style="font-weight:700;color:{{ ($sc['status'] ?? '') === 'Published' ? '#15803d' : '#334155' }};">{{ $sc['status'] ?? 'Ide' }}</td>
+                                                <td>{{ number_format((int) ($sc['metrics']['views'] ?? 0)) }} / {{ number_format((int) ($sc['metrics']['likes'] ?? 0)) }}</td>
+                                            </tr>
+                                        @empty
+                                            <tr><td colspan="7" style="text-align:center;color:#64748b;padding:14px;">Belum ada konten di kalender.</td></tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
                 @else
                     {{-- NON-SEO SLIDES (Web / Social / Checklist) --}}
                     <section class="pdf-slide">
