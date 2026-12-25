@@ -2064,8 +2064,26 @@
                     </div>
                 </div>
                 <div class="f-grp">
-                    <label>Foto Dokumentasi Meeting (Opsional)</label>
-                    <input type="file" name="event_photos[]" accept="image/*" multiple class="f-inp">
+                    <label>Foto Dokumentasi Meeting (Opsional &bull; Support HEIC &amp; HD Auto-Optimize)</label>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+                        <button type="button" class="cal-btn active" onclick="document.getElementById('evPhotosInp').click()" style="padding:7px 12px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;">
+                            <i class="fa-solid fa-folder-open"></i> Pilih File / Galeri
+                        </button>
+                        <button type="button" class="cal-btn" onclick="openLiveCamera()" style="padding:7px 12px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;border-color:var(--lime-solid);color:var(--text);">
+                            <i class="fa-solid fa-camera" style="color:var(--lime-solid);"></i> Buka Kamera HD
+                        </button>
+                    </div>
+                    <input type="file" id="evPhotosInp" name="event_photos[]" accept="image/*,.heic,.heif" multiple style="display:none;" onchange="handleEventPhotoSelect(this.files)">
+                    <input type="file" id="evCameraFallbackInp" accept="image/*" capture="environment" style="display:none;" onchange="handleEventPhotoSelect(this.files)">
+                    <div id="evCameraBox" style="display:none;margin-bottom:10px;background:#000;border-radius:12px;overflow:hidden;border:1px solid var(--card-border);">
+                        <video id="evCameraVideo" autoplay playsinline style="width:100%;max-height:240px;object-fit:cover;display:block;"></video>
+                        <div style="display:flex;justify-content:center;gap:8px;padding:8px;background:var(--card-bg);">
+                            <button type="button" class="btn-add-meet" onclick="snapLiveCamera()" style="padding:7px 14px;font-size:0.74rem;"><i class="fa-solid fa-camera"></i> Ambil Foto HD</button>
+                            <button type="button" class="cal-btn" onclick="closeLiveCamera()" style="padding:7px 12px;font-size:0.74rem;">Tutup</button>
+                        </div>
+                    </div>
+                    <div id="evPhotosStatus" style="font-size:0.7rem;color:var(--text-muted);margin-bottom:4px;"></div>
+                    <div id="evPhotosPreview" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
                 </div>
                 <button type="submit" class="btn-add-meet"
                     style="width:100%;justify-content:center;padding:12px;margin-top:6px;"><i class="fa-solid fa-check"></i>
@@ -2090,6 +2108,7 @@
 
 @push('scripts')
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
     <script>
         const calEvents = @json($calendarEvents);
         const expClients = @json($expiringClients);
@@ -2184,6 +2203,9 @@
             const [y, m] = val.split('-');
             curCalDate = new Date(parseInt(y), parseInt(m) - 1, 1);
             renderCalendar();
+        if (window.innerWidth >= 1024) {
+            setSplitLayout(3);
+        }
         }
         function goToday() { curCalDate = new Date(); renderCalendar(); }
         function navCal(dir) {
@@ -2191,12 +2213,18 @@
             else if (curCalMode === 'week') curCalDate.setDate(curCalDate.getDate() + dir * 7);
             else curCalDate.setDate(curCalDate.getDate() + dir);
             renderCalendar();
+        if (window.innerWidth >= 1024) {
+            setSplitLayout(3);
+        }
         }
         function setCalMode(m, btn) {
             curCalMode = m;
             document.querySelectorAll('#modeMonth,#modeWeek,#modeDay').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             renderCalendar();
+        if (window.innerWidth >= 1024) {
+            setSplitLayout(3);
+        }
         }
 
         function syncSidePanelsToCal() {
@@ -2278,7 +2306,13 @@
             document.getElementById('detailTitle').textContent = 'Jadwal Tanggal ' + ds;
             let html = `<div style="margin-bottom:12px;display:flex;justify-content:flex-end;"><button type="button" class="btn-add-meet" onclick="document.getElementById('detailModal').classList.remove('active');openEventModal('${ds}')"><i class="fa-solid fa-plus"></i> Buat Meeting</button></div>`;
             if (evs.length) {
-                html += evs.map(e => `
+                html += evs.map(e => {
+                    let imgs = [];
+                    try { imgs = JSON.parse(e.photos || '[]'); } catch (err) { }
+                    const photosHtml = imgs.length
+                        ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;">${imgs.map(src => `<a href="${src}" target="_blank" style="display:block;"><img src="${src}" class="heic-aware" style="width:78px;height:62px;object-fit:cover;border-radius:8px;border:1px solid var(--card-border);" alt="foto"></a>`).join('')}</div>`
+                        : '';
+                    return `
                                 <div class="gal-card" style="margin-bottom:10px;">
                                     <div style="display:flex;justify-content:space-between;align-items:center;">
                                         <strong style="font-size:0.88rem;">${e.title}</strong>
@@ -2288,11 +2322,13 @@
                                             <button type="submit" class="cal-btn" style="color:var(--neon-red);">Hapus</button>
                                         </form>
                                     </div>
-                                    <div style="color:var(--text-muted);margin:4px 0 8px;">${(e.time_start || '').substring(0, 5)} • ${e.meeting_mode || 'Online'} ${e.location ? '• ' + e.location : ''}</div>
+                                    <div style="color:var(--text-muted);margin:4px 0 6px;">${(e.time_start || '').substring(0, 5)} • ${e.meeting_mode || 'Online'} ${e.location ? '• ' + e.location : ''}</div>
+                                    ${photosHtml}
                                     <textarea id="log_${e.id}" class="f-inp" rows="2" placeholder="Catatan / Log hasil meeting...">${e.log_hasil || ''}</textarea>
                                     <button type="button" class="cal-btn active" style="margin-top:6px;" onclick="saveMeetingLog(${e.id})">Simpan Log Hasil</button>
                                 </div>
-                            `).join('');
+                            `;
+                }).join('');
             }
             if (exps.length) {
                 html += exps.map(c => `<div class="gal-card" style="border-left:4px solid #ffb900;margin-bottom:8px;">Kontrak Berakhir: <strong>${c.company_name}</strong></div>`).join('');
@@ -2300,7 +2336,9 @@
             if (!evs.length && !exps.length) {
                 html += '<div style="text-align:center;color:var(--text-muted);padding:18px;">Belum ada jadwal pada tanggal ini.</div>';
             }
-            document.getElementById('detailBody').innerHTML = html;
+            const detailBody = document.getElementById('detailBody');
+            detailBody.innerHTML = html;
+            hydrateHeicImages(detailBody);
             document.getElementById('detailModal').classList.add('active');
         }
 
@@ -2337,6 +2375,10 @@
             if (!leafletMap) {
                 leafletMap = L.map('meetingMap', { attributionControl: false }).setView([-7.2575, 112.7521], 11);
                 applyMapTiles();
+                leafletMap.on('popupopen', e => {
+                    const el = e.popup?.getElement();
+                    if (el) hydrateHeicImages(el);
+                });
             } else {
                 leafletMap.invalidateSize();
             }
@@ -2347,14 +2389,21 @@
                 .then(rows => {
                     leafletMap.eachLayer(l => { if (l instanceof L.Marker) leafletMap.removeLayer(l); });
                     const bounds = [];
+                    const popOpts = { maxWidth: 220, minWidth: 185, autoPanPaddingTopLeft: [46, 16], autoPanPaddingBottomRight: [16, 16] };
                     rows.forEach(ev => {
-                        const popupHtml = `<div style="color:#111;font-family:Montserrat,sans-serif;min-width:170px;">
-                                <div style="font-weight:800;font-size:0.82rem;margin-bottom:3px;">${ev.title || 'Meeting'}</div>
-                                <div style="font-size:0.72rem;color:#555;margin-bottom:8px;">${ev.event_date}${ev.location ? ' • ' + ev.location : ''}</div>
-                                <button type="button" onclick="openDayDetail('${ev.event_date}')" style="background:#b8f83b;color:#111;border:none;border-radius:8px;padding:5px 10px;font-size:0.7rem;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-pen"></i> Detail / Edit</button>
+                        let imgs = [];
+                        try { imgs = JSON.parse(ev.photos || '[]'); } catch (err) { }
+                        const imgThumb = imgs.length
+                            ? `<img src="${imgs[0]}" class="heic-aware" style="width:100%;height:88px;object-fit:cover;border-radius:8px;margin-bottom:7px;display:block;" alt="foto">`
+                            : '';
+                        const popupHtml = `<div style="color:#111;font-family:Montserrat,sans-serif;width:195px;max-width:100%;">
+                                ${imgThumb}
+                                <div style="font-weight:800;font-size:0.78rem;line-height:1.3;margin-bottom:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${ev.title || 'Meeting'}</div>
+                                <div style="font-size:0.69rem;color:#555;margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${ev.event_date}${ev.location ? ' • ' + ev.location : ''}</div>
+                                <button type="button" onclick="openDayDetail('${ev.event_date}')" style="width:100%;justify-content:center;background:#b8f83b;color:#111;border:none;border-radius:8px;padding:6px 10px;font-size:0.7rem;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:5px;"><i class="fa-solid fa-eye"></i> View Lengkap</button>
                             </div>`;
                         if (ev.lat && ev.lng) {
-                            const mk = L.marker([ev.lat, ev.lng]).addTo(leafletMap).bindPopup(popupHtml);
+                            L.marker([ev.lat, ev.lng]).addTo(leafletMap).bindPopup(popupHtml, popOpts);
                             bounds.push([ev.lat, ev.lng]);
                         } else if (ev.location) {
                             fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(ev.location)}`)
@@ -2362,7 +2411,7 @@
                                 .then(geo => {
                                     if (geo && geo[0]) {
                                         const lat = parseFloat(geo[0].lat), lng = parseFloat(geo[0].lon);
-                                        L.marker([lat, lng]).addTo(leafletMap).bindPopup(popupHtml);
+                                        L.marker([lat, lng]).addTo(leafletMap).bindPopup(popupHtml, popOpts);
                                         fetch('/dashboard/events/coords', {
                                             method: 'POST',
                                             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
@@ -2391,14 +2440,151 @@
                     grid.innerHTML = rows.map(ev => {
                         let imgs = [];
                         try { imgs = JSON.parse(ev.photos || '[]'); } catch (e) { }
-                        return `<div class="gal-card">
-                                        ${imgs.length ? `<img src="${imgs[0]}" class="gal-img" alt="doc">` : ''}
+                        return `<div class="gal-card" style="cursor:pointer;" onclick="openDayDetail('${ev.event_date}')">
+                                        ${imgs.length ? `<img src="${imgs[0]}" class="gal-img heic-aware" alt="doc">` : ''}
                                         <strong style="color:var(--text);">${ev.title}</strong>
                                         <div style="color:var(--text-muted);font-size:0.72rem;margin-top:2px;">${ev.event_date} • ${ev.meeting_mode || ''} ${ev.location || ''}</div>
                                         ${ev.log_hasil ? `<div style="margin-top:6px;color:var(--text);">${ev.log_hasil}</div>` : ''}
                                     </div>`;
                     }).join('');
+                    hydrateHeicImages(grid);
                 });
+        }
+
+        const heicBlobCache = new Map();
+        async function hydrateHeicImages(rootEl) {
+            if (!rootEl || typeof heic2any !== 'function') return;
+            const imgs = rootEl.querySelectorAll('img');
+            for (const img of imgs) {
+                const rawSrc = img.getAttribute('src') || '';
+                if (!/\.heic(\?|$)|\.heif(\?|$)/i.test(rawSrc)) continue;
+                try {
+                    if (heicBlobCache.has(rawSrc)) {
+                        img.src = heicBlobCache.get(rawSrc);
+                        continue;
+                    }
+                    const res = await fetch(rawSrc);
+                    const blob = await res.blob();
+                    const conv = await heic2any({ blob, toType: 'image/jpeg', quality: 0.9 });
+                    const outBlob = Array.isArray(conv) ? conv[0] : conv;
+                    const objUrl = URL.createObjectURL(outBlob);
+                    heicBlobCache.set(rawSrc, objUrl);
+                    img.src = objUrl;
+                } catch (err) { }
+            }
+        }
+
+        let selectedPhotoFiles = [];
+        let liveCameraStream = null;
+
+        async function optimizePhotoToHd(file) {
+            let workBlob = file;
+            const isHeic = /\.heic$|\.heif$/i.test(file.name) || /heic|heif/i.test(file.type || '');
+            if (isHeic && typeof heic2any === 'function') {
+                const conv = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.92 });
+                workBlob = Array.isArray(conv) ? conv[0] : conv;
+            }
+            return new Promise((resolve) => {
+                const url = URL.createObjectURL(workBlob);
+                const im = new Image();
+                im.onload = () => {
+                    const maxDim = 2560;
+                    let w = im.naturalWidth, h = im.naturalHeight;
+                    if (w > maxDim || h > maxDim) {
+                        const r = Math.min(maxDim / w, maxDim / h);
+                        w = Math.round(w * r); h = Math.round(h * r);
+                    }
+                    const c = document.createElement('canvas');
+                    c.width = w; c.height = h;
+                    c.getContext('2d').drawImage(im, 0, 0, w, h);
+                    URL.revokeObjectURL(url);
+                    c.toBlob(b => {
+                        const cleanName = file.name.replace(/\.(heic|heif|png|webp|jpeg|jpg)$/i, '') + '.jpg';
+                        resolve(new File([b || workBlob], cleanName, { type: 'image/jpeg' }));
+                    }, 'image/jpeg', 0.92);
+                };
+                im.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+                im.src = url;
+            });
+        }
+
+        async function handleEventPhotoSelect(fileList) {
+            if (!fileList || !fileList.length) return;
+            const statusEl = document.getElementById('evPhotosStatus');
+            if (statusEl) statusEl.textContent = 'Memproses foto ke HD...';
+            for (const f of Array.from(fileList)) {
+                try {
+                    const hd = await optimizePhotoToHd(f);
+                    selectedPhotoFiles.push(hd);
+                } catch (e) {
+                    selectedPhotoFiles.push(f);
+                }
+            }
+            syncEventPhotosInput();
+            if (statusEl) statusEl.textContent = `${selectedPhotoFiles.length} foto siap diunggah (HD).`;
+        }
+
+        function syncEventPhotosInput() {
+            const inp = document.getElementById('evPhotosInp');
+            const prev = document.getElementById('evPhotosPreview');
+            const dt = new DataTransfer();
+            selectedPhotoFiles.forEach(f => dt.items.add(f));
+            if (inp) inp.files = dt.files;
+            if (prev) {
+                prev.innerHTML = selectedPhotoFiles.map((f, idx) => {
+                    const u = URL.createObjectURL(f);
+                    return `<div style="position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;border:1px solid var(--card-border);">
+                        <img src="${u}" style="width:100%;height:100%;object-fit:cover;">
+                        <button type="button" onclick="selectedPhotoFiles.splice(${idx},1);syncEventPhotosInput();" style="position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;border:none;background:rgba(0,0,0,0.75);color:#fff;font-size:11px;cursor:pointer;line-height:1;">&times;</button>
+                    </div>`;
+                }).join('');
+            }
+        }
+
+        async function openLiveCamera() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                document.getElementById('evCameraFallbackInp')?.click();
+                return;
+            }
+            try {
+                liveCameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+                    audio: false
+                });
+                const vid = document.getElementById('evCameraVideo');
+                vid.srcObject = liveCameraStream;
+                document.getElementById('evCameraBox').style.display = 'block';
+            } catch (e) {
+                document.getElementById('evCameraFallbackInp')?.click();
+            }
+        }
+
+        function snapLiveCamera() {
+            const vid = document.getElementById('evCameraVideo');
+            if (!vid || !vid.videoWidth) return;
+            const c = document.createElement('canvas');
+            c.width = vid.videoWidth;
+            c.height = vid.videoHeight;
+            c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
+            c.toBlob(b => {
+                if (b) {
+                    const f = new File([b], `camera_${Date.now()}.jpg`, { type: 'image/jpeg' });
+                    selectedPhotoFiles.push(f);
+                    syncEventPhotosInput();
+                    const st = document.getElementById('evPhotosStatus');
+                    if (st) st.textContent = `${selectedPhotoFiles.length} foto siap diunggah (HD ${c.width}x${c.height}).`;
+                }
+                closeLiveCamera();
+            }, 'image/jpeg', 0.94);
+        }
+
+        function closeLiveCamera() {
+            if (liveCameraStream) {
+                liveCameraStream.getTracks().forEach(t => t.stop());
+                liveCameraStream = null;
+            }
+            const box = document.getElementById('evCameraBox');
+            if (box) box.style.display = 'none';
         }
 
         function switchMeetTarget(type) {
@@ -2422,6 +2608,9 @@
         }
 
         renderCalendar();
+        if (window.innerWidth >= 1024) {
+            setSplitLayout(3);
+        }
         setTimeout(() => { const t = document.getElementById('toastMsg'); if (t) t.style.display = 'none'; }, 3200);
 
         // Dynamic local greeting (Semangat Pagi / Siang / Sore / Malam)

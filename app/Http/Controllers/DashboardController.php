@@ -323,8 +323,23 @@ class DashboardController extends Controller
             if (!is_dir($dir)) @mkdir($dir, 0755, true);
             foreach ($request->file('event_photos') as $file) {
                 if ($file && $file->isValid()) {
-                    $ext = strtolower($file->getClientOriginalExtension());
-                    $fn  = 'visit_' . time() . '_' . rand(100, 999) . '.' . $ext;
+                    $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+                    $base = 'visit_' . time() . '_' . rand(100, 999);
+                    if (in_array($ext, ['heic', 'heif'], true) && extension_loaded('imagick')) {
+                        try {
+                            $im = new \Imagick($file->getRealPath());
+                            $im->setImageFormat('jpeg');
+                            $im->setImageCompressionQuality(92);
+                            $fn = $base . '.jpg';
+                            $im->writeImage($dir . DIRECTORY_SEPARATOR . $fn);
+                            $im->clear();
+                            $im->destroy();
+                            $photos[] = '/uploads/visits/' . $fn;
+                            continue;
+                        } catch (\Throwable $e) {
+                        }
+                    }
+                    $fn = $base . '.' . $ext;
                     $file->move($dir, $fn);
                     $photos[] = '/uploads/visits/' . $fn;
                 }
