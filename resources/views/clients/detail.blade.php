@@ -867,8 +867,11 @@
             <div id="cdServiceRows" style="display:flex;flex-direction:column;gap:10px;">
                 @foreach($services_data as $sIdx => $s)
                     @php
-                        $svcTypesList = ['Web Development', 'SEO', 'Social Media', 'Ads / Performance', 'Design & Branding', 'Maintenance', 'Other'];
+                        $svcTypesList = ['Web Dev', 'SEO', 'Social Media', 'Ads / Performance', 'Design & Branding', 'Maintenance', 'Other'];
                         $curSvcType = $s['type'] ?? 'SEO';
+                        if (strtolower(trim((string) $curSvcType)) === 'web development') {
+                            $curSvcType = 'Web Dev';
+                        }
                         $curSvcStatus = $s['status'] ?? 'Active';
                         $curSvcKw = $s['keywords'] ?? ($s['notes'] ?? '');
                     @endphp
@@ -1619,7 +1622,7 @@ function addCdServiceRow() {
     const row = document.createElement('div');
     row.className = 'cd-svc-edit-row';
     row.style.cssText = 'background:var(--pill-bg);border:1px solid var(--card-border);border-radius:14px;padding:12px;';
-    const types = ['Web Development', 'SEO', 'Social Media', 'Ads / Performance', 'Design & Branding', 'Maintenance', 'Other'];
+    const types = ['Web Dev', 'SEO', 'Social Media', 'Ads / Performance', 'Design & Branding', 'Maintenance', 'Other'];
     row.innerHTML = `
         <input type="hidden" name="svc_id[]" value="">
         <div class="cd-kv-grid">
