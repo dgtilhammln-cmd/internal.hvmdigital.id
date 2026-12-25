@@ -243,7 +243,7 @@ class SocialContentCalendarTest extends TestCase
         $token1 = $res1->json('token');
         $url1 = (string) $res1->json('url');
         $this->assertEquals(16, strlen($token1));
-        $this->assertStringContainsString('/pt-public-link-test/social-media/' . $token1, $url1);
+        $this->assertStringContainsString('/ptpubliclinktest/social-media/' . $token1, $url1);
 
         // Toggle inactive
         $this->withSession($session)

@@ -1447,7 +1447,11 @@
                     (g.items || []).forEach(it => { total++; if (it.done) done++; });
                 });
             }
-            const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+            let pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+            if (tpData && tpData.meta && tpData.meta.manual_progress !== undefined && String(tpData.meta.manual_progress).trim() !== '') {
+                const mp = parseInt(tpData.meta.manual_progress, 10);
+                if (!isNaN(mp)) pct = Math.max(0, Math.min(100, mp));
+            }
             document.getElementById('tpProgFill').style.width = pct + '%';
             document.getElementById('tpProgPct').textContent = pct + '%';
         }
@@ -2078,15 +2082,80 @@
                 const groups = tpData.groups || [];
                 const metaCard = tpMode === 'web'
                     ? `<div class="tp-canvas">
-                                <div class="tp-sec-head"><div class="tp-sec-title"><i class="fa-solid fa-globe" style="color:var(--lime-solid);"></i> Info Teknis, Akses Admin &amp; Tracking Website</div></div>
-                                <div class="web-grid">
+                        <div class="tp-sec-head"><div class="tp-sec-title"><i class="fa-solid fa-globe" style="color:var(--lime-solid);"></i> Info Teknis, Akses Admin &amp; Tracking Website</div></div>
+                        <div class="web-grid">
+                            <div>
+                                <label class="f-lbl">URL Live Website</label>
+                                <div class="tp-inp-group">
+                                    <input type="text" class="f-inp" value="${esc(meta.live_url || '')}" placeholder="https://domainklien.com" oninput="tpData.meta.live_url=this.value">
+                                    <button type="button" class="tp-ico-btn" onclick="openMetaUrl(tpData.meta.live_url)" title="Buka URL Website">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="f-lbl">Link Admin Login</label>
+                                <div class="tp-inp-group">
+                                    <input type="text" class="f-inp" value="${esc(meta.admin_url || '')}" placeholder="https://domainklien.com/admin" oninput="tpData.meta.admin_url=this.value">
+                                    <button type="button" class="tp-ico-btn" onclick="openMetaUrl(tpData.meta.admin_url)" title="Buka Halaman Login Admin">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="f-lbl">Email / Username Login</label>
+                                <div class="tp-inp-group">
+                                    <input type="text" class="f-inp" autocomplete="off" value="${esc(meta.admin_user || '')}" placeholder="admin@domainklien.com" oninput="tpData.meta.admin_user=this.value">
+                                    <button type="button" class="tp-ico-btn" onclick="copyMetaVal(tpData.meta.admin_user, 'Email / Username')" title="Salin Email / Username">
+                                        <i class="fa-regular fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="f-lbl">Password Login</label>
+                                <div class="tp-inp-group">
+                                    <input type="password" id="tpAdminPassInp" autocomplete="new-password" class="f-inp" value="${esc(meta.admin_pass || '')}" placeholder="••••••••" oninput="tpData.meta.admin_pass=this.value">
+                                    <button type="button" class="tp-ico-btn" onclick="toggleAdminPass(this)" title="Lihat / Sembunyikan Password">
+                                        <i class="fa-regular fa-eye"></i>
+                                    </button>
+                                    <button type="button" class="tp-ico-btn" onclick="copyMetaVal(tpData.meta.admin_pass, 'Password')" title="Salin Password">
+                                        <i class="fa-regular fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div><label class="f-lbl">GA4 Measurement ID</label><input type="text" class="f-inp" value="${esc(meta.ga4_id || '')}" placeholder="G-XXXXXXXXXX" oninput="tpData.meta.ga4_id=this.value"></div>
+                            <div><label class="f-lbl">GTM Container ID</label><input type="text" class="f-inp" value="${esc(meta.gtm_id || '')}" placeholder="GTM-XXXXXXX" oninput="tpData.meta.gtm_id=this.value"></div>
+                            <div>
+                                <label class="f-lbl">Status Website (Tampil di Report)</label>
+                                <select class="f-inp" onchange="tpData.meta.web_status=this.value">
+                                    <option value="Development" ${(meta.web_status || 'Development') === 'Development' ? 'selected' : ''}>Development</option>
+                                    <option value="Maintenance" ${meta.web_status === 'Maintenance' ? 'selected' : ''}>Maintenance</option>
+                                    <option value="Live" ${meta.web_status === 'Live' ? 'selected' : ''}>Live</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="f-lbl">Persentase Progress Manual (%)</label>
+                                <input type="number" min="0" max="100" class="f-inp" value="${esc(meta.manual_progress ?? '')}" placeholder="0 - 100 (kosong = otomatis checklist)" oninput="tpData.meta.manual_progress=this.value;calcLiveProgress();">
+                            </div>
+                            <div style="grid-column:1 / -1;"><label class="f-lbl">Catatan Teknis</label><input type="text" class="f-inp" value="${esc(meta.notes || '')}" placeholder="Catatan tambahan..." oninput="tpData.meta.notes=this.value"></div>
+                            <div class="ps-meta-bar">
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
                                     <div>
                                         <div style="font-size:0.78rem;font-weight:700;color:var(--text);"><i class="fa-solid fa-gauge-high" style="color:var(--lime-solid);margin-right:5px;"></i> Skor PageSpeed Insights</div>
                                         <div id="tpPsMeta" style="font-size:0.68rem;color:var(--text-muted);margin-top:2px;">${meta.ps_checked_at ? 'Terakhir dicek: ' + esc(meta.ps_checked_at) : 'Isi manual (0-100) atau klik Auto Cek PageSpeed'}</div>
                                     </div>
                                     <button type="button" id="tpPsBtn" class="tp-btn" style="padding:6px 12px;font-size:0.72rem;" onclick="runPageSpeedCheck()"><i class="fa-solid fa-bolt"></i> Auto Cek PageSpeed</button>
                                 </div>
-                            </div>`
+                                <div class="ps-meta-grid">
+                                    <div><label class="f-lbl">Desktop</label><input type="number" id="psDeskInp" min="0" max="100" class="f-inp ps-num-inp" value="${esc(meta.ps_desktop ?? '')}" placeholder="0-100" oninput="tpData.meta.ps_desktop=this.value"></div>
+                                    <div><label class="f-lbl">Mobile</label><input type="number" id="psMobInp" min="0" max="100" class="f-inp ps-num-inp" value="${esc(meta.ps_mobile ?? '')}" placeholder="0-100" oninput="tpData.meta.ps_mobile=this.value"></div>
+                                    <div><label class="f-lbl">Accessibility</label><input type="number" id="psAccInp" min="0" max="100" class="f-inp ps-num-inp" value="${esc(meta.ps_accessibility ?? '')}" placeholder="0-100" oninput="tpData.meta.ps_accessibility=this.value"></div>
+                                    <div><label class="f-lbl">Best Practices</label><input type="number" id="psBpInp" min="0" max="100" class="f-inp ps-num-inp" value="${esc(meta.ps_best_practices ?? '')}" placeholder="0-100" oninput="tpData.meta.ps_best_practices=this.value"></div>
+                                    <div><label class="f-lbl">SEO Score</label><input type="number" id="psSeoInp" min="0" max="100" class="f-inp ps-num-inp" value="${esc(meta.ps_seo ?? '')}" placeholder="0-100" oninput="tpData.meta.ps_seo=this.value"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`
                     : `<div class="tp-canvas"><label class="f-lbl">Catatan / Link Layanan</label><input type="text" class="f-inp" value="${esc(meta.notes || '')}" oninput="tpData.meta.notes=this.value"></div>`;
 
                 root.innerHTML = metaCard + `<div class="web-grid">` + groups.map((g, gi) => {
@@ -2137,7 +2206,7 @@
                 }
                 if (trEl) {
                     const trIcon = an.trend === 'Naik' ? 'fa-arrow-trend-up' : (an.trend === 'Drop' || an.trend === 'Deindex' ? 'fa-arrow-trend-down' : (an.trend === 'Stabil' ? 'fa-fire' : (an.trend === 'Stagnan' ? 'fa-triangle-exclamation' : 'fa-spinner')));
-                    trEl.innerHTML = `< span class="trend-pill tr-${an.trend.toLowerCase()}" > <i class="fa-solid ${trIcon}"></i> ${an.trend}</span > `;
+                    trEl.innerHTML = `<span class="trend-pill tr-${an.trend.toLowerCase()}"><i class="fa-solid ${trIcon}"></i> ${an.trend}</span>`;
                 }
                 if ((k.kw_status || 'Aktif') === 'Aktif') {
                     if (an.indexed) kpi.indexed++;
@@ -2257,7 +2326,7 @@
             let totalFound = 0;
             try {
                 for (let c = 0; c < chunks.length; c++) {
-                    btn.innerHTML = `< i class="fa-solid fa-spinner fa-spin" ></i > Mengecek ${totalChecked}/${activeIndices.length}...`;
+                    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Mengecek ${totalChecked}/${activeIndices.length}...`;
                     const isLast = c === chunks.length - 1;
                     const r = await fetch(`/dashboard/clients/${encodeURIComponent(tpClientId)}/tracker/${encodeURIComponent(tpServiceId)}/check-serp`, {
                         method: 'POST',

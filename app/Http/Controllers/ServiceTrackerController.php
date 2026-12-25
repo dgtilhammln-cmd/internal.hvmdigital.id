@@ -93,6 +93,7 @@ class ServiceTrackerController extends Controller
             $data['meta'] = array_merge([
                 'live_url'          => '',
                 'web_status'        => 'Development',
+                'manual_progress'   => '',
                 'admin_url'         => '',
                 'admin_user'        => '',
                 'admin_pass'        => '',
@@ -171,6 +172,7 @@ class ServiceTrackerController extends Controller
             $data['meta'] = array_merge([
                 'live_url'          => '',
                 'web_status'        => 'Development',
+                'manual_progress'   => '',
                 'admin_url'         => '',
                 'admin_user'        => '',
                 'admin_pass'        => '',
@@ -583,7 +585,7 @@ class ServiceTrackerController extends Controller
     private function buildPublicReportUrl(Client $client, array $service, string $token): string
     {
         $baseUrl = rtrim((string) env('REPORT_BASE_URL', 'https://report.hvmdigital.id'), '/');
-        $companySlug = Str::slug((string) ($client->company_name ?: 'client')) ?: 'client';
+        $companySlug = Str::slug((string) ($client->company_name ?: 'client'), '') ?: 'client';
         $serviceSlug = Str::slug((string) ($service['type'] ?? $service['name'] ?? 'service')) ?: 'service';
         return $baseUrl . '/' . $companySlug . '/' . $serviceSlug . '/' . $token;
     }
@@ -616,6 +618,7 @@ class ServiceTrackerController extends Controller
             $data['meta'] = array_merge([
                 'live_url'          => '',
                 'web_status'        => 'Development',
+                'manual_progress'   => '',
                 'admin_url'         => '',
                 'admin_user'        => '',
                 'admin_pass'        => '',
@@ -890,6 +893,10 @@ class ServiceTrackerController extends Controller
 
     private function computeProgress(string $mode, array $data): int
     {
+        if (isset($data['meta']['manual_progress']) && $data['meta']['manual_progress'] !== '' && is_numeric($data['meta']['manual_progress'])) {
+            return max(0, min(100, (int) round((float) $data['meta']['manual_progress'])));
+        }
+
         $total = 0;
         $done = 0;
 
