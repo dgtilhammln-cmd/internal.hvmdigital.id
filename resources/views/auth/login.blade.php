@@ -391,7 +391,7 @@
 
         <div class="hero-text">
             <h1>Welcome Back!</h1>
-            <p>Masuk untuk mengelola operasional &amp; finansial HVM Digital.</p>
+            <p>Masuk untuk mengelola operasional HVM Digital.</p>
         </div>
 
         @if(session('login_error'))
