@@ -356,6 +356,24 @@ class ServiceTrackerController extends Controller
                     'is_active'  => !$existing->is_active,
                     'updated_at' => $now,
                 ]);
+        } elseif ($action === 'configure') {
+            $upd = ['updated_at' => $now];
+            $expRaw = trim((string) $request->input('expires_at', ''));
+            $upd['expires_at'] = $expRaw !== '' ? ($expRaw . ' 23:59:59') : null;
+
+            if ($request->boolean('clear_pin')) {
+                $upd['access_pin_hash'] = null;
+            } else {
+                $pin = trim((string) $request->input('pin', ''));
+                if ($pin !== '') {
+                    if (!preg_match('/^[A-Za-z0-9]{4,16}$/', $pin)) {
+                        return response()->json(['ok' => false, 'message' => 'PIN harus 4-16 karakter huruf/angka.'], 422);
+                    }
+                    $upd['access_pin_hash'] = password_hash($pin, PASSWORD_BCRYPT);
+                }
+            }
+
+            DB::table('public_report_links')->where('id', $existing->id)->update($upd);
         }
 
         $row = DB::table('public_report_links')
@@ -370,6 +388,8 @@ class ServiceTrackerController extends Controller
             'token'          => $row->token,
             'url'            => $baseUrl . '/r/' . $row->token,
             'is_active'      => (bool) $row->is_active,
+            'expires_at'     => $row->expires_at ? substr((string) $row->expires_at, 0, 10) : '',
+            'has_pin'        => !empty($row->access_pin_hash),
             'view_count'     => (int) ($row->view_count ?? 0),
             'last_viewed_at' => $row->last_viewed_at,
         ]);

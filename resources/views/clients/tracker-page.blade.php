@@ -955,13 +955,22 @@
                 <div>
                     <label class="f-lbl">Platform &amp; Format</label>
                     <select id="scPlatform" class="f-inp">
+                        <option value="All Sosmed (Cross-Post)">All Sosmed (Cross-Post)</option>
                         <option value="IG Reels">IG Reels</option>
+                        <option value="IG Feed">IG Feed</option>
                         <option value="IG Carousel">IG Carousel</option>
                         <option value="IG Story">IG Story</option>
                         <option value="TikTok">TikTok</option>
+                        <option value="TikTok Carousel">TikTok Carousel</option>
                         <option value="YouTube Shorts">YouTube Shorts</option>
-                        <option value="LinkedIn">LinkedIn</option>
+                        <option value="YouTube Video">YouTube Video</option>
                         <option value="Facebook">Facebook</option>
+                        <option value="Threads">Threads</option>
+                        <option value="X / Twitter">X / Twitter</option>
+                        <option value="LinkedIn">LinkedIn</option>
+                        <option value="Pinterest">Pinterest</option>
+                        <option value="WhatsApp Channel">WhatsApp Channel</option>
+                        <option value="Google Business">Google Business</option>
                     </select>
                 </div>
                 <div>
@@ -1083,6 +1092,20 @@
                     <div style="display:flex;gap:8px;flex-wrap:wrap;">
                         <button type="button" id="pubLinkToggleBtn" class="tp-btn" onclick="managePublicLink('toggle')">{{ ($publicLink && $publicLink->is_active) ? 'Nonaktifkan' : 'Aktifkan' }}</button>
                         <button type="button" class="tp-btn" style="color:#f59e0b;border-color:rgba(245,158,11,0.35);" onclick="if(confirm('Buat ulang link baru? Link lama otomatis tidak bisa dibuka lagi.')) managePublicLink('regenerate')"><i class="fa-solid fa-arrows-rotate"></i> Reset Link</button>
+                    </div>
+                </div>
+                <div style="margin-top:12px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid var(--card-border);display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end;">
+                    <div>
+                        <label class="f-lbl">Masa Berlaku (Opsional)</label>
+                        <input type="date" id="pubLinkExpires" class="f-inp" value="{{ ($publicLink && !empty($publicLink->expires_at)) ? substr((string) $publicLink->expires_at, 0, 10) : '' }}">
+                    </div>
+                    <div>
+                        <label class="f-lbl">PIN Akses Opsional <span id="pubLinkPinBadge" style="color:var(--accent);font-weight:800;">{{ ($publicLink && !empty($publicLink->access_pin_hash)) ? '(PIN Aktif)' : '' }}</span></label>
+                        <input type="password" id="pubLinkPin" class="f-inp" placeholder="{{ ($publicLink && !empty($publicLink->access_pin_hash)) ? 'Isi PIN baru jika ganti' : '4-16 karakter (kosong = tanpa PIN)' }}">
+                    </div>
+                    <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+                        <button type="button" id="pubLinkClearPinBtn" class="tp-btn" style="display:{{ ($publicLink && !empty($publicLink->access_pin_hash)) ? 'inline-flex' : 'none' }};color:#f87171;" onclick="managePublicLink('configure', { clear_pin: true })">Hapus PIN</button>
+                        <button type="button" class="tp-btn prim" onclick="savePublicLinkSecurity()"><i class="fa-solid fa-shield-halved"></i> Simpan Pengaman</button>
                     </div>
                 </div>
             </div>
@@ -1332,7 +1355,7 @@
                         <input type="text" class="f-inp" placeholder="Cari judul konten..." value="${esc(scSearchQ)}" oninput="scSearchQ=this.value;renderWorkspace();">
                         <select class="f-inp" onchange="scFilterPlat=this.value;renderWorkspace();">
                             <option value="">Semua Platform</option>
-                            ${['IG Reels','IG Carousel','IG Story','TikTok','YouTube Shorts','LinkedIn','Facebook'].map(p => `<option value="${p}" ${scFilterPlat===p?'selected':''}>${p}</option>`).join('')}
+                            ${['All Sosmed (Cross-Post)','IG Reels','IG Feed','IG Carousel','IG Story','TikTok','TikTok Carousel','YouTube Shorts','YouTube Video','Facebook','Threads','X / Twitter','LinkedIn','Pinterest','WhatsApp Channel','Google Business'].map(p => `<option value="${p}" ${scFilterPlat===p?'selected':''}>${p}</option>`).join('')}
                         </select>
                         <select class="f-inp" onchange="scFilterStatus=this.value;renderWorkspace();">
                             <option value="">Semua Status</option>
@@ -2089,26 +2112,45 @@
             function closePublicLinkModal() {
                 document.getElementById('publicLinkModal').classList.remove('open');
             }
-            async function managePublicLink(action) {
+            async function managePublicLink(action, extra = {}) {
                 try {
                     const res = await fetch(@json(route('clients.tracker.public_link', [$client->client_id, $serviceId])), {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
-                        body: JSON.stringify({ action })
+                        body: JSON.stringify(Object.assign({ action }, extra))
                     });
                     const json = await res.json();
                     if (!res.ok || !json.ok) {
-                        return showTpToast(json.message || 'Gagal memproses link report.', true);
+                        const errMsg = json.message || 'Gagal memproses link report.';
+                        document.getElementById('pubLinkStatusText').textContent = errMsg;
+                        return showTpToast(errMsg, true);
                     }
                     document.getElementById('pubLinkUrlInput').value = json.url || '';
                     document.getElementById('pubLinkOpenBtn').href = json.url || '#';
                     document.getElementById('pubLinkStatusText').textContent = json.is_active ? 'Link Aktif — Bisa diakses klien' : 'Link Nonaktif';
                     document.getElementById('pubLinkToggleBtn').textContent = json.is_active ? 'Nonaktifkan' : 'Aktifkan';
                     document.getElementById('pubLinkViewsText').textContent = 'Total dibuka: ' + (json.view_count || 0) + 'x';
-                    if (action === 'regenerate') showTpToast('Link report baru berhasil dibuat.');
+                    if (json.expires_at !== undefined) document.getElementById('pubLinkExpires').value = json.expires_at || '';
+                    const pinBadge = document.getElementById('pubLinkPinBadge');
+                    const clearBtn = document.getElementById('pubLinkClearPinBtn');
+                    if (pinBadge) pinBadge.textContent = json.has_pin ? '(PIN Aktif)' : '';
+                    if (clearBtn) clearBtn.style.display = json.has_pin ? 'inline-flex' : 'none';
+                    if (action === 'configure') {
+                        document.getElementById('pubLinkPin').value = '';
+                        showTpToast('Pengaturan keamanan link disimpan.');
+                    } else if (action === 'regenerate') {
+                        showTpToast('Link report baru berhasil dibuat.');
+                    }
                 } catch (e) {
+                    document.getElementById('pubLinkStatusText').textContent = 'Gagal terhubung ke server.';
                     showTpToast('Gagal terhubung ke server.', true);
                 }
+            }
+            function savePublicLinkSecurity() {
+                managePublicLink('configure', {
+                    expires_at: document.getElementById('pubLinkExpires').value,
+                    pin: document.getElementById('pubLinkPin').value
+                });
             }
             function copyPublicLink() {
                 const inp = document.getElementById('pubLinkUrlInput');

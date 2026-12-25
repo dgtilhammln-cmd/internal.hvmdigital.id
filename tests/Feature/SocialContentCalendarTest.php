@@ -211,5 +211,32 @@ class SocialContentCalendarTest extends TestCase
             ->assertJson(['ok' => true, 'is_active' => true]);
 
         $this->assertNotEquals($token1, $res3->json('token'));
+
+        // Configure expiry + PIN, then clear PIN
+        $this->withSession($session)
+            ->postJson('/dashboard/clients/9963/tracker/svc_soc_9963/public-link', [
+                'action'     => 'configure',
+                'expires_at' => '2027-01-31',
+                'pin'        => '123456',
+            ])
+            ->assertStatus(200)
+            ->assertJson([
+                'ok'         => true,
+                'has_pin'    => true,
+                'expires_at' => '2027-01-31',
+            ]);
+
+        $this->withSession($session)
+            ->postJson('/dashboard/clients/9963/tracker/svc_soc_9963/public-link', [
+                'action'     => 'configure',
+                'expires_at' => '',
+                'clear_pin'  => true,
+            ])
+            ->assertStatus(200)
+            ->assertJson([
+                'ok'         => true,
+                'has_pin'    => false,
+                'expires_at' => '',
+            ]);
     }
 }
