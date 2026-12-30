@@ -415,4 +415,115 @@ class SocialContentCalendarTest extends TestCase
 
         $this->assertStringContainsString('bor*******a@gmail.com', (string) $res->json('message'));
     }
+
+    public function test_agreement_modes_praktis_and_manual_otp_flow(): void
+    {
+        Mail::fake();
+        $session = ['admin' => 'Ilham Maulana', 'role' => 'super_admin'];
+
+        Client::create([
+            'client_id'     => '9966',
+            'company_name'  => 'PT Agreement Test',
+            'email'         => 'client-agree@example.test',
+            'status'        => 'Active',
+            'services_data' => json_encode([
+                [
+                    'id'     => 'svc_seo_9966',
+                    'type'   => 'SEO',
+                    'status' => 'Active',
+                ],
+            ]),
+        ]);
+
+        DB::table('ai_settings')->updateOrInsert(
+            ['setting_key' => 'smtp_host'],
+            ['setting_value' => 'smtp.example.test', 'updated_at' => now()]
+        );
+        DB::table('ai_settings')->updateOrInsert(
+            ['setting_key' => 'smtp_port'],
+            ['setting_value' => '465', 'updated_at' => now()]
+        );
+        DB::table('ai_settings')->updateOrInsert(
+            ['setting_key' => 'smtp_username'],
+            ['setting_value' => 'noreply@example.test', 'updated_at' => now()]
+        );
+        DB::table('ai_settings')->updateOrInsert(
+            ['setting_key' => 'smtp_password'],
+            ['setting_value' => Crypt::encryptString('secret-smtp'), 'updated_at' => now()]
+        );
+
+        $linkRes = $this->withSession($session)
+            ->postJson('/dashboard/clients/9966/tracker/svc_seo_9966/public-link', ['action' => 'ensure'])
+            ->assertStatus(200)
+            ->assertJson(['ok' => true, 'agreement_mode' => 'praktis', 'agreement_status' => 'pending']);
+
+        $token = (string) $linkRes->json('token');
+
+        // 1. Praktis mode: 1-click confirm without OTP
+        $this->postJson('/api/report/agreement/confirm', [
+            'token'       => $token,
+            'signer_name' => 'Budi Santoso',
+            'signer_role' => 'Direktur',
+        ])
+            ->assertStatus(200)
+            ->assertJson([
+                'ok'          => true,
+                'status'      => 'approved',
+                'signed_by'   => 'Budi Santoso',
+                'signed_role' => 'Direktur',
+            ]);
+
+        // 2. Admin resets agreement & switches to manual mode
+        $this->withSession($session)
+            ->postJson('/dashboard/clients/9966/tracker/svc_seo_9966/public-link', [
+                'action'          => 'configure',
+                'agreement_mode'  => 'manual',
+                'reset_agreement' => true,
+            ])
+            ->assertStatus(200)
+            ->assertJson([
+                'ok'               => true,
+                'agreement_mode'   => 'manual',
+                'agreement_status' => 'pending',
+            ]);
+
+        $dummySig = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+        // Manual mode without OTP fails with 422
+        $this->postJson('/api/report/agreement/confirm', [
+            'token'          => $token,
+            'signer_name'    => 'Budi Santoso',
+            'signature_data' => $dummySig,
+        ])->assertStatus(422);
+
+        // Request OTP
+        $this->postJson('/api/report/agreement/request-otp', [
+            'token'       => $token,
+            'signer_name' => 'Budi Santoso',
+        ])
+            ->assertStatus(200)
+            ->assertJson([
+                'ok'           => true,
+                'masked_email' => 'cli*******e@example.test',
+            ]);
+
+        // Simulate known OTP hash in DB and confirm
+        DB::table('public_report_links')->where('token', $token)->update([
+            'agreement_otp_hash' => password_hash('654321', PASSWORD_BCRYPT),
+        ]);
+
+        $this->postJson('/api/report/agreement/confirm', [
+            'token'          => $token,
+            'signer_name'    => 'Budi Santoso',
+            'signer_role'    => 'Direktur',
+            'signature_data' => $dummySig,
+            'otp'            => '654321',
+        ])
+            ->assertStatus(200)
+            ->assertJson([
+                'ok'        => true,
+                'status'    => 'approved',
+                'signed_by' => 'Budi Santoso',
+            ]);
+    }
 }

@@ -887,6 +887,10 @@
                 </div>
             </div>
             @endif
+
+            <div style="margin-top:14px;padding:10px 14px;border-radius:10px;border:1px solid rgba(148,163,184,0.22);background:rgba(148,163,184,0.06);font-size:0.72rem;line-height:1.5;color:#94a3b8;text-align:center;">
+                Dengan melakukan pembayaran tagihan/DP ini, Klien menyatakan telah membaca, memahami, dan menyetujui <strong style="color:inherit;">Syarat &amp; Ketentuan Layanan (Service Agreement)</strong> resmi dari HVM Digital.
+            </div>
         </div>
     </div>
 

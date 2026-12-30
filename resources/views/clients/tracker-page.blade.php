@@ -1385,6 +1385,25 @@
                             class="f-inp"
                             placeholder="{{ ($publicLink && !empty($publicLink->access_pin_hash)) ? 'Isi PIN baru jika ganti' : '4-16 karakter (kosong = tanpa PIN)' }}">
                     </div>
+                    <div style="grid-column:1/-1;">
+                        <label class="f-lbl">Mode Persetujuan Agreement Klien</label>
+                        <select id="pubLinkAgreementMode" class="f-inp">
+                            <option value="praktis" {{ (($publicLink->agreement_mode ?? 'praktis') === 'praktis') ? 'selected' : '' }}>
+                                Praktis — 1-Klik Setuju &amp; Terikat Pembayaran (Tanpa OTP)
+                            </option>
+                            <option value="manual" {{ (($publicLink->agreement_mode ?? 'praktis') === 'manual') ? 'selected' : '' }}>
+                                Manual — Tanda Tangan Digital + Verifikasi OTP Email
+                            </option>
+                        </select>
+                        <div id="pubLinkAgreementStatus" style="font-size:0.72rem;color:var(--text-muted);margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                            @if(($publicLink->agreement_status ?? 'pending') === 'approved')
+                                <span style="color:#4ade80;font-weight:700;"><i class="fa-solid fa-circle-check"></i> Disetujui oleh {{ $publicLink->agreement_signed_by ?: 'Klien' }} ({{ substr((string) ($publicLink->agreement_approved_at ?? ''), 0, 10) }})</span>
+                                <button type="button" class="tp-btn" style="padding:3px 8px;font-size:0.68rem;color:#f59e0b;" onclick="if(confirm('Reset status persetujuan agar klien bisa menyetujui ulang?')) managePublicLink('configure', { reset_agreement: true })">Reset Persetujuan</button>
+                            @else
+                                <span>Status Agreement: Menunggu persetujuan klien</span>
+                            @endif
+                        </div>
+                    </div>
                     <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
                         <button type="button" id="pubLinkClearPinBtn" class="tp-btn"
                             style="display:{{ ($publicLink && !empty($publicLink->access_pin_hash)) ? 'inline-flex' : 'none' }};color:#f87171;"
@@ -2456,9 +2475,21 @@
                 const clearBtn = document.getElementById('pubLinkClearPinBtn');
                 if (pinBadge) pinBadge.textContent = json.has_pin ? '(PIN Aktif)' : '';
                 if (clearBtn) clearBtn.style.display = json.has_pin ? 'inline-flex' : 'none';
+                const agModeEl = document.getElementById('pubLinkAgreementMode');
+                if (agModeEl && json.agreement_mode) agModeEl.value = json.agreement_mode;
+                const agStatEl = document.getElementById('pubLinkAgreementStatus');
+                if (agStatEl && json.agreement_status) {
+                    if (json.agreement_status === 'approved') {
+                        const dt = (json.agreement_approved_at || '').slice(0, 10);
+                        agStatEl.innerHTML = '<span style="color:#4ade80;font-weight:700;"><i class="fa-solid fa-circle-check"></i> Disetujui oleh ' + (json.agreement_signed_by || 'Klien') + (dt ? ' (' + dt + ')' : '') + '</span>'
+                            + '<button type="button" class="tp-btn" style="padding:3px 8px;font-size:0.68rem;color:#f59e0b;" onclick="if(confirm(\'Reset status persetujuan agar klien bisa menyetujui ulang?\')) managePublicLink(\'configure\', { reset_agreement: true })">Reset Persetujuan</button>';
+                    } else {
+                        agStatEl.innerHTML = '<span>Status Agreement: Menunggu persetujuan klien</span>';
+                    }
+                }
                 if (action === 'configure') {
                     document.getElementById('pubLinkPin').value = '';
-                    showTpToast('Pengaturan keamanan link disimpan.');
+                    showTpToast('Pengaturan keamanan & agreement disimpan.');
                 } else if (action === 'regenerate') {
                     showTpToast('Link report baru berhasil dibuat.');
                 }
@@ -2470,7 +2501,8 @@
         function savePublicLinkSecurity() {
             managePublicLink('configure', {
                 expires_at: document.getElementById('pubLinkExpires').value,
-                pin: document.getElementById('pubLinkPin').value
+                pin: document.getElementById('pubLinkPin').value,
+                agreement_mode: document.getElementById('pubLinkAgreementMode')?.value || 'praktis'
             });
         }
         function copyPublicLink() {

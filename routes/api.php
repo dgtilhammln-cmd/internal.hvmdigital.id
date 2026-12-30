@@ -14,3 +14,7 @@ Route::match(['get', 'post'], '/gw/{slug}', [McpGatewayController::class, 'handl
     ->middleware('throttle:60,1');
 Route::post('/report/send-credentials', [ServiceTrackerController::class, 'sendReportCredentials'])
     ->middleware('throttle:6,5');
+Route::post('/report/agreement/request-otp', [ServiceTrackerController::class, 'requestAgreementOtp'])
+    ->middleware('throttle:6,5');
+Route::post('/report/agreement/confirm', [ServiceTrackerController::class, 'confirmAgreement'])
+    ->middleware('throttle:10,5');
