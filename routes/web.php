@@ -115,6 +115,10 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
         Route::post('/clients/{clientId}/tracker/{serviceId}', [ServiceTrackerController::class, 'save'])->name('clients.tracker.save');
         Route::post('/clients/{clientId}/tracker/{serviceId}/check-serp', [ServiceTrackerController::class, 'checkSerp'])->name('clients.tracker.serp');
         Route::post('/clients/{clientId}/tracker/{serviceId}/fetch-social-metrics', [ServiceTrackerController::class, 'fetchSocialMetrics'])->name('clients.tracker.fetch_social_metrics');
+        Route::get('/clients/{clientId}/tracker/{serviceId}/content/create', [ServiceTrackerController::class, 'contentForm'])->name('clients.tracker.content.create');
+        Route::get('/clients/{clientId}/tracker/{serviceId}/content/{contentId}', [ServiceTrackerController::class, 'contentForm'])->name('clients.tracker.content.edit');
+        Route::post('/clients/{clientId}/tracker/{serviceId}/content', [ServiceTrackerController::class, 'saveContentItem'])->name('clients.tracker.content.save');
+        Route::delete('/clients/{clientId}/tracker/{serviceId}/content/{contentId}', [ServiceTrackerController::class, 'deleteContentItem'])->name('clients.tracker.content.delete');
         Route::post('/clients/{clientId}/tracker/{serviceId}/check-pagespeed', [ServiceTrackerController::class, 'checkPageSpeed'])->name('clients.tracker.pagespeed');
         Route::post('/clients/{clientId}/tracker/{serviceId}/public-link', [ServiceTrackerController::class, 'publicLink'])->name('clients.tracker.public_link');
         Route::get('/clients/{clientId}/tracker/{serviceId}/report', [ServiceTrackerController::class, 'report'])->name('clients.tracker.report');

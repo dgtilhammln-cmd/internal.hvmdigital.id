@@ -344,6 +344,196 @@ class ServiceTrackerController extends Controller
         return response()->json($res, !empty($res['ok']) ? 200 : 422);
     }
 
+    public function contentForm(Request $request, string $clientId, string $serviceId, ?string $contentId = null): View
+    {
+        if (!Team::canAccessClient($request, $clientId)) abort(403, 'Anda tidak memiliki akses ke client ini.');
+        $client = Client::where('client_id', $clientId)->firstOrFail();
+        $service = $this->findService($client, $serviceId);
+        $svcType = (string) ($service['type'] ?? 'Social Media');
+        $mode = $this->detectMode($svcType);
+        $effectiveId = $this->resolveUnifiedServiceId($client, $serviceId, $mode);
+
+        $row = Schema::hasTable('client_service_trackers')
+            ? DB::table('client_service_trackers')->where('client_id', $clientId)->where('service_id', $effectiveId)->first()
+            : null;
+        if (!$row && $effectiveId !== $serviceId && Schema::hasTable('client_service_trackers')) {
+            $row = DB::table('client_service_trackers')->where('client_id', $clientId)->where('service_id', $serviceId)->first();
+        }
+        $data = $row && !empty($row->tracker_data)
+            ? (json_decode((string) $row->tracker_data, true) ?: [])
+            : $this->defaultData('social', $service);
+
+        $contents = is_array($data['contents'] ?? null) ? $data['contents'] : [];
+        $item = null;
+        if ($contentId !== null && $contentId !== '') {
+            foreach ($contents as $c) {
+                if ((string) ($c['id'] ?? '') === $contentId) {
+                    $item = $c;
+                    break;
+                }
+            }
+            if (!$item) {
+                abort(404, 'Konten tidak ditemukan.');
+            }
+        }
+
+        $teamsList = Team::where('status', 'Active')->orderBy('name')->get(['team_id', 'name']);
+        $cloudFiles = Schema::hasTable('company_drive_items')
+            ? DB::table('company_drive_items')->where('type', '!=', 'folder')->orderByDesc('id')->limit(150)->get(['id', 'name', 'type'])
+            : collect();
+
+        return view('clients.social-content-form', [
+            'client'      => $client,
+            'service'     => $service,
+            'serviceId'   => $serviceId,
+            'item'        => $item,
+            'defaultDate' => (string) $request->query('date', date('Y-m-d')),
+            'teamsList'   => $teamsList,
+            'cloudFiles'  => $cloudFiles,
+        ]);
+    }
+
+    public function saveContentItem(Request $request, string $clientId, string $serviceId): JsonResponse
+    {
+        if (!Team::canAccessClient($request, $clientId)) abort(403, 'Anda tidak memiliki akses ke client ini.');
+        $client = Client::where('client_id', $clientId)->firstOrFail();
+        $service = $this->findService($client, $serviceId);
+        $svcType = (string) ($service['type'] ?? 'Social Media');
+        $mode = $this->detectMode($svcType);
+        $effectiveId = $this->resolveUnifiedServiceId($client, $serviceId, $mode);
+
+        $title = trim((string) $request->input('title', ''));
+        if ($title === '') {
+            return response()->json(['ok' => false, 'message' => 'Judul / Hook konten wajib diisi.'], 422);
+        }
+
+        $row = Schema::hasTable('client_service_trackers')
+            ? DB::table('client_service_trackers')->where('client_id', $clientId)->where('service_id', $effectiveId)->first()
+            : null;
+        $data = $row && !empty($row->tracker_data)
+            ? (json_decode((string) $row->tracker_data, true) ?: [])
+            : $this->defaultData('social', $service);
+
+        $contents = is_array($data['contents'] ?? null) ? $data['contents'] : [];
+        $id = trim((string) $request->input('id', '')) ?: ('cnt_' . uniqid());
+
+        $liveUrlsIn = is_array($request->input('live_urls')) ? $request->input('live_urls') : [];
+        $platKeys = ['youtube_shorts', 'ig_reels', 'tiktok', 'threads'];
+        $liveUrls = [];
+        foreach ($platKeys as $pk) {
+            $liveUrls[$pk] = trim((string) ($liveUrlsIn[$pk] ?? ''));
+        }
+
+        $pmIn = is_array($request->input('platform_metrics')) ? $request->input('platform_metrics') : [];
+        $platformMetrics = [];
+        $tot = ['views' => 0, 'reach' => 0, 'likes' => 0, 'comments' => 0, 'shares' => 0, 'saves' => 0];
+        foreach ($platKeys as $pk) {
+            $pm = is_array($pmIn[$pk] ?? null) ? $pmIn[$pk] : [];
+            $cleanPm = [];
+            foreach (array_keys($tot) as $mk) {
+                $val = max(0, (int) ($pm[$mk] ?? 0));
+                $cleanPm[$mk] = $val;
+                $tot[$mk] += $val;
+            }
+            $platformMetrics[$pk] = $cleanPm;
+        }
+
+        $firstLiveUrl = $liveUrls['youtube_shorts'] ?: $liveUrls['ig_reels'] ?: $liveUrls['tiktok'] ?: $liveUrls['threads'];
+        $newItem = [
+            'id'               => $id,
+            'title'            => $title,
+            'platform'         => trim((string) $request->input('platform', 'IG Reels')) ?: 'IG Reels',
+            'pillar'           => trim((string) $request->input('pillar', 'Edukasi')) ?: 'Edukasi',
+            'status'           => trim((string) $request->input('status', 'Ide')) ?: 'Ide',
+            'pic'              => trim((string) $request->input('pic', '')),
+            'prod_date'        => trim((string) $request->input('prod_date', '')),
+            'publish_date'     => trim((string) $request->input('publish_date', date('Y-m-d'))),
+            'script'           => (string) $request->input('script', ''),
+            'caption'          => (string) $request->input('caption', ''),
+            'asset_url'        => trim((string) $request->input('asset_url', '')),
+            'cloud_file_id'    => $request->input('cloud_file_id') ?: null,
+            'live_urls'        => $liveUrls,
+            'live_url'         => $firstLiveUrl,
+            'platform_metrics' => $platformMetrics,
+            'metrics'          => $tot,
+        ];
+
+        $found = false;
+        foreach ($contents as $i => $c) {
+            if ((string) ($c['id'] ?? '') === $id) {
+                $contents[$i] = $newItem;
+                $found = true;
+                break;
+            }
+        }
+        if (!$found) {
+            $contents[] = $newItem;
+        }
+
+        $data['contents'] = array_values($contents);
+        $pct = $this->computeProgress('social', $data);
+        $actor = (string) $request->session()->get('admin', 'Tim HVM');
+        $data['history'] = $this->appendHistory($data, $actor, ($found ? 'Update' : 'Tambah') . " Konten: {$title}");
+
+        DB::table('client_service_trackers')->updateOrInsert(
+            ['client_id' => $clientId, 'service_id' => $effectiveId],
+            [
+                'service_type' => mb_substr($svcType, 0, 80),
+                'progress_pct' => $pct,
+                'tracker_data' => json_encode($data, JSON_UNESCAPED_UNICODE),
+                'updated_by'   => mb_substr($actor, 0, 120),
+                'updated_at'   => now(),
+                'created_at'   => $row->created_at ?? now(),
+            ]
+        );
+
+        return response()->json([
+            'ok'           => true,
+            'id'           => $id,
+            'progress_pct' => $pct,
+            'redirect_url' => route('clients.tracker.page', [$clientId, $serviceId]),
+        ]);
+    }
+
+    public function deleteContentItem(Request $request, string $clientId, string $serviceId, string $contentId): JsonResponse
+    {
+        if (!Team::canAccessClient($request, $clientId)) abort(403, 'Anda tidak memiliki akses ke client ini.');
+        $client = Client::where('client_id', $clientId)->firstOrFail();
+        $service = $this->findService($client, $serviceId);
+        $svcType = (string) ($service['type'] ?? 'Social Media');
+        $mode = $this->detectMode($svcType);
+        $effectiveId = $this->resolveUnifiedServiceId($client, $serviceId, $mode);
+
+        $row = Schema::hasTable('client_service_trackers')
+            ? DB::table('client_service_trackers')->where('client_id', $clientId)->where('service_id', $effectiveId)->first()
+            : null;
+        if (!$row || empty($row->tracker_data)) {
+            return response()->json(['ok' => false, 'message' => 'Data tracker tidak ditemukan.'], 404);
+        }
+
+        $data = json_decode((string) $row->tracker_data, true) ?: [];
+        $contents = array_values(array_filter(
+            is_array($data['contents'] ?? null) ? $data['contents'] : [],
+            fn($c) => (string) ($c['id'] ?? '') !== $contentId
+        ));
+        $data['contents'] = $contents;
+        $pct = $this->computeProgress('social', $data);
+        $actor = (string) $request->session()->get('admin', 'Tim HVM');
+        $data['history'] = $this->appendHistory($data, $actor, 'Hapus Konten Sosmed');
+
+        DB::table('client_service_trackers')->where('id', $row->id)->update([
+            'progress_pct' => $pct,
+            'tracker_data' => json_encode($data, JSON_UNESCAPED_UNICODE),
+            'updated_by'   => mb_substr($actor, 0, 120),
+            'updated_at'   => now(),
+        ]);
+
+        return response()->json([
+            'ok'           => true,
+            'redirect_url' => route('clients.tracker.page', [$clientId, $serviceId]),
+        ]);
+    }
+
     public function checkPageSpeed(Request $request, string $clientId, string $serviceId): JsonResponse
     {
         if (!Team::canAccessClient($request, $clientId)) abort(403, 'Anda tidak memiliki akses ke client ini.');

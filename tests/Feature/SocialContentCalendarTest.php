@@ -610,4 +610,70 @@ class SocialContentCalendarTest extends TestCase
         $this->assertTrue($adsRes['ok']);
         $this->assertEquals(35, $adsRes['leads']);
     }
+
+    public function test_dedicated_social_content_crud_page_and_per_platform_metrics(): void
+    {
+        $session = ['admin' => 'Ilham Maulana', 'role' => 'super_admin'];
+
+        Client::create([
+            'client_id'     => '9969',
+            'company_name'  => 'PT Dedicated CRUD Test',
+            'status'        => 'Active',
+            'services_data' => json_encode([
+                ['id' => 'svc_soc_9969', 'type' => 'Social Media', 'status' => 'Active'],
+                ['id' => 'svc_cnt_9969', 'type' => 'Content Creator', 'status' => 'Active'],
+            ]),
+        ]);
+
+        // Create page renders cleanly
+        $this->withSession($session)
+            ->get('/dashboard/clients/9969/tracker/svc_soc_9969/content/create')
+            ->assertStatus(200)
+            ->assertSee('Tambah Konten Baru');
+
+        // Save content with per-platform metrics via unified Content Creator route
+        $saveRes = $this->withSession($session)
+            ->postJson('/dashboard/clients/9969/tracker/svc_cnt_9969/content', [
+                'title'        => 'Reels Edukasi Genset',
+                'platform'     => 'IG Reels',
+                'status'       => 'Published',
+                'publish_date' => '2026-12-30',
+                'live_urls'    => [
+                    'youtube_shorts' => 'https://youtube.com/shorts/abc123',
+                    'ig_reels'       => 'https://www.instagram.com/reel/xyz789/',
+                    'tiktok'         => 'https://www.tiktok.com/@hvm/video/111',
+                    'threads'        => '',
+                ],
+                'platform_metrics' => [
+                    'youtube_shorts' => ['views' => 1000, 'likes' => 80],
+                    'ig_reels'       => ['views' => 2500, 'likes' => 190],
+                    'tiktok'         => ['views' => 5000, 'likes' => 420],
+                    'threads'        => ['views' => 0, 'likes' => 0],
+                ],
+            ])
+            ->assertStatus(200)
+            ->assertJson(['ok' => true]);
+
+        $cid = (string) $saveRes->json('id');
+        $row = DB::table('client_service_trackers')
+            ->where('client_id', '9969')
+            ->where('service_id', 'svc_soc_9969')
+            ->first();
+        $this->assertNotNull($row);
+        $data = json_decode((string) $row->tracker_data, true);
+        $this->assertEquals(8500, $data['contents'][0]['metrics']['views']);
+        $this->assertEquals(690, $data['contents'][0]['metrics']['likes']);
+
+        // Edit page renders
+        $this->withSession($session)
+            ->get('/dashboard/clients/9969/tracker/svc_soc_9969/content/' . $cid)
+            ->assertStatus(200)
+            ->assertSee('Reels Edukasi Genset');
+
+        // Delete item
+        $this->withSession($session)
+            ->deleteJson('/dashboard/clients/9969/tracker/svc_soc_9969/content/' . $cid)
+            ->assertStatus(200)
+            ->assertJson(['ok' => true]);
+    }
 }

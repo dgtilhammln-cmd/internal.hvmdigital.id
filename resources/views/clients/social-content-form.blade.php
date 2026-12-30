@@ -1,0 +1,388 @@
+@extends('layouts.app')
+
+@section('title', ($item ? 'Edit Konten' : 'Tambah Konten') . ' — ' . $client->company_name)
+
+@push('styles')
+<style>
+    .sc-page-wrap { max-width: 1120px; margin: 0 auto; }
+    .sc-crumb { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:0.78rem; color:var(--text-muted); margin-bottom:14px; }
+    .sc-crumb a { color:var(--text-muted); text-decoration:none; font-weight:600; }
+    .sc-crumb a:hover { color:var(--text); }
+    .sc-card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:20px; padding:18px 20px; margin-bottom:16px; }
+    .sc-head-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .sc-title { margin:0; font-size:1.15rem; font-weight:800; color:var(--text); }
+    .sc-sub { font-size:0.76rem; color:var(--text-muted); margin-top:3px; }
+    .sc-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .sc-btn { display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:11px; border:1px solid var(--card-border); background:var(--pill-bg); color:var(--text); font-family:inherit; font-size:0.78rem; font-weight:700; cursor:pointer; text-decoration:none; }
+    .sc-btn:hover { border-color:var(--card-border-h); }
+    .sc-btn.prim { background:var(--lime-solid); color:var(--lime-ink); border-color:var(--lime-solid); }
+    .sc-btn.danger { color:#f87171; border-color:rgba(248,113,113,0.35); }
+    .sc-grid-2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .sc-lbl { display:block; font-size:0.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted); margin-bottom:5px; }
+    .sc-inp { width:100%; box-sizing:border-box; padding:9px 12px; border-radius:11px; border:1px solid var(--input-border); background:var(--input-bg); color:var(--text); font-family:inherit; font-size:0.82rem; outline:none; }
+    .sc-inp:focus { border-color:var(--lime-solid); }
+    .sc-tot-strip { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; margin-bottom:14px; }
+    .sc-tot-box { background:var(--pill-bg); border:1px solid var(--card-border); border-radius:12px; padding:9px 11px; }
+    .sc-tot-k { font-size:0.64rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; }
+    .sc-tot-v { font-size:1.05rem; font-weight:800; color:var(--text); margin-top:2px; }
+    .sc-plat-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .sc-plat-card { background:var(--pill-bg); border:1px solid var(--card-border); border-radius:16px; padding:14px; }
+    .sc-plat-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+    .sc-plat-title { display:flex; align-items:center; gap:8px; font-size:0.86rem; font-weight:800; color:var(--text); }
+    .sc-met-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:10px; }
+    .sc-plat-status { font-size:0.7rem; font-weight:700; margin-top:6px; display:none; }
+    @media (max-width: 768px) {
+        .sc-card { padding:14px; border-radius:16px; }
+        .sc-grid-2, .sc-plat-grid { grid-template-columns:1fr; }
+        .sc-tot-strip { grid-template-columns:repeat(3,minmax(0,1fr)); }
+        .sc-met-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        .sc-head-bar { align-items:stretch; }
+        .sc-actions { width:100%; justify-content:flex-end; }
+    }
+</style>
+@endpush
+
+@section('content')
+@php
+    $isEdit = is_array($item);
+    $itemId = $isEdit ? (string) ($item['id'] ?? '') : '';
+    $lu = $isEdit && is_array($item['live_urls'] ?? null) ? $item['live_urls'] : [];
+    $legacyUrl = $isEdit ? (string) ($item['live_url'] ?? '') : '';
+    $pmAll = $isEdit && is_array($item['platform_metrics'] ?? null) ? $item['platform_metrics'] : [];
+    $legacyMet = $isEdit && is_array($item['metrics'] ?? null) ? $item['metrics'] : [];
+
+    $platConfigs = [
+        'youtube_shorts' => ['name' => 'YouTube Shorts', 'icon' => 'fa-brands fa-youtube', 'color' => '#ef4444', 'ph' => 'https://youtube.com/shorts/...', 'rx' => '/youtu\.?be/i'],
+        'ig_reels'       => ['name' => 'IG Reels', 'icon' => 'fa-brands fa-instagram', 'color' => '#f97316', 'ph' => 'https://www.instagram.com/reel/...', 'rx' => '/instagram\.com/i'],
+        'tiktok'         => ['name' => 'TikTok', 'icon' => 'fa-brands fa-tiktok', 'color' => '#ec4899', 'ph' => 'https://www.tiktok.com/@.../video/...', 'rx' => '/tiktok\.com/i'],
+        'threads'        => ['name' => 'Threads', 'icon' => 'fa-brands fa-threads', 'color' => 'var(--text)', 'ph' => 'https://www.threads.net/@.../post/...', 'rx' => '/threads\.(net|com)/i'],
+    ];
+
+    $savedPic = $isEdit ? trim((string) ($item['pic'] ?? '')) : '';
+    $teamNames = collect($teamsList ?? [])->pluck('name')->all();
+    $isPicInTeams = $savedPic !== '' && in_array($savedPic, $teamNames, true);
+    $isPicManual = $savedPic !== '' && !$isPicInTeams;
+@endphp
+
+<div class="sc-page-wrap">
+    <div class="sc-crumb">
+        <a href="{{ route('clients.index') }}"><i class="fa-solid fa-users"></i> Clients</a>
+        <span>/</span>
+        <a href="{{ route('clients.detail', $client->client_id) }}">{{ $client->company_name }}</a>
+        <span>/</span>
+        <a href="{{ route('clients.tracker.page', [$client->client_id, $serviceId]) }}">Kalender Konten</a>
+        <span>/</span>
+        <span style="color:var(--text);font-weight:700;">{{ $isEdit ? 'Edit Konten' : 'Tambah Konten' }}</span>
+    </div>
+
+    <div class="sc-card">
+        <div class="sc-head-bar">
+            <div>
+                <h1 class="sc-title">{{ $isEdit ? 'Edit Konten & Metrik Multi-Platform' : 'Tambah Konten Baru' }}</h1>
+                <div class="sc-sub">{{ $client->company_name }} &bull; {{ $service['type'] ?? 'Social Media & Content Creator' }}</div>
+            </div>
+            <div class="sc-actions">
+                <a href="{{ route('clients.tracker.page', [$client->client_id, $serviceId]) }}" class="sc-btn"><i class="fa-solid fa-arrow-left"></i> Kembali</a>
+                @if($isEdit)
+                    <button type="button" class="sc-btn danger" onclick="deleteContentPage()"><i class="fa-solid fa-trash"></i> Hapus</button>
+                @endif
+                <button type="button" id="scSavePageBtn" class="sc-btn prim" onclick="saveContentPage()"><i class="fa-solid fa-floppy-disk"></i> Simpan Konten</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="sc-card">
+        <div style="font-size:0.88rem;font-weight:800;margin-bottom:12px;"><i class="fa-regular fa-pen-to-square" style="color:var(--lime-solid);margin-right:6px;"></i> Detail &amp; Brief Konten</div>
+        <div class="sc-grid-2">
+            <div style="grid-column:1/-1;">
+                <label class="sc-lbl" for="scTitle">Judul / Hook Utama *</label>
+                <input type="text" id="scTitle" class="sc-inp" value="{{ $isEdit ? ($item['title'] ?? '') : '' }}" placeholder="Contoh: 5 Kesalahan Pilih Supplier Filter...">
+            </div>
+            <div>
+                <label class="sc-lbl" for="scPlatform">Platform Fokus Utama</label>
+                @php $curPlat = $isEdit ? ($item['platform'] ?? 'IG Reels') : 'IG Reels'; @endphp
+                <select id="scPlatform" class="sc-inp">
+                    @foreach(['IG Reels', 'IG Feed / Carousel', 'IG Story', 'TikTok', 'YouTube Shorts', 'Threads', 'LinkedIn'] as $pOpt)
+                        <option value="{{ $pOpt }}" {{ $curPlat === $pOpt ? 'selected' : '' }}>{{ $pOpt }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="sc-lbl" for="scPillar">Content Pillar</label>
+                @php $curPil = $isEdit ? ($item['pillar'] ?? 'Edukasi') : 'Edukasi'; @endphp
+                <select id="scPillar" class="sc-inp">
+                    @foreach(['Edukasi', 'Soft Selling', 'Hard Selling', 'Behind the Scene', 'Testimoni', 'Trending / Hiburan'] as $pilOpt)
+                        <option value="{{ $pilOpt }}" {{ $curPil === $pilOpt ? 'selected' : '' }}>{{ $pilOpt }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="sc-lbl" for="scStatus">Status Produksi</label>
+                @php $curSt = $isEdit ? ($item['status'] ?? 'Ide') : 'Ide'; @endphp
+                <select id="scStatus" class="sc-inp">
+                    @foreach(['Ide' => 'Ide', 'Script' => 'Script / Brief', 'Produksi' => 'Produksi / Desain', 'Revisi' => 'Revisi', 'Siap Tayang' => 'Siap Tayang', 'Published' => 'Published'] as $stVal => $stLbl)
+                        <option value="{{ $stVal }}" {{ $curSt === $stVal ? 'selected' : '' }}>{{ $stLbl }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="sc-lbl" for="scPicSelect">PIC Produksi</label>
+                <select id="scPicSelect" class="sc-inp" onchange="togglePicManual(this)">
+                    <option value="">-- Pilih PIC Tim --</option>
+                    @foreach(($teamsList ?? []) as $tm)
+                        <option value="{{ $tm->name }}" {{ $savedPic === $tm->name ? 'selected' : '' }}>{{ $tm->name }}</option>
+                    @endforeach
+                    <option value="__manual__" {{ $isPicManual ? 'selected' : '' }}>+ Input Manual...</option>
+                </select>
+                <input type="text" id="scPic" class="sc-inp" value="{{ $isPicManual ? $savedPic : '' }}" placeholder="Tulis nama PIC..." style="display:{{ $isPicManual ? 'block' : 'none' }};margin-top:6px;">
+            </div>
+            <div>
+                <label class="sc-lbl" for="scProdDate">Tanggal Produksi</label>
+                <input type="date" id="scProdDate" class="sc-inp" value="{{ $isEdit ? ($item['prod_date'] ?? '') : '' }}">
+            </div>
+            <div>
+                <label class="sc-lbl" for="scPubDate">Tanggal Tayang (Publish)</label>
+                <input type="date" id="scPubDate" class="sc-inp" value="{{ $isEdit ? ($item['publish_date'] ?? $defaultDate) : $defaultDate }}">
+            </div>
+            <div style="grid-column:1/-1;">
+                <label class="sc-lbl" for="scScript">Script / Konsep Visual / Storyboard</label>
+                <textarea id="scScript" class="sc-inp" rows="3" placeholder="Scene 1: Hook... Scene 2: Masalah... CTA...">{{ $isEdit ? ($item['script'] ?? '') : '' }}</textarea>
+            </div>
+            <div style="grid-column:1/-1;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
+                    <label class="sc-lbl" style="margin:0;" for="scCaption">Caption &amp; Hashtag</label>
+                    <button type="button" class="sc-btn" style="padding:4px 10px;font-size:0.68rem;" onclick="copyCaption()"><i class="fa-regular fa-copy"></i> Copy Caption</button>
+                </div>
+                <textarea id="scCaption" class="sc-inp" rows="3" placeholder="Tulis caption dan hashtag...">{{ $isEdit ? ($item['caption'] ?? '') : '' }}</textarea>
+            </div>
+            <div>
+                <label class="sc-lbl" for="scAssetUrl">Link Desain / Drive / Canva</label>
+                <input type="text" id="scAssetUrl" class="sc-inp" value="{{ $isEdit ? ($item['asset_url'] ?? '') : '' }}" placeholder="https://drive.google.com/... / canva.com/...">
+            </div>
+            <div>
+                <label class="sc-lbl" for="scCloudFile">Lampiran File HVM Cloud</label>
+                @php $curCf = $isEdit ? (string) ($item['cloud_file_id'] ?? '') : ''; @endphp
+                <select id="scCloudFile" class="sc-inp">
+                    <option value="">-- Tanpa File Cloud --</option>
+                    @foreach(($cloudFiles ?? []) as $cf)
+                        <option value="{{ $cf->id }}" {{ $curCf === (string) $cf->id ? 'selected' : '' }}>{{ $cf->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="sc-card">
+        <div class="sc-head-bar" style="margin-bottom:12px;">
+            <div>
+                <div style="font-size:0.88rem;font-weight:800;"><i class="fa-solid fa-chart-line" style="color:var(--lime-solid);margin-right:6px;"></i> Link Postingan &amp; Tarik Metrik per Sosmed</div>
+                <div class="sc-sub">Setiap platform punya URL &amp; metrik terpisah; total keseluruhan dihitung otomatis.</div>
+            </div>
+            <button type="button" id="btnFetchAll" class="sc-btn" onclick="fetchAllPlatforms()"><i class="fa-solid fa-wand-magic-sparkles"></i> Tarik Semua Metrik</button>
+        </div>
+
+        <div class="sc-tot-strip">
+            <div class="sc-tot-box"><div class="sc-tot-k">Total Views</div><div class="sc-tot-v" id="totViews">0</div></div>
+            <div class="sc-tot-box"><div class="sc-tot-k">Total Reach</div><div class="sc-tot-v" id="totReach">0</div></div>
+            <div class="sc-tot-box"><div class="sc-tot-k">Total Likes</div><div class="sc-tot-v" id="totLikes">0</div></div>
+            <div class="sc-tot-box"><div class="sc-tot-k">Comments</div><div class="sc-tot-v" id="totComments">0</div></div>
+            <div class="sc-tot-box"><div class="sc-tot-k">Shares</div><div class="sc-tot-v" id="totShares">0</div></div>
+            <div class="sc-tot-box"><div class="sc-tot-k">Saves</div><div class="sc-tot-v" id="totSaves">0</div></div>
+        </div>
+
+        <div class="sc-plat-grid">
+            @foreach($platConfigs as $pk => $pc)
+                @php
+                    $pUrl = (string) ($lu[$pk] ?? '');
+                    if ($pUrl === '' && $legacyUrl !== '' && preg_match($pc['rx'], $legacyUrl)) {
+                        $pUrl = $legacyUrl;
+                    }
+                    $pm = is_array($pmAll[$pk] ?? null) ? $pmAll[$pk] : [];
+                    if (empty($pmAll) && $pUrl !== '' && !empty($legacyMet)) {
+                        $pm = $legacyMet;
+                    }
+                @endphp
+                <div class="sc-plat-card" data-plat="{{ $pk }}">
+                    <div class="sc-plat-head">
+                        <div class="sc-plat-title"><i class="{{ $pc['icon'] }}" style="color:{{ $pc['color'] }};"></i> {{ $pc['name'] }}</div>
+                        <button type="button" class="sc-btn" style="padding:5px 10px;font-size:0.7rem;" onclick="fetchOnePlatform('{{ $pk }}', this)">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Tarik Metrik
+                        </button>
+                    </div>
+                    <input type="url" id="url_{{ $pk }}" class="sc-inp" value="{{ $pUrl }}" placeholder="{{ $pc['ph'] }}">
+                    <div class="sc-plat-status" id="st_{{ $pk }}"></div>
+                    <div class="sc-met-grid">
+                        <div><label class="sc-lbl">Views</label><input type="number" min="0" class="sc-inp pm-inp" id="m_{{ $pk }}_views" value="{{ (int) ($pm['views'] ?? 0) }}" oninput="recalcTotals()"></div>
+                        <div><label class="sc-lbl">Reach</label><input type="number" min="0" class="sc-inp pm-inp" id="m_{{ $pk }}_reach" value="{{ (int) ($pm['reach'] ?? 0) }}" oninput="recalcTotals()"></div>
+                        <div><label class="sc-lbl">Likes</label><input type="number" min="0" class="sc-inp pm-inp" id="m_{{ $pk }}_likes" value="{{ (int) ($pm['likes'] ?? 0) }}" oninput="recalcTotals()"></div>
+                        <div><label class="sc-lbl">Comments</label><input type="number" min="0" class="sc-inp pm-inp" id="m_{{ $pk }}_comments" value="{{ (int) ($pm['comments'] ?? 0) }}" oninput="recalcTotals()"></div>
+                        <div><label class="sc-lbl">Shares</label><input type="number" min="0" class="sc-inp pm-inp" id="m_{{ $pk }}_shares" value="{{ (int) ($pm['shares'] ?? 0) }}" oninput="recalcTotals()"></div>
+                        <div><label class="sc-lbl">Saves</label><input type="number" min="0" class="sc-inp pm-inp" id="m_{{ $pk }}_saves" value="{{ (int) ($pm['saves'] ?? 0) }}" oninput="recalcTotals()"></div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+<script>
+    const scCsrf = '{{ csrf_token() }}';
+    const scItemId = @json($itemId);
+    const platKeys = ['youtube_shorts', 'ig_reels', 'tiktok', 'threads'];
+    const metKeys = ['views', 'reach', 'likes', 'comments', 'shares', 'saves'];
+
+    function togglePicManual(sel) {
+        const inp = document.getElementById('scPic');
+        if (!inp) return;
+        const isMan = sel && sel.value === '__manual__';
+        inp.style.display = isMan ? 'block' : 'none';
+        if (isMan) inp.focus();
+    }
+
+    function copyCaption() {
+        const txt = document.getElementById('scCaption')?.value || '';
+        if (!txt.trim()) return alert('Caption masih kosong.');
+        navigator.clipboard?.writeText(txt);
+    }
+
+    function recalcTotals() {
+        const sums = { views: 0, reach: 0, likes: 0, comments: 0, shares: 0, saves: 0 };
+        platKeys.forEach(pk => {
+            metKeys.forEach(mk => {
+                sums[mk] += Number(document.getElementById(`m_${pk}_${mk}`)?.value || 0);
+            });
+        });
+        document.getElementById('totViews').textContent = sums.views.toLocaleString('id-ID');
+        document.getElementById('totReach').textContent = sums.reach.toLocaleString('id-ID');
+        document.getElementById('totLikes').textContent = sums.likes.toLocaleString('id-ID');
+        document.getElementById('totComments').textContent = sums.comments.toLocaleString('id-ID');
+        document.getElementById('totShares').textContent = sums.shares.toLocaleString('id-ID');
+        document.getElementById('totSaves').textContent = sums.saves.toLocaleString('id-ID');
+    }
+
+    async function fetchOnePlatform(pk, btn) {
+        const url = (document.getElementById(`url_${pk}`)?.value || '').trim();
+        const stEl = document.getElementById(`st_${pk}`);
+        if (!url) {
+            if (stEl) { stEl.style.display = 'block'; stEl.style.color = '#f87171'; stEl.textContent = 'Isi URL postingan terlebih dahulu.'; }
+            return false;
+        }
+        const orig = btn ? btn.innerHTML : '';
+        if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menarik...'; }
+        if (stEl) { stEl.style.display = 'block'; stEl.style.color = 'var(--text-muted)'; stEl.textContent = 'Mengambil metrik...'; }
+        try {
+            const res = await fetch({!! json_encode(route('clients.tracker.fetch_social_metrics', [$client->client_id, $serviceId], false)) !!}, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': scCsrf },
+                body: JSON.stringify({ url })
+            });
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok || !json.ok) {
+                if (stEl) { stEl.style.color = '#f59e0b'; stEl.textContent = json.message || 'Gagal menarik metrik.'; }
+                return false;
+            }
+            metKeys.forEach(mk => {
+                if (json[mk] !== null && json[mk] !== undefined) {
+                    const inp = document.getElementById(`m_${pk}_${mk}`);
+                    if (inp) inp.value = json[mk];
+                }
+            });
+            recalcTotals();
+            if (stEl) { stEl.style.color = '#4ade80'; stEl.textContent = json.message || 'Metrik berhasil diperbarui.'; }
+            return true;
+        } catch (e) {
+            if (stEl) { stEl.style.color = '#f87171'; stEl.textContent = 'Gagal terhubung ke server.'; }
+            return false;
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+        }
+    }
+
+    async function fetchAllPlatforms() {
+        const btn = document.getElementById('btnFetchAll');
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menarik...';
+        for (const pk of platKeys) {
+            if ((document.getElementById(`url_${pk}`)?.value || '').trim()) {
+                await fetchOnePlatform(pk, null);
+            }
+        }
+        btn.disabled = false;
+        btn.innerHTML = orig;
+    }
+
+    async function saveContentPage() {
+        const title = (document.getElementById('scTitle')?.value || '').trim();
+        if (!title) return alert('Judul / Hook konten wajib diisi!');
+        const btn = document.getElementById('scSavePageBtn');
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+
+        const picSelVal = (document.getElementById('scPicSelect')?.value || '').trim();
+        const picFinal = picSelVal === '__manual__' ? (document.getElementById('scPic')?.value || '').trim() : picSelVal;
+
+        const live_urls = {};
+        const platform_metrics = {};
+        platKeys.forEach(pk => {
+            live_urls[pk] = (document.getElementById(`url_${pk}`)?.value || '').trim();
+            platform_metrics[pk] = {};
+            metKeys.forEach(mk => {
+                platform_metrics[pk][mk] = Number(document.getElementById(`m_${pk}_${mk}`)?.value || 0);
+            });
+        });
+
+        try {
+            const res = await fetch({!! json_encode(route('clients.tracker.content.save', [$client->client_id, $serviceId], false)) !!}, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': scCsrf },
+                body: JSON.stringify({
+                    id: scItemId,
+                    title,
+                    platform: document.getElementById('scPlatform').value,
+                    pillar: document.getElementById('scPillar').value,
+                    status: document.getElementById('scStatus').value,
+                    pic: picFinal,
+                    prod_date: document.getElementById('scProdDate').value,
+                    publish_date: document.getElementById('scPubDate').value,
+                    script: document.getElementById('scScript').value,
+                    caption: document.getElementById('scCaption').value,
+                    asset_url: document.getElementById('scAssetUrl').value.trim(),
+                    cloud_file_id: document.getElementById('scCloudFile').value || null,
+                    live_urls,
+                    platform_metrics,
+                })
+            });
+            const json = await res.json().catch(() => ({}));
+            if (res.ok && json.ok) {
+                window.location.href = json.redirect_url;
+            } else {
+                alert(json.message || 'Gagal menyimpan konten.');
+                btn.disabled = false;
+                btn.innerHTML = orig;
+            }
+        } catch (e) {
+            alert('Gagal terhubung ke server.');
+            btn.disabled = false;
+            btn.innerHTML = orig;
+        }
+    }
+
+    async function deleteContentPage() {
+        if (!scItemId || !confirm('Hapus konten ini secara permanen?')) return;
+        const url = {!! json_encode(route('clients.tracker.content.delete', [$client->client_id, $serviceId, '__CID__'], false)) !!}.replace('__CID__', encodeURIComponent(scItemId));
+        const res = await fetch(url, {
+            method: 'DELETE',
+            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': scCsrf }
+        });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json.ok) window.location.href = json.redirect_url;
+        else alert(json.message || 'Gagal menghapus konten.');
+    }
+
+    recalcTotals();
+</script>
+@endpush
