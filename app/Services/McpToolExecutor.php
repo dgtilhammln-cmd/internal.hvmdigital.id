@@ -226,7 +226,10 @@ class McpToolExecutor
                         'whatsapp'           => ['type' => 'string'],
                         'email'              => ['type' => 'string'],
                         'city'               => ['type' => 'string'],
+                        'address'            => ['type' => 'string', 'description' => 'Alamat lengkap perusahaan'],
                         'sector'             => ['type' => 'string'],
+                        'pic_hvm'            => ['type' => 'string', 'description' => 'PIC internal HVM Digital yang menangani client'],
+                        'pic_team'           => ['type' => 'string', 'description' => 'Alias untuk pic_hvm'],
                         'status'             => ['type' => 'string', 'enum' => ['Active', 'Suspended']],
                         'contract_end'       => ['type' => 'string'],
                         'notes'              => ['type' => 'string'],
@@ -327,6 +330,8 @@ class McpToolExecutor
                         'time_start'   => ['type' => 'string', 'description' => 'HH:MM'],
                         'meeting_mode' => ['type' => 'string', 'enum' => ['Online', 'Offline']],
                         'location'     => ['type' => 'string'],
+                        'link_meeting' => ['type' => 'string', 'description' => 'URL Google Meet / Zoom (untuk Online)'],
+                        'status'       => ['type' => 'string', 'enum' => ['Scheduled', 'Done', 'Rescheduled', 'Cancelled'], 'description' => 'Status jadwal meeting'],
                         'target_name'  => ['type' => 'string', 'description' => 'Nama client/prospek'],
                         'log_hasil'    => ['type' => 'string', 'description' => 'Hasil / notulen singkat meeting'],
                     ],
@@ -352,16 +357,20 @@ class McpToolExecutor
             ],
             [
                 'name'        => 'update_transaction',
-                'description' => 'Revisi nominal, tanggal, atau keterangan transaksi income/expense berdasarkan ID (misal salah dengar voice note).',
+                'description' => 'Revisi nominal, tanggal, keterangan, party_name, payment_type, invoice_no, atau approval_status transaksi income/expense berdasarkan ID.',
                 'inputSchema' => [
                     'type'       => 'object',
                     'required'   => ['id'],
                     'properties' => [
-                        'id'          => ['type' => 'string', 'description' => 'payment_id (income) atau numeric id (expense)'],
-                        'type'        => ['type' => 'string', 'enum' => ['income', 'expense']],
-                        'amount'      => ['type' => 'number'],
-                        'description' => ['type' => 'string'],
-                        'date'        => ['type' => 'string'],
+                        'id'              => ['type' => 'string', 'description' => 'payment_id (income) atau numeric id (expense)'],
+                        'type'            => ['type' => 'string', 'enum' => ['income', 'expense']],
+                        'party_name'      => ['type' => 'string', 'description' => 'Nama client/vendor'],
+                        'amount'          => ['type' => 'number'],
+                        'description'     => ['type' => 'string'],
+                        'date'            => ['type' => 'string'],
+                        'payment_type'    => ['type' => 'string', 'description' => 'DP / Pelunasan / Lunas / Operasional'],
+                        'invoice_no'      => ['type' => 'string', 'description' => 'Nomor invoice (untuk income)'],
+                        'approval_status' => ['type' => 'string', 'enum' => ['approved', 'draft_pending_review']],
                     ],
                 ],
             ],
@@ -458,6 +467,22 @@ class McpToolExecutor
                         'amount'             => ['type' => 'number'],
                         'description'        => ['type' => 'string'],
                         'due_days'           => ['type' => 'integer'],
+                    ],
+                ],
+            ],
+            [
+                'name'        => 'update_invoice',
+                'description' => 'Edit invoice yang sudah ada (revisi nominal Rupiah, status, service_label, description, atau due_date).',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'required'   => ['inv_no_or_id'],
+                    'properties' => [
+                        'inv_no_or_id'  => ['type' => 'string', 'description' => 'Nomor invoice (HVM/...) atau ID invoice (inv_...)'],
+                        'amount'        => ['type' => 'number', 'description' => 'Revisi nominal Rupiah'],
+                        'status'        => ['type' => 'string', 'enum' => ['Pending', 'DP', 'Pelunasan', 'Lunas', 'Overdue']],
+                        'service_label' => ['type' => 'string', 'description' => 'Nama/label layanan pada invoice'],
+                        'description'   => ['type' => 'string', 'description' => 'Keterangan/sub-item layanan'],
+                        'due_date'      => ['type' => 'string', 'description' => 'Tanggal jatuh tempo YYYY-MM-DD'],
                     ],
                 ],
             ],
@@ -662,6 +687,70 @@ class McpToolExecutor
                 ],
             ],
             [
+                'name'        => 'list_content_items',
+                'description' => 'Daftar lengkap item di Content Calendar client beserta ID eksak (cnt_...), semua URL platform (live_urls), dan metrik.',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'required'   => ['company_name_or_id'],
+                    'properties' => [
+                        'company_name_or_id' => ['type' => 'string'],
+                        'month'              => ['type' => 'string', 'description' => 'Filter YYYY-MM opsional'],
+                    ],
+                ],
+            ],
+            [
+                'name'        => 'bulk_fetch_metrics',
+                'description' => 'Tarik metrik otomatis untuk semua konten yang sudah punya link di Content Calendar client (opsional filter per bulan YYYY-MM).',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'required'   => ['company_name_or_id'],
+                    'properties' => [
+                        'company_name_or_id' => ['type' => 'string'],
+                        'month'              => ['type' => 'string', 'description' => 'Filter YYYY-MM opsional (kosong = semua konten)'],
+                    ],
+                ],
+            ],
+            [
+                'name'        => 'list_overdue_invoices',
+                'description' => 'Daftar invoice belum lunas yang sudah lewat jatuh tempo (Overdue), jatuh tempo hari ini, atau H-3 lengkap dengan draf template WA follow-up.',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'properties' => [
+                        'days_ahead' => ['type' => 'integer', 'description' => 'Rentang hari ke depan untuk pengingat (default 3 = H-3)'],
+                        'limit'      => ['type' => 'integer'],
+                    ],
+                ],
+            ],
+            [
+                'name'        => 'get_audit_logs',
+                'description' => 'Lihat riwayat perubahan data internal (siapa mengubah nominal invoice/transaksi/client, nilai lama vs baru, dan waktu).',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'properties' => [
+                        'tool_name' => ['type' => 'string', 'description' => 'Filter nama tool opsional (misal update_invoice, update_transaction)'],
+                        'target_id' => ['type' => 'string', 'description' => 'Filter ID target opsional'],
+                        'limit'     => ['type' => 'integer'],
+                    ],
+                ],
+            ],
+            [
+                'name'        => 'manage_recurring_expenses',
+                'description' => 'CRUD pengeluaran rutin bulanan (gaji, tools, hosting/server) untuk proyeksi net profit dan arus kas.',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'properties' => [
+                        'action'      => ['type' => 'string', 'enum' => ['list', 'add', 'update', 'delete']],
+                        'id'          => ['type' => 'string', 'description' => 'ID item (wajib untuk update/delete)'],
+                        'name'        => ['type' => 'string', 'description' => 'Nama pengeluaran rutin'],
+                        'category'    => ['type' => 'string', 'description' => 'Gaji / Tools / Hosting / Server / Operasional'],
+                        'amount'      => ['type' => 'number', 'description' => 'Nominal bulanan (Rp)'],
+                        'billing_day' => ['type' => 'integer', 'description' => 'Tanggal tagihan rutin (1-31)'],
+                        'status'      => ['type' => 'string', 'enum' => ['Active', 'Paused']],
+                        'notes'       => ['type' => 'string'],
+                    ],
+                ],
+            ],
+            [
                 'name'        => 'update_ads_report',
                 'description' => 'Push data kampanye Google Ads / Meta Ads (spend, impressions, clicks, ctr, avg_cpc, leads, devices, dan tabel search keyword).',
                 'inputSchema' => [
@@ -743,8 +832,14 @@ class McpToolExecutor
             'update_milestone'       => $this->updateMilestone($args, $clientIp),
             'add_service_note'       => $this->addServiceNote($args, $clientIp),
             'create_invoice_draft'   => $this->createInvoiceDraft($args, $clientIp),
+            'update_invoice'         => $this->updateInvoice($args, $clientIp),
             'trigger_pdf_report'     => $this->triggerPdfReport($args, $clientIp),
             'get_content_calendar'   => $this->getContentCalendar($args),
+            'list_content_items'     => $this->getContentCalendar($args),
+            'bulk_fetch_metrics'     => $this->bulkFetchMetrics($args, $clientIp),
+            'list_overdue_invoices'  => $this->listOverdueInvoices($args),
+            'get_audit_logs'         => $this->getAuditLogs($args),
+            'manage_recurring_expenses' => $this->manageRecurringExpenses($args, $clientIp),
             'create_content_plan'    => $this->createContentPlan($args, $clientIp),
             'update_content_item'          => $this->updateContentItem($args, $clientIp),
             'delete_content_item'          => $this->deleteContentItem($args, $clientIp),
@@ -1152,12 +1247,15 @@ class McpToolExecutor
         }
 
         $cl = $match['client'];
-        $old = $cl->only(['pic_name', 'whatsapp', 'email', 'city', 'sector', 'status', 'contract_end', 'notes', 'client_character', 'teamwork_notes']);
+        $old = $cl->only(['pic_name', 'whatsapp', 'email', 'city', 'address', 'sector', 'pic_team', 'status', 'contract_end', 'notes', 'client_character', 'teamwork_notes']);
         $updates = [];
-        foreach (['pic_name', 'whatsapp', 'email', 'city', 'sector', 'status', 'contract_end', 'notes'] as $col) {
+        foreach (['pic_name', 'whatsapp', 'email', 'city', 'address', 'sector', 'pic_team', 'status', 'contract_end', 'notes'] as $col) {
             if (isset($args[$col]) && trim((string) $args[$col]) !== '') {
                 $updates[$col] = trim((string) $args[$col]);
             }
+        }
+        if (isset($args['pic_hvm']) && trim((string) $args['pic_hvm']) !== '') {
+            $updates['pic_team'] = trim((string) $args['pic_hvm']);
         }
         if (is_array($args['client_character'] ?? null)) {
             $curCc = is_array($cl->client_character) ? $cl->client_character : [];
@@ -1330,13 +1428,15 @@ class McpToolExecutor
                 return ['ok' => false, 'status' => 'error', 'receipt' => 'Judul meeting wajib diisi.'];
             }
             $mode = trim((string) ($args['meeting_mode'] ?? 'Online'));
-            $loc  = trim((string) ($args['location'] ?? ''));
+            $loc  = trim((string) ($args['link_meeting'] ?? ($args['location'] ?? '')));
+            $st   = trim((string) ($args['status'] ?? 'Scheduled')) ?: 'Scheduled';
             $newId = DB::table('events')->insertGetId([
                 'title'        => $title,
-                'detail'       => "[{$mode}] {$title}" . ($loc !== '' ? " | Lokasi: {$loc}" : ''),
+                'detail'       => "[{$mode}] [{$st}] {$title}" . ($loc !== '' ? " | Lokasi: {$loc}" : ''),
                 'event_date'   => trim((string) ($args['event_date'] ?? date('Y-m-d'))) ?: date('Y-m-d'),
                 'time_start'   => trim((string) ($args['time_start'] ?? '10:00')) ?: '10:00',
                 'color'        => 'green',
+                'meeting_type' => $st,
                 'meeting_mode' => $mode,
                 'target_name'  => trim((string) ($args['target_name'] ?? '')) ?: null,
                 'location'     => $loc ?: null,
@@ -1360,12 +1460,14 @@ class McpToolExecutor
             return ['ok' => true, 'status' => 'deleted', 'id' => $id, 'receipt' => $receipt];
         }
 
+        $locUpd = isset($args['link_meeting']) ? trim((string) $args['link_meeting']) : (isset($args['location']) ? trim((string) $args['location']) : null);
         $updates = array_filter([
             'title'        => isset($args['title']) ? trim((string) $args['title']) : null,
             'event_date'   => isset($args['event_date']) ? trim((string) $args['event_date']) : null,
             'time_start'   => isset($args['time_start']) ? trim((string) $args['time_start']) : null,
+            'meeting_type' => isset($args['status']) ? trim((string) $args['status']) : null,
             'meeting_mode' => isset($args['meeting_mode']) ? trim((string) $args['meeting_mode']) : null,
-            'location'     => isset($args['location']) ? trim((string) $args['location']) : null,
+            'location'     => $locUpd,
             'target_name'  => isset($args['target_name']) ? trim((string) $args['target_name']) : null,
             'log_hasil'    => isset($args['log_hasil']) ? trim((string) $args['log_hasil']) : null,
         ], fn($v) => $v !== null);
@@ -1500,6 +1602,18 @@ class McpToolExecutor
         }
         if (!empty($args['date'])) {
             $updates[$payment ? 'payment_date' : 'spending_date'] = trim((string) $args['date']);
+        }
+        if (!empty($args['party_name'])) {
+            $updates[$payment ? 'company_name' : 'vendor'] = trim((string) $args['party_name']);
+        }
+        if (!empty($args['payment_type'])) {
+            $updates[$payment ? 'payment_type' : 'category'] = trim((string) $args['payment_type']);
+        }
+        if ($payment && isset($args['invoice_no'])) {
+            $updates['invoice_no'] = trim((string) $args['invoice_no']);
+        }
+        if (!empty($args['approval_status']) && in_array($args['approval_status'], ['approved', 'draft_pending_review'], true)) {
+            $updates['approval_status'] = $args['approval_status'];
         }
 
         $model->update($updates);
@@ -2154,6 +2268,69 @@ class McpToolExecutor
         return ['ok' => true, 'status' => 'created', 'id' => $invNo, 'receipt' => $receipt];
     }
 
+    private function updateInvoice(array $args, string $ip): array
+    {
+        $q = trim((string) ($args['inv_no_or_id'] ?? ''));
+        $inv = Invoice::where('id', $q)->orWhere('inv_no', $q)->first();
+        if (!$inv) {
+            return ['ok' => false, 'status' => 'not_found', 'receipt' => "Invoice '{$q}' tidak ditemukan."];
+        }
+
+        $old = $inv->toArray();
+        $updates = [];
+        if (isset($args['status']) && trim((string) $args['status']) !== '') {
+            $updates['status'] = trim((string) $args['status']);
+        }
+        if (isset($args['service_label']) && trim((string) $args['service_label']) !== '') {
+            $updates['service_label'] = trim((string) $args['service_label']);
+        }
+        if (isset($args['due_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim((string) $args['due_date']))) {
+            $updates['due_date'] = trim((string) $args['due_date']);
+        }
+
+        $items = json_decode((string) ($inv->items_json ?? '[]'), true);
+        if (!is_array($items)) $items = [];
+        $itemsDirty = false;
+
+        if (isset($args['amount'])) {
+            $amount = max(0, (float) $args['amount']);
+            if ($amount <= 0) {
+                return ['ok' => false, 'status' => 'error', 'receipt' => 'Nominal invoice harus > 0.'];
+            }
+            $updates['subtotal'] = $amount;
+            $updates['total']    = $amount + (float) ($inv->ppn ?? 0) - (float) ($inv->pph ?? 0);
+            if (count($items) <= 1) {
+                $first = $items[0] ?? ['desc' => $updates['service_label'] ?? $inv->service_label, 'subs' => '', 'qty' => 1];
+                $first['qty'] = 1;
+                $first['price'] = $amount;
+                $items = [$first];
+                $itemsDirty = true;
+            }
+        }
+        if (isset($args['service_label']) && isset($items[0])) {
+            $items[0]['desc'] = trim((string) $args['service_label']);
+            $itemsDirty = true;
+        }
+        if (isset($args['description'])) {
+            if (empty($items)) {
+                $items = [['desc' => $updates['service_label'] ?? $inv->service_label, 'subs' => '', 'qty' => 1, 'price' => (float) ($updates['subtotal'] ?? $inv->subtotal)]];
+            }
+            $items[0]['subs'] = trim((string) $args['description']);
+            $itemsDirty = true;
+        }
+        if ($itemsDirty) {
+            $updates['items_json'] = json_encode($items, JSON_UNESCAPED_UNICODE);
+        }
+
+        if (!empty($updates)) {
+            $inv->update($updates);
+        }
+
+        $receipt = "Invoice {$inv->inv_no} ({$inv->client_name}) diperbarui => Total: Rp " . number_format((float) $inv->total, 0, ',', '.') . " | Status: {$inv->status} | Due: {$inv->due_date}.";
+        $this->audit('update_invoice', 'update', 'invoices', (string) $inv->id, 'success', $old, $updates, $receipt, $ip);
+        return ['ok' => true, 'status' => 'updated', 'invoice_id' => $inv->id, 'inv_no' => $inv->inv_no, 'receipt' => $receipt, 'data' => $inv->fresh()->toArray()];
+    }
+
     private function triggerPdfReport(array $args, string $ip): array
     {
         $query = trim((string) ($args['company_name_or_id'] ?? ''));
@@ -2498,6 +2675,202 @@ class McpToolExecutor
         $receipt = "Report Ads #{$cl->client_id} {$cl->company_name} diperbarui ({$kwCnt} keyword, {$leadsTot} leads).";
         $this->audit('update_ads_report', 'update', 'client_service_trackers', (string) $cl->client_id, 'success', null, ['keywords' => $kwCnt, 'leads' => $leadsTot], $receipt, $ip);
         return ['ok' => true, 'status' => 'updated', 'keywords_count' => $kwCnt, 'leads' => $leadsTot, 'receipt' => $receipt];
+    }
+
+    private function bulkFetchMetrics(array $args, string $ip): array
+    {
+        $query = trim((string) ($args['company_name_or_id'] ?? ''));
+        $month = trim((string) ($args['month'] ?? ''));
+        $match = $this->fuzzyFindClient($query);
+        if ($match['status'] !== 'matched') {
+            return ['ok' => false, 'status' => $match['status'], 'receipt' => "Client '{$query}' tidak ditemukan atau ambigu."];
+        }
+        $cl = $match['client'];
+        $tr = $this->resolveSocialTracker($cl);
+        if (!$tr['found']) {
+            return ['ok' => false, 'status' => 'not_found', 'receipt' => "Client {$cl->company_name} belum memiliki layanan Social Media."];
+        }
+
+        $data = $tr['data'];
+        $scraper = app(SocialMetricsScraperService::class);
+        $updatedItems = 0;
+        $okLinks = 0;
+        $failLinks = 0;
+
+        foreach ($data['contents'] as $idx => $item) {
+            if ($month !== '' && !str_starts_with((string) ($item['publish_date'] ?? ''), $month)) {
+                continue;
+            }
+            $lu = is_array($item['live_urls'] ?? null) ? array_filter($item['live_urls']) : [];
+            if (empty($lu) && !empty($item['live_url'])) {
+                $lu = ['default' => (string) $item['live_url']];
+            }
+            if (empty($lu)) continue;
+
+            $pm = is_array($item['platform_metrics'] ?? null) ? $item['platform_metrics'] : [];
+            $changed = false;
+            foreach ($lu as $pk => $url) {
+                $url = trim((string) $url);
+                if ($url === '') continue;
+                $res = $scraper->fetch($url);
+                if (!empty($res['ok'])) {
+                    $pm[$pk] = [
+                        'views'    => (int) ($res['views'] ?? ($pm[$pk]['views'] ?? 0)),
+                        'reach'    => (int) ($res['reach'] ?? ($pm[$pk]['reach'] ?? 0)),
+                        'likes'    => (int) ($res['likes'] ?? ($pm[$pk]['likes'] ?? 0)),
+                        'comments' => (int) ($res['comments'] ?? ($pm[$pk]['comments'] ?? 0)),
+                        'shares'   => (int) ($res['shares'] ?? ($pm[$pk]['shares'] ?? 0)),
+                        'saves'    => (int) ($res['saves'] ?? ($pm[$pk]['saves'] ?? 0)),
+                    ];
+                    $changed = true;
+                    $okLinks++;
+                } else {
+                    $failLinks++;
+                }
+            }
+            if ($changed) {
+                $totals = ['views' => 0, 'reach' => 0, 'likes' => 0, 'comments' => 0, 'shares' => 0, 'saves' => 0];
+                foreach ($pm as $row) {
+                    if (!is_array($row)) continue;
+                    foreach ($totals as $tk => $_) $totals[$tk] += (int) ($row[$tk] ?? 0);
+                }
+                $data['contents'][$idx]['platform_metrics'] = $pm;
+                $data['contents'][$idx]['metrics'] = $totals;
+                $updatedItems++;
+            }
+        }
+
+        DB::table('client_service_trackers')->updateOrInsert(
+            ['client_id' => $cl->client_id, 'service_id' => $tr['service_id']],
+            [
+                'tracker_data' => json_encode($data, JSON_UNESCAPED_UNICODE),
+                'updated_by'   => 'MCP Bulk Fetch',
+                'updated_at'   => now(),
+            ]
+        );
+
+        $receipt = "Bulk fetch {$cl->company_name}" . ($month !== '' ? " ({$month})" : '') . ": {$updatedItems} konten diperbarui ({$okLinks} link sukses, {$failLinks} gagal/dilewati).";
+        $this->audit('bulk_fetch_metrics', 'update', 'client_service_trackers', (string) $cl->client_id, 'success', null, ['updated_items' => $updatedItems, 'ok_links' => $okLinks], $receipt, $ip);
+        return ['ok' => true, 'status' => 'ok', 'receipt' => $receipt, 'data' => ['updated_items' => $updatedItems, 'ok_links' => $okLinks, 'fail_links' => $failLinks]];
+    }
+
+    private function listOverdueInvoices(array $args): array
+    {
+        $daysAhead = max(0, min(30, (int) ($args['days_ahead'] ?? 3)));
+        $limit = max(1, min(50, (int) ($args['limit'] ?? 30)));
+        $cutoff = date('Y-m-d', strtotime("+{$daysAhead} days"));
+        $today = date('Y-m-d');
+
+        $rows = Invoice::whereNotIn('status', ['Lunas', 'Paid'])
+            ->whereNotNull('due_date')
+            ->where('due_date', '<=', $cutoff)
+            ->orderBy('due_date')
+            ->limit($limit)
+            ->get()
+            ->map(function ($inv) use ($today) {
+                $diff = (int) round((strtotime((string) $inv->due_date) - strtotime($today)) / 86400);
+                $badge = $diff < 0 ? ('Overdue ' . abs($diff) . ' hari') : ($diff === 0 ? 'Jatuh tempo hari ini' : "H-{$diff}");
+                $nom = 'Rp ' . number_format((float) $inv->total, 0, ',', '.');
+                $wa = '';
+                if (!empty($inv->client_ref_id)) {
+                    $c = Client::where('client_id', $inv->client_ref_id)->first(['whatsapp', 'phone', 'pic_name']);
+                    if ($c) $wa = $c->whatsapp ?: $c->phone ?: '';
+                }
+                $tpl = "Halo {$inv->client_name}, izin mengingatkan tagihan invoice *{$inv->inv_no}* ({$inv->service_label}) sebesar *{$nom}* dengan jatuh tempo *{$inv->due_date}* ({$badge}). Terima kasih.";
+                return [
+                    'id'          => $inv->id,
+                    'inv_no'      => $inv->inv_no,
+                    'client_name' => $inv->client_name,
+                    'service'     => $inv->service_label,
+                    'total'       => (float) $inv->total,
+                    'status'      => $inv->status,
+                    'due_date'    => $inv->due_date,
+                    'urgency'     => $badge,
+                    'whatsapp'    => $wa,
+                    'wa_template' => $tpl,
+                ];
+            })->toArray();
+
+        $lines = array_map(fn($r) => "- {$r['inv_no']} | {$r['client_name']} | Rp " . number_format($r['total'], 0, ',', '.') . " | {$r['urgency']}", $rows);
+        $receipt = "Tagihan H-{$daysAhead} / Jatuh Tempo / Overdue (" . count($rows) . "):\n" . ($lines ? implode("\n", $lines) : 'Tidak ada tagihan mendesak.');
+        return ['ok' => true, 'status' => 'ok', 'receipt' => $receipt, 'data' => ['invoices' => $rows]];
+    }
+
+    private function getAuditLogs(array $args): array
+    {
+        $tool   = trim((string) ($args['tool_name'] ?? ''));
+        $target = trim((string) ($args['target_id'] ?? ''));
+        $limit  = max(1, min(50, (int) ($args['limit'] ?? 25)));
+
+        $q = McpAuditLog::orderByDesc('id');
+        if ($tool !== '') $q->where('tool_name', $tool);
+        if ($target !== '') $q->where('target_id', $target);
+        $logs = $q->limit($limit)->get(['id', 'tool_name', 'action_type', 'target_table', 'target_id', 'status', 'old_value', 'new_value', 'receipt_text', 'client_ip', 'created_at'])->toArray();
+
+        $lines = array_map(fn($l) => '- [' . ($l['created_at'] ?? '-') . '] ' . ($l['tool_name'] ?? '-') . ' (' . ($l['target_id'] ?? '-') . '): ' . ($l['receipt_text'] ?? '-'), $logs);
+        $receipt = "Audit Logs (" . count($logs) . "):\n" . ($lines ? implode("\n", $lines) : 'Belum ada riwayat.');
+        return ['ok' => true, 'status' => 'ok', 'receipt' => $receipt, 'data' => ['logs' => $logs]];
+    }
+
+    private function manageRecurringExpenses(array $args, string $ip): array
+    {
+        $action = strtolower(trim((string) ($args['action'] ?? 'list')));
+        $raw = DB::table('ai_settings')->where('setting_key', 'recurring_expenses_json')->value('setting_value');
+        $items = $raw ? (json_decode((string) $raw, true) ?: []) : [];
+        if (!is_array($items)) $items = [];
+
+        if ($action === 'list') {
+            $tot = array_sum(array_map(fn($x) => ($x['status'] ?? 'Active') === 'Active' ? (float) ($x['amount'] ?? 0) : 0, $items));
+            $lines = array_map(fn($x) => "- [{$x['id']}] {$x['name']} ({$x['category']}) | Rp " . number_format((float) $x['amount'], 0, ',', '.') . " | Tgl {$x['billing_day']} | {$x['status']}", $items);
+            $receipt = "Pengeluaran Rutin Bulanan (" . count($items) . " item, Total Aktif: Rp " . number_format($tot, 0, ',', '.') . "):\n" . ($lines ? implode("\n", $lines) : 'Belum ada catatan.');
+            return ['ok' => true, 'status' => 'ok', 'receipt' => $receipt, 'data' => ['monthly_total' => $tot, 'items' => $items]];
+        }
+
+        $id = trim((string) ($args['id'] ?? ''));
+        if ($action === 'add') {
+            $name = trim((string) ($args['name'] ?? ''));
+            $amt  = max(0, (float) ($args['amount'] ?? 0));
+            if ($name === '' || $amt <= 0) return ['ok' => false, 'status' => 'error', 'receipt' => 'Nama dan nominal (> 0) wajib diisi.'];
+            $items[] = [
+                'id'          => 'rec_' . substr(md5(uniqid('', true)), 0, 8),
+                'name'        => $name,
+                'category'    => trim((string) ($args['category'] ?? 'Operasional')) ?: 'Operasional',
+                'amount'      => $amt,
+                'billing_day' => max(1, min(31, (int) ($args['billing_day'] ?? 1))),
+                'status'      => trim((string) ($args['status'] ?? 'Active')) ?: 'Active',
+                'notes'       => trim((string) ($args['notes'] ?? '')),
+            ];
+            $verb = 'ditambahkan';
+        } else {
+            $foundIdx = null;
+            foreach ($items as $i => $x) {
+                if ((string) ($x['id'] ?? '') === $id || ($id === '' && !empty($args['name']) && stripos((string) ($x['name'] ?? ''), (string) $args['name']) !== false)) {
+                    $foundIdx = $i;
+                    break;
+                }
+            }
+            if ($foundIdx === null) return ['ok' => false, 'status' => 'not_found', 'receipt' => "Item pengeluaran rutin '{$id}' tidak ditemukan."];
+            if ($action === 'delete') {
+                array_splice($items, $foundIdx, 1);
+                $verb = 'dihapus';
+            } else {
+                foreach (['name', 'category', 'status', 'notes'] as $f) {
+                    if (isset($args[$f])) $items[$foundIdx][$f] = trim((string) $args[$f]);
+                }
+                if (isset($args['amount'])) $items[$foundIdx]['amount'] = max(0, (float) $args['amount']);
+                if (isset($args['billing_day'])) $items[$foundIdx]['billing_day'] = max(1, min(31, (int) $args['billing_day']));
+                $verb = 'diperbarui';
+            }
+        }
+
+        DB::table('ai_settings')->updateOrInsert(
+            ['setting_key' => 'recurring_expenses_json'],
+            ['setting_value' => json_encode(array_values($items), JSON_UNESCAPED_UNICODE)]
+        );
+        $tot = array_sum(array_map(fn($x) => ($x['status'] ?? 'Active') === 'Active' ? (float) ($x['amount'] ?? 0) : 0, $items));
+        $receipt = "Pengeluaran rutin berhasil {$verb}. Total aktif bulanan: Rp " . number_format($tot, 0, ',', '.') . '.';
+        $this->audit('manage_recurring_expenses', $action === 'delete' ? 'delete' : 'update', 'ai_settings', 'recurring_expenses_json', 'success', null, ['monthly_total' => $tot], $receipt, $ip);
+        return ['ok' => true, 'status' => 'ok', 'receipt' => $receipt, 'data' => ['monthly_total' => $tot, 'items' => $items]];
     }
 
     private function audit(string $tool, string $action, ?string $table, ?string $targetId, string $status, ?array $old, ?array $new, string $receipt, string $ip): void
