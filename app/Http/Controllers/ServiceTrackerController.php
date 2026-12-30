@@ -418,7 +418,7 @@ class ServiceTrackerController extends Controller
         $id = trim((string) $request->input('id', '')) ?: ('cnt_' . uniqid());
 
         $liveUrlsIn = is_array($request->input('live_urls')) ? $request->input('live_urls') : [];
-        $platKeys = ['youtube_shorts', 'ig_reels', 'tiktok', 'threads'];
+        $platKeys = ['youtube_shorts', 'ig_reels', 'tiktok', 'threads', 'facebook'];
         $liveUrls = [];
         foreach ($platKeys as $pk) {
             $liveUrls[$pk] = trim((string) ($liveUrlsIn[$pk] ?? ''));
@@ -449,7 +449,7 @@ class ServiceTrackerController extends Controller
             }
         }
 
-        $firstLiveUrl = $liveUrls['youtube_shorts'] ?: $liveUrls['ig_reels'] ?: $liveUrls['tiktok'] ?: $liveUrls['threads'];
+        $firstLiveUrl = $liveUrls['youtube_shorts'] ?: $liveUrls['ig_reels'] ?: $liveUrls['tiktok'] ?: $liveUrls['threads'] ?: $liveUrls['facebook'];
         $newItem = [
             'id'               => $id,
             'title'            => $title,

@@ -20,6 +20,7 @@ class SocialMetricsScraperService
             ];
         }
 
+        $url = $this->resolveShortUrl($url);
         $host = strtolower((string) parse_url($url, PHP_URL_HOST));
 
         if (str_contains($host, 'youtube.com') || str_contains($host, 'youtu.be')) {
@@ -425,6 +426,34 @@ class SocialMetricsScraperService
         }
 
         return null;
+    }
+
+    private function resolveShortUrl(string $url): string
+    {
+        if (!preg_match('/(vt\.tiktok\.com|vm\.tiktok\.com|instagram\.com\/share\/|facebook\.com\/share\/|fb\.watch)/i', $url)) {
+            return $url;
+        }
+        if (function_exists('curl_init')) {
+            $ua = stripos($url, 'instagram.com/share/') !== false ? 'curl/8.0' : self::BROWSER_UA;
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_HTTPGET        => true,
+                CURLOPT_RANGE          => '0-1024',
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_MAXREDIRS      => 6,
+                CURLOPT_TIMEOUT        => 4,
+                CURLOPT_CONNECTTIMEOUT => 2,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_USERAGENT      => $ua,
+            ]);
+            @curl_exec($ch);
+            $final = (string) curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
+            curl_close($ch);
+            if ($final !== '' && $final !== $url) {
+                return $final;
+            }
+        }
+        return $url;
     }
 
     private function extractInstagramShortcode(string $url): ?string
