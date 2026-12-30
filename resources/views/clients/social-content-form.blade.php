@@ -25,16 +25,25 @@
     .sc-tot-box { background:var(--pill-bg); border:1px solid var(--card-border); border-radius:12px; padding:9px 11px; }
     .sc-tot-k { font-size:0.64rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; }
     .sc-tot-v { font-size:1.05rem; font-weight:800; color:var(--text); margin-top:2px; }
-    .sc-plat-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
-    .sc-plat-card { background:var(--pill-bg); border:1px solid var(--card-border); border-radius:16px; padding:14px; }
-    .sc-plat-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
-    .sc-plat-title { display:flex; align-items:center; gap:8px; font-size:0.86rem; font-weight:800; color:var(--text); }
-    .sc-met-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:10px; }
+    .sc-plat-grid { display:grid; grid-template-columns:1fr; gap:14px; }
+    .sc-plat-card { display:flex; gap:16px; align-items:stretch; background:var(--pill-bg); border:1px solid var(--card-border); border-radius:16px; padding:14px; }
+    .sc-plat-media { width:156px; min-height:245px; border-radius:13px; background:#0b0c0f; border:1px solid var(--card-border); overflow:hidden; flex-shrink:0; position:relative; display:flex; align-items:center; justify-content:center; }
+    .sc-plat-media img { width:100%; height:100%; object-fit:cover; display:block; }
+    .sc-plat-media iframe { width:100%; height:100%; min-height:245px; border:0; display:block; background:#000; }
+    .sc-plat-play-ov { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; background:rgba(0,0,0,0.34); color:#fff; cursor:pointer; border:0; width:100%; height:100%; font-family:inherit; font-size:0.72rem; font-weight:700; }
+    .sc-plat-play-ov:hover { background:rgba(0,0,0,0.48); }
+    .sc-plat-play-circle { width:40px; height:40px; border-radius:50%; background:rgba(17,24,39,0.82); border:1px solid rgba(255,255,255,0.25); display:flex; align-items:center; justify-content:center; font-size:14px; }
+    .sc-plat-main { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; }
+    .sc-plat-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
+    .sc-plat-title { display:flex; align-items:center; gap:8px; font-size:0.9rem; font-weight:800; color:var(--text); }
+    .sc-met-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin-top:10px; }
     .sc-plat-status { font-size:0.7rem; font-weight:700; margin-top:6px; display:none; }
     @media (max-width: 768px) {
         .sc-card { padding:14px; border-radius:16px; }
-        .sc-grid-2, .sc-plat-grid { grid-template-columns:1fr; }
+        .sc-grid-2 { grid-template-columns:1fr; }
         .sc-tot-strip { grid-template-columns:repeat(3,minmax(0,1fr)); }
+        .sc-plat-card { flex-direction:column; }
+        .sc-plat-media { width:170px; height:270px; margin:0 auto; }
         .sc-met-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
         .sc-head-bar { align-items:stretch; }
         .sc-actions { width:100%; justify-content:flex-end; }
@@ -184,7 +193,7 @@
 
         <div class="sc-tot-strip">
             <div class="sc-tot-box"><div class="sc-tot-k">Total Views</div><div class="sc-tot-v" id="totViews">0</div></div>
-            <div class="sc-tot-box"><div class="sc-tot-k">Total Reach</div><div class="sc-tot-v" id="totReach">0</div></div>
+            <div class="sc-tot-box"><div class="sc-tot-k">ER by Views</div><div class="sc-tot-v" id="totEr" style="color:#4ade80;">0%</div></div>
             <div class="sc-tot-box"><div class="sc-tot-k">Total Likes</div><div class="sc-tot-v" id="totLikes">0</div></div>
             <div class="sc-tot-box"><div class="sc-tot-k">Comments</div><div class="sc-tot-v" id="totComments">0</div></div>
             <div class="sc-tot-box"><div class="sc-tot-k">Shares</div><div class="sc-tot-v" id="totShares">0</div></div>
@@ -205,35 +214,46 @@
                     $pThumb = (string) ($thumbsAll[$pk] ?? '');
                 @endphp
                 <div class="sc-plat-card" data-plat="{{ $pk }}">
-                    <div class="sc-plat-head">
-                        <div class="sc-plat-title"><i class="{{ $pc['icon'] }}" style="color:{{ $pc['color'] }};"></i> {{ $pc['name'] }}</div>
-                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <div class="sc-plat-media" id="media_{{ $pk }}">
+                        <div id="preview_{{ $pk }}" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;position:relative;">
+                            @if($pThumb)
+                                <img src="{{ $pThumb }}" alt="Thumbnail {{ $pc['name'] }}">
+                            @else
+                                <i class="{{ $pc['icon'] }}" style="font-size:28px;color:{{ $pc['color'] }};opacity:0.45;"></i>
+                            @endif
                             @if($pk !== 'threads')
-                                <button type="button" class="sc-btn" style="padding:5px 9px;font-size:0.7rem;" onclick="toggleEmbed('{{ $pk }}', this)">
-                                    <i class="fa-solid fa-play"></i> Play
+                                <button type="button" class="sc-plat-play-ov" onclick="toggleEmbed('{{ $pk }}')">
+                                    <span class="sc-plat-play-circle"><i class="fa-solid fa-play"></i></span>
+                                    <span>Preview</span>
                                 </button>
                             @endif
-                            <button type="button" class="sc-btn" style="padding:5px 10px;font-size:0.7rem;" onclick="fetchOnePlatform('{{ $pk }}', this)">
-                                <i class="fa-solid fa-wand-magic-sparkles"></i> Tarik Metrik
-                            </button>
                         </div>
+                        <div id="embed_{{ $pk }}" style="display:none;width:100%;height:100%;"></div>
                     </div>
-                    <input type="url" id="url_{{ $pk }}" class="sc-inp" value="{{ $pUrl }}" placeholder="{{ $pc['ph'] }}" oninput="updateThumbFromUrl('{{ $pk }}')">
-                    <input type="hidden" id="thumb_{{ $pk }}" value="{{ $pThumb }}">
-                    <div id="preview_{{ $pk }}" style="margin-top:8px;display:{{ $pThumb ? 'block' : 'none' }};">
-                        @if($pThumb)
-                            <img src="{{ $pThumb }}" alt="Thumbnail {{ $pc['name'] }}" style="width:100%;max-height:170px;object-fit:cover;border-radius:10px;border:1px solid var(--card-border);">
-                        @endif
-                    </div>
-                    <div id="embed_{{ $pk }}" style="margin-top:8px;display:none;"></div>
-                    <div class="sc-plat-status" id="st_{{ $pk }}"></div>
-                    <div class="sc-met-grid">
-                        <div><label class="sc-lbl">Views</label><input type="number" min="0" class="sc-inp pm-inp" id="m_{{ $pk }}_views" value="{{ (int) ($pm['views'] ?? 0) }}" oninput="recalcTotals()"></div>
-                        <div><label class="sc-lbl">Reach</label><input type="number" min="0" class="sc-inp pm-inp" id="m_{{ $pk }}_reach" value="{{ (int) ($pm['reach'] ?? 0) }}" oninput="recalcTotals()"></div>
-                        <div><label class="sc-lbl">Likes</label><input type="number" min="0" class="sc-inp pm-inp" id="m_{{ $pk }}_likes" value="{{ (int) ($pm['likes'] ?? 0) }}" oninput="recalcTotals()"></div>
-                        <div><label class="sc-lbl">Comments</label><input type="number" min="0" class="sc-inp pm-inp" id="m_{{ $pk }}_comments" value="{{ (int) ($pm['comments'] ?? 0) }}" oninput="recalcTotals()"></div>
-                        <div><label class="sc-lbl">Shares</label><input type="number" min="0" class="sc-inp pm-inp" id="m_{{ $pk }}_shares" value="{{ (int) ($pm['shares'] ?? 0) }}" oninput="recalcTotals()"></div>
-                        <div><label class="sc-lbl">Saves</label><input type="number" min="0" class="sc-inp pm-inp" id="m_{{ $pk }}_saves" value="{{ (int) ($pm['saves'] ?? 0) }}" oninput="recalcTotals()"></div>
+                    <div class="sc-plat-main">
+                        <div class="sc-plat-head">
+                            <div class="sc-plat-title"><i class="{{ $pc['icon'] }}" style="color:{{ $pc['color'] }};"></i> {{ $pc['name'] }}</div>
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                @if($pk !== 'threads')
+                                    <button type="button" id="btnPlay_{{ $pk }}" class="sc-btn" style="padding:5px 10px;font-size:0.7rem;" onclick="toggleEmbed('{{ $pk }}')">
+                                        <i class="fa-solid fa-play"></i> Play
+                                    </button>
+                                @endif
+                                <button type="button" class="sc-btn" style="padding:5px 10px;font-size:0.7rem;" onclick="fetchOnePlatform('{{ $pk }}', this)">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> Tarik Metrik
+                                </button>
+                            </div>
+                        </div>
+                        <input type="url" id="url_{{ $pk }}" class="sc-inp" value="{{ $pUrl }}" placeholder="{{ $pc['ph'] }}" oninput="updateThumbFromUrl('{{ $pk }}')">
+                        <input type="hidden" id="thumb_{{ $pk }}" value="{{ $pThumb }}">
+                        <div class="sc-plat-status" id="st_{{ $pk }}"></div>
+                        <div class="sc-met-grid">
+                            <div><label class="sc-lbl">Views</label><input type="number" min="0" class="sc-inp pm-inp" id="m_{{ $pk }}_views" value="{{ (int) ($pm['views'] ?? 0) }}" oninput="recalcTotals()"></div>
+                            <div><label class="sc-lbl">Likes</label><input type="number" min="0" class="sc-inp pm-inp" id="m_{{ $pk }}_likes" value="{{ (int) ($pm['likes'] ?? 0) }}" oninput="recalcTotals()"></div>
+                            <div><label class="sc-lbl">Comments</label><input type="number" min="0" class="sc-inp pm-inp" id="m_{{ $pk }}_comments" value="{{ (int) ($pm['comments'] ?? 0) }}" oninput="recalcTotals()"></div>
+                            <div><label class="sc-lbl">Shares</label><input type="number" min="0" class="sc-inp pm-inp" id="m_{{ $pk }}_shares" value="{{ (int) ($pm['shares'] ?? 0) }}" oninput="recalcTotals()"></div>
+                            <div><label class="sc-lbl">Saves</label><input type="number" min="0" class="sc-inp pm-inp" id="m_{{ $pk }}_saves" value="{{ (int) ($pm['saves'] ?? 0) }}" oninput="recalcTotals()"></div>
+                        </div>
                     </div>
                 </div>
             @endforeach
@@ -247,7 +267,7 @@
     const scCsrf = '{{ csrf_token() }}';
     const scItemId = @json($itemId);
     const platKeys = ['youtube_shorts', 'ig_reels', 'tiktok', 'threads'];
-    const metKeys = ['views', 'reach', 'likes', 'comments', 'shares', 'saves'];
+    const metKeys = ['views', 'likes', 'comments', 'shares', 'saves'];
 
     function togglePicManual(sel) {
         const inp = document.getElementById('scPic');
@@ -264,14 +284,16 @@
     }
 
     function recalcTotals() {
-        const sums = { views: 0, reach: 0, likes: 0, comments: 0, shares: 0, saves: 0 };
+        const sums = { views: 0, likes: 0, comments: 0, shares: 0, saves: 0 };
         platKeys.forEach(pk => {
             metKeys.forEach(mk => {
                 sums[mk] += Number(document.getElementById(`m_${pk}_${mk}`)?.value || 0);
             });
         });
+        const eng = sums.likes + sums.comments + sums.shares + sums.saves;
+        const erPct = sums.views > 0 ? ((eng / sums.views) * 100).toFixed(2) : '0';
         document.getElementById('totViews').textContent = sums.views.toLocaleString('id-ID');
-        document.getElementById('totReach').textContent = sums.reach.toLocaleString('id-ID');
+        document.getElementById('totEr').textContent = erPct + '%';
         document.getElementById('totLikes').textContent = sums.likes.toLocaleString('id-ID');
         document.getElementById('totComments').textContent = sums.comments.toLocaleString('id-ID');
         document.getElementById('totShares').textContent = sums.shares.toLocaleString('id-ID');
@@ -323,49 +345,58 @@
         const hid = document.getElementById(`thumb_${pk}`);
         const box = document.getElementById(`preview_${pk}`);
         if (hid) hid.value = src || '';
-        if (box) {
-            if (src) {
-                box.style.display = 'block';
-                box.innerHTML = `<img src="${src}" alt="Thumbnail" style="width:100%;max-height:170px;object-fit:cover;border-radius:10px;border:1px solid var(--card-border);">`;
-            } else {
-                box.style.display = 'none';
-                box.innerHTML = '';
+        if (box && src) {
+            let img = box.querySelector('img');
+            if (!img) {
+                const ico = box.querySelector('i');
+                if (ico) ico.remove();
+                img = document.createElement('img');
+                img.alt = 'Thumbnail';
+                box.prepend(img);
             }
+            img.src = src;
         }
     }
 
     function updateThumbFromUrl(pk) {
-        if (pk !== 'youtube_shorts') return;
-        const url = (document.getElementById('url_youtube_shorts')?.value || '').trim();
+        const url = (document.getElementById(`url_${pk}`)?.value || '').trim();
         const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([A-Za-z0-9_-]{6,})/);
-        if (m && m[1]) setThumb('youtube_shorts', `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`);
+        if (m && m[1]) setThumb(pk, `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`);
     }
 
-    function toggleEmbed(pk, btn) {
+    function toggleEmbed(pk) {
         const url = (document.getElementById(`url_${pk}`)?.value || '').trim();
-        const box = document.getElementById(`embed_${pk}`);
-        if (!box) return;
-        if (box.style.display === 'block') {
-            box.style.display = 'none';
-            box.innerHTML = '';
+        const embBox = document.getElementById(`embed_${pk}`);
+        const prevBox = document.getElementById(`preview_${pk}`);
+        const btn = document.getElementById(`btnPlay_${pk}`);
+        if (!embBox || !prevBox) return;
+
+        if (embBox.style.display === 'block') {
+            embBox.style.display = 'none';
+            embBox.innerHTML = '';
+            prevBox.style.display = 'flex';
             if (btn) btn.innerHTML = '<i class="fa-solid fa-play"></i> Play';
             return;
         }
         if (!url) return alert('Isi URL postingan terlebih dahulu.');
+
         let embedSrc = '';
-        if (pk === 'youtube_shorts') {
-            const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([A-Za-z0-9_-]{6,})/);
-            if (m && m[1]) embedSrc = `https://www.youtube.com/embed/${m[1]}`;
-        } else if (pk === 'tiktok') {
-            const m = url.match(/\/video\/(\d+)/);
-            if (m && m[1]) embedSrc = `https://www.tiktok.com/embed/v2/${m[1]}`;
-        } else if (pk === 'ig_reels') {
-            const m = url.match(/\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/);
-            if (m && m[1]) embedSrc = `https://www.instagram.com/p/${m[1]}/embed/`;
+        const ytM = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([A-Za-z0-9_-]{6,})/);
+        const ttM = url.match(/tiktok\.com\/.*\/video\/(\d+)/);
+        const igM = url.match(/instagram\.com\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/);
+
+        if (ytM && ytM[1]) {
+            embedSrc = `https://www.youtube.com/embed/${ytM[1]}`;
+        } else if (ttM && ttM[1]) {
+            embedSrc = `https://www.tiktok.com/embed/v2/${ttM[1]}`;
+        } else if (igM && igM[1]) {
+            embedSrc = `https://www.instagram.com/p/${igM[1]}/embed/`;
         }
+
         if (!embedSrc) return alert('Format URL belum dikenali untuk video embed.');
-        box.style.display = 'block';
-        box.innerHTML = `<iframe src="${embedSrc}" style="width:100%;height:320px;border:1px solid var(--card-border);border-radius:12px;background:#000;" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
+        prevBox.style.display = 'none';
+        embBox.style.display = 'block';
+        embBox.innerHTML = `<iframe src="${embedSrc}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
         if (btn) btn.innerHTML = '<i class="fa-solid fa-xmark"></i> Tutup';
     }
 

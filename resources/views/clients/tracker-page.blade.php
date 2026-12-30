@@ -858,14 +858,15 @@
 
         .sc-chip {
             display: flex;
-            align-items: center;
-            gap: 7px;
-            padding: 6px 8px;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 3px;
+            padding: 8px 9px;
             border-radius: 10px;
             background: var(--card-solid);
             border: 1px solid var(--card-border);
             cursor: pointer;
-            font-size: 0.7rem;
+            font-size: 0.72rem;
             transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
         }
 
@@ -875,51 +876,42 @@
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
         }
 
-        .sc-chip-thumb {
-            width: 30px;
-            height: 30px;
-            border-radius: 7px;
-            object-fit: cover;
-            flex-shrink: 0;
-            background: var(--pill-bg);
-            border: 1px solid var(--card-border);
-        }
-
-        .sc-chip-body {
-            min-width: 0;
-            flex: 1;
-        }
-
         .sc-chip-t {
             font-weight: 700;
             color: var(--text);
-            white-space: nowrap;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
             overflow: hidden;
-            text-overflow: ellipsis;
             line-height: 1.3;
         }
 
-        .sc-chip-m {
-            font-size: 0.61rem;
+        .sc-chip-p {
+            font-size: 0.65rem;
             color: var(--text-muted);
-            margin-top: 2px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
         }
 
-        .sc-st-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
+        .sc-chip-fmt {
             display: inline-block;
-            margin-right: 4px;
-            background: #8a8a93;
+            margin-top: 2px;
+            padding: 2px 7px;
+            border-radius: 6px;
+            font-size: 0.6rem;
+            font-weight: 700;
+            background: var(--pill-bg);
+            color: var(--text-soft);
+            border: 1px solid var(--card-border);
         }
-        .sc-st-dot.pub { background: #22c55e; }
-        .sc-st-dot.ready { background: #38bdf8; }
-        .sc-st-dot.rev { background: #f59e0b; }
+        .sc-chip-fmt.is-video { background: rgba(239, 68, 68, 0.12); color: #f87171; border-color: rgba(239, 68, 68, 0.22); }
+        .sc-chip-fmt.is-carousel { background: rgba(168, 85, 247, 0.12); color: #c084fc; border-color: rgba(168, 85, 247, 0.22); }
+        .sc-chip-fmt.is-story { background: rgba(234, 179, 8, 0.12); color: #fbbf24; border-color: rgba(234, 179, 8, 0.22); }
+        html[data-theme="light"] .sc-chip-fmt.is-video { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+        html[data-theme="light"] .sc-chip-fmt.is-carousel { background: #faf5ff; color: #7e22ce; border-color: #e9d5ff; }
+        html[data-theme="light"] .sc-chip-fmt.is-story { background: #fefce8; color: #a16207; border-color: #fef08a; }
 
         .sc-badge {
             display: inline-flex;
@@ -1625,19 +1617,20 @@
             if (tpMode === 'social') renderWorkspace();
         }).catch(() => { });
 
+        function scFormatLabel(plat) {
+            const l = String(plat || '').toLowerCase();
+            if (l.includes('carousel')) return { txt: 'Carousel', cls: 'is-carousel' };
+            if (l.includes('story')) return { txt: 'Story', cls: 'is-story' };
+            if (l.includes('reels') || l.includes('tiktok') || l.includes('youtube') || l.includes('video')) return { txt: 'Video', cls: 'is-video' };
+            return { txt: 'Single Post', cls: '' };
+        }
         function scChipHtml(it, draggable = false) {
-            const thumb = String(it.thumbnail || '').trim();
-            const thumbHtml = thumb
-                ? `<img src="${esc(thumb)}" alt="" class="sc-chip-thumb" loading="lazy" onerror="this.style.display='none'">`
-                : '';
-            const dotCls = scStatusClass(it.status);
+            const fmt = scFormatLabel(it.platform);
             const dragAttr = draggable ? `draggable="true" ondragstart="scDragId='${esc(it.id)}'"` : '';
             return `<div class="sc-chip" ${dragAttr} onclick="event.stopPropagation();openScModal('${esc(it.id)}')">
-                ${thumbHtml}
-                <div class="sc-chip-body">
-                    <div class="sc-chip-t">${esc(it.title)}</div>
-                    <div class="sc-chip-m"><span>${esc(it.platform)}</span><span><span class="sc-st-dot ${dotCls}"></span>${esc(it.status)}</span></div>
-                </div>
+                <div class="sc-chip-t">${esc(it.title)}</div>
+                <div class="sc-chip-p">${esc(it.pillar || '-')}</div>
+                <span class="sc-chip-fmt ${fmt.cls}">${fmt.txt}</span>
             </div>`;
         }
         function scStatusClass(s) {
