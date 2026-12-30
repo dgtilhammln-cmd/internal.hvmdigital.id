@@ -38,10 +38,20 @@ class SocialMetricsScraperService
             return $this->fetchInstagram($url, $sessionId, $metaToken);
         }
 
+        if (str_contains($host, 'facebook.com') || str_contains($host, 'fb.watch')) {
+            $metaToken = $metaAccessToken ?? $this->getSetting('meta_access_token');
+            return $this->fetchFacebook($url, $metaToken);
+        }
+
+        if (str_contains($host, 'threads.net') || str_contains($host, 'threads.com')) {
+            $metaToken = $metaAccessToken ?? $this->getSetting('meta_access_token');
+            return $this->fetchThreads($url, $metaToken);
+        }
+
         return [
             'ok' => false,
             'platform' => 'unknown',
-            'message' => 'Platform belum didukung untuk auto-fetch. Saat ini mendukung YouTube (Shorts/Video), TikTok, dan Instagram.',
+            'message' => 'Platform belum didukung untuk auto-fetch. Saat ini mendukung YouTube, TikTok, Instagram, Facebook, dan Threads.',
         ];
     }
 
@@ -405,6 +415,250 @@ class SocialMetricsScraperService
             return null;
         }
 
+        return null;
+    }
+
+    private function fetchFacebook(string $url, string $metaToken = ''): array
+    {
+        if (preg_match('/story\.php\?[^#]*story_fbid=([^&]+)&[^#]*id=([^&]+)/i', $url, $fm)) {
+            $url = 'https://www.facebook.com/permalink.php?story_fbid=' . $fm[1] . '&id=' . $fm[2];
+        }
+
+        if (trim($metaToken) !== '') {
+            $graphRes = $this->fetchFacebookViaMetaGraph($url, trim($metaToken));
+            if ($graphRes !== null) {
+                return $graphRes;
+            }
+        }
+
+        try {
+            $resp = Http::timeout(10)
+                ->withHeaders([
+                    'User-Agent'      => self::BROWSER_UA,
+                    'Accept-Language' => 'en-US,en;q=0.9',
+                    'Accept'          => 'text/html,application/xhtml+xml',
+                ])
+                ->get($url);
+
+            if ($resp->successful()) {
+                $body = $resp->body();
+                $views = preg_match('/"(?:video_view_count|play_count)":(\d+)/', $body, $m) ? (int) $m[1] : null;
+                $likes = preg_match('/"reaction_count":\{"count":(\d+)\}/', $body, $m) ? (int) $m[1]
+                    : (preg_match('/"likers":\{"count":(\d+)\}/', $body, $m) ? (int) $m[1] : null);
+                $comments = preg_match('/"(?:total_comment_count|comment_count)":(\d+)/', $body, $m) ? (int) $m[1]
+                    : (preg_match('/"comment_rendering_instance":\{"comments":\{"total_count":(\d+)/', $body, $m) ? (int) $m[1] : null);
+                $shares = preg_match('/"share_count":\{"count":(\d+)\}/', $body, $m) ? (int) $m[1] : null;
+                $thumb = preg_match('/<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']/i', $body, $m)
+                    ? html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8')
+                    : '';
+
+                if ($views !== null || $likes !== null || $comments !== null || $shares !== null) {
+                    return [
+                        'ok'        => true,
+                        'platform'  => 'Facebook',
+                        'source'    => 'facebook_public',
+                        'views'     => $views,
+                        'likes'     => $likes,
+                        'comments'  => $comments,
+                        'shares'    => $shares,
+                        'thumbnail' => $thumb,
+                        'message'   => 'Metrik Facebook berhasil diambil dari halaman publik.',
+                    ];
+                }
+            }
+        } catch (\Throwable) {
+            // Fall through
+        }
+
+        return [
+            'ok'       => false,
+            'platform' => 'Facebook',
+            'message'  => 'Facebook membatasi scraping publik tanpa login. Hubungkan Meta Graph API di Settings untuk tarik otomatis, atau input metrik manual.',
+        ];
+    }
+
+    private function fetchFacebookViaMetaGraph(string $url, string $token): ?array
+    {
+        try {
+            $postToken = '';
+            if (preg_match('/(?:story_fbid=|\/posts\/|\/reel\/|\/videos\/)([A-Za-z0-9]+)/i', $url, $m)) {
+                $postToken = $m[1];
+            }
+            $accResp = Http::timeout(12)->get('https://graph.facebook.com/v21.0/me/accounts', [
+                'fields'       => 'id,name,access_token',
+                'limit'        => 50,
+                'access_token' => $token,
+            ]);
+            if (!$accResp->successful() || !is_array($accResp->json('data'))) {
+                return null;
+            }
+            foreach ($accResp->json('data') as $page) {
+                $pageId = (string) ($page['id'] ?? '');
+                $pageTok = (string) ($page['access_token'] ?? $token);
+                if ($pageId === '') continue;
+
+                $postsResp = Http::timeout(12)->get("https://graph.facebook.com/v21.0/{$pageId}/posts", [
+                    'fields'       => 'id,permalink_url,shares,likes.summary(true),comments.summary(true)',
+                    'limit'        => 40,
+                    'access_token' => $pageTok,
+                ]);
+                if (!$postsResp->successful() || !is_array($postsResp->json('data'))) continue;
+
+                foreach ($postsResp->json('data') as $p) {
+                    $pid = (string) ($p['id'] ?? '');
+                    $perm = (string) ($p['permalink_url'] ?? '');
+                    $matched = $postToken !== '' && (str_contains($pid, $postToken) || str_contains($perm, $postToken));
+                    if (!$matched && $perm !== '' && rtrim($perm, '/') !== rtrim($url, '/')) {
+                        continue;
+                    }
+                    $likes = isset($p['likes']['summary']['total_count']) ? (int) $p['likes']['summary']['total_count'] : null;
+                    $comments = isset($p['comments']['summary']['total_count']) ? (int) $p['comments']['summary']['total_count'] : null;
+                    $shares = isset($p['shares']['count']) ? (int) $p['shares']['count'] : null;
+                    $views = null;
+                    $reach = null;
+
+                    $insResp = Http::timeout(10)->get("https://graph.facebook.com/v21.0/{$pid}/insights", [
+                        'metric'       => 'post_impressions,post_impressions_unique',
+                        'access_token' => $pageTok,
+                    ]);
+                    if ($insResp->successful() && is_array($insResp->json('data'))) {
+                        foreach ($insResp->json('data') as $ins) {
+                            $val = $ins['values'][0]['value'] ?? null;
+                            if ($val === null) continue;
+                            if (($ins['name'] ?? '') === 'post_impressions') $views = (int) $val;
+                            if (($ins['name'] ?? '') === 'post_impressions_unique') $reach = (int) $val;
+                        }
+                    }
+
+                    return [
+                        'ok'       => true,
+                        'platform' => 'Facebook',
+                        'source'   => 'meta_graph_api',
+                        'views'    => $views,
+                        'reach'    => $reach,
+                        'likes'    => $likes,
+                        'comments' => $comments,
+                        'shares'   => $shares,
+                        'message'  => 'Metrik Facebook berhasil diambil resmi via Meta Graph API.',
+                    ];
+                }
+            }
+        } catch (\Throwable) {
+            return null;
+        }
+        return null;
+    }
+
+    private function fetchThreads(string $url, string $metaToken = ''): array
+    {
+        $normUrl = preg_replace('/threads\.com/i', 'threads.net', $url) ?? $url;
+        if (trim($metaToken) !== '') {
+            $graphRes = $this->fetchThreadsViaMetaGraph($normUrl, trim($metaToken));
+            if ($graphRes !== null) {
+                return $graphRes;
+            }
+        }
+
+        try {
+            $resp = Http::timeout(10)
+                ->withHeaders([
+                    'User-Agent'      => self::BROWSER_UA,
+                    'Accept-Language' => 'en-US,en;q=0.9',
+                    'Accept'          => 'text/html,application/xhtml+xml',
+                    'Sec-Fetch-Mode'  => 'navigate',
+                ])
+                ->get($normUrl);
+
+            if ($resp->successful()) {
+                $body = $resp->body();
+                $views = preg_match('/"(?:view_count|play_count)":(\d+)/', $body, $m) ? (int) $m[1] : null;
+                $likes = preg_match('/"like_count":(\d+)/', $body, $m) ? (int) $m[1] : null;
+                $comments = preg_match('/"(?:direct_reply_count|reply_count)":(\d+)/', $body, $m) ? (int) $m[1] : null;
+                $reposts = preg_match('/"repost_count":(\d+)/', $body, $m) ? (int) $m[1] : 0;
+                $quotes = preg_match('/"quote_count":(\d+)/', $body, $m) ? (int) $m[1] : 0;
+                $shares = ($reposts > 0 || $quotes > 0) ? ($reposts + $quotes) : null;
+                $thumb = preg_match('/<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']/i', $body, $m)
+                    ? html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8')
+                    : '';
+
+                if ($views !== null || $likes !== null || $comments !== null || $shares !== null) {
+                    return [
+                        'ok'        => true,
+                        'platform'  => 'Threads',
+                        'source'    => 'threads_public',
+                        'views'     => $views,
+                        'likes'     => $likes,
+                        'comments'  => $comments,
+                        'shares'    => $shares,
+                        'thumbnail' => $thumb,
+                        'message'   => 'Metrik Threads berhasil diambil dari halaman publik.',
+                    ];
+                }
+            }
+        } catch (\Throwable) {
+            // Fall through
+        }
+
+        return [
+            'ok'       => false,
+            'platform' => 'Threads',
+            'message'  => 'Threads membatasi akses otomatis pada link ini. Hubungkan Meta/Threads API di Settings atau input metrik manual.',
+        ];
+    }
+
+    private function fetchThreadsViaMetaGraph(string $url, string $token): ?array
+    {
+        try {
+            $code = preg_match('#/post/([A-Za-z0-9_-]+)#i', $url, $m) ? $m[1] : '';
+            $listResp = Http::timeout(12)->get('https://graph.threads.net/v1.0/me/threads', [
+                'fields'       => 'id,permalink,shortcode',
+                'limit'        => 50,
+                'access_token' => $token,
+            ]);
+            if (!$listResp->successful() || !is_array($listResp->json('data'))) {
+                return null;
+            }
+            foreach ($listResp->json('data') as $th) {
+                $perm = (string) ($th['permalink'] ?? '');
+                $sc = (string) ($th['shortcode'] ?? '');
+                if ($code !== '' && $sc !== $code && !str_contains($perm, $code)) {
+                    continue;
+                }
+                $tid = (string) ($th['id'] ?? '');
+                if ($tid === '') continue;
+
+                $insResp = Http::timeout(10)->get("https://graph.threads.net/v1.0/{$tid}/insights", [
+                    'metric'       => 'views,likes,replies,reposts,quotes',
+                    'access_token' => $token,
+                ]);
+                if (!$insResp->successful() || !is_array($insResp->json('data'))) {
+                    return null;
+                }
+                $views = null; $likes = null; $comments = null; $reposts = 0; $quotes = 0;
+                foreach ($insResp->json('data') as $ins) {
+                    $val = $ins['values'][0]['value'] ?? null;
+                    if ($val === null) continue;
+                    $nm = (string) ($ins['name'] ?? '');
+                    if ($nm === 'views') $views = (int) $val;
+                    elseif ($nm === 'likes') $likes = (int) $val;
+                    elseif ($nm === 'replies') $comments = (int) $val;
+                    elseif ($nm === 'reposts') $reposts = (int) $val;
+                    elseif ($nm === 'quotes') $quotes = (int) $val;
+                }
+                return [
+                    'ok'       => true,
+                    'platform' => 'Threads',
+                    'source'   => 'threads_graph_api',
+                    'views'    => $views,
+                    'likes'    => $likes,
+                    'comments' => $comments,
+                    'shares'   => ($reposts + $quotes) > 0 ? ($reposts + $quotes) : null,
+                    'message'  => 'Metrik Threads berhasil diambil resmi via Threads API.',
+                ];
+            }
+        } catch (\Throwable) {
+            return null;
+        }
         return null;
     }
 
