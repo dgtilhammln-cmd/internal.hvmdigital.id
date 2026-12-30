@@ -744,7 +744,7 @@
 
         <div class="cd-edit-banner">
             <span><i class="fa-solid fa-pen-to-square" style="color:var(--lime-solid);"></i> Mode Edit Langsung Aktif
-                &mdash; ubah field di tab <strong>Profile &amp; PIC</strong>, <strong>Vault</strong>, atau
+                &mdash; ubah field di tab <strong>Profile, PIC &amp; Analisa</strong>, <strong>Vault</strong>, atau
                 <strong>Resources</strong> lalu klik <strong>Simpan</strong>.</span>
         </div>
 
@@ -752,7 +752,7 @@
             <button type="button" class="cd-tab active" onclick="switchCdTab('services', this)"><i
                     class="fa-solid fa-layer-group"></i> Services &amp; Tracker ({{ count($services_data) }})</button>
             <button type="button" class="cd-tab" onclick="switchCdTab('info', this)"><i class="fa-solid fa-building"></i>
-                Profile &amp; PIC</button>
+                Profile, PIC &amp; Analisa</button>
             <button type="button" class="cd-tab" onclick="switchCdTab('vault', this)"><i
                     class="fa-solid fa-shield-halved"></i> Vault</button>
             <button type="button" class="cd-tab" onclick="switchCdTab('resources', this)"><i class="fa-solid fa-link"></i>
@@ -1102,7 +1102,7 @@
                     $hasCc = count(array_filter($ccData, fn($v) => trim((string) $v) !== '')) > 0;
                     $hasTw = count(array_filter($twData, fn($v) => trim((string) $v) !== '')) > 0;
                 @endphp
-                <div class="cd-kv {{ !$hasCc ? 'cd-edit-only' : '' }}" style="margin-top:10px;">
+                <div class="cd-kv" style="margin-top:10px;">
                     <input type="hidden" name="client_character_submitted" value="1">
                     <div class="cd-kv-head">
                         <div class="cd-kv-lbl"><i class="fa-solid fa-user-tag cd-kv-ico" style="color:#b8f83b;"></i> Karakter Klien</div>
@@ -1117,7 +1117,7 @@
                         @endforeach
                     </div>
                 </div>
-                <div class="cd-kv {{ !$hasTw ? 'cd-edit-only' : '' }}" style="margin-top:10px;">
+                <div class="cd-kv" style="margin-top:10px;">
                     <input type="hidden" name="teamwork_notes_submitted" value="1">
                     <div class="cd-kv-head">
                         <div class="cd-kv-lbl"><i class="fa-solid fa-people-group cd-kv-ico" style="color:#b8f83b;"></i> Evaluasi Teamwork &amp; Operasional (Internal Only)</div>
