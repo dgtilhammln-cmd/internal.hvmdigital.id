@@ -458,7 +458,7 @@ class McpToolExecutor
                                     'title'        => ['type' => 'string'],
                                     'publish_date' => ['type' => 'string', 'description' => 'YYYY-MM-DD'],
                                     'prod_date'    => ['type' => 'string', 'description' => 'YYYY-MM-DD opsional'],
-                                    'platform'     => ['type' => 'string', 'description' => 'IG Reels / IG Carousel / IG Story / TikTok / YouTube Shorts / LinkedIn / Facebook'],
+                                    'platform'           => ['type' => 'string', 'description' => 'IG Reels / IG Carousel / IG Story / TikTok / YouTube Shorts / Threads / LinkedIn / Facebook'],
                                     'pillar'       => ['type' => 'string', 'description' => 'Edukasi / Soft Selling / Promo / Testimoni / Behind the Scene / Engagement / Trend'],
                                     'status'       => ['type' => 'string', 'description' => 'Ide / Script / Produksi / Revisi / Siap Tayang / Published'],
                                     'pic'                => ['type' => 'string'],
@@ -518,6 +518,18 @@ class McpToolExecutor
                         'comments'           => ['type' => 'integer'],
                         'shares'             => ['type' => 'integer'],
                         'saves'              => ['type' => 'integer'],
+                    ],
+                ],
+            ],
+            [
+                'name'        => 'delete_content_item',
+                'description' => 'Hapus 1 item konten (misal duplikat) dari Content Calendar client berdasarkan ID atau judul.',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'required'   => ['company_name_or_id', 'title_or_id'],
+                    'properties' => [
+                        'company_name_or_id' => ['type' => 'string'],
+                        'title_or_id'        => ['type' => 'string', 'description' => 'ID konten (cnt_...) atau judul konten yang ingin dihapus'],
                     ],
                 ],
             ],
@@ -658,6 +670,7 @@ class McpToolExecutor
             'get_content_calendar'   => $this->getContentCalendar($args),
             'create_content_plan'    => $this->createContentPlan($args, $clientIp),
             'update_content_item'          => $this->updateContentItem($args, $clientIp),
+            'delete_content_item'          => $this->deleteContentItem($args, $clientIp),
             'update_seo_visitors'          => $this->updateSeoVisitors($args, $clientIp),
             'update_seo_leads_and_devices' => $this->updateSeoLeadsAndDevices($args, $clientIp),
             'update_ads_report'            => $this->updateAdsReport($args, $clientIp),
@@ -1698,6 +1711,56 @@ class McpToolExecutor
             }
         }
         return $out;
+    }
+
+    private function deleteContentItem(array $args, string $ip): array
+    {
+        $query = trim((string) ($args['company_name_or_id'] ?? ''));
+        $key   = trim((string) ($args['title_or_id'] ?? ''));
+        $match = $this->fuzzyFindClient($query);
+        if ($match['status'] !== 'matched') {
+            return ['ok' => false, 'status' => $match['status'], 'receipt' => "Client '{$query}' tidak ditemukan atau ambigu."];
+        }
+        $cl = $match['client'];
+        $tr = $this->resolveSocialTracker($cl);
+        if (!$tr['found']) {
+            return ['ok' => false, 'status' => 'not_found', 'receipt' => "Client {$cl->company_name} belum memiliki layanan Social Media."];
+        }
+
+        $data = $tr['data'];
+        $foundIdx = null;
+        foreach ($data['contents'] as $i => $c) {
+            if (($c['id'] ?? '') === $key || stripos((string) ($c['title'] ?? ''), $key) !== false) {
+                $foundIdx = $i;
+                break;
+            }
+        }
+        if ($foundIdx === null) {
+            return ['ok' => false, 'status' => 'not_found', 'receipt' => "Konten '{$key}' tidak ditemukan di kalender {$cl->company_name}."];
+        }
+
+        $removed = $data['contents'][$foundIdx];
+        array_splice($data['contents'], $foundIdx, 1);
+
+        $quota = max(1, (int) ($data['target_quota'] ?? 12));
+        $pub = count(array_filter($data['contents'], fn ($c) => ($c['status'] ?? '') === 'Published'));
+        $pct = (int) min(100, round(($pub / $quota) * 100));
+
+        DB::table('client_service_trackers')->updateOrInsert(
+            ['client_id' => $cl->client_id, 'service_id' => $tr['service_id']],
+            [
+                'service_type' => mb_substr($tr['service_type'], 0, 80),
+                'progress_pct' => $pct,
+                'tracker_data' => json_encode($data, JSON_UNESCAPED_UNICODE),
+                'updated_by'   => 'MCP AI Planner',
+                'updated_at'   => now(),
+            ]
+        );
+
+        $tTitle = $removed['title'] ?? $key;
+        $receipt = "Konten '{$tTitle}' ({$cl->company_name}) berhasil dihapus dari Content Calendar.";
+        $this->audit('delete_content_item', 'delete', 'client_service_trackers', (string) $cl->client_id, 'success', $removed, null, $receipt, $ip);
+        return ['ok' => true, 'status' => 'deleted', 'receipt' => $receipt];
     }
 
     private function createInvoiceDraft(array $args, string $ip): array
