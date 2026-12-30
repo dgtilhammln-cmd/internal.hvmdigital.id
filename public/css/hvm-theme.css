@@ -614,3 +614,50 @@ html[data-theme="light"] .toast {
     .shortcuts-wrap::-webkit-scrollbar,
     .quick-filters::-webkit-scrollbar { display: none; }
 }
+
+/* ============================================================
+   MINIMALIST PREMIUM SCROLLBAR (DARK & LIGHT THEME)
+   ============================================================ */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+*::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+*::-webkit-scrollbar-track {
+    background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    transition: background 0.18s ease;
+}
+*::-webkit-scrollbar-thumb:hover {
+    background: rgba(161, 255, 90, 0.45);
+}
+*::-webkit-scrollbar-thumb:active {
+    background: rgba(161, 255, 90, 0.65);
+}
+*::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+}
+*::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+html[data-theme="light"] * {
+    scrollbar-color: rgba(15, 23, 42, 0.18) transparent;
+}
+html[data-theme="light"] *::-webkit-scrollbar-thumb {
+    background: rgba(15, 23, 42, 0.15);
+}
+html[data-theme="light"] *::-webkit-scrollbar-thumb:hover {
+    background: rgba(15, 23, 42, 0.32);
+}
+html[data-theme="light"] *::-webkit-scrollbar-thumb:active {
+    background: rgba(15, 23, 42, 0.48);
+}

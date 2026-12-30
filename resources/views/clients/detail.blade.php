@@ -777,11 +777,44 @@
         </div>
         @if(count($services_data))
             <div class="cd-svc-grid">
+                @php
+                    $socialMerged = false;
+                    $socialPrimaryId = null;
+                    $socialTypes = [];
+                    foreach ($services_data as $sIdxTmp => $sTmp) {
+                        $lowTmp = strtolower((string) ($sTmp['type'] ?? ''));
+                        if (str_contains($lowTmp, 'social') || str_contains($lowTmp, 'content') || str_contains($lowTmp, 'sosmed')) {
+                            $sidTmp = $sTmp['id'] ?? ('svc_' . $sIdxTmp);
+                            $socialTypes[] = (string) ($sTmp['type'] ?? 'Social Media');
+                            if ($socialPrimaryId === null && (str_contains($lowTmp, 'social') || str_contains($lowTmp, 'sosmed'))) {
+                                $socialPrimaryId = $sidTmp;
+                            }
+                        }
+                    }
+                    if ($socialPrimaryId === null && count($socialTypes) > 0) {
+                        foreach ($services_data as $sIdxTmp => $sTmp) {
+                            $lowTmp = strtolower((string) ($sTmp['type'] ?? ''));
+                            if (str_contains($lowTmp, 'social') || str_contains($lowTmp, 'content') || str_contains($lowTmp, 'sosmed')) {
+                                $socialPrimaryId = $sTmp['id'] ?? ('svc_' . $sIdxTmp);
+                                break;
+                            }
+                        }
+                    }
+                @endphp
                 @foreach($services_data as $sIdx => $s)
                     @php
                         $svcId = $s['id'] ?? ('svc_' . $sIdx);
                         $svcType = $s['type'] ?? 'Service';
                         $svcLow = strtolower($svcType);
+                        $isSocialBundle = str_contains($svcLow, 'social') || str_contains($svcLow, 'content') || str_contains($svcLow, 'sosmed');
+                        if ($isSocialBundle && count($socialTypes) > 1) {
+                            if ($socialMerged) {
+                                continue;
+                            }
+                            $socialMerged = true;
+                            $svcId = $socialPrimaryId ?: $svcId;
+                            $svcType = implode(' & ', array_unique($socialTypes));
+                        }
                         $svcIco = str_contains($svcLow, 'seo') ? 'fa-magnifying-glass-chart' : (str_contains($svcLow, 'web') ? 'fa-code' : (str_contains($svcLow, 'social') ? 'fa-hashtag' : (str_contains($svcLow, 'content') ? 'fa-clapperboard' : 'fa-layer-group')));
                         $trPct = (int) ($trackers_map[$svcId] ?? 0);
                         $kwRaw = trim((string) ($s['keywords'] ?? ''));

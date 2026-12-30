@@ -74,10 +74,14 @@ class ServiceTrackerController extends Controller
         $service = $this->findService($client, $serviceId);
         $svcType = (string) ($service['type'] ?? 'Other');
         $mode = $this->detectMode($svcType);
+        $effectiveId = $this->resolveUnifiedServiceId($client, $serviceId, $mode);
 
         $row = Schema::hasTable('client_service_trackers')
-            ? DB::table('client_service_trackers')->where('client_id', $clientId)->where('service_id', $serviceId)->first()
+            ? DB::table('client_service_trackers')->where('client_id', $clientId)->where('service_id', $effectiveId)->first()
             : null;
+        if (!$row && $effectiveId !== $serviceId && Schema::hasTable('client_service_trackers')) {
+            $row = DB::table('client_service_trackers')->where('client_id', $clientId)->where('service_id', $serviceId)->first();
+        }
 
         $data = $row && !empty($row->tracker_data)
             ? (json_decode($row->tracker_data, true) ?: [])
@@ -122,8 +126,11 @@ class ServiceTrackerController extends Controller
             ? DB::table('company_drive_items')->where('type', '!=', 'folder')->orderByDesc('id')->limit(150)->get(['id', 'name', 'type'])
             : collect();
         $publicLink = Schema::hasTable('public_report_links')
-            ? DB::table('public_report_links')->where('client_id', $clientId)->where('service_id', $serviceId)->first()
+            ? DB::table('public_report_links')->where('client_id', $clientId)->where('service_id', $effectiveId)->first()
             : null;
+        if (!$publicLink && $effectiveId !== $serviceId && Schema::hasTable('public_report_links')) {
+            $publicLink = DB::table('public_report_links')->where('client_id', $clientId)->where('service_id', $serviceId)->first();
+        }
         $publicLinkUrl = $publicLink
             ? $this->buildPublicReportUrl($client, $service, (string) $publicLink->token)
             : '';
@@ -153,10 +160,14 @@ class ServiceTrackerController extends Controller
         $service = $this->findService($client, $serviceId);
         $svcType = (string) ($service['type'] ?? 'Other');
         $mode = $this->detectMode($svcType);
+        $effectiveId = $this->resolveUnifiedServiceId($client, $serviceId, $mode);
 
         $row = Schema::hasTable('client_service_trackers')
-            ? DB::table('client_service_trackers')->where('client_id', $clientId)->where('service_id', $serviceId)->first()
+            ? DB::table('client_service_trackers')->where('client_id', $clientId)->where('service_id', $effectiveId)->first()
             : null;
+        if (!$row && $effectiveId !== $serviceId && Schema::hasTable('client_service_trackers')) {
+            $row = DB::table('client_service_trackers')->where('client_id', $clientId)->where('service_id', $serviceId)->first();
+        }
 
         $data = $row && !empty($row->tracker_data)
             ? (json_decode($row->tracker_data, true) ?: [])
@@ -220,6 +231,7 @@ class ServiceTrackerController extends Controller
         $service = $this->findService($client, $serviceId);
         $svcType = (string) ($service['type'] ?? 'Other');
         $mode = $this->detectMode($svcType);
+        $effectiveId = $this->resolveUnifiedServiceId($client, $serviceId, $mode);
 
         $payload = $request->input('tracker_data');
         if (!is_array($payload)) {
@@ -228,12 +240,12 @@ class ServiceTrackerController extends Controller
 
         $pct = $this->computeProgress($mode, $payload);
         $actor = (string) $request->session()->get('admin', 'Tim HVM');
-        $existingRow = DB::table('client_service_trackers')->where('client_id', $clientId)->where('service_id', $serviceId)->first();
+        $existingRow = DB::table('client_service_trackers')->where('client_id', $clientId)->where('service_id', $effectiveId)->first();
         $existingData = $existingRow && !empty($existingRow->tracker_data) ? (json_decode($existingRow->tracker_data, true) ?: []) : [];
         $payload['history'] = $this->appendHistory($existingData, $actor, "Simpan Progress ({$pct}%)");
 
         DB::table('client_service_trackers')->updateOrInsert(
-            ['client_id' => $clientId, 'service_id' => $serviceId],
+            ['client_id' => $clientId, 'service_id' => $effectiveId],
             [
                 'service_type' => mb_substr($svcType, 0, 80),
                 'progress_pct' => $pct,
@@ -504,6 +516,8 @@ class ServiceTrackerController extends Controller
         if (!Team::canAccessClient($request, $clientId)) abort(403, 'Anda tidak memiliki akses ke client ini.');
         $client = Client::where('client_id', $clientId)->firstOrFail();
         $service = $this->findService($client, $serviceId);
+        $mode = $this->detectMode((string) ($service['type'] ?? 'Other'));
+        $effectiveId = $this->resolveUnifiedServiceId($client, $serviceId, $mode);
 
         if (!Schema::hasTable('public_report_links')) {
             return response()->json(['ok' => false, 'message' => 'Tabel public_report_links belum dimigrasi.'], 500);
@@ -514,7 +528,7 @@ class ServiceTrackerController extends Controller
         $now = now();
         $existing = DB::table('public_report_links')
             ->where('client_id', $clientId)
-            ->where('service_id', $serviceId)
+            ->where('service_id', $effectiveId)
             ->first();
 
         if (!$existing || $action === 'regenerate') {
@@ -532,7 +546,7 @@ class ServiceTrackerController extends Controller
                 DB::table('public_report_links')->insert([
                     'token'      => $token,
                     'client_id'  => $clientId,
-                    'service_id' => $serviceId,
+                    'service_id' => $effectiveId,
                     'is_active'  => true,
                     'created_by' => $actor,
                     'view_count' => 0,
@@ -587,7 +601,7 @@ class ServiceTrackerController extends Controller
 
         $row = DB::table('public_report_links')
             ->where('client_id', $clientId)
-            ->where('service_id', $serviceId)
+            ->where('service_id', $effectiveId)
             ->first();
 
         return response()->json([
@@ -954,10 +968,14 @@ class ServiceTrackerController extends Controller
         $service = $this->findService($client, $serviceId);
         $svcType = (string) ($service['type'] ?? 'Other');
         $mode = $this->detectMode($svcType);
+        $effectiveId = $this->resolveUnifiedServiceId($client, $serviceId, $mode);
 
         $row = Schema::hasTable('client_service_trackers')
-            ? DB::table('client_service_trackers')->where('client_id', $clientId)->where('service_id', $serviceId)->first()
+            ? DB::table('client_service_trackers')->where('client_id', $clientId)->where('service_id', $effectiveId)->first()
             : null;
+        if (!$row && $effectiveId !== $serviceId && Schema::hasTable('client_service_trackers')) {
+            $row = DB::table('client_service_trackers')->where('client_id', $clientId)->where('service_id', $serviceId)->first();
+        }
 
         $data = $row && !empty($row->tracker_data)
             ? (json_decode($row->tracker_data, true) ?: [])
@@ -1027,6 +1045,31 @@ class ServiceTrackerController extends Controller
         if (str_contains($l, 'web')) return 'web';
         if (str_contains($l, 'social') || str_contains($l, 'content') || str_contains($l, 'sosmed')) return 'social';
         return 'checklist';
+    }
+
+    private function resolveUnifiedServiceId(Client $client, string $serviceId, string $mode): string
+    {
+        if ($mode !== 'social') {
+            return $serviceId;
+        }
+        $svcs = json_decode((string) ($client->services_data ?? '[]'), true) ?: [];
+        $socialIds = [];
+        $preferredId = null;
+        foreach ($svcs as $idx => $sv) {
+            $sid = (string) ($sv['id'] ?? ('svc_' . $idx));
+            $st = (string) ($sv['type'] ?? '');
+            if ($this->detectMode($st) === 'social') {
+                $socialIds[] = $sid;
+                $low = strtolower($st);
+                if ($preferredId === null && (str_contains($low, 'social') || str_contains($low, 'sosmed'))) {
+                    $preferredId = $sid;
+                }
+            }
+        }
+        if ($preferredId !== null) {
+            return $preferredId;
+        }
+        return $socialIds[0] ?? $serviceId;
     }
 
     private function defaultData(string $mode, array $service): array

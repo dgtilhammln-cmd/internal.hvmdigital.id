@@ -1242,12 +1242,14 @@
                     </div>
                     <div>
                         <label class="f-lbl">PIC Produksi</label>
-                        <input type="text" id="scPic" list="scTeamsDatalist" class="f-inp" placeholder="Nama PIC...">
-                        <datalist id="scTeamsDatalist">
+                        <select id="scPicSelect" class="f-inp" onchange="toggleScPicManual(this)">
+                            <option value="">-- Pilih PIC Tim --</option>
                             @foreach(($teamsList ?? []) as $tm)
-                                <option value="{{ $tm->name }}"></option>
+                                <option value="{{ $tm->name }}">{{ $tm->name }}</option>
                             @endforeach
-                        </datalist>
+                            <option value="__manual__">+ Input Manual...</option>
+                        </select>
+                        <input type="text" id="scPic" class="f-inp" placeholder="Tulis nama PIC..." style="display:none;margin-top:6px;">
                     </div>
                     <div>
                         <label class="f-lbl">Tanggal Produksi</label>
@@ -1567,11 +1569,11 @@
             const totalViews = curMonthItems.reduce((acc, c) => acc + Number((c.metrics && c.metrics.views) || 0), 0);
             const quota = Number(tpData.target_quota ?? 12);
 
+            const todayStr = new Date().toISOString().slice(0, 10);
             let calHtml = '';
             if (scViewMode === 'month') {
                 const firstDow = new Date(y, mo, 1).getDay();
                 const daysInMo = new Date(y, mo + 1, 0).getDate();
-                const todayStr = new Date().toISOString().slice(0, 10);
                 let cells = '';
                 for (let b = 0; b < firstDow; b++) cells += '<div class="sc-day" style="opacity:0.35;"></div>';
                 for (let d = 1; d <= daysInMo; d++) {
@@ -1715,7 +1717,25 @@
             document.getElementById('scPlatform').value = it ? (it.platform || 'IG Reels') : 'IG Reels';
             document.getElementById('scPillar').value = it ? (it.pillar || 'Edukasi') : 'Edukasi';
             document.getElementById('scStatus').value = it ? (it.status || 'Ide') : 'Ide';
-            document.getElementById('scPic').value = it ? (it.pic || '') : '';
+            const picVal = it ? String(it.pic || '').trim() : '';
+            const picSel = document.getElementById('scPicSelect');
+            const picInp = document.getElementById('scPic');
+            if (picSel && picInp) {
+                const hasOpt = Array.from(picSel.options).some(o => o.value === picVal && o.value !== '__manual__');
+                if (picVal === '') {
+                    picSel.value = '';
+                    picInp.value = '';
+                    picInp.style.display = 'none';
+                } else if (hasOpt) {
+                    picSel.value = picVal;
+                    picInp.value = '';
+                    picInp.style.display = 'none';
+                } else {
+                    picSel.value = '__manual__';
+                    picInp.value = picVal;
+                    picInp.style.display = 'block';
+                }
+            }
             document.getElementById('scProdDate').value = it ? (it.prod_date || '') : '';
             document.getElementById('scPubDate').value = it ? (it.publish_date || '') : (defDate || new Date().toISOString().slice(0, 10));
             document.getElementById('scScript').value = it ? (it.script || '') : '';
@@ -1773,17 +1793,26 @@
                 btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Ambil Metrik';
             }
         }
+        function toggleScPicManual(sel) {
+            const inp = document.getElementById('scPic');
+            if (!inp) return;
+            const isMan = sel && sel.value === '__manual__';
+            inp.style.display = isMan ? 'block' : 'none';
+            if (isMan) inp.focus();
+        }
         function saveScItem() {
             const title = document.getElementById('scTitle').value.trim();
             if (!title) return showTpToast('Judul / Hook konten wajib diisi!', true);
             const id = document.getElementById('scId').value || ('cnt_' + Date.now());
+            const picSelVal = (document.getElementById('scPicSelect')?.value || '').trim();
+            const picFinal = picSelVal === '__manual__' ? document.getElementById('scPic').value.trim() : picSelVal;
             const item = {
                 id,
                 title,
                 platform: document.getElementById('scPlatform').value,
                 pillar: document.getElementById('scPillar').value,
                 status: document.getElementById('scStatus').value,
-                pic: document.getElementById('scPic').value.trim(),
+                pic: picFinal,
                 prod_date: document.getElementById('scProdDate').value,
                 publish_date: document.getElementById('scPubDate').value,
                 script: document.getElementById('scScript').value,
