@@ -109,10 +109,16 @@
                 <input type="text" id="scTitle" class="sc-inp" value="{{ $isEdit ? ($item['title'] ?? '') : '' }}" placeholder="Contoh: 5 Kesalahan Pilih Supplier Filter...">
             </div>
             <div>
-                <label class="sc-lbl" for="scPlatform">Platform Fokus Utama</label>
-                @php $curPlat = $isEdit ? ($item['platform'] ?? 'IG Reels') : 'IG Reels'; @endphp
+                <label class="sc-lbl" for="scPlatform">Tipe Konten</label>
+                @php
+                    $curPlat = $isEdit ? ($item['platform'] ?? 'Video / Reels / Shorts') : 'Video / Reels / Shorts';
+                    $typeOpts = ['Video / Reels / Shorts', 'Carousel', 'Single Post', 'Story', 'Infografis', 'Live / Podcast', 'Artikel / Thread'];
+                    if (!in_array($curPlat, $typeOpts, true) && $curPlat !== '') {
+                        array_unshift($typeOpts, $curPlat);
+                    }
+                @endphp
                 <select id="scPlatform" class="sc-inp">
-                    @foreach(['IG Reels', 'IG Feed / Carousel', 'IG Story', 'TikTok', 'YouTube Shorts', 'Threads', 'LinkedIn'] as $pOpt)
+                    @foreach($typeOpts as $pOpt)
                         <option value="{{ $pOpt }}" {{ $curPlat === $pOpt ? 'selected' : '' }}>{{ $pOpt }}</option>
                     @endforeach
                 </select>
@@ -221,12 +227,6 @@
                             @else
                                 <i class="{{ $pc['icon'] }}" style="font-size:28px;color:{{ $pc['color'] }};opacity:0.45;"></i>
                             @endif
-                            @if($pk !== 'threads')
-                                <button type="button" class="sc-plat-play-ov" onclick="toggleEmbed('{{ $pk }}')">
-                                    <span class="sc-plat-play-circle"><i class="fa-solid fa-play"></i></span>
-                                    <span>Preview</span>
-                                </button>
-                            @endif
                         </div>
                         <div id="embed_{{ $pk }}" style="display:none;width:100%;height:100%;"></div>
                     </div>
@@ -234,11 +234,6 @@
                         <div class="sc-plat-head">
                             <div class="sc-plat-title"><i class="{{ $pc['icon'] }}" style="color:{{ $pc['color'] }};"></i> {{ $pc['name'] }}</div>
                             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                                @if($pk !== 'threads')
-                                    <button type="button" id="btnPlay_{{ $pk }}" class="sc-btn" style="padding:5px 10px;font-size:0.7rem;" onclick="toggleEmbed('{{ $pk }}')">
-                                        <i class="fa-solid fa-play"></i> Play
-                                    </button>
-                                @endif
                                 <button type="button" class="sc-btn" style="padding:5px 10px;font-size:0.7rem;" onclick="fetchOnePlatform('{{ $pk }}', this)">
                                     <i class="fa-solid fa-wand-magic-sparkles"></i> Tarik Metrik
                                 </button>
@@ -331,6 +326,7 @@
                 setThumb(pk, json.thumbnail);
             }
             recalcTotals();
+    platKeys.forEach(pk => syncEmbed(pk));
             if (stEl) { stEl.style.color = '#4ade80'; stEl.textContent = json.message || 'Metrik berhasil diperbarui.'; }
             return true;
         } catch (e) {
@@ -358,46 +354,42 @@
         }
     }
 
+    function resolveEmbedUrl(url) {
+        const ytM = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([A-Za-z0-9_-]{6,})/);
+        if (ytM && ytM[1]) return `https://www.youtube.com/embed/${ytM[1]}`;
+        const ttM = url.match(/tiktok\.com\/.*\/video\/(\d+)/);
+        if (ttM && ttM[1]) return `https://www.tiktok.com/embed/v2/${ttM[1]}`;
+        const igM = url.match(/instagram\.com\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/);
+        if (igM && igM[1]) return `https://www.instagram.com/p/${igM[1]}/embed/`;
+        return '';
+    }
+
+    function syncEmbed(pk) {
+        const url = (document.getElementById(`url_${pk}`)?.value || '').trim();
+        const embBox = document.getElementById(`embed_${pk}`);
+        const prevBox = document.getElementById(`preview_${pk}`);
+        if (!embBox || !prevBox) return;
+        const embedSrc = resolveEmbedUrl(url);
+        if (embedSrc) {
+            if (embBox.getAttribute('data-src') !== embedSrc) {
+                embBox.setAttribute('data-src', embedSrc);
+                embBox.innerHTML = `<iframe src="${embedSrc}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
+            }
+            prevBox.style.display = 'none';
+            embBox.style.display = 'block';
+        } else {
+            embBox.removeAttribute('data-src');
+            embBox.style.display = 'none';
+            embBox.innerHTML = '';
+            prevBox.style.display = 'flex';
+        }
+    }
+
     function updateThumbFromUrl(pk) {
         const url = (document.getElementById(`url_${pk}`)?.value || '').trim();
         const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([A-Za-z0-9_-]{6,})/);
         if (m && m[1]) setThumb(pk, `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`);
-    }
-
-    function toggleEmbed(pk) {
-        const url = (document.getElementById(`url_${pk}`)?.value || '').trim();
-        const embBox = document.getElementById(`embed_${pk}`);
-        const prevBox = document.getElementById(`preview_${pk}`);
-        const btn = document.getElementById(`btnPlay_${pk}`);
-        if (!embBox || !prevBox) return;
-
-        if (embBox.style.display === 'block') {
-            embBox.style.display = 'none';
-            embBox.innerHTML = '';
-            prevBox.style.display = 'flex';
-            if (btn) btn.innerHTML = '<i class="fa-solid fa-play"></i> Play';
-            return;
-        }
-        if (!url) return alert('Isi URL postingan terlebih dahulu.');
-
-        let embedSrc = '';
-        const ytM = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([A-Za-z0-9_-]{6,})/);
-        const ttM = url.match(/tiktok\.com\/.*\/video\/(\d+)/);
-        const igM = url.match(/instagram\.com\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/);
-
-        if (ytM && ytM[1]) {
-            embedSrc = `https://www.youtube.com/embed/${ytM[1]}`;
-        } else if (ttM && ttM[1]) {
-            embedSrc = `https://www.tiktok.com/embed/v2/${ttM[1]}`;
-        } else if (igM && igM[1]) {
-            embedSrc = `https://www.instagram.com/p/${igM[1]}/embed/`;
-        }
-
-        if (!embedSrc) return alert('Format URL belum dikenali untuk video embed.');
-        prevBox.style.display = 'none';
-        embBox.style.display = 'block';
-        embBox.innerHTML = `<iframe src="${embedSrc}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
-        if (btn) btn.innerHTML = '<i class="fa-solid fa-xmark"></i> Tutup';
+        syncEmbed(pk);
     }
 
     async function fetchAllPlatforms() {
@@ -487,5 +479,6 @@
     }
 
     recalcTotals();
+    platKeys.forEach(pk => syncEmbed(pk));
 </script>
 @endpush
