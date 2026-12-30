@@ -231,8 +231,9 @@ class SocialMetricsScraperService
             ];
         }
 
+        $metaNote = '';
         if (trim($metaToken) !== '') {
-            $graphRes = $this->fetchInstagramViaMetaGraph($shortcode, trim($metaToken));
+            $graphRes = $this->fetchInstagramViaMetaGraph($shortcode, trim($metaToken), $metaNote);
             if ($graphRes !== null) {
                 return $graphRes;
             }
@@ -299,7 +300,7 @@ class SocialMetricsScraperService
                         'likes' => $likes,
                         'comments' => $comments,
                         'shares' => null,
-                        'message' => 'Likes & Comments Instagram berhasil diambil dari embed publik (untuk Views/Insights lengkap, hubungkan Meta Graph API).',
+                        'message' => 'Likes & Comments Instagram diambil dari embed publik.' . ($metaNote !== '' ? ' (' . $metaNote . ')' : ' (untuk Views/Insights lengkap, hubungkan Meta Graph API).'),
                     ];
                 }
             }
@@ -314,33 +315,38 @@ class SocialMetricsScraperService
         ];
     }
 
-    private function fetchInstagramViaMetaGraph(string $shortcode, string $token): ?array
+    private function fetchInstagramViaMetaGraph(string $shortcode, string $token, string &$diag = ''): ?array
     {
         try {
-            $accResp = Http::timeout(12)->get('https://graph.facebook.com/v21.0/me/accounts', [
+            $accResp = Http::timeout(12)->get('https://graph.facebook.com/v22.0/me/accounts', [
                 'fields'       => 'id,name,instagram_business_account{id,username}',
                 'limit'        => 50,
                 'access_token' => $token,
             ]);
 
             if (!$accResp->successful()) {
+                $err = (string) ($accResp->json('error.message') ?? ('HTTP ' . $accResp->status()));
+                $diag = 'Meta Graph API error: ' . $err;
                 return null;
             }
 
             $pages = $accResp->json('data');
-            if (!is_array($pages)) {
+            if (!is_array($pages) || empty($pages)) {
+                $diag = 'Meta Graph API: token tidak memiliki akses ke Halaman Facebook manapun';
                 return null;
             }
 
+            $igCount = 0;
             foreach ($pages as $page) {
                 $igId = $page['instagram_business_account']['id'] ?? null;
                 if (!$igId) {
                     continue;
                 }
+                $igCount++;
 
-                $mediaResp = Http::timeout(12)->get("https://graph.facebook.com/v21.0/{$igId}/media", [
-                    'fields'       => 'id,permalink,like_count,comments_count,media_type',
-                    'limit'        => 50,
+                $mediaResp = Http::timeout(12)->get("https://graph.facebook.com/v22.0/{$igId}/media", [
+                    'fields'       => 'id,shortcode,permalink,like_count,comments_count,media_type,thumbnail_url',
+                    'limit'        => 100,
                     'access_token' => $token,
                 ]);
                 if (!$mediaResp->successful()) {
@@ -354,7 +360,8 @@ class SocialMetricsScraperService
 
                 foreach ($items as $item) {
                     $permalink = (string) ($item['permalink'] ?? '');
-                    if ($permalink === '' || !str_contains($permalink, '/' . $shortcode)) {
+                    $itemCode = (string) ($item['shortcode'] ?? '');
+                    if ($itemCode !== $shortcode && ($permalink === '' || !str_contains($permalink, '/' . $shortcode))) {
                         continue;
                     }
 
@@ -367,12 +374,12 @@ class SocialMetricsScraperService
                     $saves = null;
 
                     if ($mediaId !== '') {
-                        $insResp = Http::timeout(12)->get("https://graph.facebook.com/v21.0/{$mediaId}/insights", [
+                        $insResp = Http::timeout(12)->get("https://graph.facebook.com/v22.0/{$mediaId}/insights", [
                             'metric'       => 'views,reach,saved,shares',
                             'access_token' => $token,
                         ]);
                         if (!$insResp->successful()) {
-                            $insResp = Http::timeout(12)->get("https://graph.facebook.com/v21.0/{$mediaId}/insights", [
+                            $insResp = Http::timeout(12)->get("https://graph.facebook.com/v22.0/{$mediaId}/insights", [
                                 'metric'       => 'plays,reach,saved,shares',
                                 'access_token' => $token,
                             ]);
@@ -398,19 +405,23 @@ class SocialMetricsScraperService
                     }
 
                     return [
-                        'ok'       => true,
-                        'platform' => 'Instagram',
-                        'source'   => 'meta_graph_api',
-                        'views'    => $views,
-                        'reach'    => $reach,
-                        'likes'    => $likes,
-                        'comments' => $comments,
-                        'shares'   => $shares,
-                        'saves'    => $saves,
-                        'message'  => 'Metrik Instagram lengkap berhasil diambil resmi via Meta Graph API.',
+                        'ok'        => true,
+                        'platform'  => 'Instagram',
+                        'source'    => 'meta_graph_api',
+                        'views'     => $views,
+                        'reach'     => $reach,
+                        'likes'     => $likes,
+                        'comments'  => $comments,
+                        'shares'    => $shares,
+                        'saves'     => $saves,
+                        'thumbnail' => (string) ($item['thumbnail_url'] ?? ''),
+                        'message'   => 'Metrik Instagram lengkap berhasil diambil resmi via Meta Graph API.',
                     ];
                 }
             }
+            $diag = $igCount === 0
+                ? 'Meta Graph API: Halaman FB di token belum tertaut ke akun IG Business'
+                : 'Meta Graph API: postingan belum ditemukan di 100 media terbaru akun IG terhubung';
         } catch (\Throwable) {
             return null;
         }
@@ -484,7 +495,7 @@ class SocialMetricsScraperService
             if (preg_match('/(?:story_fbid=|\/posts\/|\/reel\/|\/videos\/)([A-Za-z0-9]+)/i', $url, $m)) {
                 $postToken = $m[1];
             }
-            $accResp = Http::timeout(12)->get('https://graph.facebook.com/v21.0/me/accounts', [
+            $accResp = Http::timeout(12)->get('https://graph.facebook.com/v22.0/me/accounts', [
                 'fields'       => 'id,name,access_token',
                 'limit'        => 50,
                 'access_token' => $token,
@@ -497,7 +508,7 @@ class SocialMetricsScraperService
                 $pageTok = (string) ($page['access_token'] ?? $token);
                 if ($pageId === '') continue;
 
-                $postsResp = Http::timeout(12)->get("https://graph.facebook.com/v21.0/{$pageId}/posts", [
+                $postsResp = Http::timeout(12)->get("https://graph.facebook.com/v22.0/{$pageId}/posts", [
                     'fields'       => 'id,permalink_url,shares,likes.summary(true),comments.summary(true)',
                     'limit'        => 40,
                     'access_token' => $pageTok,
@@ -517,7 +528,7 @@ class SocialMetricsScraperService
                     $views = null;
                     $reach = null;
 
-                    $insResp = Http::timeout(10)->get("https://graph.facebook.com/v21.0/{$pid}/insights", [
+                    $insResp = Http::timeout(10)->get("https://graph.facebook.com/v22.0/{$pid}/insights", [
                         'metric'       => 'post_impressions,post_impressions_unique',
                         'access_token' => $pageTok,
                     ]);
