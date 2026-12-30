@@ -1793,12 +1793,12 @@
                 const acc = tpData.social_accounts[p.key];
                 const pwId = 'scAccPw_' + p.key;
                 return `
-                    <div style="background:var(--bg-elevated,rgba(255,255,255,0.03));border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
+                    <div class="chk-item" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px 14px;">
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                             <span style="display:inline-flex;align-items:center;gap:7px;font-size:0.8rem;font-weight:700;color:var(--text);">
                                 <i class="${p.icon}" style="color:${p.color};font-size:0.95rem;"></i> ${p.label}
                             </span>
-                            ${acc.url ? `<a href="${esc(acc.url)}" target="_blank" rel="noopener noreferrer" style="font-size:0.7rem;color:var(--accent-soft,#a78bfa);text-decoration:none;">Buka Profil ↗</a>` : ''}
+                            ${acc.url ? `<a href="${esc(acc.url)}" target="_blank" rel="noopener noreferrer" style="font-size:0.7rem;color:var(--lime-solid);text-decoration:none;font-weight:600;">Buka Profil ↗</a>` : ''}
                         </div>
                         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;">
                             <div style="display:flex;align-items:center;gap:4px;">
@@ -1816,20 +1816,18 @@
                 `;
             }).join('');
             return `
-                <div class="tp-panel" style="margin-top:16px;">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;cursor:pointer;" onclick="const b=document.getElementById('scAccLoginBody');const ic=document.getElementById('scAccLoginChev');if(b){const open=b.style.display==='none';b.style.display=open?'flex':'none';if(ic)ic.style.transform=open?'rotate(180deg)':'';}">
+                <div class="tp-canvas" style="margin-bottom:14px;">
+                    <div class="tp-sec-head" style="margin-bottom:0;cursor:pointer;" onclick="const b=document.getElementById('scAccLoginBody');const ic=document.getElementById('scAccLoginChev');if(b){const open=b.style.display==='none';b.style.display=open?'flex':'none';if(ic)ic.style.transform=open?'rotate(180deg)':'';}">
                         <div>
-                            <div style="font-size:0.9rem;font-weight:800;color:var(--text);display:flex;align-items:center;gap:8px;">
-                                <i class="fa-solid fa-key" style="color:var(--accent-soft,#a78bfa);"></i> Akses Login Akun Sosial Media
-                            </div>
+                            <div class="tp-sec-title" style="font-size:0.86rem;"><i class="fa-solid fa-key" style="color:var(--lime-solid);"></i> Akses Login Akun Sosial Media</div>
                             <div style="font-size:0.72rem;color:var(--text-muted);margin-top:2px;">Simpan kredensial login IG, TikTok, Facebook, YouTube, dan Threads tim/client</div>
                         </div>
                         <div style="display:flex;align-items:center;gap:8px;">
-                            <button type="button" class="btn-tp-pri" style="padding:6px 12px;font-size:0.74rem;" onclick="event.stopPropagation();saveTrackerData();"><i class="fa-solid fa-floppy-disk"></i> Simpan Akses</button>
-                            <i id="scAccLoginChev" class="fa-solid fa-chevron-down" style="color:var(--text-muted);transition:transform .2s;"></i>
+                            <button type="button" class="tp-btn prim" style="padding:6px 12px;font-size:0.72rem;" onclick="event.stopPropagation();saveTrackerData();"><i class="fa-solid fa-floppy-disk"></i> Simpan Akses</button>
+                            <button type="button" class="tp-btn" style="padding:6px 9px;font-size:0.72rem;" aria-label="Toggle"><i id="scAccLoginChev" class="fa-solid fa-chevron-down" style="transition:transform .2s;"></i></button>
                         </div>
                     </div>
-                    <div id="scAccLoginBody" style="display:none;flex-direction:column;gap:10px;margin-top:14px;">
+                    <div id="scAccLoginBody" style="display:none;flex-direction:column;gap:8px;margin-top:12px;">
                         ${rows}
                     </div>
                 </div>
