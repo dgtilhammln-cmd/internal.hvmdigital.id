@@ -438,13 +438,15 @@ class ClientController extends Controller
                 $t = trim((string) $t);
                 if ($t === '') continue;
                 $svcId = trim((string) ($svcIds[$i] ?? ''));
+                $prDigits = preg_replace('/\D+/', '', (string) ($svcPrices[$i] ?? ''));
+                $fmtPrice = $prDigits !== '' ? number_format((float) $prDigits, 0, ',', '.') : '';
                 $svcArr[] = [
                     'id'       => $svcId !== '' ? $svcId : uniqid('svc_'),
                     'type'     => $t,
                     'start'    => (string) ($svcStarts[$i] ?? ''),
                     'end'      => (string) ($svcEnds[$i] ?? ''),
                     'status'   => (string) ($svcStatuses[$i] ?? 'Active'),
-                    'price'    => (string) ($svcPrices[$i] ?? ''),
+                    'price'    => $fmtPrice,
                     'keywords' => (string) ($svcKeywords[$i] ?? ''),
                     'notes'    => (string) ($svcNotes[$i] ?? ''),
                 ];

@@ -850,7 +850,8 @@
                                 </span>
                             @endif
                             @if(!empty($s['price']))
-                                <span>&bull; <strong style="color:var(--text);">Rp {{ $s['price'] }}</strong></span>
+                                @php $prDigits = preg_replace('/\D+/', '', (string) $s['price']); @endphp
+                                <span>&bull; <strong style="color:var(--text);">Rp {{ $prDigits !== '' ? number_format((float) $prDigits, 0, ',', '.') : $s['price'] }}</strong></span>
                             @endif
                         </div>
 
@@ -931,7 +932,8 @@
                             </div>
                             <div>
                                 <div class="cd-kv-lbl">Nilai (Rp)</div>
-                                <input type="text" name="svc_price[]" class="cd-inp" value="{{ $s['price'] ?? '' }}" placeholder="5.000.000">
+                                @php $prInpDigits = preg_replace('/\D+/', '', (string) ($s['price'] ?? '')); @endphp
+                                <input type="text" name="svc_price[]" class="cd-inp" value="{{ $prInpDigits !== '' ? number_format((float) $prInpDigits, 0, ',', '.') : ($s['price'] ?? '') }}" placeholder="5.000.000" oninput="const d=this.value.replace(/\D+/g,'');this.value=d?Number(d).toLocaleString('id-ID'):'';">
                             </div>
                             <div>
                                 <div class="cd-kv-lbl">Mulai</div>
@@ -1720,7 +1722,7 @@ function addCdServiceRow() {
             </div>
             <div>
                 <div class="cd-kv-lbl">Nilai (Rp)</div>
-                <input type="text" name="svc_price[]" class="cd-inp" placeholder="5.000.000">
+                <input type="text" name="svc_price[]" class="cd-inp" placeholder="5.000.000" oninput="const d=this.value.replace(/\D+/g,'');this.value=d?Number(d).toLocaleString('id-ID'):'';">
             </div>
             <div>
                 <div class="cd-kv-lbl">Mulai</div>

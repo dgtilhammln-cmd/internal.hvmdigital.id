@@ -2059,15 +2059,72 @@
             navigator.clipboard?.writeText(txt).then(() => showTpToast('Caption berhasil disalin!'));
         }
 
+        let adsSearchQ = '';
+        const ADS_PLATFORM_DEFS = [
+            { key: 'google_ads',   label: 'Google Ads',   svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M3.3 17.5L9.8 6.2a2.2 2.2 0 0 1 3.8 2.2L7.1 19.7a2.2 2.2 0 0 1-3.8-2.2z" fill="#FBBC04"/><path d="M20.7 17.5L14.2 6.2a2.2 2.2 0 0 0-3.8 2.2l6.5 11.3a2.2 2.2 0 0 0 3.8-2.2z" fill="#4285F4"/><circle cx="5.2" cy="18.6" r="2.2" fill="#34A853"/></svg>' },
+            { key: 'meta_ads',     label: 'Meta Ads',     svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="#0668E1"><path d="M16.9 6c-2.1 0-3.6 1.6-4.9 3.6C10.7 7.6 9.2 6 7.1 6 4 6 2 8.7 2 12.4c0 3.4 1.8 5.6 4.4 5.6 2.1 0 3.5-1.4 5.2-4.2l.4-.7.4.7c1.7 2.8 3.1 4.2 5.2 4.2 2.6 0 4.4-2.2 4.4-5.6C22 8.7 20 6 16.9 6zm-10.5 9.8c-1.4 0-2.3-1.3-2.3-3.4 0-2.3 1-4.1 2.9-4.1 1.4 0 2.5 1.2 3.8 3.4l.1.2-.2.3c-1.4 2.4-2.5 3.6-4.3 3.6zm11.2 0c-1.8 0-2.9-1.2-4.3-3.6l-.2-.3.1-.2c1.3-2.2 2.4-3.4 3.8-3.4 1.9 0 2.9 1.8 2.9 4.1 0 2.1-.9 3.4-2.3 3.4z"/></svg>' },
+            { key: 'tiktok_ads',   label: 'TikTok Ads',   svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.8a8.22 8.22 0 0 0 4.76 1.5v-3.4a4.85 4.85 0 0 1-1-.21z"/></svg>' },
+            { key: 'youtube_ads',  label: 'YouTube Ads',  svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="#FF0000"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.2 31.2 0 0 0 0 12a31.2 31.2 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.2 31.2 0 0 0 24 12a31.2 31.2 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>' },
+            { key: 'linkedin_ads', label: 'LinkedIn Ads', svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="#0A66C2"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>' }
+        ];
+        function toggleAdsPlatform(pk) {
+            if (!Array.isArray(tpData.ads_platforms)) tpData.ads_platforms = [];
+            const idx = tpData.ads_platforms.indexOf(pk);
+            if (idx >= 0) {
+                if (tpData.ads_platforms.length > 1) tpData.ads_platforms.splice(idx, 1);
+            } else {
+                tpData.ads_platforms.push(pk);
+            }
+            renderWorkspace();
+        }
+        function autoSumAdsFromKeywords() {
+            const kws = Array.isArray(tpData.ads_keywords) ? tpData.ads_keywords : [];
+            if (!kws.length) { showTpToast('Belum ada keyword untuk dihitung.'); return; }
+            let spend = 0, impr = 0, clicks = 0, leads = 0;
+            kws.forEach(k => {
+                spend += Number(k.spend || 0);
+                impr += Number(k.impressions || 0);
+                clicks += Number(k.clicks || 0);
+                leads += Number(k.leads || 0);
+            });
+            tpData.ads_summary = {
+                spend: Math.round(spend),
+                impressions: Math.round(impr),
+                clicks: Math.round(clicks),
+                ctr: impr > 0 ? Number(((clicks / impr) * 100).toFixed(2)) : 0,
+                avg_cpc: clicks > 0 ? Math.round(spend / clicks) : 0,
+                leads: Math.round(leads)
+            };
+            renderWorkspace();
+            showTpToast('Ringkasan Ads dihitung otomatis dari tabel keyword.');
+        }
         function renderAdsWorkspace(root) {
             tpData.ads_summary = tpData.ads_summary || { spend: 0, impressions: 0, clicks: 0, ctr: '', avg_cpc: '', leads: 0 };
             tpData.devices = tpData.devices || { mobile: 0, desktop: 0, tablet: 0 };
             tpData.ads_keywords = Array.isArray(tpData.ads_keywords) ? tpData.ads_keywords : [];
+            if (!Array.isArray(tpData.ads_platforms) || !tpData.ads_platforms.length) tpData.ads_platforms = ['google_ads'];
             const s = tpData.ads_summary;
             const dv = tpData.devices;
             const kws = tpData.ads_keywords;
 
-            const kwRows = kws.length ? kws.map((k, ki) => `
+            const sSpend = Number(s.spend || 0), sImpr = Number(s.impressions || 0), sClicks = Number(s.clicks || 0), sLeads = Number(s.leads || 0);
+            const sCtr = (s.ctr !== '' && s.ctr !== null && s.ctr !== undefined) ? Number(s.ctr) : (sImpr > 0 ? Number(((sClicks / sImpr) * 100).toFixed(2)) : 0);
+            const sCpc = (s.avg_cpc !== '' && s.avg_cpc !== null && s.avg_cpc !== undefined) ? Number(s.avg_cpc) : (sClicks > 0 ? Math.round(sSpend / sClicks) : 0);
+            const sCpl = sLeads > 0 ? Math.round(sSpend / sLeads) : 0;
+
+            const dvMob = Number(dv.mobile || 0), dvDsk = Number(dv.desktop || 0), dvTab = Number(dv.tablet || 0);
+            const dvTot = Math.max(1, dvMob + dvDsk + dvTab);
+            const pMob = Math.round((dvMob / dvTot) * 100), pDsk = Math.round((dvDsk / dvTot) * 100), pTab = Math.max(0, 100 - pMob - pDsk);
+
+            const platPills = ADS_PLATFORM_DEFS.map(p => {
+                const active = tpData.ads_platforms.includes(p.key);
+                return `<button type="button" class="tp-btn ${active ? 'prim' : ''}" onclick="toggleAdsPlatform('${p.key}')" style="gap:6px;padding:6px 11px;font-size:0.74rem;${active ? '' : 'opacity:.78;'}">${p.svg}<span>${p.label}</span></button>`;
+            }).join('');
+
+            const qLow = (adsSearchQ || '').toLowerCase().trim();
+            const filteredIdx = kws.map((k, ki) => ({ k, ki })).filter(({ k }) => !qLow || String(k.keyword || '').toLowerCase().includes(qLow));
+
+            const kwRows = filteredIdx.length ? filteredIdx.map(({ k, ki }) => `
                     <tr>
                         <td style="text-align:center;color:var(--text-muted);font-weight:700;font-size:0.74rem;">${ki + 1}</td>
                         <td><input type="text" class="s-cell-inp" value="${esc(k.keyword || '')}" placeholder="Search keyword..." oninput="tpData.ads_keywords[${ki}].keyword=this.value"></td>
@@ -2081,32 +2138,91 @@
                     </tr>
                 `).join('') : '<tr><td colspan="9" style="text-align:center;padding:22px;color:var(--text-muted);">Belum ada keyword Ads. Klik "+ Tambah Keyword" atau sync via MCP.</td></tr>';
 
+            const kwMobileCards = filteredIdx.length ? filteredIdx.map(({ k, ki }) => `
+                    <div class="chk-item" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px;">
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            <span style="font-size:0.72rem;font-weight:700;color:var(--text-muted);">#${ki + 1}</span>
+                            <input type="text" class="f-inp" value="${esc(k.keyword || '')}" placeholder="Kata kunci / kampanye" oninput="tpData.ads_keywords[${ki}].keyword=this.value" style="flex:1;font-size:0.78rem;">
+                            <button type="button" class="tp-btn danger" style="padding:5px 9px;" onclick="tpData.ads_keywords.splice(${ki},1);renderWorkspace()">&times;</button>
+                        </div>
+                        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">
+                            <div><label class="f-lbl" style="font-size:0.65rem;">Clicks</label><input type="number" min="0" class="f-inp" value="${Number(k.clicks || 0)}" oninput="tpData.ads_keywords[${ki}].clicks=Number(this.value||0)" style="font-size:0.74rem;"></div>
+                            <div><label class="f-lbl" style="font-size:0.65rem;">Impr.</label><input type="number" min="0" class="f-inp" value="${Number(k.impressions || 0)}" oninput="tpData.ads_keywords[${ki}].impressions=Number(this.value||0)" style="font-size:0.74rem;"></div>
+                            <div><label class="f-lbl" style="font-size:0.65rem;">CTR %</label><input type="text" class="f-inp" value="${esc(k.ctr ?? '')}" placeholder="Auto" oninput="tpData.ads_keywords[${ki}].ctr=this.value" style="font-size:0.74rem;"></div>
+                            <div><label class="f-lbl" style="font-size:0.65rem;">Avg. CPC</label><input type="number" min="0" class="f-inp" value="${Number(k.avg_cpc || 0)}" oninput="tpData.ads_keywords[${ki}].avg_cpc=Number(this.value||0)" style="font-size:0.74rem;"></div>
+                            <div><label class="f-lbl" style="font-size:0.65rem;">Spend</label><input type="number" min="0" class="f-inp" value="${Number(k.spend || 0)}" oninput="tpData.ads_keywords[${ki}].spend=Number(this.value||0)" style="font-size:0.74rem;"></div>
+                            <div><label class="f-lbl" style="font-size:0.65rem;">Leads</label><input type="number" min="0" class="f-inp" value="${Number(k.leads || 0)}" oninput="tpData.ads_keywords[${ki}].leads=Number(this.value||0)" style="font-size:0.74rem;"></div>
+                        </div>
+                    </div>
+                `).join('') : '<div style="text-align:center;padding:18px;color:var(--text-muted);font-size:0.76rem;">Belum ada keyword Ads. Klik "+ Tambah Keyword".</div>';
+
             root.innerHTML = `
+                    <style>
+                        .ads-mob-list{display:none;}
+                        @media (max-width:768px){.ads-desk-tbl{display:none!important;}.ads-mob-list{display:flex;flex-direction:column;gap:8px;}}
+                    </style>
                     <div class="tp-canvas" style="margin-bottom:14px;">
-                        <div class="tp-sec-head">
-                            <div class="tp-sec-title"><span>Ringkasan Performa Kampanye Ads</span></div>
+                        <div class="seo-kpi-strip sc-kpi-6" style="margin-bottom:14px;">
+                            <div class="seo-kpi-box"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Total Spend</span></div><div class="seo-kpi-val" style="font-size:0.95rem;">Rp ${sSpend.toLocaleString('id-ID')}</div></div>
+                            <div class="seo-kpi-box"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Impressions</span></div><div class="seo-kpi-val">${sImpr.toLocaleString('id-ID')}</div></div>
+                            <div class="seo-kpi-box"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Clicks</span></div><div class="seo-kpi-val">${sClicks.toLocaleString('id-ID')}</div></div>
+                            <div class="seo-kpi-box"><div class="seo-kpi-top"><span class="seo-kpi-lbl">CTR</span></div><div class="seo-kpi-val">${sCtr}%</div></div>
+                            <div class="seo-kpi-box"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Avg. CPC</span></div><div class="seo-kpi-val" style="font-size:0.95rem;">Rp ${sCpc.toLocaleString('id-ID')}</div></div>
+                            <div class="seo-kpi-box is-lime"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Leads${sCpl > 0 ? ' · CPL Rp ' + sCpl.toLocaleString('id-ID') : ''}</span></div><div class="seo-kpi-val">${sLeads.toLocaleString('id-ID')}</div></div>
                         </div>
-                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px;">
-                            <div><label class="f-lbl">Total Spend Budget (Rp)</label><input type="number" min="0" class="f-inp" value="${Number(s.spend || 0)}" oninput="tpData.ads_summary.spend=Number(this.value||0)"></div>
-                            <div><label class="f-lbl">Total Impressions</label><input type="number" min="0" class="f-inp" value="${Number(s.impressions || 0)}" oninput="tpData.ads_summary.impressions=Number(this.value||0)"></div>
-                            <div><label class="f-lbl">Total Clicks</label><input type="number" min="0" class="f-inp" value="${Number(s.clicks || 0)}" oninput="tpData.ads_summary.clicks=Number(this.value||0)"></div>
-                            <div><label class="f-lbl">CTR (%)</label><input type="text" class="f-inp" value="${esc(s.ctr ?? '')}" placeholder="Auto jika kosong" oninput="tpData.ads_summary.ctr=this.value"></div>
-                            <div><label class="f-lbl">Avg. CPC (Rp)</label><input type="text" class="f-inp" value="${esc(s.avg_cpc ?? '')}" placeholder="Auto jika kosong" oninput="tpData.ads_summary.avg_cpc=this.value"></div>
-                            <div><label class="f-lbl">Total Leads</label><input type="number" min="0" class="f-inp" value="${Number(s.leads || 0)}" oninput="tpData.ads_summary.leads=Number(this.value||0)"></div>
+
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--divider);margin-bottom:12px;">
+                            <div>
+                                <div style="font-size:0.74rem;font-weight:700;color:var(--text);">Platform Iklan Aktif</div>
+                                <div style="font-size:0.68rem;color:var(--text-muted);">Logo platform yang dipilih otomatis tampil di halaman Report</div>
+                            </div>
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;">${platPills}</div>
                         </div>
-                        <div style="padding-top:12px;border-top:1px solid var(--divider);display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;">
-                            <div><label class="f-lbl">Device Mobile (%)</label><input type="number" min="0" max="100" step="0.1" class="f-inp" value="${Number(dv.mobile || 0)}" oninput="tpData.devices.mobile=Number(this.value||0)"></div>
-                            <div><label class="f-lbl">Device Desktop (%)</label><input type="number" min="0" max="100" step="0.1" class="f-inp" value="${Number(dv.desktop || 0)}" oninput="tpData.devices.desktop=Number(this.value||0)"></div>
-                            <div><label class="f-lbl">Device Tablet (%)</label><input type="number" min="0" max="100" step="0.1" class="f-inp" value="${Number(dv.tablet || 0)}" oninput="tpData.devices.tablet=Number(this.value||0)"></div>
+
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;align-items:start;">
+                            <div class="chk-item" style="flex-direction:column;align-items:stretch;gap:10px;padding:12px 14px;">
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                                    <span style="font-size:0.78rem;font-weight:700;color:var(--text);">Metrik Periode</span>
+                                    <button type="button" class="tp-btn" style="padding:4px 9px;font-size:0.68rem;" onclick="autoSumAdsFromKeywords()"><i class="fa-solid fa-calculator" style="color:var(--lime-solid);"></i> Auto-Hitung dari Tabel</button>
+                                </div>
+                                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
+                                    <div><label class="f-lbl">Spend (Rp)</label><input type="number" min="0" class="f-inp" value="${sSpend}" oninput="tpData.ads_summary.spend=Number(this.value||0)"></div>
+                                    <div><label class="f-lbl">Impressions</label><input type="number" min="0" class="f-inp" value="${sImpr}" oninput="tpData.ads_summary.impressions=Number(this.value||0)"></div>
+                                    <div><label class="f-lbl">Clicks</label><input type="number" min="0" class="f-inp" value="${sClicks}" oninput="tpData.ads_summary.clicks=Number(this.value||0)"></div>
+                                    <div><label class="f-lbl">CTR (%)</label><input type="text" class="f-inp" value="${esc(s.ctr ?? '')}" placeholder="Auto" oninput="tpData.ads_summary.ctr=this.value"></div>
+                                    <div><label class="f-lbl">Avg. CPC</label><input type="text" class="f-inp" value="${esc(s.avg_cpc ?? '')}" placeholder="Auto" oninput="tpData.ads_summary.avg_cpc=this.value"></div>
+                                    <div><label class="f-lbl">Leads</label><input type="number" min="0" class="f-inp" value="${sLeads}" oninput="tpData.ads_summary.leads=Number(this.value||0)"></div>
+                                </div>
+                            </div>
+
+                            <div class="chk-item" style="flex-direction:column;align-items:stretch;gap:10px;padding:12px 14px;">
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                                    <span style="font-size:0.78rem;font-weight:700;color:var(--text);">Distribusi Perangkat (%)</span>
+                                    <span style="font-size:0.68rem;color:var(--text-muted);">${dvMob + dvDsk + dvTab > 0 ? `${pMob}% Mob · ${pDsk}% Dsk · ${pTab}% Tab` : 'Belum diisi'}</span>
+                                </div>
+                                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
+                                    <div><label class="f-lbl">Mobile %</label><input type="number" min="0" max="100" step="0.1" class="f-inp" value="${dvMob}" oninput="tpData.devices.mobile=Number(this.value||0)"></div>
+                                    <div><label class="f-lbl">Desktop %</label><input type="number" min="0" max="100" step="0.1" class="f-inp" value="${dvDsk}" oninput="tpData.devices.desktop=Number(this.value||0)"></div>
+                                    <div><label class="f-lbl">Tablet %</label><input type="number" min="0" max="100" step="0.1" class="f-inp" value="${dvTab}" oninput="tpData.devices.tablet=Number(this.value||0)"></div>
+                                </div>
+                                <div style="height:8px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;display:flex;">
+                                    <div style="width:${dvMob + dvDsk + dvTab > 0 ? pMob : 0}%;background:var(--lime-solid);"></div>
+                                    <div style="width:${dvMob + dvDsk + dvTab > 0 ? pDsk : 0}%;background:#38bdf8;"></div>
+                                    <div style="width:${dvMob + dvDsk + dvTab > 0 ? pTab : 0}%;background:#9ca3af;"></div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
                     <div class="tp-canvas">
-                        <div class="tp-sec-head">
+                        <div class="tp-sec-head" style="flex-wrap:wrap;gap:8px;">
                             <div class="tp-sec-title"><span>Tabel Search Keyword &amp; Leads</span><span class="tp-badge">${kws.length} Keyword</span></div>
-                            <button type="button" class="tp-btn prim" onclick="tpData.ads_keywords.push({keyword:'',clicks:0,impressions:0,ctr:'',avg_cpc:0,spend:0,leads:0});renderWorkspace()"><i class="fa-solid fa-plus"></i> Tambah Keyword</button>
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <input type="text" class="f-inp" placeholder="Cari keyword..." value="${esc(adsSearchQ)}" oninput="adsSearchQ=this.value;renderWorkspace();" style="width:170px;font-size:0.74rem;">
+                                <button type="button" class="tp-btn prim" onclick="tpData.ads_keywords.push({keyword:'',clicks:0,impressions:0,ctr:'',avg_cpc:0,spend:0,leads:0});renderWorkspace()"><i class="fa-solid fa-plus"></i> Tambah Keyword</button>
+                            </div>
                         </div>
-                        <div class="tbl-wrap" style="overflow-x:auto;">
+                        <div class="tbl-wrap ads-desk-tbl" style="overflow-x:auto;">
                             <table class="seo-sheet-tbl" style="width:100%;">
                                 <thead>
                                     <tr>
@@ -2124,6 +2240,7 @@
                                 <tbody>${kwRows}</tbody>
                             </table>
                         </div>
+                        <div class="ads-mob-list">${kwMobileCards}</div>
                     </div>
                 `;
         }

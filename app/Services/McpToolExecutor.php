@@ -257,6 +257,26 @@ class McpToolExecutor
                 ],
             ],
             [
+                'name'        => 'manage_client_services',
+                'description' => 'CRUD layanan client (list, tambah, ubah, atau hapus layanan di Kelola Layanan Client: jenis layanan, status Active/Inactive, nilai Rp, tanggal mulai/selesai, dan keywords/catatan).',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'required'   => ['company_name_or_id'],
+                    'properties' => [
+                        'company_name_or_id' => ['type' => 'string'],
+                        'action'             => ['type' => 'string', 'enum' => ['list', 'add', 'update', 'delete'], 'description' => 'list (lihat daftar), add (tambah layanan), update (ubah berdasarkan service_id atau type), delete (hapus)'],
+                        'service_id'         => ['type' => 'string', 'description' => 'ID layanan (svc_...) untuk update/delete'],
+                        'type'               => ['type' => 'string', 'description' => 'Jenis layanan (Ads / Performance, Social Media, SEO, Web Dev, dll)'],
+                        'status'             => ['type' => 'string', 'enum' => ['Active', 'Inactive']],
+                        'price'              => ['type' => 'string', 'description' => 'Nilai layanan dalam Rupiah (contoh: 5000000 atau 5.000.000)'],
+                        'start'              => ['type' => 'string', 'description' => 'Tanggal mulai YYYY-MM-DD'],
+                        'end'                => ['type' => 'string', 'description' => 'Tanggal selesai YYYY-MM-DD'],
+                        'keywords'           => ['type' => 'string', 'description' => 'Keywords SEO / Target / Catatan'],
+                        'notes'              => ['type' => 'string'],
+                    ],
+                ],
+            ],
+            [
                 'name'        => 'archive_prospect',
                 'description' => 'Soft delete (arsip) data prospek dari CRM.',
                 'inputSchema' => [
@@ -649,6 +669,7 @@ class McpToolExecutor
                     'required'   => ['company_name_or_id'],
                     'properties' => [
                         'company_name_or_id' => ['type' => 'string'],
+                        'ads_platforms'      => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => ['google_ads', 'meta_ads', 'tiktok_ads', 'youtube_ads', 'linkedin_ads']], 'description' => 'Platform iklan aktif'],
                         'summary'            => [
                             'type'       => 'object',
                             'properties' => [
@@ -708,6 +729,7 @@ class McpToolExecutor
             'get_client_seo_and_assets' => $this->getClientSeoAndAssets($args),
             'update_client_assets'   => $this->updateClientAssets($args, $clientIp),
             'update_client'          => $this->updateClient($args, $clientIp),
+            'manage_client_services' => $this->manageClientServices($args, $clientIp),
             'archive_prospect'       => $this->archiveProspect($args, $clientIp),
             'archive_invoice'        => $this->archiveInvoice($args, $clientIp),
             'list_meetings'          => $this->listMeetings($args),
@@ -1162,6 +1184,86 @@ class McpToolExecutor
         $receipt = "Profil Client #{$cl->client_id} {$cl->company_name} diperbarui.";
         $this->audit('update_client', 'update', 'clients', (string) $cl->client_id, 'success', $old, $updates, $receipt, $ip);
         return ['ok' => true, 'status' => 'updated', 'receipt' => $receipt];
+    }
+
+    private function manageClientServices(array $args, string $ip): array
+    {
+        $query  = trim((string) ($args['company_name_or_id'] ?? ''));
+        $action = strtolower(trim((string) ($args['action'] ?? 'list')));
+        $match  = $this->fuzzyFindClient($query);
+        if ($match['status'] !== 'matched') {
+            return ['ok' => false, 'status' => $match['status'], 'receipt' => "Client '{$query}' tidak ditemukan atau ambigu."];
+        }
+        $cl = $match['client'];
+        $svcs = json_decode((string) ($cl->services_data ?? '[]'), true);
+        if (!is_array($svcs)) $svcs = [];
+
+        if ($action === 'list') {
+            $lines = array_map(fn($s, $i) => '- [' . ($s['id'] ?? ('svc_' . $i)) . '] ' . ($s['type'] ?? '-') . ' | ' . ($s['status'] ?? 'Active') . ' | Rp ' . ($s['price'] ?: '0') . ' | ' . ($s['start'] ?? '-') . ' s/d ' . ($s['end'] ?? '-'), $svcs, array_keys($svcs));
+            $receipt = "Daftar layanan #{$cl->client_id} {$cl->company_name} (" . count($svcs) . "):\n" . ($lines ? implode("\n", $lines) : 'Belum ada layanan.');
+            return ['ok' => true, 'status' => 'ok', 'receipt' => $receipt, 'data' => ['services' => $svcs]];
+        }
+
+        $fmtPrice = static function ($raw): string {
+            $d = preg_replace('/\D+/', '', (string) $raw);
+            return $d !== '' ? number_format((float) $d, 0, ',', '.') : '';
+        };
+
+        $svcId = trim((string) ($args['service_id'] ?? ''));
+        $typeArg = trim((string) ($args['type'] ?? ''));
+
+        if ($action === 'add') {
+            if ($typeArg === '') return ['ok' => false, 'status' => 'error', 'receipt' => 'Field type wajib diisi untuk menambah layanan.'];
+            $newSvc = [
+                'id'       => $svcId !== '' ? $svcId : uniqid('svc_'),
+                'type'     => $typeArg,
+                'start'    => trim((string) ($args['start'] ?? '')),
+                'end'      => trim((string) ($args['end'] ?? '')),
+                'status'   => trim((string) ($args['status'] ?? 'Active')) ?: 'Active',
+                'price'    => isset($args['price']) ? $fmtPrice($args['price']) : '',
+                'keywords' => trim((string) ($args['keywords'] ?? '')),
+                'notes'    => trim((string) ($args['notes'] ?? '')),
+            ];
+            $svcs[] = $newSvc;
+            $verb = 'ditambahkan';
+        } else {
+            $foundIdx = null;
+            foreach ($svcs as $i => $s) {
+                if (($svcId !== '' && (string) ($s['id'] ?? '') === $svcId) || ($svcId === '' && $typeArg !== '' && stripos((string) ($s['type'] ?? ''), $typeArg) !== false)) {
+                    $foundIdx = $i;
+                    break;
+                }
+            }
+            if ($foundIdx === null) {
+                return ['ok' => false, 'status' => 'not_found', 'receipt' => 'Layanan tidak ditemukan (berikan service_id atau type yang sesuai).'];
+            }
+            if ($action === 'delete') {
+                array_splice($svcs, $foundIdx, 1);
+                $verb = 'dihapus';
+            } else {
+                foreach (['type', 'start', 'end', 'status', 'keywords', 'notes'] as $f) {
+                    if (isset($args[$f])) $svcs[$foundIdx][$f] = trim((string) $args[$f]);
+                }
+                if (isset($args['price'])) $svcs[$foundIdx]['price'] = $fmtPrice($args['price']);
+                $verb = 'diperbarui';
+            }
+        }
+
+        $svcNames = array_values(array_unique(array_filter(array_map(fn($s) => trim((string) ($s['type'] ?? '')), $svcs))));
+        $startDates = array_filter(array_column($svcs, 'start'));
+        $endDates   = array_filter(array_column($svcs, 'end'));
+        $contractType = implode(', ', $svcNames);
+        $cl->update([
+            'services_data'  => json_encode(array_values($svcs), JSON_UNESCAPED_UNICODE),
+            'contract_type'  => $contractType ?: $cl->contract_type,
+            'service_type'   => $contractType ?: $cl->service_type,
+            'contract_start' => !empty($startDates) ? min($startDates) : $cl->contract_start,
+            'contract_end'   => !empty($endDates) ? max($endDates) : $cl->contract_end,
+        ]);
+
+        $receipt = "Layanan client #{$cl->client_id} {$cl->company_name} berhasil {$verb}.";
+        $this->audit('manage_client_services', $action === 'delete' ? 'delete' : 'update', 'clients', (string) $cl->client_id, 'success', null, ['services' => $svcs], $receipt, $ip);
+        return ['ok' => true, 'status' => 'ok', 'receipt' => $receipt, 'data' => ['services' => $svcs]];
     }
 
     private function archiveProspect(array $args, string $ip): array
@@ -2336,6 +2438,11 @@ class McpToolExecutor
         $row = DB::table('client_service_trackers')->where('client_id', $cl->client_id)->where('service_id', $svcId)->first();
         $data = $row && !empty($row->tracker_data) ? (json_decode((string) $row->tracker_data, true) ?: []) : [];
 
+        if (is_array($args['ads_platforms'] ?? null)) {
+            $validPlats = ['google_ads', 'meta_ads', 'tiktok_ads', 'youtube_ads', 'linkedin_ads'];
+            $chosen = array_values(array_intersect($validPlats, array_map('strval', $args['ads_platforms'])));
+            if ($chosen) $data['ads_platforms'] = $chosen;
+        }
         if (is_array($args['summary'] ?? null)) {
             $s = $args['summary'];
             $data['ads_summary'] = [
