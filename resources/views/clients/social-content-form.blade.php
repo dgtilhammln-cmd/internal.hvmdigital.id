@@ -361,7 +361,11 @@
         const ttM = url.match(/tiktok\.com\/.*\/video\/(\d+)/);
         if (ttM && ttM[1]) return `https://www.tiktok.com/embed/v2/${ttM[1]}`;
         const igM = url.match(/instagram\.com\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/);
-        if (igM && igM[1]) return `https://www.instagram.com/p/${igM[1]}/embed/`;
+        if (igM && igM[1]) return `https://www.instagram.com/${igM[0].includes('/p/') ? 'p' : 'reel'}/${igM[1]}/embed/`;
+        if (/facebook\.com\/|fb\.watch\//i.test(url)) {
+            const isVid = /(\/reel\/|\/videos\/|\/watch|\/share\/r\/|fb\.watch)/i.test(url);
+            return `https://www.facebook.com/plugins/${isVid ? 'video.php' : 'post.php'}?href=${encodeURIComponent(url)}&show_text=false&width=300`;
+        }
         return '';
     }
 
