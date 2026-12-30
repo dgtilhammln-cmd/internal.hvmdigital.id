@@ -2112,9 +2112,9 @@
             const sCpc = (s.avg_cpc !== '' && s.avg_cpc !== null && s.avg_cpc !== undefined) ? Number(s.avg_cpc) : (sClicks > 0 ? Math.round(sSpend / sClicks) : 0);
             const sCpl = sLeads > 0 ? Math.round(sSpend / sLeads) : 0;
 
-            const dvMob = Number(dv.mobile || 0), dvDsk = Number(dv.desktop || 0), dvTab = Number(dv.tablet || 0);
-            const dvTot = Math.max(1, dvMob + dvDsk + dvTab);
-            const pMob = Math.round((dvMob / dvTot) * 100), pDsk = Math.round((dvDsk / dvTot) * 100), pTab = Math.max(0, 100 - pMob - pDsk);
+            const dvMob = Number(dv.mobile || 0), dvDsk = Number(dv.desktop || 0);
+            const dvTot = Math.max(1, dvMob + dvDsk);
+            const pMob = Math.round((dvMob / dvTot) * 100), pDsk = Math.max(0, 100 - pMob);
 
             const platPills = ADS_PLATFORM_DEFS.map(p => {
                 const active = tpData.ads_platforms.includes(p.key);
@@ -2159,6 +2159,7 @@
             root.innerHTML = `
                     <style>
                         .ads-mob-list{display:none;}
+                        .ads-desk-tbl table th{font-size:0.68rem!important;font-weight:700!important;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted)!important;padding:8px 8px!important;}
                         @media (max-width:768px){.ads-desk-tbl{display:none!important;}.ads-mob-list{display:flex;flex-direction:column;gap:8px;}}
                     </style>
                     <div class="tp-canvas" style="margin-bottom:14px;">
@@ -2179,8 +2180,8 @@
                             <div style="display:flex;gap:6px;flex-wrap:wrap;">${platPills}</div>
                         </div>
 
-                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;align-items:start;">
-                            <div class="chk-item" style="flex-direction:column;align-items:stretch;gap:10px;padding:12px 14px;">
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;align-items:stretch;">
+                            <div class="chk-item" style="flex-direction:column;align-items:stretch;justify-content:space-between;gap:10px;padding:12px 14px;height:100%;">
                                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                                     <span style="font-size:0.78rem;font-weight:700;color:var(--text);">Metrik Periode</span>
                                     <button type="button" class="tp-btn" style="padding:4px 9px;font-size:0.68rem;" onclick="autoSumAdsFromKeywords()"><i class="fa-solid fa-calculator" style="color:var(--lime-solid);"></i> Auto-Hitung dari Tabel</button>
@@ -2195,20 +2196,24 @@
                                 </div>
                             </div>
 
-                            <div class="chk-item" style="flex-direction:column;align-items:stretch;gap:10px;padding:12px 14px;">
+                            <div class="chk-item" style="flex-direction:column;align-items:stretch;justify-content:space-between;gap:10px;padding:12px 14px;height:100%;">
                                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                                     <span style="font-size:0.78rem;font-weight:700;color:var(--text);">Distribusi Perangkat (%)</span>
-                                    <span style="font-size:0.68rem;color:var(--text-muted);">${dvMob + dvDsk + dvTab > 0 ? `${pMob}% Mob · ${pDsk}% Dsk · ${pTab}% Tab` : 'Belum diisi'}</span>
+                                    <span style="font-size:0.68rem;color:var(--text-muted);">${dvMob + dvDsk > 0 ? `${pMob}% Mobile · ${pDsk}% Desktop` : 'Belum diisi'}</span>
                                 </div>
-                                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
-                                    <div><label class="f-lbl">Mobile %</label><input type="number" min="0" max="100" step="0.1" class="f-inp" value="${dvMob}" oninput="tpData.devices.mobile=Number(this.value||0)"></div>
-                                    <div><label class="f-lbl">Desktop %</label><input type="number" min="0" max="100" step="0.1" class="f-inp" value="${dvDsk}" oninput="tpData.devices.desktop=Number(this.value||0)"></div>
-                                    <div><label class="f-lbl">Tablet %</label><input type="number" min="0" max="100" step="0.1" class="f-inp" value="${dvTab}" oninput="tpData.devices.tablet=Number(this.value||0)"></div>
+                                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
+                                    <div><label class="f-lbl">Mobile (%)</label><input type="number" min="0" max="100" step="0.1" class="f-inp" value="${dvMob}" oninput="tpData.devices.mobile=Number(this.value||0)"></div>
+                                    <div><label class="f-lbl">Desktop (%)</label><input type="number" min="0" max="100" step="0.1" class="f-inp" value="${dvDsk}" oninput="tpData.devices.desktop=Number(this.value||0)"></div>
                                 </div>
-                                <div style="height:8px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;display:flex;">
-                                    <div style="width:${dvMob + dvDsk + dvTab > 0 ? pMob : 0}%;background:var(--lime-solid);"></div>
-                                    <div style="width:${dvMob + dvDsk + dvTab > 0 ? pDsk : 0}%;background:#38bdf8;"></div>
-                                    <div style="width:${dvMob + dvDsk + dvTab > 0 ? pTab : 0}%;background:#9ca3af;"></div>
+                                <div>
+                                    <div style="height:8px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;display:flex;">
+                                        <div style="width:${dvMob + dvDsk > 0 ? pMob : 0}%;background:var(--lime-solid);"></div>
+                                        <div style="width:${dvMob + dvDsk > 0 ? pDsk : 0}%;background:#38bdf8;"></div>
+                                    </div>
+                                    <div style="display:flex;justify-content:space-between;font-size:0.66rem;color:var(--text-muted);margin-top:6px;">
+                                        <span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--lime-solid);margin-right:4px;"></span>Mobile</span>
+                                        <span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#38bdf8;margin-right:4px;"></span>Desktop</span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
