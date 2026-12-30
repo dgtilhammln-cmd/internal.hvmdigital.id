@@ -73,6 +73,42 @@
     $teamNames = collect($teamsList ?? [])->pluck('name')->all();
     $isPicInTeams = $savedPic !== '' && in_array($savedPic, $teamNames, true);
     $isPicManual = $savedPic !== '' && !$isPicInTeams;
+
+    $resolvedShortUrls = [];
+    foreach ($lu as $rk => $ru) {
+        $ru = trim((string) $ru);
+        if ($ru === '' || !preg_match('/(vt\.tiktok\.com|vm\.tiktok\.com|instagram\.com\/share\/|facebook\.com\/share\/|fb\.watch)/i', $ru)) {
+            continue;
+        }
+        $ck = sys_get_temp_dir() . '/hvm_rurl3_' . md5($ru) . '.txt';
+        if (is_file($ck) && (time() - filemtime($ck) < 86400 * 7)) {
+            $cached = trim((string) @file_get_contents($ck));
+            if ($cached !== '') { $resolvedShortUrls[$ru] = $cached; continue; }
+        }
+        if (function_exists('curl_init')) {
+            $ua = stripos($ru, 'instagram.com/share/') !== false
+                ? 'curl/8.0'
+                : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36';
+            $ch = curl_init($ru);
+            curl_setopt_array($ch, [
+                CURLOPT_HTTPGET        => true,
+                CURLOPT_RANGE          => '0-1024',
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_MAXREDIRS      => 6,
+                CURLOPT_TIMEOUT        => 3,
+                CURLOPT_CONNECTTIMEOUT => 2,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_USERAGENT      => $ua,
+            ]);
+            @curl_exec($ch);
+            $final = (string) curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
+            curl_close($ch);
+            if ($final !== '' && $final !== $ru) {
+                @file_put_contents($ck, $final);
+                $resolvedShortUrls[$ru] = $final;
+            }
+        }
+    }
 @endphp
 
 <div class="sc-page-wrap">
@@ -355,16 +391,22 @@
         }
     }
 
+    const RESOLVED_SHORT_URLS = @json($resolvedShortUrls);
     function resolveEmbedUrl(url) {
-        const ytM = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([A-Za-z0-9_-]{6,})/);
+        const u = RESOLVED_SHORT_URLS[url] || url;
+        const ytM = u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([A-Za-z0-9_-]{6,})/);
         if (ytM && ytM[1]) return `https://www.youtube.com/embed/${ytM[1]}`;
-        const ttM = url.match(/tiktok\.com\/.*\/video\/(\d+)/);
+        const ttM = u.match(/tiktok\.com\/.*\/(?:video|photo)\/(\d+)/);
         if (ttM && ttM[1]) return `https://www.tiktok.com/embed/v2/${ttM[1]}`;
-        const igM = url.match(/instagram\.com\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/);
+        const igM = u.match(/instagram\.com\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/);
         if (igM && igM[1]) return `https://www.instagram.com/${igM[0].includes('/p/') ? 'p' : 'reel'}/${igM[1]}/embed/`;
-        if (/facebook\.com\/|fb\.watch\//i.test(url)) {
-            const isVid = /(\/reel\/|\/videos\/|\/watch|\/share\/r\/|fb\.watch)/i.test(url);
-            return `https://www.facebook.com/plugins/${isVid ? 'video.php' : 'post.php'}?href=${encodeURIComponent(url)}&show_text=false&width=300`;
+        if (/facebook\.com\//i.test(u)) {
+            let fbUrl = u;
+            const stM = fbUrl.match(/story\.php\?[^#]*story_fbid=([^&]+)&[^#]*id=([^&]+)/i);
+            if (stM) fbUrl = `https://www.facebook.com/permalink.php?story_fbid=${stM[1]}&id=${stM[2]}`;
+            else if (/facebook\.com\/share\//i.test(fbUrl)) return '';
+            const isVid = /(\/reel\/|\/videos\/|\/watch)/i.test(fbUrl);
+            return `https://www.facebook.com/plugins/${isVid ? 'video.php' : 'post.php'}?href=${encodeURIComponent(fbUrl)}&show_text=false&width=300`;
         }
         return '';
     }
