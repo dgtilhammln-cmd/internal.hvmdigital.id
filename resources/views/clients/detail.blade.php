@@ -1081,6 +1081,57 @@
                     <textarea class="cd-inp cd-edit-only" name="notes" rows="2"
                         placeholder="Catatan umum / akses">{{ $data->notes }}</textarea>
                 </div>
+                @php
+                    $ccData = is_array($data->client_character) ? $data->client_character : (json_decode((string) ($data->client_character ?? '{}'), true) ?: []);
+                    $twData = is_array($data->teamwork_notes) ? $data->teamwork_notes : (json_decode((string) ($data->teamwork_notes ?? '{}'), true) ?: []);
+                    $ccFields = [
+                        'gaya_komunikasi'       => ['lbl' => 'Gaya Komunikasi', 'ph' => 'Singkat/to-the-point, formal, santai, detail-oriented...'],
+                        'kecepatan_respons'     => ['lbl' => 'Kecepatan & Jam Respons', 'ph' => 'Jam aktif balas chat, prefer kirim H-1...'],
+                        'pengambilan_keputusan' => ['lbl' => 'Pengambilan Keputusan', 'ph' => 'Mandiri langsung approve atau koordinasi tim/atasan...'],
+                        'poin_sensitif'         => ['lbl' => 'Poin Sensitif / Pantangan', 'ph' => 'Hal yang harus dihindari...'],
+                        'preferensi_konten'     => ['lbl' => 'Preferensi Konten / Visual', 'ph' => 'Tone warna, gaya foto, CTA, hindari kesan AI...'],
+                        'pola_pembayaran'       => ['lbl' => 'Pola Pembayaran & Administrasi', 'ph' => 'Jadwal bayar rutin, PPh 23, dokumen...'],
+                    ];
+                    $twFields = [
+                        'kepatuhan_sla'       => ['lbl' => 'Kepatuhan SLA / Approval', 'ph' => 'Apakah materi sudah dikirim H-1 atau mepet hari-H...'],
+                        'qc_internal'         => ['lbl' => 'Kontrol Kualitas (QC) Internal', 'ph' => 'Catatan typo, salah foto, elemen terlewat...'],
+                        'koordinasi_lapangan' => ['lbl' => 'Koordinasi Lapangan / Visit', 'ph' => 'Ketepatan waktu visit & brief tim lapangan...'],
+                        'pembagian_pic'       => ['lbl' => 'Pembagian Tugas (PIC)', 'ph' => 'PIC komunikasi, desain/video, upload/report...'],
+                        'catatan_handover'    => ['lbl' => 'Catatan Handover / Tindak Lanjut', 'ph' => 'Hal menggantung agar tidak miss di pertemuan berikutnya...'],
+                    ];
+                    $hasCc = count(array_filter($ccData, fn($v) => trim((string) $v) !== '')) > 0;
+                    $hasTw = count(array_filter($twData, fn($v) => trim((string) $v) !== '')) > 0;
+                @endphp
+                <div class="cd-kv {{ !$hasCc ? 'cd-edit-only' : '' }}" style="margin-top:10px;">
+                    <input type="hidden" name="client_character_submitted" value="1">
+                    <div class="cd-kv-head">
+                        <div class="cd-kv-lbl"><i class="fa-solid fa-user-tag cd-kv-ico" style="color:#b8f83b;"></i> Karakter Klien</div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:8px;">
+                        @foreach($ccFields as $fk => $fm)
+                            <div style="background:rgba(255,255,255,0.02);border:1px solid var(--card-border);border-radius:10px;padding:8px 10px;">
+                                <div style="font-size:0.68rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;">{{ $fm['lbl'] }}</div>
+                                <div class="cd-kv-val cd-view-only" style="font-size:0.78rem;white-space:pre-line;">{{ trim((string) ($ccData[$fk] ?? '')) ?: '-' }}</div>
+                                <textarea class="cd-inp cd-edit-only" name="client_character[{{ $fk }}]" rows="2" placeholder="{{ $fm['ph'] }}" style="font-size:0.76rem;">{{ $ccData[$fk] ?? '' }}</textarea>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+                <div class="cd-kv {{ !$hasTw ? 'cd-edit-only' : '' }}" style="margin-top:10px;">
+                    <input type="hidden" name="teamwork_notes_submitted" value="1">
+                    <div class="cd-kv-head">
+                        <div class="cd-kv-lbl"><i class="fa-solid fa-people-group cd-kv-ico" style="color:#b8f83b;"></i> Evaluasi Teamwork &amp; Operasional (Internal Only)</div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:8px;">
+                        @foreach($twFields as $fk => $fm)
+                            <div style="background:rgba(255,255,255,0.02);border:1px solid var(--card-border);border-radius:10px;padding:8px 10px;">
+                                <div style="font-size:0.68rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;">{{ $fm['lbl'] }}</div>
+                                <div class="cd-kv-val cd-view-only" style="font-size:0.78rem;white-space:pre-line;">{{ trim((string) ($twData[$fk] ?? '')) ?: '-' }}</div>
+                                <textarea class="cd-inp cd-edit-only" name="teamwork_notes[{{ $fk }}]" rows="2" placeholder="{{ $fm['ph'] }}" style="font-size:0.76rem;">{{ $twData[$fk] ?? '' }}</textarea>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
                 @if($isSuper && isset($restrictedTeams) && $restrictedTeams->count())
                     <div class="cd-kv cd-edit-only" style="margin-top:10px;">
                         <input type="hidden" name="visible_teams_submitted" value="1">

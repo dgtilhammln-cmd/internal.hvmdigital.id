@@ -469,7 +469,7 @@ class ClientController extends Controller
             'wp_login'         => trim((string) $request->input('vault_wp', '')),
         ];
 
-        return [
+        $payload = [
             'company_name'     => trim((string) $request->input('company_name')),
             'email'            => trim((string) $request->input('email', '')),
             'city'             => trim((string) $request->input('city', '')),
@@ -500,6 +500,25 @@ class ClientController extends Controller
             'services_data'    => json_encode($svcArr, JSON_UNESCAPED_UNICODE),
             'credentials_data' => json_encode($vault, JSON_UNESCAPED_UNICODE),
         ];
+
+        if ($request->boolean('client_character_submitted') || is_array($request->input('client_character'))) {
+            $ccIn = is_array($request->input('client_character')) ? $request->input('client_character') : [];
+            $ccClean = [];
+            foreach (['gaya_komunikasi', 'kecepatan_respons', 'pengambilan_keputusan', 'poin_sensitif', 'preferensi_konten', 'pola_pembayaran'] as $k) {
+                $ccClean[$k] = trim((string) ($ccIn[$k] ?? ''));
+            }
+            $payload['client_character'] = $ccClean;
+        }
+        if ($request->boolean('teamwork_notes_submitted') || is_array($request->input('teamwork_notes'))) {
+            $twIn = is_array($request->input('teamwork_notes')) ? $request->input('teamwork_notes') : [];
+            $twClean = [];
+            foreach (['kepatuhan_sla', 'qc_internal', 'koordinasi_lapangan', 'pembagian_pic', 'catatan_handover'] as $k) {
+                $twClean[$k] = trim((string) ($twIn[$k] ?? ''));
+            }
+            $payload['teamwork_notes'] = $twClean;
+        }
+
+        return $payload;
     }
 
     private function handleLogoUpload(Request $request, string $id, ?string $oldPath = null): ?string

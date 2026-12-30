@@ -17,7 +17,12 @@ class Client extends Model
         'contract_start', 'contract_end', 'contract_type', 'pic_name', 'pic_position', 'pic_team',
         'whatsapp', 'phone', 'link_website', 'link_social', 'link_drive', 'status',
         'service_type', 'link_planner', 'link_design', 'cred_instagram', 'cred_tiktok',
-        'cred_youtube', 'logo_path', 'notes', 'link_artikel', 'link_thumbnail',
-        'link_other', 'legal_docs', 'services_data', 'credentials_data',
+        'cred_youtube', 'logo_path', 'notes', 'client_character', 'teamwork_notes',
+        'link_artikel', 'link_thumbnail', 'link_other', 'legal_docs', 'services_data', 'credentials_data',
+    ];
+
+    protected $casts = [
+        'client_character' => 'array',
+        'teamwork_notes'   => 'array',
     ];
 }

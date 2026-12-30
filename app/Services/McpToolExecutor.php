@@ -230,6 +230,29 @@ class McpToolExecutor
                         'status'             => ['type' => 'string', 'enum' => ['Active', 'Suspended']],
                         'contract_end'       => ['type' => 'string'],
                         'notes'              => ['type' => 'string'],
+                        'client_character'   => [
+                            'type'        => 'object',
+                            'description' => 'Profil karakter & preferensi client (berlaku untuk semua client)',
+                            'properties'  => [
+                                'gaya_komunikasi'       => ['type' => 'string'],
+                                'kecepatan_respons'     => ['type' => 'string'],
+                                'pengambilan_keputusan' => ['type' => 'string'],
+                                'poin_sensitif'         => ['type' => 'string'],
+                                'preferensi_konten'     => ['type' => 'string'],
+                                'pola_pembayaran'       => ['type' => 'string'],
+                            ],
+                        ],
+                        'teamwork_notes'     => [
+                            'type'        => 'object',
+                            'description' => 'Evaluasi teamwork & operasional internal (Internal Only)',
+                            'properties'  => [
+                                'kepatuhan_sla'       => ['type' => 'string'],
+                                'qc_internal'         => ['type' => 'string'],
+                                'koordinasi_lapangan' => ['type' => 'string'],
+                                'pembagian_pic'       => ['type' => 'string'],
+                                'catatan_handover'    => ['type' => 'string'],
+                            ],
+                        ],
                     ],
                 ],
             ],
@@ -820,13 +843,18 @@ class McpToolExecutor
 
         $receipt = "Detail Client #{$cl->client_id} {$cl->company_name} ({$cl->status}) | PIC: {$cl->pic_name} | WA: " . ($cl->whatsapp ?: $cl->phone) . " | Email: {$cl->email} | Layanan: " . count($services) . ' | Invoice: ' . count($invoices);
 
+        $clArr = $cl->toArray();
         return [
             'ok'       => true,
-            'client'   => $cl->toArray(),
+            'client'   => $clArr,
             'services' => $services,
             'invoices' => $invoices,
             'payments' => $payments,
             'receipt'  => $receipt,
+            'data'     => [
+                'client_character' => $clArr['client_character'] ?? [],
+                'teamwork_notes'   => $clArr['teamwork_notes'] ?? [],
+            ],
         ];
     }
 
@@ -1102,12 +1130,30 @@ class McpToolExecutor
         }
 
         $cl = $match['client'];
-        $old = $cl->only(['pic_name', 'whatsapp', 'email', 'city', 'sector', 'status', 'contract_end', 'notes']);
+        $old = $cl->only(['pic_name', 'whatsapp', 'email', 'city', 'sector', 'status', 'contract_end', 'notes', 'client_character', 'teamwork_notes']);
         $updates = [];
         foreach (['pic_name', 'whatsapp', 'email', 'city', 'sector', 'status', 'contract_end', 'notes'] as $col) {
             if (isset($args[$col]) && trim((string) $args[$col]) !== '') {
                 $updates[$col] = trim((string) $args[$col]);
             }
+        }
+        if (is_array($args['client_character'] ?? null)) {
+            $curCc = is_array($cl->client_character) ? $cl->client_character : [];
+            foreach (['gaya_komunikasi', 'kecepatan_respons', 'pengambilan_keputusan', 'poin_sensitif', 'preferensi_konten', 'pola_pembayaran'] as $k) {
+                if (isset($args['client_character'][$k])) {
+                    $curCc[$k] = trim((string) $args['client_character'][$k]);
+                }
+            }
+            $updates['client_character'] = $curCc;
+        }
+        if (is_array($args['teamwork_notes'] ?? null)) {
+            $curTw = is_array($cl->teamwork_notes) ? $cl->teamwork_notes : [];
+            foreach (['kepatuhan_sla', 'qc_internal', 'koordinasi_lapangan', 'pembagian_pic', 'catatan_handover'] as $k) {
+                if (isset($args['teamwork_notes'][$k])) {
+                    $curTw[$k] = trim((string) $args['teamwork_notes'][$k]);
+                }
+            }
+            $updates['teamwork_notes'] = $curTw;
         }
         if (!empty($updates)) {
             $cl->update($updates);
