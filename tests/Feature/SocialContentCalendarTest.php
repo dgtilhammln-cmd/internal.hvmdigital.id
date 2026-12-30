@@ -559,4 +559,55 @@ class SocialContentCalendarTest extends TestCase
         $this->assertTrue($res2['ok']);
         $this->assertCount(3, $res2['visitors']);
     }
+
+    public function test_mcp_seo_leads_keyword_matching_and_ads_report(): void
+    {
+        Client::create([
+            'client_id'     => '9968',
+            'company_name'  => 'PT Genset Nusantara',
+            'status'        => 'Active',
+            'services_data' => json_encode([
+                ['id' => 'svc_seo_9968', 'type' => 'SEO', 'status' => 'Active'],
+                ['id' => 'svc_ads_9968', 'type' => 'Google Ads', 'status' => 'Active'],
+            ]),
+        ]);
+
+        DB::table('client_service_trackers')->insert([
+            'client_id'    => '9968',
+            'service_id'   => 'svc_seo_9968',
+            'service_type' => 'SEO',
+            'progress_pct' => 50,
+            'tracker_data' => json_encode([
+                'keywords' => [
+                    ['keyword' => 'Jasa sewa genset jakarta', 'start_pos' => '25'],
+                    ['keyword' => 'Distributor genset murah', 'start_pos' => '15'],
+                ],
+            ]),
+            'updated_at'   => now(),
+        ]);
+
+        $mcp = app(McpToolExecutor::class);
+        $seoRes = $mcp->execute('update_seo_leads_and_devices', [
+            'company_name_or_id' => '9968',
+            'leads_by_source'    => [
+                ['source' => '/jasa-sewa-genset', 'leads' => 10],
+            ],
+            'devices' => ['mobile' => 76, 'desktop' => 22, 'tablet' => 2],
+        ]);
+
+        $this->assertTrue($seoRes['ok']);
+        $this->assertEquals(10, $seoRes['matched_leads']);
+
+        $adsRes = $mcp->execute('update_ads_report', [
+            'company_name_or_id' => '9968',
+            'summary'            => ['spend' => 5000000, 'impressions' => 45000, 'clicks' => 2250, 'leads' => 35],
+            'devices'            => ['mobile' => 82, 'desktop' => 17, 'tablet' => 1],
+            'keywords'           => [
+                ['keyword' => 'sewa genset jakarta', 'clicks' => 1200, 'impressions' => 20000, 'spend' => 2600000, 'leads' => 22],
+            ],
+        ]);
+
+        $this->assertTrue($adsRes['ok']);
+        $this->assertEquals(35, $adsRes['leads']);
+    }
 }

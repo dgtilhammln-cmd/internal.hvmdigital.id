@@ -1044,6 +1044,7 @@ class ServiceTrackerController extends Controller
         if (str_contains($l, 'seo')) return 'seo';
         if (str_contains($l, 'web')) return 'web';
         if (str_contains($l, 'social') || str_contains($l, 'content') || str_contains($l, 'sosmed')) return 'social';
+        if (str_contains($l, 'ads') || str_contains($l, 'perform')) return 'ads';
         return 'checklist';
     }
 
@@ -1074,6 +1075,14 @@ class ServiceTrackerController extends Controller
 
     private function defaultData(string $mode, array $service): array
     {
+        if ($mode === 'ads') {
+            return [
+                'ads_summary'  => ['spend' => 0, 'impressions' => 0, 'clicks' => 0, 'ctr' => '', 'avg_cpc' => '', 'leads' => 0],
+                'devices'      => ['mobile' => 0, 'desktop' => 0, 'tablet' => 0],
+                'ads_keywords' => [],
+                'history'      => [],
+            ];
+        }
         if ($mode === 'seo') {
             $months = [];
             for ($m = 1; $m <= 12; $m++) {
@@ -1156,6 +1165,14 @@ class ServiceTrackerController extends Controller
                     ],
                 ],
             ];
+        }
+
+        if ($mode === 'ads') {
+            $hasKeywords = !empty($data['ads_keywords']);
+            $hasMetrics = ((int) ($data['ads_summary']['impressions'] ?? 0) > 0) || ((float) ($data['ads_summary']['spend'] ?? 0) > 0);
+            if ($hasKeywords && $hasMetrics) return 100;
+            if ($hasKeywords || $hasMetrics) return 60;
+            return 0;
         }
 
         if ($mode === 'social') {
@@ -1299,6 +1316,14 @@ class ServiceTrackerController extends Controller
 
         $total = 0;
         $done = 0;
+
+        if ($mode === 'ads') {
+            $hasKeywords = !empty($data['ads_keywords']);
+            $hasMetrics = ((int) ($data['ads_summary']['impressions'] ?? 0) > 0) || ((float) ($data['ads_summary']['spend'] ?? 0) > 0);
+            if ($hasKeywords && $hasMetrics) return 100;
+            if ($hasKeywords || $hasMetrics) return 60;
+            return 0;
+        }
 
         if ($mode === 'social') {
             $contents = is_array($data['contents'] ?? null) ? $data['contents'] : [];

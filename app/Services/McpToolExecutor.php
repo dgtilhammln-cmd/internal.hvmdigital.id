@@ -515,6 +515,82 @@ class McpToolExecutor
                     ],
                 ],
             ],
+            [
+                'name'        => 'update_seo_leads_and_devices',
+                'description' => 'Push data leads SEO (otomatis mencocokkan halaman/topik sumber ke keyword yang ada di tabel SEO) dan persentase device pengunjung (mobile, desktop, tablet).',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'required'   => ['company_name_or_id'],
+                    'properties' => [
+                        'company_name_or_id' => ['type' => 'string'],
+                        'leads_by_source'    => [
+                            'type'  => 'array',
+                            'items' => [
+                                'type'       => 'object',
+                                'required'   => ['source', 'leads'],
+                                'properties' => [
+                                    'source' => ['type' => 'string', 'description' => 'Nama topik atau slug halaman sumber leads, contoh: jasa sewa genset atau /jasa-sewa-genset'],
+                                    'leads'  => ['type' => 'integer'],
+                                ],
+                            ],
+                        ],
+                        'devices' => [
+                            'type'       => 'object',
+                            'properties' => [
+                                'mobile'  => ['type' => 'number'],
+                                'desktop' => ['type' => 'number'],
+                                'tablet'  => ['type' => 'number'],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'name'        => 'update_ads_report',
+                'description' => 'Push data kampanye Google Ads / Meta Ads (spend, impressions, clicks, ctr, avg_cpc, leads, devices, dan tabel search keyword).',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'required'   => ['company_name_or_id'],
+                    'properties' => [
+                        'company_name_or_id' => ['type' => 'string'],
+                        'summary'            => [
+                            'type'       => 'object',
+                            'properties' => [
+                                'spend'       => ['type' => 'number'],
+                                'impressions' => ['type' => 'integer'],
+                                'clicks'      => ['type' => 'integer'],
+                                'ctr'         => ['type' => 'number'],
+                                'avg_cpc'     => ['type' => 'number'],
+                                'leads'       => ['type' => 'integer'],
+                            ],
+                        ],
+                        'devices' => [
+                            'type'       => 'object',
+                            'properties' => [
+                                'mobile'  => ['type' => 'number'],
+                                'desktop' => ['type' => 'number'],
+                                'tablet'  => ['type' => 'number'],
+                            ],
+                        ],
+                        'keywords' => [
+                            'type'  => 'array',
+                            'items' => [
+                                'type'       => 'object',
+                                'required'   => ['keyword'],
+                                'properties' => [
+                                    'keyword'     => ['type' => 'string'],
+                                    'clicks'      => ['type' => 'integer'],
+                                    'impressions' => ['type' => 'integer'],
+                                    'ctr'         => ['type' => 'number'],
+                                    'avg_cpc'     => ['type' => 'number'],
+                                    'spend'       => ['type' => 'number'],
+                                    'leads'       => ['type' => 'integer'],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
         ];
     }
 
@@ -552,9 +628,11 @@ class McpToolExecutor
             'trigger_pdf_report'     => $this->triggerPdfReport($args, $clientIp),
             'get_content_calendar'   => $this->getContentCalendar($args),
             'create_content_plan'    => $this->createContentPlan($args, $clientIp),
-            'update_content_item'    => $this->updateContentItem($args, $clientIp),
-            'update_seo_visitors'    => $this->updateSeoVisitors($args, $clientIp),
-            default                  => ['ok' => false, 'status' => 'error', 'receipt' => "Tool '{$toolName}' tidak dikenali."],
+            'update_content_item'          => $this->updateContentItem($args, $clientIp),
+            'update_seo_visitors'          => $this->updateSeoVisitors($args, $clientIp),
+            'update_seo_leads_and_devices' => $this->updateSeoLeadsAndDevices($args, $clientIp),
+            'update_ads_report'            => $this->updateAdsReport($args, $clientIp),
+            default                        => ['ok' => false, 'status' => 'error', 'receipt' => "Tool '{$toolName}' tidak dikenali."],
         };
     }
 
@@ -1764,6 +1842,188 @@ class McpToolExecutor
         $receipt = "Data visitor SEO #{$cl->client_id} {$cl->company_name} berhasil diperbarui ({$updatedCount} bulan, total " . count($data['visitors']) . " bulan tercatat).";
         $this->audit('update_seo_visitors', 'update', 'client_service_trackers', (string) $cl->client_id, 'success', null, ['visitors_count' => count($data['visitors'])], $receipt, $ip);
         return ['ok' => true, 'status' => 'updated', 'visitors' => $data['visitors'], 'receipt' => $receipt];
+    }
+
+    private function matchKeywordIndex(array $keywords, string $source): ?int
+    {
+        $clean = trim((string) preg_replace('#^https?://[^/]+#i', '', $source));
+        $clean = strtolower(trim((string) preg_replace('/[^a-z0-9]+/i', ' ', $clean)));
+        if ($clean === '') return null;
+
+        $srcTokens = array_values(array_filter(explode(' ', $clean), fn($t) => strlen($t) >= 2));
+        $bestIdx = null;
+        $bestScore = 0;
+
+        foreach ($keywords as $idx => $kwObj) {
+            $kw = strtolower(trim((string) ($kwObj['keyword'] ?? '')));
+            if ($kw === '') continue;
+            if ($kw === $clean) return $idx;
+            $score = 0;
+            if (str_contains($kw, $clean) || str_contains($clean, $kw)) {
+                $score += 50;
+            }
+            $kwTokens = array_values(array_filter(explode(' ', (string) preg_replace('/[^a-z0-9]+/i', ' ', $kw)), fn($t) => strlen($t) >= 2));
+            $overlap = count(array_intersect($srcTokens, $kwTokens));
+            $score += $overlap * 10;
+            if ($score > $bestScore) {
+                $bestScore = $score;
+                $bestIdx = $idx;
+            }
+        }
+
+        return $bestScore >= 10 ? $bestIdx : null;
+    }
+
+    private function updateSeoLeadsAndDevices(array $args, string $ip): array
+    {
+        $query = trim((string) ($args['company_name_or_id'] ?? ''));
+        $match = $this->fuzzyFindClient($query);
+        if ($match['status'] !== 'matched') {
+            return ['ok' => false, 'status' => $match['status'], 'receipt' => "Client '{$query}' tidak ditemukan atau ambigu."];
+        }
+
+        $cl = $match['client'];
+        $services = json_decode((string) ($cl->services_data ?? '[]'), true) ?: [];
+        $seoSvc = null;
+        foreach ($services as $idx => $s) {
+            if (str_contains(strtolower((string) ($s['type'] ?? '')), 'seo')) {
+                $seoSvc = $s;
+                if (empty($seoSvc['id'])) $seoSvc['id'] = 'svc_' . $idx;
+                break;
+            }
+        }
+        if (!$seoSvc) {
+            return ['ok' => false, 'status' => 'not_found', 'receipt' => "Client {$cl->company_name} tidak memiliki layanan SEO aktif."];
+        }
+
+        $svcId = (string) $seoSvc['id'];
+        $row = DB::table('client_service_trackers')->where('client_id', $cl->client_id)->where('service_id', $svcId)->first();
+        $data = $row && !empty($row->tracker_data) ? (json_decode((string) $row->tracker_data, true) ?: []) : [];
+        $keywords = is_array($data['keywords'] ?? null) ? $data['keywords'] : [];
+
+        $matchedLeads = 0;
+        $matchedMap = [];
+        foreach ((array) ($args['leads_by_source'] ?? []) as $ls) {
+            $src = trim((string) ($ls['source'] ?? ''));
+            $cnt = max(0, (int) ($ls['leads'] ?? 0));
+            if ($src === '') continue;
+            $kIdx = $this->matchKeywordIndex($keywords, $src);
+            if ($kIdx !== null) {
+                $keywords[$kIdx]['leads'] = $cnt;
+                $matchedLeads += $cnt;
+                $matchedMap[] = $keywords[$kIdx]['keyword'] . ': ' . $cnt;
+            }
+        }
+        $data['keywords'] = $keywords;
+
+        if (is_array($args['devices'] ?? null)) {
+            $data['devices'] = [
+                'mobile'  => max(0, (float) ($args['devices']['mobile'] ?? 0)),
+                'desktop' => max(0, (float) ($args['devices']['desktop'] ?? 0)),
+                'tablet'  => max(0, (float) ($args['devices']['tablet'] ?? 0)),
+            ];
+        }
+
+        DB::table('client_service_trackers')->updateOrInsert(
+            ['client_id' => $cl->client_id, 'service_id' => $svcId],
+            [
+                'service_type' => mb_substr((string) ($seoSvc['type'] ?? 'SEO'), 0, 80),
+                'progress_pct' => (int) ($row->progress_pct ?? 0),
+                'tracker_data' => json_encode($data, JSON_UNESCAPED_UNICODE),
+                'updated_by'   => 'MCP Analytics Sync',
+                'updated_at'   => now(),
+                'created_at'   => $row->created_at ?? now(),
+            ]
+        );
+
+        $receipt = "Data Leads & Device SEO #{$cl->client_id} {$cl->company_name} diperbarui"
+            . ($matchedMap ? ' (' . implode(', ', $matchedMap) . ')' : '') . '.';
+        $this->audit('update_seo_leads_and_devices', 'update', 'client_service_trackers', (string) $cl->client_id, 'success', null, ['matched' => $matchedMap], $receipt, $ip);
+        return ['ok' => true, 'status' => 'updated', 'matched_leads' => $matchedLeads, 'matched' => $matchedMap, 'receipt' => $receipt];
+    }
+
+    private function updateAdsReport(array $args, string $ip): array
+    {
+        $query = trim((string) ($args['company_name_or_id'] ?? ''));
+        $match = $this->fuzzyFindClient($query);
+        if ($match['status'] !== 'matched') {
+            return ['ok' => false, 'status' => $match['status'], 'receipt' => "Client '{$query}' tidak ditemukan atau ambigu."];
+        }
+
+        $cl = $match['client'];
+        $services = json_decode((string) ($cl->services_data ?? '[]'), true) ?: [];
+        $adsSvc = null;
+        foreach ($services as $idx => $s) {
+            $low = strtolower((string) ($s['type'] ?? ''));
+            if (str_contains($low, 'ads') || str_contains($low, 'perform')) {
+                $adsSvc = $s;
+                if (empty($adsSvc['id'])) $adsSvc['id'] = 'svc_' . $idx;
+                break;
+            }
+        }
+        if (!$adsSvc) {
+            return ['ok' => false, 'status' => 'not_found', 'receipt' => "Client {$cl->company_name} tidak memiliki layanan Ads aktif."];
+        }
+
+        $svcId = (string) $adsSvc['id'];
+        $row = DB::table('client_service_trackers')->where('client_id', $cl->client_id)->where('service_id', $svcId)->first();
+        $data = $row && !empty($row->tracker_data) ? (json_decode((string) $row->tracker_data, true) ?: []) : [];
+
+        if (is_array($args['summary'] ?? null)) {
+            $s = $args['summary'];
+            $data['ads_summary'] = [
+                'spend'       => max(0, (float) ($s['spend'] ?? ($data['ads_summary']['spend'] ?? 0))),
+                'impressions' => max(0, (int) ($s['impressions'] ?? ($data['ads_summary']['impressions'] ?? 0))),
+                'clicks'      => max(0, (int) ($s['clicks'] ?? ($data['ads_summary']['clicks'] ?? 0))),
+                'ctr'         => isset($s['ctr']) ? (float) $s['ctr'] : ($data['ads_summary']['ctr'] ?? ''),
+                'avg_cpc'     => isset($s['avg_cpc']) ? (float) $s['avg_cpc'] : ($data['ads_summary']['avg_cpc'] ?? ''),
+                'leads'       => max(0, (int) ($s['leads'] ?? ($data['ads_summary']['leads'] ?? 0))),
+            ];
+        }
+
+        if (is_array($args['devices'] ?? null)) {
+            $data['devices'] = [
+                'mobile'  => max(0, (float) ($args['devices']['mobile'] ?? 0)),
+                'desktop' => max(0, (float) ($args['devices']['desktop'] ?? 0)),
+                'tablet'  => max(0, (float) ($args['devices']['tablet'] ?? 0)),
+            ];
+        }
+
+        if (is_array($args['keywords'] ?? null)) {
+            $kwList = [];
+            foreach ($args['keywords'] as $kw) {
+                $name = trim((string) ($kw['keyword'] ?? ''));
+                if ($name === '') continue;
+                $kwList[] = [
+                    'keyword'     => $name,
+                    'clicks'      => max(0, (int) ($kw['clicks'] ?? 0)),
+                    'impressions' => max(0, (int) ($kw['impressions'] ?? 0)),
+                    'ctr'         => isset($kw['ctr']) ? (float) $kw['ctr'] : '',
+                    'avg_cpc'     => isset($kw['avg_cpc']) ? (float) $kw['avg_cpc'] : '',
+                    'spend'       => max(0, (float) ($kw['spend'] ?? 0)),
+                    'leads'       => max(0, (int) ($kw['leads'] ?? 0)),
+                ];
+            }
+            $data['ads_keywords'] = $kwList;
+        }
+
+        DB::table('client_service_trackers')->updateOrInsert(
+            ['client_id' => $cl->client_id, 'service_id' => $svcId],
+            [
+                'service_type' => mb_substr((string) ($adsSvc['type'] ?? 'Google Ads'), 0, 80),
+                'progress_pct' => max(10, (int) ($row->progress_pct ?? 100)),
+                'tracker_data' => json_encode($data, JSON_UNESCAPED_UNICODE),
+                'updated_by'   => 'MCP Ads Sync',
+                'updated_at'   => now(),
+                'created_at'   => $row->created_at ?? now(),
+            ]
+        );
+
+        $kwCnt = count((array) ($data['ads_keywords'] ?? []));
+        $leadsTot = (int) ($data['ads_summary']['leads'] ?? 0);
+        $receipt = "Report Ads #{$cl->client_id} {$cl->company_name} diperbarui ({$kwCnt} keyword, {$leadsTot} leads).";
+        $this->audit('update_ads_report', 'update', 'client_service_trackers', (string) $cl->client_id, 'success', null, ['keywords' => $kwCnt, 'leads' => $leadsTot], $receipt, $ip);
+        return ['ok' => true, 'status' => 'updated', 'keywords_count' => $kwCnt, 'leads' => $leadsTot, 'receipt' => $receipt];
     }
 
     private function audit(string $tool, string $action, ?string $table, ?string $targetId, string $status, ?array $old, ?array $new, string $receipt, string $ip): void
