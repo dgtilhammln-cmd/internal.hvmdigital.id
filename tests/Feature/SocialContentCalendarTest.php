@@ -526,4 +526,37 @@ class SocialContentCalendarTest extends TestCase
                 'signed_by' => 'Budi Santoso',
             ]);
     }
+
+    public function test_mcp_update_seo_visitors_merges_monthly_counts(): void
+    {
+        Client::create([
+            'client_id'     => '9967',
+            'company_name'  => 'PT Visitor MCP Test',
+            'status'        => 'Active',
+            'services_data' => json_encode([
+                ['id' => 'svc_seo_9967', 'type' => 'SEO', 'status' => 'Active'],
+            ]),
+        ]);
+
+        $mcp = app(McpToolExecutor::class);
+        $res = $mcp->execute('update_seo_visitors', [
+            'company_name_or_id' => '9967',
+            'visitors'           => [
+                ['label' => 'Mei 26', 'count' => 1240],
+                ['label' => 'Jun 26', 'count' => 1680],
+            ],
+        ]);
+
+        $this->assertTrue($res['ok']);
+        $this->assertCount(2, $res['visitors']);
+
+        $res2 = $mcp->execute('update_seo_visitors', [
+            'company_name_or_id' => 'PT Visitor MCP Test',
+            'visitors'           => [
+                ['label' => 'Jul 26', 'count' => 2150],
+            ],
+        ]);
+        $this->assertTrue($res2['ok']);
+        $this->assertCount(3, $res2['visitors']);
+    }
 }

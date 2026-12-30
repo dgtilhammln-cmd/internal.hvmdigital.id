@@ -1288,13 +1288,28 @@
                         </select>
                     </div>
                     <div style="grid-column:1/-1;">
-                        <label class="f-lbl">Live Post URL (setelah tayang)</label>
-                        <div style="display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;">
-                            <input type="text" id="scLiveUrl" class="f-inp" style="flex:1;min-width:200px;"
-                                placeholder="https://www.tiktok.com/... atau https://youtube.com/shorts/...">
-                            <button type="button" id="scFetchMetricsBtn" class="tp-btn" style="white-space:nowrap;"
-                                onclick="fetchScMetrics()"><i class="fa-solid fa-wand-magic-sparkles"></i> Ambil
-                                Metrik</button>
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                            <label class="f-lbl" style="margin:0;">Live Post URL per Platform (1 Konten = Semua Sosmed)</label>
+                            <button type="button" id="scFetchMetricsBtn" class="tp-btn" style="padding:4px 10px;font-size:0.7rem;"
+                                onclick="fetchScMetrics()"><i class="fa-solid fa-wand-magic-sparkles"></i> Ambil Semua Metrik</button>
+                        </div>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;">
+                            <div style="display:flex;gap:6px;align-items:center;">
+                                <input type="text" id="scUrlYt" class="f-inp" style="flex:1;" placeholder="YouTube Shorts URL...">
+                                <button type="button" class="tp-btn" style="padding:7px 9px;font-size:0.7rem;" title="Ambil metrik YT Shorts" onclick="fetchScMetrics('scUrlYt')"><i class="fa-brands fa-youtube" style="color:#ef4444;"></i></button>
+                            </div>
+                            <div style="display:flex;gap:6px;align-items:center;">
+                                <input type="text" id="scUrlReels" class="f-inp" style="flex:1;" placeholder="IG Reels URL...">
+                                <button type="button" class="tp-btn" style="padding:7px 9px;font-size:0.7rem;" title="Ambil metrik IG Reels" onclick="fetchScMetrics('scUrlReels')"><i class="fa-brands fa-instagram" style="color:#f97316;"></i></button>
+                            </div>
+                            <div style="display:flex;gap:6px;align-items:center;">
+                                <input type="text" id="scUrlTiktok" class="f-inp" style="flex:1;" placeholder="TikTok URL...">
+                                <button type="button" class="tp-btn" style="padding:7px 9px;font-size:0.7rem;" title="Ambil metrik TikTok" onclick="fetchScMetrics('scUrlTiktok')"><i class="fa-brands fa-tiktok" style="color:#ec4899;"></i></button>
+                            </div>
+                            <div style="display:flex;gap:6px;align-items:center;">
+                                <input type="text" id="scUrlThreads" class="f-inp" style="flex:1;" placeholder="Threads URL...">
+                                <button type="button" class="tp-btn" style="padding:7px 9px;font-size:0.7rem;" title="Ambil metrik Threads" onclick="fetchScMetrics('scUrlThreads')"><i class="fa-brands fa-threads"></i></button>
+                            </div>
                         </div>
                         <div id="scFetchStatus" style="display:none;margin-top:6px;font-size:0.72rem;font-weight:700;">
                         </div>
@@ -1742,7 +1757,12 @@
             document.getElementById('scCaption').value = it ? (it.caption || '') : '';
             document.getElementById('scAssetUrl').value = it ? (it.asset_url || '') : '';
             document.getElementById('scCloudFile').value = it ? (it.cloud_file_id || '') : '';
-            document.getElementById('scLiveUrl').value = it ? (it.live_url || '') : '';
+            const lu = (it && it.live_urls) ? it.live_urls : {};
+            const legacyUrl = it ? (it.live_url || '') : '';
+            document.getElementById('scUrlYt').value = lu.youtube_shorts || (/youtu\.?be/i.test(legacyUrl) ? legacyUrl : '');
+            document.getElementById('scUrlReels').value = lu.ig_reels || (/instagram\.com/i.test(legacyUrl) ? legacyUrl : '');
+            document.getElementById('scUrlTiktok').value = lu.tiktok || (/tiktok\.com/i.test(legacyUrl) ? legacyUrl : '');
+            document.getElementById('scUrlThreads').value = lu.threads || (/threads\.net|threads\.com/i.test(legacyUrl) ? legacyUrl : '');
             const stEl = document.getElementById('scFetchStatus');
             if (stEl) { stEl.style.display = 'none'; stEl.textContent = ''; }
             const mt = (it && it.metrics) ? it.metrics : {};
@@ -1757,40 +1777,58 @@
             document.getElementById('scContentModal').classList.add('open');
         }
         function closeScModal() { document.getElementById('scContentModal').classList.remove('open'); }
-        async function fetchScMetrics() {
-            const url = document.getElementById('scLiveUrl').value.trim();
+        async function fetchScMetrics(singleInputId = null) {
+            const urlIds = singleInputId ? [singleInputId] : ['scUrlYt', 'scUrlReels', 'scUrlTiktok', 'scUrlThreads'];
+            const urls = urlIds.map(id => (document.getElementById(id)?.value || '').trim()).filter(Boolean);
             const statusEl = document.getElementById('scFetchStatus');
             const btn = document.getElementById('scFetchMetricsBtn');
-            if (!url) {
-                if (statusEl) { statusEl.style.display = 'block'; statusEl.style.color = '#f87171'; statusEl.textContent = 'Isi Live Post URL terlebih dahulu.'; }
+            if (!urls.length) {
+                if (statusEl) { statusEl.style.display = 'block'; statusEl.style.color = '#f87171'; statusEl.textContent = 'Isi minimal satu Live Post URL terlebih dahulu.'; }
                 return;
             }
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengambil...';
-            if (statusEl) { statusEl.style.display = 'block'; statusEl.style.color = 'var(--text-muted)'; statusEl.textContent = 'Menarik metrik engagement dari URL...'; }
+            if (statusEl) { statusEl.style.display = 'block'; statusEl.style.color = 'var(--text-muted)'; statusEl.textContent = 'Menarik metrik engagement dari ' + urls.length + ' link...'; }
             try {
-                const res = await fetch({!! json_encode(route('clients.tracker.fetch_social_metrics', [$client->client_id, $serviceId], false)) !!}, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': tpCsrf },
-                    body: JSON.stringify({ url })
-                });
-                const json = await res.json();
-                if (!res.ok || !json.ok) {
-                    if (statusEl) { statusEl.style.color = '#f59e0b'; statusEl.textContent = json.message || 'Gagal mengambil metrik.'; }
+                let sum = { views: 0, reach: 0, likes: 0, comments: 0, shares: 0, saves: 0 };
+                let okCount = 0;
+                let lastMsg = '';
+                for (const url of urls) {
+                    const res = await fetch({!! json_encode(route('clients.tracker.fetch_social_metrics', [$client->client_id, $serviceId], false)) !!}, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': tpCsrf },
+                        body: JSON.stringify({ url })
+                    });
+                    const json = await res.json().catch(() => ({}));
+                    if (res.ok && json.ok) {
+                        okCount++;
+                        sum.views += Number(json.views || 0);
+                        sum.reach += Number(json.reach || 0);
+                        sum.likes += Number(json.likes || 0);
+                        sum.comments += Number(json.comments || 0);
+                        sum.shares += Number(json.shares || 0);
+                        sum.saves += Number(json.saves || 0);
+                        lastMsg = json.message || '';
+                    } else if (json.message) {
+                        lastMsg = json.message;
+                    }
+                }
+                if (okCount === 0) {
+                    if (statusEl) { statusEl.style.color = '#f59e0b'; statusEl.textContent = lastMsg || 'Belum bisa menarik metrik otomatis dari URL tersebut.'; }
                     return;
                 }
-                if (json.views !== null && json.views !== undefined) document.getElementById('scMViews').value = json.views;
-                if (json.reach !== null && json.reach !== undefined) document.getElementById('scMReach').value = json.reach;
-                if (json.likes !== null && json.likes !== undefined) document.getElementById('scMLikes').value = json.likes;
-                if (json.comments !== null && json.comments !== undefined) document.getElementById('scMComments').value = json.comments;
-                if (json.shares !== null && json.shares !== undefined) document.getElementById('scMShares').value = json.shares;
-                if (json.saves !== null && json.saves !== undefined) document.getElementById('scMSaves').value = json.saves;
-                if (statusEl) { statusEl.style.color = '#22c55e'; statusEl.textContent = json.message || 'Metrik berhasil diperbarui.'; }
+                if (sum.views > 0) document.getElementById('scMViews').value = sum.views;
+                if (sum.reach > 0) document.getElementById('scMReach').value = sum.reach;
+                if (sum.likes > 0) document.getElementById('scMLikes').value = sum.likes;
+                if (sum.comments > 0) document.getElementById('scMComments').value = sum.comments;
+                if (sum.shares > 0) document.getElementById('scMShares').value = sum.shares;
+                if (sum.saves > 0) document.getElementById('scMSaves').value = sum.saves;
+                if (statusEl) { statusEl.style.color = '#22c55e'; statusEl.textContent = okCount + ' dari ' + urls.length + ' link berhasil diambil metriknya.'; }
             } catch (e) {
                 if (statusEl) { statusEl.style.color = '#f87171'; statusEl.textContent = 'Koneksi gagal saat mengambil metrik.'; }
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Ambil Metrik';
+                btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Ambil Semua Metrik';
             }
         }
         function toggleScPicManual(sel) {
@@ -1819,7 +1857,16 @@
                 caption: document.getElementById('scCaption').value,
                 asset_url: document.getElementById('scAssetUrl').value.trim(),
                 cloud_file_id: document.getElementById('scCloudFile').value || null,
-                live_url: document.getElementById('scLiveUrl').value.trim(),
+                live_urls: {
+                    youtube_shorts: document.getElementById('scUrlYt').value.trim(),
+                    ig_reels: document.getElementById('scUrlReels').value.trim(),
+                    tiktok: document.getElementById('scUrlTiktok').value.trim(),
+                    threads: document.getElementById('scUrlThreads').value.trim(),
+                },
+                live_url: (document.getElementById('scUrlYt').value.trim()
+                    || document.getElementById('scUrlReels').value.trim()
+                    || document.getElementById('scUrlTiktok').value.trim()
+                    || document.getElementById('scUrlThreads').value.trim()),
                 metrics: {
                     views: Number(document.getElementById('scMViews').value || 0),
                     reach: Number(document.getElementById('scMReach').value || 0),

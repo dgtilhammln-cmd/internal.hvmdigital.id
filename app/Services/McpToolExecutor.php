@@ -492,6 +492,29 @@ class McpToolExecutor
                     ],
                 ],
             ],
+            [
+                'name'        => 'update_seo_visitors',
+                'description' => 'Push/update data jumlah visitor website bulanan client untuk grafik Visitor Selama Periode di report SEO publik.',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'required'   => ['company_name_or_id', 'visitors'],
+                    'properties' => [
+                        'company_name_or_id' => ['type' => 'string', 'description' => 'Nama perusahaan atau client_id'],
+                        'mode'               => ['type' => 'string', 'enum' => ['merge', 'replace'], 'description' => 'merge (gabung/update per label bulan) atau replace (ganti semua)'],
+                        'visitors'           => [
+                            'type'  => 'array',
+                            'items' => [
+                                'type'       => 'object',
+                                'required'   => ['label', 'count'],
+                                'properties' => [
+                                    'label' => ['type' => 'string', 'description' => 'Label bulan, contoh: Mei 26, Jun 26, Des 26'],
+                                    'count' => ['type' => 'integer', 'description' => 'Jumlah visitor organik / website pada bulan tersebut'],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
         ];
     }
 
@@ -530,6 +553,7 @@ class McpToolExecutor
             'get_content_calendar'   => $this->getContentCalendar($args),
             'create_content_plan'    => $this->createContentPlan($args, $clientIp),
             'update_content_item'    => $this->updateContentItem($args, $clientIp),
+            'update_seo_visitors'    => $this->updateSeoVisitors($args, $clientIp),
             default                  => ['ok' => false, 'status' => 'error', 'receipt' => "Tool '{$toolName}' tidak dikenali."],
         };
     }
@@ -1670,6 +1694,76 @@ class McpToolExecutor
         }
 
         return ['status' => 'not_found'];
+    }
+
+    private function updateSeoVisitors(array $args, string $ip): array
+    {
+        $query = trim((string) ($args['company_name_or_id'] ?? ''));
+        $match = $this->fuzzyFindClient($query);
+        if ($match['status'] !== 'matched') {
+            $receipt = $match['status'] === 'ambiguous'
+                ? 'Ditemukan beberapa client mirip: ' . implode(', ', array_map(fn($c) => "#{$c['client_id']} {$c['company_name']}", $match['candidates']))
+                : "Client '{$query}' tidak ditemukan.";
+            return ['ok' => false, 'status' => $match['status'], 'receipt' => $receipt];
+        }
+
+        $cl = $match['client'];
+        $services = json_decode((string) ($cl->services_data ?? '[]'), true) ?: [];
+        $seoSvc = null;
+        foreach ($services as $idx => $s) {
+            if (str_contains(strtolower((string) ($s['type'] ?? '')), 'seo')) {
+                $seoSvc = $s;
+                if (empty($seoSvc['id'])) $seoSvc['id'] = 'svc_' . $idx;
+                break;
+            }
+        }
+        if (!$seoSvc) {
+            return ['ok' => false, 'status' => 'not_found', 'receipt' => "Client {$cl->company_name} tidak memiliki layanan SEO aktif."];
+        }
+
+        $svcId = (string) $seoSvc['id'];
+        $row = DB::table('client_service_trackers')->where('client_id', $cl->client_id)->where('service_id', $svcId)->first();
+        $data = $row && !empty($row->tracker_data) ? (json_decode((string) $row->tracker_data, true) ?: []) : [];
+
+        $mode = ($args['mode'] ?? 'merge') === 'replace' ? 'replace' : 'merge';
+        $existing = ($mode === 'merge' && is_array($data['visitors'] ?? null)) ? $data['visitors'] : [];
+        $byKey = [];
+        foreach ($existing as $ex) {
+            $lbl = trim((string) ($ex['label'] ?? ''));
+            if ($lbl !== '') {
+                $byKey[strtolower($lbl)] = ['label' => $lbl, 'count' => max(0, (int) ($ex['count'] ?? 0))];
+            }
+        }
+
+        $incoming = is_array($args['visitors'] ?? null) ? $args['visitors'] : [];
+        $updatedCount = 0;
+        foreach ($incoming as $v) {
+            $lbl = trim((string) ($v['label'] ?? ''));
+            if ($lbl === '') continue;
+            $byKey[strtolower($lbl)] = ['label' => $lbl, 'count' => max(0, (int) ($v['count'] ?? 0))];
+            $updatedCount++;
+        }
+
+        if ($updatedCount === 0) {
+            return ['ok' => false, 'status' => 'error', 'receipt' => 'Data visitors kosong atau label bulan tidak valid.'];
+        }
+
+        $data['visitors'] = array_values($byKey);
+        DB::table('client_service_trackers')->updateOrInsert(
+            ['client_id' => $cl->client_id, 'service_id' => $svcId],
+            [
+                'service_type' => mb_substr((string) ($seoSvc['type'] ?? 'SEO'), 0, 80),
+                'progress_pct' => (int) ($row->progress_pct ?? 0),
+                'tracker_data' => json_encode($data, JSON_UNESCAPED_UNICODE),
+                'updated_by'   => 'MCP Visitor Sync',
+                'updated_at'   => now(),
+                'created_at'   => $row->created_at ?? now(),
+            ]
+        );
+
+        $receipt = "Data visitor SEO #{$cl->client_id} {$cl->company_name} berhasil diperbarui ({$updatedCount} bulan, total " . count($data['visitors']) . " bulan tercatat).";
+        $this->audit('update_seo_visitors', 'update', 'client_service_trackers', (string) $cl->client_id, 'success', null, ['visitors_count' => count($data['visitors'])], $receipt, $ip);
+        return ['ok' => true, 'status' => 'updated', 'visitors' => $data['visitors'], 'receipt' => $receipt];
     }
 
     private function audit(string $tool, string $action, ?string $table, ?string $targetId, string $status, ?array $old, ?array $new, string $receipt, string $ip): void
