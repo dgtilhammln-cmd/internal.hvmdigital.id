@@ -461,9 +461,24 @@ class McpToolExecutor
                                     'platform'     => ['type' => 'string', 'description' => 'IG Reels / IG Carousel / IG Story / TikTok / YouTube Shorts / LinkedIn / Facebook'],
                                     'pillar'       => ['type' => 'string', 'description' => 'Edukasi / Soft Selling / Promo / Testimoni / Behind the Scene / Engagement / Trend'],
                                     'status'       => ['type' => 'string', 'description' => 'Ide / Script / Produksi / Revisi / Siap Tayang / Published'],
-                                    'pic'          => ['type' => 'string'],
-                                    'script'       => ['type' => 'string'],
-                                    'caption'      => ['type' => 'string'],
+                                    'pic'                => ['type' => 'string'],
+                                    'script'             => ['type' => 'string'],
+                                    'caption'            => ['type' => 'string'],
+                                    'live_url'           => ['type' => 'string', 'description' => 'URL postingan utama opsional'],
+                                    'live_urls'          => [
+                                        'type'        => 'object',
+                                        'description' => 'URL postingan per platform (youtube_shorts, ig_reels, tiktok, threads)',
+                                        'properties'  => [
+                                            'youtube_shorts' => ['type' => 'string'],
+                                            'ig_reels'       => ['type' => 'string'],
+                                            'tiktok'         => ['type' => 'string'],
+                                            'threads'        => ['type' => 'string'],
+                                        ],
+                                    ],
+                                    'youtube_shorts_url' => ['type' => 'string'],
+                                    'ig_reels_url'       => ['type' => 'string'],
+                                    'tiktok_url'         => ['type' => 'string'],
+                                    'threads_url'        => ['type' => 'string'],
                                 ],
                             ],
                         ],
@@ -472,7 +487,7 @@ class McpToolExecutor
             ],
             [
                 'name'        => 'update_content_item',
-                'description' => 'Update status, caption, live_url, atau metrik performa (views, reach, likes, comments, shares, saves) item di Content Calendar client.',
+                'description' => 'Update status, caption, live_url, live_urls per platform, atau metrik performa (views, reach, likes, comments, shares, saves) item di Content Calendar client.',
                 'inputSchema' => [
                     'type'       => 'object',
                     'required'   => ['company_name_or_id', 'title_or_id'],
@@ -483,6 +498,20 @@ class McpToolExecutor
                         'publish_date'       => ['type' => 'string'],
                         'caption'            => ['type' => 'string'],
                         'live_url'           => ['type' => 'string'],
+                        'live_urls'          => [
+                            'type'        => 'object',
+                            'description' => 'URL postingan per platform (youtube_shorts, ig_reels, tiktok, threads)',
+                            'properties'  => [
+                                'youtube_shorts' => ['type' => 'string'],
+                                'ig_reels'       => ['type' => 'string'],
+                                'tiktok'         => ['type' => 'string'],
+                                'threads'        => ['type' => 'string'],
+                            ],
+                        ],
+                        'youtube_shorts_url' => ['type' => 'string'],
+                        'ig_reels_url'       => ['type' => 'string'],
+                        'tiktok_url'         => ['type' => 'string'],
+                        'threads_url'        => ['type' => 'string'],
                         'views'              => ['type' => 'integer'],
                         'reach'              => ['type' => 'integer'],
                         'likes'              => ['type' => 'integer'],
@@ -1529,6 +1558,11 @@ class McpToolExecutor
         foreach ($items as $raw) {
             $title = trim((string) ($raw['title'] ?? ''));
             if ($title === '') continue;
+            $lu = $this->extractLiveUrlsFromArgs($raw);
+            $primaryUrl = trim((string) ($raw['live_url'] ?? ''));
+            if ($primaryUrl === '') {
+                foreach ($lu as $v) { if ($v !== '') { $primaryUrl = $v; break; } }
+            }
             $data['contents'][] = [
                 'id'            => 'cnt_' . uniqid(),
                 'title'         => $title,
@@ -1542,7 +1576,8 @@ class McpToolExecutor
                 'caption'       => trim((string) ($raw['caption'] ?? '')),
                 'asset_url'     => '',
                 'cloud_file_id' => null,
-                'live_url'      => '',
+                'live_url'      => $primaryUrl,
+                'live_urls'     => $lu,
                 'metrics'       => ['views' => 0, 'reach' => 0, 'likes' => 0, 'comments' => 0, 'shares' => 0, 'saves' => 0],
             ];
             $added++;
@@ -1600,6 +1635,14 @@ class McpToolExecutor
                 $data['contents'][$foundIdx][$fld] = trim((string) $args[$fld]);
             }
         }
+        $existingLu = is_array($data['contents'][$foundIdx]['live_urls'] ?? null) ? $data['contents'][$foundIdx]['live_urls'] : [];
+        $mergedLu = $this->extractLiveUrlsFromArgs($args, $existingLu);
+        $data['contents'][$foundIdx]['live_urls'] = $mergedLu;
+        if (empty($data['contents'][$foundIdx]['live_url'])) {
+            foreach ($mergedLu as $v) {
+                if ($v !== '') { $data['contents'][$foundIdx]['live_url'] = $v; break; }
+            }
+        }
         $m = is_array($data['contents'][$foundIdx]['metrics'] ?? null) ? $data['contents'][$foundIdx]['metrics'] : [];
         foreach (['views', 'reach', 'likes', 'comments', 'shares', 'saves'] as $mf) {
             if (isset($args[$mf])) {
@@ -1627,6 +1670,34 @@ class McpToolExecutor
         $receipt = "Konten '{$tTitle}' ({$cl->company_name}) diperbarui => Status: {$data['contents'][$foundIdx]['status']}.";
         $this->audit('update_content_item', 'update', 'client_service_trackers', (string) $cl->client_id, 'success', null, $data['contents'][$foundIdx], $receipt, $ip);
         return ['ok' => true, 'status' => 'updated', 'receipt' => $receipt];
+    }
+
+    private function extractLiveUrlsFromArgs(array $input, array $existing = []): array
+    {
+        $out = [
+            'youtube_shorts' => trim((string) ($existing['youtube_shorts'] ?? '')),
+            'ig_reels'       => trim((string) ($existing['ig_reels'] ?? '')),
+            'tiktok'         => trim((string) ($existing['tiktok'] ?? '')),
+            'threads'        => trim((string) ($existing['threads'] ?? '')),
+        ];
+        $nested = is_array($input['live_urls'] ?? null) ? $input['live_urls'] : [];
+        $aliases = [
+            'youtube_shorts' => ['youtube_shorts', 'youtube_shorts_url', 'youtube_url'],
+            'ig_reels'       => ['ig_reels', 'ig_reels_url', 'instagram_url'],
+            'tiktok'         => ['tiktok', 'tiktok_url'],
+            'threads'        => ['threads', 'threads_url'],
+        ];
+        foreach ($aliases as $pk => $keys) {
+            if (isset($nested[$pk])) {
+                $out[$pk] = trim((string) $nested[$pk]);
+            }
+            foreach ($keys as $ak) {
+                if (isset($input[$ak])) {
+                    $out[$pk] = trim((string) $input[$ak]);
+                }
+            }
+        }
+        return $out;
     }
 
     private function createInvoiceDraft(array $args, string $ip): array
