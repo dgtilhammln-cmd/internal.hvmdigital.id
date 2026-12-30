@@ -103,6 +103,14 @@ class McpGatewayController extends Controller
             $args     = (array) ($params['arguments'] ?? []);
             $res      = $mcp->execute($toolName, $args, (string) $request->ip());
 
+            $text = (string) ($res['receipt'] ?? '');
+            if (isset($res['data'])) {
+                $jsonData = json_encode($res['data'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                $text = ($text !== '' ? $text . "\n\n" : '') . $jsonData;
+            } elseif ($text === '') {
+                $text = (string) json_encode($res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            }
+
             return response()->json([
                 'jsonrpc' => '2.0',
                 'id'      => $rpcId,
@@ -111,7 +119,7 @@ class McpGatewayController extends Controller
                     'content' => [
                         [
                             'type' => 'text',
-                            'text' => (string) ($res['receipt'] ?? json_encode($res)),
+                            'text' => $text,
                         ],
                     ],
                     'structuredContent' => $res,

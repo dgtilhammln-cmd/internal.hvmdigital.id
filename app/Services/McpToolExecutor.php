@@ -538,6 +538,18 @@ class McpToolExecutor
                 ],
             ],
             [
+                'name'        => 'fetch_content_metrics',
+                'description' => 'Tarik metrik otomatis (views, likes, comments, shares, saves) dari semua URL platform (YouTube Shorts, TikTok, IG Reels) pada 1 item konten di Content Calendar.',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'required'   => ['company_name_or_id', 'title_or_id'],
+                    'properties' => [
+                        'company_name_or_id' => ['type' => 'string'],
+                        'title_or_id'        => ['type' => 'string', 'description' => 'ID konten (cnt_...) atau judul konten'],
+                    ],
+                ],
+            ],
+            [
                 'name'        => 'update_seo_visitors',
                 'description' => 'Push/update data jumlah visitor website bulanan client untuk grafik Visitor Selama Periode di report SEO publik.',
                 'inputSchema' => [
@@ -675,6 +687,7 @@ class McpToolExecutor
             'create_content_plan'    => $this->createContentPlan($args, $clientIp),
             'update_content_item'          => $this->updateContentItem($args, $clientIp),
             'delete_content_item'          => $this->deleteContentItem($args, $clientIp),
+            'fetch_content_metrics'        => $this->fetchContentMetrics($args, $clientIp),
             'update_seo_visitors'          => $this->updateSeoVisitors($args, $clientIp),
             'update_seo_leads_and_devices' => $this->updateSeoLeadsAndDevices($args, $clientIp),
             'update_ads_report'            => $this->updateAdsReport($args, $clientIp),
@@ -1544,11 +1557,22 @@ class McpToolExecutor
             $items = array_values(array_filter($items, fn ($c) => str_starts_with((string) ($c['publish_date'] ?? ''), $month)));
         }
         $pub = count(array_filter($items, fn ($c) => ($c['status'] ?? '') === 'Published'));
+        $lines = array_map(function ($c) {
+            $id = (string) ($c['id'] ?? '-');
+            $t = (string) ($c['title'] ?? '-');
+            $dt = (string) ($c['publish_date'] ?? '-');
+            $st = (string) ($c['status'] ?? '-');
+            $lu = is_array($c['live_urls'] ?? null) ? array_filter($c['live_urls']) : [];
+            $luStr = $lu ? implode(', ', array_map(fn ($k, $v) => "{$k}: {$v}", array_keys($lu), $lu)) : ((string) ($c['live_url'] ?? '') ?: 'no-link');
+            return "- [{$id}] {$t} | {$dt} | {$st} | {$luStr}";
+        }, $items);
+        $receipt = "Content Calendar #{$cl->client_id} {$cl->company_name}: " . count($items) . " konten ({$pub} Published)."
+            . ($lines ? "\n" . implode("\n", $lines) : '');
 
         return [
             'ok'      => true,
             'status'  => 'ok',
-            'receipt' => "Content Calendar #{$cl->client_id} {$cl->company_name}: " . count($items) . " konten ({$pub} Published).",
+            'receipt' => $receipt,
             'data'    => ['target_quota' => (int) ($tr['data']['target_quota'] ?? 12), 'contents' => $items],
         ];
     }
@@ -1767,6 +1791,86 @@ class McpToolExecutor
         $receipt = "Konten '{$tTitle}' ({$cl->company_name}) berhasil dihapus dari Content Calendar.";
         $this->audit('delete_content_item', 'delete', 'client_service_trackers', (string) $cl->client_id, 'success', $removed, null, $receipt, $ip);
         return ['ok' => true, 'status' => 'deleted', 'receipt' => $receipt];
+    }
+
+    private function fetchContentMetrics(array $args, string $ip): array
+    {
+        $query = trim((string) ($args['company_name_or_id'] ?? ''));
+        $key   = trim((string) ($args['title_or_id'] ?? ''));
+        $match = $this->fuzzyFindClient($query);
+        if ($match['status'] !== 'matched') {
+            return ['ok' => false, 'status' => $match['status'], 'receipt' => "Client '{$query}' tidak ditemukan atau ambigu."];
+        }
+        $cl = $match['client'];
+        $tr = $this->resolveSocialTracker($cl);
+        if (!$tr['found']) {
+            return ['ok' => false, 'status' => 'not_found', 'receipt' => "Client {$cl->company_name} belum memiliki layanan Social Media."];
+        }
+
+        $data = $tr['data'];
+        $foundIdx = null;
+        foreach ($data['contents'] as $i => $c) {
+            if (($c['id'] ?? '') === $key || stripos((string) ($c['title'] ?? ''), $key) !== false) {
+                $foundIdx = $i;
+                break;
+            }
+        }
+        if ($foundIdx === null) {
+            return ['ok' => false, 'status' => 'not_found', 'receipt' => "Konten '{$key}' tidak ditemukan di kalender {$cl->company_name}."];
+        }
+
+        $item = $data['contents'][$foundIdx];
+        $lu = is_array($item['live_urls'] ?? null) ? $item['live_urls'] : [];
+        if (empty($lu) && !empty($item['live_url'])) {
+            $lu = ['default' => (string) $item['live_url']];
+        }
+        $scraper = app(SocialMetricsScraperService::class);
+        $pm = is_array($item['platform_metrics'] ?? null) ? $item['platform_metrics'] : [];
+        $logs = [];
+        foreach ($lu as $pk => $url) {
+            $url = trim((string) $url);
+            if ($url === '') continue;
+            $res = $scraper->fetch($url);
+            if (!empty($res['ok'])) {
+                $pm[$pk] = [
+                    'views'    => (int) ($res['views'] ?? 0),
+                    'reach'    => (int) ($res['reach'] ?? 0),
+                    'likes'    => (int) ($res['likes'] ?? 0),
+                    'comments' => (int) ($res['comments'] ?? 0),
+                    'shares'   => (int) ($res['shares'] ?? 0),
+                    'saves'    => (int) ($res['saves'] ?? 0),
+                ];
+                $logs[$pk] = 'ok (' . $pm[$pk]['views'] . ' views)';
+            } else {
+                $logs[$pk] = (string) ($res['message'] ?? 'gagal');
+            }
+        }
+
+        $totals = ['views' => 0, 'reach' => 0, 'likes' => 0, 'comments' => 0, 'shares' => 0, 'saves' => 0];
+        foreach ($pm as $row) {
+            if (!is_array($row)) continue;
+            foreach ($totals as $tk => $_) {
+                $totals[$tk] += (int) ($row[$tk] ?? 0);
+            }
+        }
+        if (!empty($pm)) {
+            $data['contents'][$foundIdx]['platform_metrics'] = $pm;
+            $data['contents'][$foundIdx]['metrics'] = $totals;
+        }
+
+        DB::table('client_service_trackers')->updateOrInsert(
+            ['client_id' => $cl->client_id, 'service_id' => $tr['service_id']],
+            [
+                'tracker_data' => json_encode($data, JSON_UNESCAPED_UNICODE),
+                'updated_by'   => 'MCP AI Planner',
+                'updated_at'   => now(),
+            ]
+        );
+
+        $tTitle = $item['title'] ?? $key;
+        $receipt = "Tarik metrik '{$tTitle}': total {$totals['views']} views, {$totals['likes']} likes, {$totals['comments']} comments.";
+        $this->audit('fetch_content_metrics', 'update', 'client_service_trackers', (string) $cl->client_id, 'success', null, ['logs' => $logs, 'totals' => $totals], $receipt, $ip);
+        return ['ok' => true, 'status' => 'ok', 'receipt' => $receipt, 'data' => ['totals' => $totals, 'platform_logs' => $logs]];
     }
 
     private function createInvoiceDraft(array $args, string $ip): array
