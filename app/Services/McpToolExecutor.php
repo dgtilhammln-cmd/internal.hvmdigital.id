@@ -550,6 +550,22 @@ class McpToolExecutor
                 ],
             ],
             [
+                'name'        => 'manage_social_accounts',
+                'description' => 'CRUD akses login akun sosial media client (Instagram, TikTok, Facebook, YouTube, Threads): lihat, tambah/ubah, atau hapus kredensial login di Service Tracker.',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'required'   => ['company_name_or_id'],
+                    'properties' => [
+                        'company_name_or_id' => ['type' => 'string'],
+                        'action'             => ['type' => 'string', 'enum' => ['get', 'upsert', 'delete'], 'description' => 'get (lihat semua), upsert (simpan/ubah), atau delete (hapus platform)'],
+                        'platform'           => ['type' => 'string', 'enum' => ['instagram', 'tiktok', 'facebook', 'youtube', 'threads']],
+                        'username'           => ['type' => 'string'],
+                        'password'           => ['type' => 'string'],
+                        'url'                => ['type' => 'string', 'description' => 'URL profil atau catatan 2FA opsional'],
+                    ],
+                ],
+            ],
+            [
                 'name'        => 'update_seo_visitors',
                 'description' => 'Push/update data jumlah visitor website bulanan client untuk grafik Visitor Selama Periode di report SEO publik.',
                 'inputSchema' => [
@@ -688,6 +704,7 @@ class McpToolExecutor
             'update_content_item'          => $this->updateContentItem($args, $clientIp),
             'delete_content_item'          => $this->deleteContentItem($args, $clientIp),
             'fetch_content_metrics'        => $this->fetchContentMetrics($args, $clientIp),
+            'manage_social_accounts'       => $this->manageSocialAccounts($args, $clientIp),
             'update_seo_visitors'          => $this->updateSeoVisitors($args, $clientIp),
             'update_seo_leads_and_devices' => $this->updateSeoLeadsAndDevices($args, $clientIp),
             'update_ads_report'            => $this->updateAdsReport($args, $clientIp),
@@ -1871,6 +1888,66 @@ class McpToolExecutor
         $receipt = "Tarik metrik '{$tTitle}': total {$totals['views']} views, {$totals['likes']} likes, {$totals['comments']} comments.";
         $this->audit('fetch_content_metrics', 'update', 'client_service_trackers', (string) $cl->client_id, 'success', null, ['logs' => $logs, 'totals' => $totals], $receipt, $ip);
         return ['ok' => true, 'status' => 'ok', 'receipt' => $receipt, 'data' => ['totals' => $totals, 'platform_logs' => $logs]];
+    }
+
+    private function manageSocialAccounts(array $args, string $ip): array
+    {
+        $query  = trim((string) ($args['company_name_or_id'] ?? ''));
+        $action = strtolower(trim((string) ($args['action'] ?? 'get')));
+        $plat   = strtolower(trim((string) ($args['platform'] ?? '')));
+        $validPlats = ['instagram', 'tiktok', 'facebook', 'youtube', 'threads'];
+
+        $match = $this->fuzzyFindClient($query);
+        if ($match['status'] !== 'matched') {
+            return ['ok' => false, 'status' => $match['status'], 'receipt' => "Client '{$query}' tidak ditemukan atau ambigu."];
+        }
+        $cl = $match['client'];
+        $tr = $this->resolveSocialTracker($cl);
+        if (!$tr['found']) {
+            return ['ok' => false, 'status' => 'not_found', 'receipt' => "Client {$cl->company_name} belum memiliki layanan Social Media."];
+        }
+
+        $data = $tr['data'];
+        $accs = is_array($data['social_accounts'] ?? null) ? $data['social_accounts'] : [];
+
+        if ($action === 'get') {
+            return [
+                'ok'      => true,
+                'status'  => 'ok',
+                'receipt' => "Akses login sosmed #{$cl->client_id} {$cl->company_name} berhasil diambil.",
+                'data'    => ['social_accounts' => $accs],
+            ];
+        }
+
+        if (!in_array($plat, $validPlats, true)) {
+            return ['ok' => false, 'status' => 'error', 'receipt' => 'Platform wajib diisi: instagram, tiktok, facebook, youtube, atau threads.'];
+        }
+
+        if ($action === 'delete') {
+            unset($accs[$plat]);
+            $verb = 'dihapus';
+        } else {
+            $cur = is_array($accs[$plat] ?? null) ? $accs[$plat] : ['username' => '', 'password' => '', 'url' => ''];
+            foreach (['username', 'password', 'url'] as $f) {
+                if (isset($args[$f])) $cur[$f] = trim((string) $args[$f]);
+            }
+            $accs[$plat] = $cur;
+            $verb = 'disimpan';
+        }
+
+        $data['social_accounts'] = $accs;
+        DB::table('client_service_trackers')->updateOrInsert(
+            ['client_id' => $cl->client_id, 'service_id' => $tr['service_id']],
+            [
+                'tracker_data' => json_encode($data, JSON_UNESCAPED_UNICODE),
+                'updated_by'   => 'MCP AI Planner',
+                'updated_at'   => now(),
+            ]
+        );
+
+        $receipt = "Akses login {$plat} ({$cl->company_name}) berhasil {$verb}.";
+        $this->audit('manage_social_accounts', $action === 'delete' ? 'delete' : 'update', 'client_service_trackers', (string) $cl->client_id, 'success', null, ['platform' => $plat], $receipt, $ip);
+        return ['ok' => true, 'status' => 'ok', 'receipt' => $receipt, 'data' => ['social_accounts' => $accs]];
     }
 
     private function createInvoiceDraft(array $args, string $ip): array

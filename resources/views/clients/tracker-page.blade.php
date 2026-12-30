@@ -1772,7 +1772,68 @@
 
                                                                                                                                         ${calHtml}
                                                                                                                                     </div>
+
+                                                                                                                                    ${renderSocialAccountsCard()}
                                                                                                                                 `;
+        }
+
+        const SOCIAL_ACC_DEFS = [
+            { key: 'instagram', label: 'Instagram', icon: 'fa-brands fa-instagram', color: '#e1306c', phUser: '@username / email' },
+            { key: 'tiktok',    label: 'TikTok',    icon: 'fa-brands fa-tiktok',    color: '#ec4899', phUser: '@username / email' },
+            { key: 'facebook',  label: 'Facebook',  icon: 'fa-brands fa-facebook',  color: '#3b82f6', phUser: 'Email / No HP / Page' },
+            { key: 'youtube',   label: 'YouTube',   icon: 'fa-brands fa-youtube',   color: '#ef4444', phUser: 'Email Google / Channel' },
+            { key: 'threads',   label: 'Threads',   icon: 'fa-brands fa-threads',   color: 'var(--text)', phUser: '@username / email' }
+        ];
+        function renderSocialAccountsCard() {
+            if (!tpData.social_accounts || typeof tpData.social_accounts !== 'object') tpData.social_accounts = {};
+            const rows = SOCIAL_ACC_DEFS.map(p => {
+                if (!tpData.social_accounts[p.key] || typeof tpData.social_accounts[p.key] !== 'object') {
+                    tpData.social_accounts[p.key] = { username: '', password: '', url: '' };
+                }
+                const acc = tpData.social_accounts[p.key];
+                const pwId = 'scAccPw_' + p.key;
+                return `
+                    <div style="background:var(--bg-elevated,rgba(255,255,255,0.03));border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                            <span style="display:inline-flex;align-items:center;gap:7px;font-size:0.8rem;font-weight:700;color:var(--text);">
+                                <i class="${p.icon}" style="color:${p.color};font-size:0.95rem;"></i> ${p.label}
+                            </span>
+                            ${acc.url ? `<a href="${esc(acc.url)}" target="_blank" rel="noopener noreferrer" style="font-size:0.7rem;color:var(--accent-soft,#a78bfa);text-decoration:none;">Buka Profil ↗</a>` : ''}
+                        </div>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;">
+                            <div style="display:flex;align-items:center;gap:4px;">
+                                <input type="text" class="f-inp" autocomplete="off" value="${esc(acc.username || '')}" placeholder="${p.phUser}" oninput="tpData.social_accounts['${p.key}'].username=this.value" style="font-size:0.76rem;">
+                                <button type="button" class="tp-ico-btn" onclick="copyMetaVal(tpData.social_accounts['${p.key}'].username,'Username ${p.label}')" title="Salin Username"><i class="fa-regular fa-copy"></i></button>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:4px;">
+                                <input type="password" id="${pwId}" class="f-inp" autocomplete="new-password" value="${esc(acc.password || '')}" placeholder="Password ${p.label}" oninput="tpData.social_accounts['${p.key}'].password=this.value" style="font-size:0.76rem;">
+                                <button type="button" class="tp-ico-btn" onclick="const el=document.getElementById('${pwId}');if(el)el.type=el.type==='password'?'text':'password';" title="Lihat / Sembunyikan Password"><i class="fa-regular fa-eye"></i></button>
+                                <button type="button" class="tp-ico-btn" onclick="copyMetaVal(tpData.social_accounts['${p.key}'].password,'Password ${p.label}')" title="Salin Password"><i class="fa-regular fa-copy"></i></button>
+                            </div>
+                            <input type="text" class="f-inp" autocomplete="off" value="${esc(acc.url || '')}" placeholder="URL Profil / Catatan 2FA (opsional)" oninput="tpData.social_accounts['${p.key}'].url=this.value" style="font-size:0.76rem;">
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            return `
+                <div class="tp-panel" style="margin-top:16px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;cursor:pointer;" onclick="const b=document.getElementById('scAccLoginBody');const ic=document.getElementById('scAccLoginChev');if(b){const open=b.style.display==='none';b.style.display=open?'flex':'none';if(ic)ic.style.transform=open?'rotate(180deg)':'';}">
+                        <div>
+                            <div style="font-size:0.9rem;font-weight:800;color:var(--text);display:flex;align-items:center;gap:8px;">
+                                <i class="fa-solid fa-key" style="color:var(--accent-soft,#a78bfa);"></i> Akses Login Akun Sosial Media
+                            </div>
+                            <div style="font-size:0.72rem;color:var(--text-muted);margin-top:2px;">Simpan kredensial login IG, TikTok, Facebook, YouTube, dan Threads tim/client</div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <button type="button" class="btn-tp-pri" style="padding:6px 12px;font-size:0.74rem;" onclick="event.stopPropagation();saveTrackerData();"><i class="fa-solid fa-floppy-disk"></i> Simpan Akses</button>
+                            <i id="scAccLoginChev" class="fa-solid fa-chevron-down" style="color:var(--text-muted);transition:transform .2s;"></i>
+                        </div>
+                    </div>
+                    <div id="scAccLoginBody" style="display:none;flex-direction:column;gap:10px;margin-top:14px;">
+                        ${rows}
+                    </div>
+                </div>
+            `;
         }
 
         function navScCal(delta) {
