@@ -473,12 +473,14 @@ class McpToolExecutor
                                             'ig_reels'       => ['type' => 'string'],
                                             'tiktok'         => ['type' => 'string'],
                                             'threads'        => ['type' => 'string'],
+                                            'facebook'       => ['type' => 'string'],
                                         ],
                                     ],
                                     'youtube_shorts_url' => ['type' => 'string'],
                                     'ig_reels_url'       => ['type' => 'string'],
                                     'tiktok_url'         => ['type' => 'string'],
                                     'threads_url'        => ['type' => 'string'],
+                                    'facebook_url'       => ['type' => 'string'],
                                 ],
                             ],
                         ],
@@ -506,12 +508,14 @@ class McpToolExecutor
                                 'ig_reels'       => ['type' => 'string'],
                                 'tiktok'         => ['type' => 'string'],
                                 'threads'        => ['type' => 'string'],
+                                'facebook'       => ['type' => 'string'],
                             ],
                         ],
                         'youtube_shorts_url' => ['type' => 'string'],
                         'ig_reels_url'       => ['type' => 'string'],
                         'tiktok_url'         => ['type' => 'string'],
                         'threads_url'        => ['type' => 'string'],
+                        'facebook_url'       => ['type' => 'string'],
                         'views'              => ['type' => 'integer'],
                         'reach'              => ['type' => 'integer'],
                         'likes'              => ['type' => 'integer'],
@@ -1692,6 +1696,7 @@ class McpToolExecutor
             'ig_reels'       => trim((string) ($existing['ig_reels'] ?? '')),
             'tiktok'         => trim((string) ($existing['tiktok'] ?? '')),
             'threads'        => trim((string) ($existing['threads'] ?? '')),
+            'facebook'       => trim((string) ($existing['facebook'] ?? '')),
         ];
         $nested = is_array($input['live_urls'] ?? null) ? $input['live_urls'] : [];
         $aliases = [
@@ -1699,6 +1704,7 @@ class McpToolExecutor
             'ig_reels'       => ['ig_reels', 'ig_reels_url', 'instagram_url'],
             'tiktok'         => ['tiktok', 'tiktok_url'],
             'threads'        => ['threads', 'threads_url'],
+            'facebook'       => ['facebook', 'facebook_url'],
         ];
         foreach ($aliases as $pk => $keys) {
             if (isset($nested[$pk])) {

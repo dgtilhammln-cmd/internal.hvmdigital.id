@@ -66,6 +66,7 @@
         'ig_reels'       => ['name' => 'IG Reels', 'icon' => 'fa-brands fa-instagram', 'color' => '#f97316', 'ph' => 'https://www.instagram.com/reel/...', 'rx' => '/instagram\.com/i'],
         'tiktok'         => ['name' => 'TikTok', 'icon' => 'fa-brands fa-tiktok', 'color' => '#ec4899', 'ph' => 'https://www.tiktok.com/@.../video/...', 'rx' => '/tiktok\.com/i'],
         'threads'        => ['name' => 'Threads', 'icon' => 'fa-brands fa-threads', 'color' => 'var(--text)', 'ph' => 'https://www.threads.net/@.../post/...', 'rx' => '/threads\.(net|com)/i'],
+        'facebook'       => ['name' => 'Facebook', 'icon' => 'fa-brands fa-facebook', 'color' => '#3b82f6', 'ph' => 'https://www.facebook.com/...', 'rx' => '/facebook\.com|fb\.watch/i'],
     ];
 
     $savedPic = $isEdit ? trim((string) ($item['pic'] ?? '')) : '';
@@ -261,7 +262,7 @@
 <script>
     const scCsrf = '{{ csrf_token() }}';
     const scItemId = @json($itemId);
-    const platKeys = ['youtube_shorts', 'ig_reels', 'tiktok', 'threads'];
+    const platKeys = ['youtube_shorts', 'ig_reels', 'tiktok', 'threads', 'facebook'];
     const metKeys = ['views', 'likes', 'comments', 'shares', 'saves'];
 
     function togglePicManual(sel) {
