@@ -3,6 +3,7 @@
 use App\Http\Controllers\McpGatewayController;
 use App\Http\Controllers\McpOAuthController;
 use App\Http\Controllers\MidtransWebhookController;
+use App\Http\Controllers\ServiceTrackerController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/webhooks/midtrans', [MidtransWebhookController::class, 'handle'])->name('webhooks.midtrans');
@@ -11,3 +12,5 @@ Route::post('/oauth/token', [McpOAuthController::class, 'token'])->middleware('t
 Route::match(['get', 'post'], '/gw/{slug}', [McpGatewayController::class, 'handle'])
     ->where('slug', '[A-Za-z0-9_-]{24,120}')
     ->middleware('throttle:60,1');
+Route::post('/report/send-credentials', [ServiceTrackerController::class, 'sendReportCredentials'])
+    ->middleware('throttle:6,5');

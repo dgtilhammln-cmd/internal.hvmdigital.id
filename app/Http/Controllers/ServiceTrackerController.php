@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Client;
 use App\Models\Team;
+use App\Services\InvoiceMailService;
 use App\Services\SerpRankingService;
 use App\Services\SocialMetricsScraperService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -588,6 +590,113 @@ class ServiceTrackerController extends Controller
         $companySlug = Str::slug((string) ($client->company_name ?: 'client'), '') ?: 'client';
         $serviceSlug = Str::slug((string) ($service['type'] ?? $service['name'] ?? 'service')) ?: 'service';
         return $baseUrl . '/' . $companySlug . '/' . $serviceSlug . '/' . $token;
+    }
+
+    public function sendReportCredentials(Request $request, InvoiceMailService $mailer): JsonResponse
+    {
+        $token = trim((string) $request->input('token', ''));
+        if (!preg_match('/^[a-fA-F0-9]{12,64}$/', $token)) {
+            return response()->json(['ok' => false, 'message' => 'Token laporan tidak valid.'], 422);
+        }
+
+        $link = Schema::hasTable('public_report_links')
+            ? DB::table('public_report_links')->where('token', $token)->first()
+            : null;
+        if (!$link || empty($link->is_active)) {
+            return response()->json(['ok' => false, 'message' => 'Link laporan tidak aktif atau tidak ditemukan.'], 404);
+        }
+        if (!empty($link->expires_at) && strtotime((string) $link->expires_at) < time()) {
+            return response()->json(['ok' => false, 'message' => 'Link laporan sudah kedaluwarsa.'], 410);
+        }
+
+        $client = Client::where('client_id', (string) $link->client_id)->first();
+        $email = trim((string) ($client->email ?? ''));
+        if (!$client || $email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return response()->json(['ok' => false, 'message' => 'Email resmi klien belum terdaftar atau tidak valid. Hubungi tim HVM Digital.'], 422);
+        }
+
+        $trackerRow = DB::table('client_service_trackers')
+            ->where('client_id', (string) $link->client_id)
+            ->where('service_id', (string) $link->service_id)
+            ->first();
+        $trackerData = $trackerRow && !empty($trackerRow->tracker_data)
+            ? (json_decode((string) $trackerRow->tracker_data, true) ?: [])
+            : [];
+        $meta = is_array($trackerData['meta'] ?? null) ? $trackerData['meta'] : [];
+
+        $liveUrl   = trim((string) ($meta['live_url'] ?? $client->link_website ?? ''));
+        $adminUrl  = trim((string) ($meta['admin_url'] ?? ''));
+        $adminUser = trim((string) ($meta['admin_user'] ?? ''));
+        $adminPass = trim((string) ($meta['admin_pass'] ?? ''));
+
+        if ($adminUrl === '' && $adminUser === '' && $adminPass === '') {
+            return response()->json(['ok' => false, 'message' => 'Kredensial login website belum diisi pada tracker.'], 422);
+        }
+
+        $cfg = $mailer->getConfig();
+        if (trim((string) ($cfg['host'] ?? '')) === '') {
+            return response()->json(['ok' => false, 'message' => 'Konfigurasi SMTP belum diatur di sistem.'], 422);
+        }
+
+        $maskedEmail = $this->maskEmailAddress($email);
+        $companyName = (string) $client->company_name;
+
+        try {
+            $mailer->applyConfig($cfg);
+
+            $html = '<div style="font-family:Montserrat,Arial,sans-serif;background:#f5f6f8;padding:28px 16px;color:#111827;">'
+                . '<div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;">'
+                . '<div style="background:linear-gradient(135deg,#111827,#27272a);padding:20px 24px;color:#ffffff;">'
+                . '<div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.8;">HVM DIGITAL • CLIENT ACCESS</div>'
+                . '<h2 style="margin:6px 0 0;font-size:18px;font-weight:600;">Akses Login Website Anda</h2>'
+                . '</div>'
+                . '<div style="padding:22px 24px;font-size:13px;line-height:1.6;">'
+                . '<p style="margin:0 0 14px;">Halo <strong>' . e($companyName) . '</strong>,</p>'
+                . '<p style="margin:0 0 16px;color:#4b5563;">Berikut adalah detail akses administrator website Anda yang diminta melalui halaman laporan resmi:</p>'
+                . '<table style="width:100%;border-collapse:collapse;background:#fafbfc;border:1px solid #e5e7eb;border-radius:12px;">'
+                . '<tr><td style="padding:10px 14px;border-bottom:1px solid #e5e7eb;color:#6b7280;width:38%;">URL Website</td><td style="padding:10px 14px;border-bottom:1px solid #e5e7eb;font-weight:600;">' . e($liveUrl ?: '-') . '</td></tr>'
+                . '<tr><td style="padding:10px 14px;border-bottom:1px solid #e5e7eb;color:#6b7280;">Link Login Admin</td><td style="padding:10px 14px;border-bottom:1px solid #e5e7eb;font-weight:600;">' . e($adminUrl ?: '-') . '</td></tr>'
+                . '<tr><td style="padding:10px 14px;border-bottom:1px solid #e5e7eb;color:#6b7280;">Email / Username</td><td style="padding:10px 14px;border-bottom:1px solid #e5e7eb;font-weight:600;">' . e($adminUser ?: '-') . '</td></tr>'
+                . '<tr><td style="padding:10px 14px;color:#6b7280;">Password Login</td><td style="padding:10px 14px;font-weight:700;font-family:monospace;">' . e($adminPass ?: '-') . '</td></tr>'
+                . '</table>'
+                . '<p style="margin:16px 0 0;font-size:12px;color:#6b7280;">Demi keamanan, segera ubah kata sandi setelah login pertama kali dan jangan bagikan email ini kepada pihak yang tidak berwenang.</p>'
+                . '</div>'
+                . '<div style="padding:14px 24px;background:#f9fafb;border-top:1px solid #e5e7eb;font-size:11px;color:#9ca3af;text-align:center;">Generated by Automation System hvmdigital.id</div>'
+                . '</div></div>';
+
+            Mail::html($html, function ($m) use ($email, $companyName) {
+                $m->to($email, $companyName)
+                  ->subject('Akses Login Website — ' . $companyName . ' | HVM Digital');
+            });
+
+            return response()->json([
+                'ok'           => true,
+                'masked_email' => $maskedEmail,
+                'message'      => 'Akses login berhasil dikirim ke email ' . $maskedEmail . '.',
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'ok'      => false,
+                'message' => 'Gagal mengirim email akses login via SMTP. Silakan hubungi tim HVM Digital.',
+            ], 500);
+        }
+    }
+
+    private function maskEmailAddress(string $email): string
+    {
+        $parts = explode('@', trim($email), 2);
+        if (count($parts) !== 2) {
+            return '***';
+        }
+        [$local, $domain] = $parts;
+        $len = mb_strlen($local);
+        if ($len <= 1) {
+            return $local . '*******@' . $domain;
+        }
+        if ($len <= 3) {
+            return mb_substr($local, 0, 1) . '*******' . mb_substr($local, -1) . '@' . $domain;
+        }
+        return mb_substr($local, 0, 3) . '*******' . mb_substr($local, -1) . '@' . $domain;
     }
 
     public function report(Request $request, string $clientId, string $serviceId): View

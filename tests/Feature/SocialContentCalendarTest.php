@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\Client;
 use App\Services\McpToolExecutor;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class SocialContentCalendarTest extends TestCase
@@ -326,5 +328,91 @@ class SocialContentCalendarTest extends TestCase
 
         $this->assertGreaterThanOrEqual(80, (int) $res->json('ps_desktop'));
         $this->assertEquals(100, (int) $res->json('ps_seo'));
+    }
+
+    public function test_send_report_credentials_masks_email_and_validates(): void
+    {
+        Mail::fake();
+
+        // Invalid token -> 422
+        $this->postJson('/api/report/send-credentials', ['token' => 'bad'])
+            ->assertStatus(422)
+            ->assertJson(['ok' => false]);
+
+        $session = ['admin' => 'Ilham Maulana', 'role' => 'super_admin'];
+
+        Client::create([
+            'client_id'     => '9965',
+            'company_name'  => 'PT Borneo Iban Jaya Perkasa',
+            'email'         => 'borneoibanjayaperkasa@gmail.com',
+            'link_website'  => 'https://borneo.example.test',
+            'status'        => 'Active',
+            'services_data' => json_encode([
+                [
+                    'id'     => 'svc_web_9965',
+                    'type'   => 'Website Development',
+                    'status' => 'Active',
+                ],
+            ]),
+        ]);
+
+        DB::table('client_service_trackers')->insert([
+            'client_id'    => '9965',
+            'service_id'   => 'svc_web_9965',
+            'tracker_data' => json_encode([
+                'mode' => 'website',
+                'meta' => [
+                    'live_url'   => 'https://borneo.example.test',
+                    'admin_url'  => 'https://borneo.example.test/admin',
+                    'admin_user' => 'admin@borneo.test',
+                    'admin_pass' => 'RahasiaSuper!123',
+                ],
+            ]),
+            'updated_at'   => now(),
+        ]);
+
+        // Ensure SMTP config exists in ai_settings for this transaction
+        DB::table('ai_settings')->updateOrInsert(
+            ['setting_key' => 'smtp_host'],
+            ['setting_value' => 'smtp.example.test', 'updated_at' => now()]
+        );
+        DB::table('ai_settings')->updateOrInsert(
+            ['setting_key' => 'smtp_port'],
+            ['setting_value' => '465', 'updated_at' => now()]
+        );
+        DB::table('ai_settings')->updateOrInsert(
+            ['setting_key' => 'smtp_username'],
+            ['setting_value' => 'noreply@example.test', 'updated_at' => now()]
+        );
+        DB::table('ai_settings')->updateOrInsert(
+            ['setting_key' => 'smtp_password'],
+            ['setting_value' => Crypt::encryptString('secret-smtp'), 'updated_at' => now()]
+        );
+        DB::table('ai_settings')->updateOrInsert(
+            ['setting_key' => 'smtp_encryption'],
+            ['setting_value' => 'ssl', 'updated_at' => now()]
+        );
+        DB::table('ai_settings')->updateOrInsert(
+            ['setting_key' => 'smtp_from_address'],
+            ['setting_value' => 'noreply@example.test', 'updated_at' => now()]
+        );
+        DB::table('ai_settings')->updateOrInsert(
+            ['setting_key' => 'smtp_from_name'],
+            ['setting_value' => 'HVM Digital', 'updated_at' => now()]
+        );
+
+        $linkRes = $this->withSession($session)
+            ->postJson('/dashboard/clients/9965/tracker/svc_web_9965/public-link', ['action' => 'ensure'])
+            ->assertStatus(200);
+        $token = (string) $linkRes->json('token');
+
+        $res = $this->postJson('/api/report/send-credentials', ['token' => $token])
+            ->assertStatus(200)
+            ->assertJson([
+                'ok'           => true,
+                'masked_email' => 'bor*******a@gmail.com',
+            ]);
+
+        $this->assertStringContainsString('bor*******a@gmail.com', (string) $res->json('message'));
     }
 }
