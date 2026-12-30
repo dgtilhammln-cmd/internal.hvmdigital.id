@@ -857,29 +857,46 @@
         }
 
         .sc-chip {
-            padding: 5px 7px;
-            border-radius: 8px;
-            background: var(--card-bg);
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 8px;
+            border-radius: 10px;
+            background: var(--card-solid);
             border: 1px solid var(--card-border);
-            border-left: 3px solid var(--lime-solid);
             cursor: pointer;
-            font-size: 0.69rem;
-            transition: transform 0.12s, border-color 0.12s;
+            font-size: 0.7rem;
+            transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
         }
 
         .sc-chip:hover {
             border-color: var(--lime-solid);
             transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        }
+
+        .sc-chip-thumb {
+            width: 30px;
+            height: 30px;
+            border-radius: 7px;
+            object-fit: cover;
+            flex-shrink: 0;
+            background: var(--pill-bg);
+            border: 1px solid var(--card-border);
+        }
+
+        .sc-chip-body {
+            min-width: 0;
+            flex: 1;
         }
 
         .sc-chip-t {
             font-weight: 700;
             color: var(--text);
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
+            white-space: nowrap;
             overflow: hidden;
-            line-height: 1.25;
+            text-overflow: ellipsis;
+            line-height: 1.3;
         }
 
         .sc-chip-m {
@@ -887,9 +904,22 @@
             color: var(--text-muted);
             margin-top: 2px;
             display: flex;
+            align-items: center;
             justify-content: space-between;
             gap: 4px;
         }
+
+        .sc-st-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 4px;
+            background: #8a8a93;
+        }
+        .sc-st-dot.pub { background: #22c55e; }
+        .sc-st-dot.ready { background: #38bdf8; }
+        .sc-st-dot.rev { background: #f59e0b; }
 
         .sc-badge {
             display: inline-flex;
@@ -1595,14 +1625,20 @@
             if (tpMode === 'social') renderWorkspace();
         }).catch(() => { });
 
-        function scPlatColor(p) {
-            if (String(p).includes('TikTok')) return '#ec4899';
-            if (String(p).includes('Reels')) return '#f97316';
-            if (String(p).includes('Carousel')) return '#a855f7';
-            if (String(p).includes('Story')) return '#eab308';
-            if (String(p).includes('YouTube')) return '#ef4444';
-            if (String(p).includes('LinkedIn')) return '#0ea5e9';
-            return '#a1ff5a';
+        function scChipHtml(it, draggable = false) {
+            const thumb = String(it.thumbnail || '').trim();
+            const thumbHtml = thumb
+                ? `<img src="${esc(thumb)}" alt="" class="sc-chip-thumb" loading="lazy" onerror="this.style.display='none'">`
+                : '';
+            const dotCls = scStatusClass(it.status);
+            const dragAttr = draggable ? `draggable="true" ondragstart="scDragId='${esc(it.id)}'"` : '';
+            return `<div class="sc-chip" ${dragAttr} onclick="event.stopPropagation();openScModal('${esc(it.id)}')">
+                ${thumbHtml}
+                <div class="sc-chip-body">
+                    <div class="sc-chip-t">${esc(it.title)}</div>
+                    <div class="sc-chip-m"><span>${esc(it.platform)}</span><span><span class="sc-st-dot ${dotCls}"></span>${esc(it.status)}</span></div>
+                </div>
+            </div>`;
         }
         function scStatusClass(s) {
             if (s === 'Published') return 'pub';
@@ -1654,12 +1690,7 @@
                     cells += `<div class="sc-day ${ds === todayStr ? 'is-today' : ''} ${holCls}" style="cursor:pointer;" onclick="openScModal(null,'${ds}')" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dropScItem(event,'${ds}',this)">
                                                                                                                                             <div class="sc-day-top"><span style="${(hol && !hol.is_cuti) || isSun ? 'color:#f87171;' : (hol && hol.is_cuti ? 'color:#fbbf24;' : '')}">${d}</span><button type="button" class="sc-day-add" onclick="event.stopPropagation();openScModal(null,'${ds}')" title="Tambah konten"><i class="fa-solid fa-plus"></i></button></div>
                                                                                                                                             ${holTag}
-                                                                                                                                            ${dayItems.map(it => `
-                                                                                                                                                <div class="sc-chip" draggable="true" ondragstart="scDragId='${esc(it.id)}'" style="border-left-color:${scPlatColor(it.platform)};" onclick="event.stopPropagation();openScModal('${esc(it.id)}')">
-                                                                                                                                                    <div class="sc-chip-t">${esc(it.title)}</div>
-                                                                                                                                                    <div class="sc-chip-m"><span>${esc(it.platform)}</span><span>${esc(it.status)}</span></div>
-                                                                                                                                                </div>
-                                                                                                                                            `).join('')}
+                                                                                                                                            ${dayItems.map(it => scChipHtml(it, true)).join('')}
                                                                                                                                         </div>`;
                 }
                 calHtml = `<div class="sc-cal-wrap"><div class="sc-cal-grid">
@@ -1681,14 +1712,15 @@
                     wCards += `<div class="sc-day ${ds === todayStr ? 'is-today' : ''} ${holCls}" style="min-height:140px;cursor:pointer;" onclick="openScModal(null,'${ds}')">
                                                                                                                                             <div class="sc-day-top"><span style="${(hol && !hol.is_cuti) || isSun ? 'color:#f87171;' : (hol && hol.is_cuti ? 'color:#fbbf24;' : '')}">${['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'][i]}, ${d.getDate()} ${monthNames[d.getMonth()].slice(0, 3)}</span><button type="button" class="sc-day-add" onclick="event.stopPropagation();openScModal(null,'${ds}')"><i class="fa-solid fa-plus"></i></button></div>
                                                                                                                                             ${holTag}
-                                                                                                                                            ${dayItems.map(it => `<div class="sc-chip" style="border-left-color:${scPlatColor(it.platform)};" onclick="event.stopPropagation();openScModal('${esc(it.id)}')"><div class="sc-chip-t">${esc(it.title)}</div><div class="sc-chip-m"><span>${esc(it.platform)}</span><span>${esc(it.status)}</span></div></div>`).join('') || '<div style="font-size:0.68rem;color:var(--text-muted);padding:8px 2px;">Kosong</div>'}
+                                                                                                                                            ${dayItems.map(it => scChipHtml(it, false)).join('') || '<div style="font-size:0.68rem;color:var(--text-muted);padding:8px 2px;">Kosong</div>'}
                                                                                                                                         </div>`;
                 }
                 calHtml = `<div class="sc-week-grid" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;">${wCards}</div>`;
             } else {
                 const sorted = [...curMonthItems].sort((a, b) => String(a.publish_date || '').localeCompare(String(b.publish_date || '')));
                 calHtml = sorted.length ? `<div style="display:flex;flex-direction:column;gap:8px;">${sorted.map(it => `
-                                                                                                                                        <div class="chk-item" style="cursor:pointer;flex-wrap:wrap;gap:8px;" onclick="openScModal('${esc(it.id)}')">
+                                                                                                                                        <div class="chk-item" style="cursor:pointer;flex-wrap:wrap;gap:10px;align-items:center;" onclick="openScModal('${esc(it.id)}')">
+                                                                                                                                            ${it.thumbnail ? `<img src="${esc(it.thumbnail)}" alt="" style="width:42px;height:42px;border-radius:9px;object-fit:cover;border:1px solid var(--card-border);flex-shrink:0;" onerror="this.style.display='none'">` : ''}
                                                                                                                                             <div style="min-width:0;flex:1;">
                                                                                                                                                 <div style="font-weight:700;font-size:0.82rem;color:var(--text);">${esc(it.title)}</div>
                                                                                                                                                 <div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">${esc(it.publish_date || '-')} &bull; ${esc(it.platform)} &bull; ${esc(it.pillar || '-')} ${it.pic ? '&bull; ' + esc(it.pic) : ''}</div>

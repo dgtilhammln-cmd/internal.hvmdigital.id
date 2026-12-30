@@ -438,6 +438,17 @@ class ServiceTrackerController extends Controller
             $platformMetrics[$pk] = $cleanPm;
         }
 
+        $thumbsIn = is_array($request->input('thumbnails')) ? $request->input('thumbnails') : [];
+        $thumbnails = [];
+        $firstThumb = '';
+        foreach ($platKeys as $pk) {
+            $th = trim((string) ($thumbsIn[$pk] ?? ''));
+            $thumbnails[$pk] = $th;
+            if ($firstThumb === '' && $th !== '') {
+                $firstThumb = $th;
+            }
+        }
+
         $firstLiveUrl = $liveUrls['youtube_shorts'] ?: $liveUrls['ig_reels'] ?: $liveUrls['tiktok'] ?: $liveUrls['threads'];
         $newItem = [
             'id'               => $id,
@@ -454,6 +465,8 @@ class ServiceTrackerController extends Controller
             'cloud_file_id'    => $request->input('cloud_file_id') ?: null,
             'live_urls'        => $liveUrls,
             'live_url'         => $firstLiveUrl,
+            'thumbnails'       => $thumbnails,
+            'thumbnail'        => $firstThumb,
             'platform_metrics' => $platformMetrics,
             'metrics'          => $tot,
         ];

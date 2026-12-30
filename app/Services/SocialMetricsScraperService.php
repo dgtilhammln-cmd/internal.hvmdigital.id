@@ -74,6 +74,7 @@ class SocialMetricsScraperService
                             'likes' => isset($stats['likeCount']) ? (int) $stats['likeCount'] : null,
                             'comments' => isset($stats['commentCount']) ? (int) $stats['commentCount'] : null,
                             'shares' => null,
+                            'thumbnail' => "https://i.ytimg.com/vi/{$videoId}/hqdefault.jpg",
                             'message' => 'Metrik YouTube berhasil diambil via YouTube Data API v3.',
                         ];
                     }
@@ -95,6 +96,7 @@ class SocialMetricsScraperService
                 $body = $resp->body();
                 $views = null;
                 $likes = null;
+                $comments = null;
 
                 if (preg_match('/"viewCount":"(\d+)"/', $body, $m)) {
                     $views = (int) $m[1];
@@ -108,16 +110,23 @@ class SocialMetricsScraperService
                     $likes = (int) preg_replace('/\D+/', '', $m[1]);
                 }
 
-                if ($views !== null || $likes !== null) {
+                if (preg_match('/"commentCount":\s*\{"simpleText":\s*"([\d,\.KMBkmb]+)"/i', $body, $m)) {
+                    $comments = $this->parseCompactCount($m[1]);
+                } elseif (preg_match('/"commentCount"\s*:\s*"?(\d+)"?/i', $body, $m)) {
+                    $comments = (int) $m[1];
+                }
+
+                if ($views !== null || $likes !== null || $comments !== null) {
                     return [
                         'ok' => true,
                         'platform' => 'YouTube',
                         'source' => 'youtube_public',
                         'views' => $views,
                         'likes' => $likes,
-                        'comments' => null,
+                        'comments' => $comments,
                         'shares' => null,
-                        'message' => 'Metrik publik YouTube berhasil diambil (tambahkan YouTube API Key di Settings untuk data komentar yang lebih lengkap).',
+                        'thumbnail' => "https://i.ytimg.com/vi/{$videoId}/hqdefault.jpg",
+                        'message' => 'Metrik publik YouTube berhasil diambil.',
                     ];
                 }
             }
@@ -150,6 +159,7 @@ class SocialMetricsScraperService
                         'likes' => isset($d['digg_count']) ? (int) $d['digg_count'] : null,
                         'comments' => isset($d['comment_count']) ? (int) $d['comment_count'] : null,
                         'shares' => isset($d['share_count']) ? (int) $d['share_count'] : null,
+                        'thumbnail' => (string) ($d['cover'] ?? $d['origin_cover'] ?? ''),
                         'message' => 'Metrik TikTok berhasil diambil otomatis.',
                     ];
                 }

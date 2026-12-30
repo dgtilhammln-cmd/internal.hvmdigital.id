@@ -48,6 +48,7 @@
     $itemId = $isEdit ? (string) ($item['id'] ?? '') : '';
     $lu = $isEdit && is_array($item['live_urls'] ?? null) ? $item['live_urls'] : [];
     $legacyUrl = $isEdit ? (string) ($item['live_url'] ?? '') : '';
+    $thumbsAll = $isEdit && is_array($item['thumbnails'] ?? null) ? $item['thumbnails'] : [];
     $pmAll = $isEdit && is_array($item['platform_metrics'] ?? null) ? $item['platform_metrics'] : [];
     $legacyMet = $isEdit && is_array($item['metrics'] ?? null) ? $item['metrics'] : [];
 
@@ -201,15 +202,30 @@
                     if (empty($pmAll) && $pUrl !== '' && !empty($legacyMet)) {
                         $pm = $legacyMet;
                     }
+                    $pThumb = (string) ($thumbsAll[$pk] ?? '');
                 @endphp
                 <div class="sc-plat-card" data-plat="{{ $pk }}">
                     <div class="sc-plat-head">
                         <div class="sc-plat-title"><i class="{{ $pc['icon'] }}" style="color:{{ $pc['color'] }};"></i> {{ $pc['name'] }}</div>
-                        <button type="button" class="sc-btn" style="padding:5px 10px;font-size:0.7rem;" onclick="fetchOnePlatform('{{ $pk }}', this)">
-                            <i class="fa-solid fa-wand-magic-sparkles"></i> Tarik Metrik
-                        </button>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            @if($pk !== 'threads')
+                                <button type="button" class="sc-btn" style="padding:5px 9px;font-size:0.7rem;" onclick="toggleEmbed('{{ $pk }}', this)">
+                                    <i class="fa-solid fa-play"></i> Play
+                                </button>
+                            @endif
+                            <button type="button" class="sc-btn" style="padding:5px 10px;font-size:0.7rem;" onclick="fetchOnePlatform('{{ $pk }}', this)">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Tarik Metrik
+                            </button>
+                        </div>
                     </div>
-                    <input type="url" id="url_{{ $pk }}" class="sc-inp" value="{{ $pUrl }}" placeholder="{{ $pc['ph'] }}">
+                    <input type="url" id="url_{{ $pk }}" class="sc-inp" value="{{ $pUrl }}" placeholder="{{ $pc['ph'] }}" oninput="updateThumbFromUrl('{{ $pk }}')">
+                    <input type="hidden" id="thumb_{{ $pk }}" value="{{ $pThumb }}">
+                    <div id="preview_{{ $pk }}" style="margin-top:8px;display:{{ $pThumb ? 'block' : 'none' }};">
+                        @if($pThumb)
+                            <img src="{{ $pThumb }}" alt="Thumbnail {{ $pc['name'] }}" style="width:100%;max-height:170px;object-fit:cover;border-radius:10px;border:1px solid var(--card-border);">
+                        @endif
+                    </div>
+                    <div id="embed_{{ $pk }}" style="margin-top:8px;display:none;"></div>
                     <div class="sc-plat-status" id="st_{{ $pk }}"></div>
                     <div class="sc-met-grid">
                         <div><label class="sc-lbl">Views</label><input type="number" min="0" class="sc-inp pm-inp" id="m_{{ $pk }}_views" value="{{ (int) ($pm['views'] ?? 0) }}" oninput="recalcTotals()"></div>
@@ -289,6 +305,9 @@
                     if (inp) inp.value = json[mk];
                 }
             });
+            if (json.thumbnail) {
+                setThumb(pk, json.thumbnail);
+            }
             recalcTotals();
             if (stEl) { stEl.style.color = '#4ade80'; stEl.textContent = json.message || 'Metrik berhasil diperbarui.'; }
             return true;
@@ -298,6 +317,56 @@
         } finally {
             if (btn) { btn.disabled = false; btn.innerHTML = orig; }
         }
+    }
+
+    function setThumb(pk, src) {
+        const hid = document.getElementById(`thumb_${pk}`);
+        const box = document.getElementById(`preview_${pk}`);
+        if (hid) hid.value = src || '';
+        if (box) {
+            if (src) {
+                box.style.display = 'block';
+                box.innerHTML = `<img src="${src}" alt="Thumbnail" style="width:100%;max-height:170px;object-fit:cover;border-radius:10px;border:1px solid var(--card-border);">`;
+            } else {
+                box.style.display = 'none';
+                box.innerHTML = '';
+            }
+        }
+    }
+
+    function updateThumbFromUrl(pk) {
+        if (pk !== 'youtube_shorts') return;
+        const url = (document.getElementById('url_youtube_shorts')?.value || '').trim();
+        const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([A-Za-z0-9_-]{6,})/);
+        if (m && m[1]) setThumb('youtube_shorts', `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`);
+    }
+
+    function toggleEmbed(pk, btn) {
+        const url = (document.getElementById(`url_${pk}`)?.value || '').trim();
+        const box = document.getElementById(`embed_${pk}`);
+        if (!box) return;
+        if (box.style.display === 'block') {
+            box.style.display = 'none';
+            box.innerHTML = '';
+            if (btn) btn.innerHTML = '<i class="fa-solid fa-play"></i> Play';
+            return;
+        }
+        if (!url) return alert('Isi URL postingan terlebih dahulu.');
+        let embedSrc = '';
+        if (pk === 'youtube_shorts') {
+            const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([A-Za-z0-9_-]{6,})/);
+            if (m && m[1]) embedSrc = `https://www.youtube.com/embed/${m[1]}`;
+        } else if (pk === 'tiktok') {
+            const m = url.match(/\/video\/(\d+)/);
+            if (m && m[1]) embedSrc = `https://www.tiktok.com/embed/v2/${m[1]}`;
+        } else if (pk === 'ig_reels') {
+            const m = url.match(/\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/);
+            if (m && m[1]) embedSrc = `https://www.instagram.com/p/${m[1]}/embed/`;
+        }
+        if (!embedSrc) return alert('Format URL belum dikenali untuk video embed.');
+        box.style.display = 'block';
+        box.innerHTML = `<iframe src="${embedSrc}" style="width:100%;height:320px;border:1px solid var(--card-border);border-radius:12px;background:#000;" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
+        if (btn) btn.innerHTML = '<i class="fa-solid fa-xmark"></i> Tutup';
     }
 
     async function fetchAllPlatforms() {
@@ -326,9 +395,11 @@
         const picFinal = picSelVal === '__manual__' ? (document.getElementById('scPic')?.value || '').trim() : picSelVal;
 
         const live_urls = {};
+        const thumbnails = {};
         const platform_metrics = {};
         platKeys.forEach(pk => {
             live_urls[pk] = (document.getElementById(`url_${pk}`)?.value || '').trim();
+            thumbnails[pk] = (document.getElementById(`thumb_${pk}`)?.value || '').trim();
             platform_metrics[pk] = {};
             metKeys.forEach(mk => {
                 platform_metrics[pk][mk] = Number(document.getElementById(`m_${pk}_${mk}`)?.value || 0);
@@ -353,6 +424,7 @@
                     asset_url: document.getElementById('scAssetUrl').value.trim(),
                     cloud_file_id: document.getElementById('scCloudFile').value || null,
                     live_urls,
+                    thumbnails,
                     platform_metrics,
                 })
             });
