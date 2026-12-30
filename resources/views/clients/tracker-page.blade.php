@@ -1750,6 +1750,7 @@
                                                                                                                                                     <button type="button" class="sc-vbtn ${scViewMode === 'week' ? 'active' : ''}" onclick="scViewMode='week';renderWorkspace();">Mingguan</button>
                                                                                                                                                     <button type="button" class="sc-vbtn ${scViewMode === 'list' ? 'active' : ''}" onclick="scViewMode='list';renderWorkspace();">List</button>
                                                                                                                                                 </div>
+                                                                                                                                                <button type="button" id="scBulkFetchBtn" class="tp-btn" onclick="bulkFetchAllContentMetrics()" title="Tarik metrik otomatis semua konten yang sudah ada link"><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--lime-solid);"></i> Tarik Semua Metrik</button>
                                                                                                                                                 <button type="button" class="tp-btn prim" onclick="openScModal()"><i class="fa-solid fa-plus"></i> Tambah Konten</button>
                                                                                                                                             </div>
                                                                                                                                         </div>
@@ -1846,6 +1847,76 @@
             if (it) { it.publish_date = ds; renderWorkspace(); showTpToast('Jadwal konten dipindahkan ke ' + ds); }
             scDragId = null;
         }
+        const scFetchMetricsUrl = {!! json_encode(route('clients.tracker.fetch_social_metrics', [$client->client_id, $serviceId], false)) !!};
+        async function bulkFetchAllContentMetrics() {
+            const btn = document.getElementById('scBulkFetchBtn');
+            const list = Array.isArray(tpData.contents) ? tpData.contents : [];
+            const targets = list.filter(it => {
+                const lu = it && typeof it.live_urls === 'object' && it.live_urls ? it.live_urls : {};
+                return Object.values(lu).some(v => String(v || '').trim() !== '') || String((it && it.live_url) || '').trim() !== '';
+            });
+            if (!targets.length) {
+                showTpToast('Belum ada konten yang memiliki link postingan.');
+                return;
+            }
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            if (btn) { btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Menarik 0/${targets.length}...`; }
+            let updatedItems = 0, okLinks = 0, failLinks = 0;
+            for (let i = 0; i < targets.length; i++) {
+                const it = targets[i];
+                if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Menarik ${i + 1}/${targets.length}...`;
+                const lu = it.live_urls && typeof it.live_urls === 'object' ? it.live_urls : {};
+                const entries = Object.entries(lu).filter(([, v]) => String(v || '').trim() !== '');
+                if (!entries.length && String(it.live_url || '').trim() !== '') {
+                    entries.push(['ig_reels', String(it.live_url).trim()]);
+                }
+                if (!it.platform_metrics || typeof it.platform_metrics !== 'object') it.platform_metrics = {};
+                if (!it.thumbnails || typeof it.thumbnails !== 'object') it.thumbnails = {};
+                let itemChanged = false;
+                for (const [pk, rawUrl] of entries) {
+                    const url = String(rawUrl || '').trim();
+                    if (!url) continue;
+                    try {
+                        const res = await fetch(scFetchMetricsUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                            body: JSON.stringify({ url })
+                        });
+                        const data = await res.json();
+                        if (res.ok && data && data.ok) {
+                            const cur = it.platform_metrics[pk] && typeof it.platform_metrics[pk] === 'object' ? it.platform_metrics[pk] : { views: 0, reach: 0, likes: 0, comments: 0, shares: 0, saves: 0 };
+                            ['views', 'reach', 'likes', 'comments', 'shares', 'saves'].forEach(mk => {
+                                if (data[mk] !== null && data[mk] !== undefined) cur[mk] = Math.max(0, parseInt(data[mk], 10) || 0);
+                            });
+                            it.platform_metrics[pk] = cur;
+                            if (data.thumbnail && !it.thumbnails[pk]) it.thumbnails[pk] = String(data.thumbnail);
+                            if (data.thumbnail && !it.thumbnail) it.thumbnail = String(data.thumbnail);
+                            itemChanged = true;
+                            okLinks++;
+                        } else {
+                            failLinks++;
+                        }
+                    } catch (e) {
+                        failLinks++;
+                    }
+                }
+                if (itemChanged) {
+                    const tot = { views: 0, reach: 0, likes: 0, comments: 0, shares: 0, saves: 0 };
+                    Object.values(it.platform_metrics).forEach(pm => {
+                        if (!pm || typeof pm !== 'object') return;
+                        Object.keys(tot).forEach(mk => { tot[mk] += Math.max(0, parseInt(pm[mk] || 0, 10) || 0); });
+                    });
+                    it.metrics = tot;
+                    updatedItems++;
+                }
+            }
+            renderWorkspace();
+            calcLiveProgress();
+            if (typeof saveTrackerData === 'function') await saveTrackerData();
+            if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles" style="color:var(--lime-solid);"></i> Tarik Semua Metrik'; }
+            showTpToast(`Selesai! ${updatedItems}/${targets.length} konten diperbarui (${okLinks} link sukses${failLinks ? `, ${failLinks} dilewati` : ''}).`);
+        }
+
         const scCreateUrl = {!! json_encode(route('clients.tracker.content.create', [$client->client_id, $serviceId], false)) !!};
         const scEditUrlTpl = {!! json_encode(route('clients.tracker.content.edit', [$client->client_id, $serviceId, '__CID__'], false)) !!};
         function openScModal(id = null, defDate = null) {
