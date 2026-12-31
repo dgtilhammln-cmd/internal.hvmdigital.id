@@ -126,15 +126,21 @@
                         if ('Notification' in window && Notification.permission === 'granted' && Array.isArray(data.items)) {
                             const fresh = data.items.filter(it => parseInt(it.id, 10) > lastSeen).slice(0, 3);
                             for (const it of fresh) {
-                                const targetUrl = (it.title || '').toLowerCase().includes('prospek')
-                                    ? '/dashboard/prospects'
-                                    : (urlMap[it.type] || '/dashboard');
+                                const tl = (it.title || '').toLowerCase();
+                                const targetUrl = tl.includes('prospek') ? '/dashboard/prospects'
+                                    : (tl.includes('invoice') ? '/dashboard/invoice'
+                                    : (tl.includes('payment') || tl.includes('pengeluaran') ? '/dashboard/payment'
+                                    : (tl.includes('client') ? '/dashboard/clients'
+                                    : (tl.includes('meeting') ? '/dashboard'
+                                    : (urlMap[it.type] || '/dashboard')))));
                                 try {
                                     const reg = await navigator.serviceWorker.ready;
                                     await reg.showNotification(it.title || 'HVM Internal', {
                                         body: it.message || '',
                                         icon: '/uploads/icon.png',
                                         badge: '/uploads/icon.png',
+                                        tag: 'hvm-notif-' + it.id,
+                                        renotify: true,
                                         data: { url: targetUrl }
                                     });
                                 } catch(e) {
@@ -145,8 +151,8 @@
                     }
                 } catch(e) {}
             }
-            setTimeout(pollNotif, 5000);
-            setInterval(pollNotif, 60000);
+            setTimeout(pollNotif, 4000);
+            setInterval(pollNotif, 20000);
         })();
         document.addEventListener('gesturestart', function(e) { e.preventDefault(); }, { passive: false });
         (function() {

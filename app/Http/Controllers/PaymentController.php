@@ -429,6 +429,15 @@ class PaymentController extends Controller
 
         $payment->update($data);
         $this->auditLog($request, 'UPDATE', 'payments', $id, 'Edit pemasukan Rp ' . number_format($amount) . " dari $company");
+        \App\Services\SuperAdminNotifier::notify(
+            \App\Services\SuperAdminNotifier::actorName($request),
+            'Payment In',
+            'mengedit',
+            "{$company} (Rp " . number_format($amount, 0, ',', '.') . ")",
+            $id,
+            null,
+            $data
+        );
 
         if ($request->boolean('_redirect_detail')) {
             return redirect()->route('payment.income.show', ['id' => $id])
@@ -451,6 +460,13 @@ class PaymentController extends Controller
                 @unlink(public_path('uploads/proofs/' . $payment->proof));
             }
             $this->auditLog($request, 'DELETE', 'payments', $id, "Hapus {$payment->company_name} Rp " . number_format((float) $payment->amount));
+            \App\Services\SuperAdminNotifier::notify(
+                \App\Services\SuperAdminNotifier::actorName($request),
+                'Payment In',
+                'menghapus',
+                "{$payment->company_name} (Rp " . number_format((float) $payment->amount, 0, ',', '.') . ")",
+                $id
+            );
             $payment->delete();
         }
 
@@ -526,6 +542,15 @@ class PaymentController extends Controller
 
         $spending->update($data);
         $this->auditLog($request, 'UPDATE', 'spendings', (string) $id, 'Edit pengeluaran Rp ' . number_format($amount) . " $stype: $detail");
+        \App\Services\SuperAdminNotifier::notify(
+            \App\Services\SuperAdminNotifier::actorName($request),
+            'Payment Expense',
+            'mengedit',
+            "{$stype} — {$detail} (Rp " . number_format($amount, 0, ',', '.') . ")",
+            (string) $id,
+            null,
+            $data
+        );
 
         if ($request->boolean('_redirect_detail')) {
             return redirect()->route('payment.expense.show', ['id' => $id])
@@ -547,6 +572,13 @@ class PaymentController extends Controller
                 @unlink(public_path('uploads/proofs/' . $spending->proof));
             }
             $this->auditLog($request, 'DELETE', 'spendings', (string) $id, "Hapus {$spending->type} Rp " . number_format((float) $spending->amount));
+            \App\Services\SuperAdminNotifier::notify(
+                \App\Services\SuperAdminNotifier::actorName($request),
+                'Payment Expense',
+                'menghapus',
+                "{$spending->type} — {$spending->detail} (Rp " . number_format((float) $spending->amount, 0, ',', '.') . ")",
+                (string) $id
+            );
             $spending->delete();
         }
 

@@ -3000,5 +3000,35 @@ class McpToolExecutor
             'receipt_text' => $receipt,
             'client_ip'    => $ip,
         ]);
+
+        if ($status === 'success' && in_array(strtolower($action), ['create', 'update', 'delete', 'archive'], true)) {
+            $modMap = [
+                'payments'                => 'Payment In',
+                'spendings'               => 'Payment Expense',
+                'clients'                 => 'Client',
+                'events'                  => 'Meeting',
+                'invoices'                => 'Invoice',
+                'client_service_trackers' => 'Tracker',
+            ];
+            $tKey = strtolower((string) $table);
+            if (isset($modMap[$tKey])) {
+                $actLabel = match (strtolower($action)) {
+                    'create'  => 'menambah',
+                    'delete'  => 'menghapus',
+                    'archive' => 'mengarsipkan',
+                    default   => 'mengedit',
+                };
+                SuperAdminNotifier::notify(
+                    'MCP AI Agent',
+                    'MCP ' . $modMap[$tKey],
+                    $actLabel,
+                    mb_substr(trim(preg_replace('/\s+/', ' ', $receipt)), 0, 180),
+                    $targetId,
+                    $old,
+                    $new,
+                    false
+                );
+            }
+        }
     }
 }

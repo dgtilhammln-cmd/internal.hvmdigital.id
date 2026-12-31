@@ -299,6 +299,13 @@ class InvoiceController extends Controller
         $prevStatus = $inv->status;
         $newStatus  = (string) $request->input('status', 'Pending');
         $inv->update(['status' => $newStatus]);
+        \App\Services\SuperAdminNotifier::notify(
+            \App\Services\SuperAdminNotifier::actorName($request),
+            'Invoice',
+            'mengedit status',
+            "{$inv->inv_no} ({$inv->client_name}): {$prevStatus} → {$newStatus}",
+            (string) $inv->id
+        );
 
         $syncedMsg = '';
         if ($newStatus === 'Lunas') {
@@ -345,6 +352,13 @@ class InvoiceController extends Controller
         ]);
         $synced = $this->syncInvoiceToIncomePublic($inv, date('Y-m-d'), 'manual_transfer');
         $emailed = $this->notifyPaidSafe($inv->fresh());
+        \App\Services\SuperAdminNotifier::notify(
+            \App\Services\SuperAdminNotifier::actorName($request),
+            'Invoice',
+            'menandai lunas',
+            "{$inv->inv_no} ({$inv->client_name})",
+            (string) $inv->id
+        );
         return redirect()->route('invoice.index')->with(
             'popup',
             "Invoice {$inv->inv_no} ditandai Lunas Manual"
@@ -369,7 +383,16 @@ class InvoiceController extends Controller
     {
         $inv = Invoice::findOrFail($id);
         if (!Team::canAccessInvoice($request, $inv)) abort(403);
+        $invLabel = "{$inv->inv_no} ({$inv->client_name})";
+        $invIdStr = (string) $inv->id;
         $inv->delete();
+        \App\Services\SuperAdminNotifier::notify(
+            \App\Services\SuperAdminNotifier::actorName($request),
+            'Invoice',
+            'menghapus',
+            $invLabel,
+            $invIdStr
+        );
         return redirect()->route('invoice.index')->with('popup', 'Invoice dihapus.');
     }
 

@@ -4199,6 +4199,21 @@
                         }
                         if (fLbl) fLbl.textContent = 'Menuju ' + slot.next.key;
                         if (fCd) fCd.textContent = cdTxt;
+
+                        if (isAdzanEnabled()) {
+                            const remMin = Math.ceil(diffSec / 60);
+                            if ((remMin === 10 || remMin === 5) && (diffSec % 60 === 0 || diffSec % 60 >= 58)) {
+                                const todayKey = now.toISOString().slice(0, 10);
+                                const preKey = `hvm_adzan_pre_${todayKey}:${slot.next.key}:${remMin}`;
+                                let lastPre = '';
+                                try { lastPre = localStorage.getItem(preKey) || ''; } catch (e) {}
+                                if (!lastPre) {
+                                    try { localStorage.setItem(preKey, '1'); } catch (e) {}
+                                    const pTime = String(slot.next.t || '--:--').substring(0, 5);
+                                    showAdzanNotification(`${remMin} menit lagi ${slot.next.key}`, pTime);
+                                }
+                            }
+                        }
                     }
                 }
             }

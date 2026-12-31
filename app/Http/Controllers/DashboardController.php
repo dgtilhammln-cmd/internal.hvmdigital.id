@@ -368,6 +368,13 @@ class DashboardController extends Controller
         ];
 
         DB::table('events')->insert($eventPayload);
+        \App\Services\SuperAdminNotifier::notify(
+            \App\Services\SuperAdminNotifier::actorName($request),
+            'Meeting',
+            'menambah',
+            (string) ($eventPayload['title'] ?? $eventPayload['target_name'] ?? 'Meeting'),
+            null
+        );
 
         try {
             app(\App\Services\InvoiceMailService::class)->notifyMeetingPic($eventPayload);
@@ -462,6 +469,13 @@ class DashboardController extends Controller
             return redirect()->back()->with('popup', 'Meeting berhasil diperbarui!');
         }
 
+        \App\Services\SuperAdminNotifier::notify(
+            \App\Services\SuperAdminNotifier::actorName($request),
+            'Meeting',
+            'mengedit',
+            "Meeting #{$id}",
+            (string) $id
+        );
         return redirect()->route('dashboard')->with('popup', 'Meeting berhasil diperbarui!');
     }
 
@@ -505,10 +519,18 @@ class DashboardController extends Controller
         return response()->json(['ok' => true]);
     }
 
-    public function destroyEvent(int $id): RedirectResponse
+    public function destroyEvent(Request $request, int $id): RedirectResponse
     {
         if (Schema::hasTable('events')) {
+            $ev = DB::table('events')->where('id', $id)->first();
             DB::table('events')->where('id', $id)->delete();
+            \App\Services\SuperAdminNotifier::notify(
+                \App\Services\SuperAdminNotifier::actorName($request),
+                'Meeting',
+                'menghapus',
+                (string) ($ev->title ?? $ev->target_name ?? "Meeting #{$id}"),
+                (string) $id
+            );
         }
         return redirect()->route('dashboard')->with('popup', 'Meeting berhasil dihapus.');
     }

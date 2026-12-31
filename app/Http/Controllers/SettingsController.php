@@ -404,14 +404,17 @@ class SettingsController extends Controller
         return response()->json(['ok' => true]);
     }
 
-    public function latestNotifications(): JsonResponse
+    public function latestNotifications(Request $request): JsonResponse
     {
         try {
-            $data = Cache::remember('hvm_latest_notifs_v1', 20, function () {
-                $items = DB::table('notifications')
-                    ->orderByDesc('id')
-                    ->limit(10)
-                    ->get(['id', 'type', 'title', 'message', 'created_at']);
+            $isSuperAdmin = $request->session()->get('role') === 'super_admin';
+            $cacheKey = $isSuperAdmin ? 'hvm_latest_notifs_sa_v1' : 'hvm_latest_notifs_user_v1';
+            $data = Cache::remember($cacheKey, 10, function () use ($isSuperAdmin) {
+                $q = DB::table('notifications')->orderByDesc('id');
+                if (!$isSuperAdmin) {
+                    $q->where('type', '!=', \App\Services\SuperAdminNotifier::NOTIF_TYPE);
+                }
+                $items = $q->limit(15)->get(['id', 'type', 'title', 'message', 'created_at']);
                 $latestId = $items->first()->id ?? 0;
 
                 return [

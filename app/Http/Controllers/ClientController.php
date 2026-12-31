@@ -289,6 +289,14 @@ class ClientController extends Controller
             }
         }
 
+        \App\Services\SuperAdminNotifier::notify(
+            \App\Services\SuperAdminNotifier::actorName($request),
+            'Client',
+            'mengedit',
+            "Client #{$id}" . (isset($client) && $client ? " ({$client->company_name})" : ''),
+            $id
+        );
+
         if ($request->input('redirect_to') === 'detail') {
             return redirect()->route('clients.detail', $id)->with('popup', 'Data client berhasil diperbarui!');
         }
@@ -308,7 +316,15 @@ class ClientController extends Controller
                 @unlink($fp);
             }
         }
+        $deletedName = $client ? (string) $client->company_name : "#{$id}";
         Client::where('client_id', $id)->delete();
+        \App\Services\SuperAdminNotifier::notify(
+            \App\Services\SuperAdminNotifier::actorName($request),
+            'Client',
+            'menghapus',
+            "Client #{$id} ({$deletedName})",
+            $id
+        );
         return redirect()->route('clients.index')->with('popup', 'Client berhasil dihapus.');
     }
 
