@@ -285,8 +285,6 @@ class AuthController extends Controller
             'heading'       => 'Ganti Password Akun',
             'bodyHtml'      => 'Halo <strong>' . e($team->name) . '</strong>, gunakan kode verifikasi berikut untuk mengatur ulang password akun Anda. Kode kombinasi huruf, angka &amp; simbol ini berlaku selama <strong>10 menit</strong>.',
             'highlightCode' => $otp,
-            'ctaText'       => 'Lanjut Ganti Password',
-            'ctaUrl'        => route('password.forgot', ['email' => $email]),
         ])->render();
 
         try {
