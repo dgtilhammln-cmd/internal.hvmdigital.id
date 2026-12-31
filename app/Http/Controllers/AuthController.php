@@ -28,13 +28,19 @@ class AuthController extends Controller
 
     public function login(Request $request): RedirectResponse
     {
+        // Honeypot anti-bot trap
+        if (trim((string) $request->input('website_url', '')) !== '') {
+            usleep(random_int(200000, 450000));
+            return back()->with('login_error', 'Permintaan login ditolak.');
+        }
+
         $request->validate([
-            'username' => ['required', 'string'],
-            'password' => ['required', 'string'],
+            'username' => ['required', 'string', 'max:160'],
+            'password' => ['required', 'string', 'max:200'],
         ]);
 
-        $input = trim($request->input('username'));
-        $pass  = $request->input('password');
+        $input = trim(str_replace("\0", '', (string) $request->input('username')));
+        $pass  = str_replace("\0", '', (string) $request->input('password'));
         $throttleKey = Str::lower($input) . '|' . $request->ip();
         $accountKey  = 'login_acct:' . sha1(Str::lower($input));
 
@@ -215,31 +221,73 @@ class AuthController extends Controller
         return view('auth.forgot-password');
     }
 
+    private function generateMixedOtp(int $length = 8): string
+    {
+        $upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+        $lower = 'abcdefghjkmnpqrstuvwxyz';
+        $nums  = '23456789';
+        $syms  = '!@#$%&*';
+        $chars = [
+            $upper[random_int(0, strlen($upper) - 1)],
+            $lower[random_int(0, strlen($lower) - 1)],
+            $nums[random_int(0, strlen($nums) - 1)],
+            $syms[random_int(0, strlen($syms) - 1)],
+        ];
+        $all = $upper . $lower . $nums . $syms;
+        for ($i = count($chars); $i < $length; $i++) {
+            $chars[] = $all[random_int(0, strlen($all) - 1)];
+        }
+        for ($i = count($chars) - 1; $i > 0; $i--) {
+            $j = random_int(0, $i);
+            [$chars[$i], $chars[$j]] = [$chars[$j], $chars[$i]];
+        }
+        return implode('', $chars);
+    }
+
     public function sendForgotOtp(Request $request, \App\Services\InvoiceMailService $mailer): \Illuminate\Http\JsonResponse
     {
-        $email = strtolower(trim((string) $request->input('email', '')));
-        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        // Honeypot anti-bot trap
+        if (trim((string) $request->input('website_url', '')) !== '') {
+            return response()->json(['ok' => false, 'message' => 'Permintaan ditolak.'], 422);
+        }
+
+        $email = strtolower(trim(str_replace("\0", '', (string) $request->input('email', ''))));
+        if ($email === '' || strlen($email) > 160 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return response()->json(['ok' => false, 'message' => 'Masukkan alamat email yang valid.'], 422);
         }
 
+        // 60-second cooldown per email to block email bombing / spam
+        $coolKey = 'hvm_pw_cool_' . sha1($email);
+        if (\Illuminate\Support\Facades\Cache::has($coolKey)) {
+            return response()->json(['ok' => false, 'message' => 'Tunggu 60 detik sebelum meminta kode baru.'], 429);
+        }
+        \Illuminate\Support\Facades\Cache::put($coolKey, 1, now()->addSeconds(60));
+
+        // Neutral response prevents attackers from enumerating valid emails
+        $neutralMsg = 'Jika email terdaftar dan aktif, kode verifikasi 8 karakter (huruf, angka & simbol) telah dikirim.';
+
         $team = Team::whereRaw('LOWER(email) = ?', [$email])->first();
         if (!$team || ($team->status ?? 'active') !== 'active') {
-            return response()->json(['ok' => false, 'message' => 'Email tidak terdaftar atau akun tidak aktif.'], 404);
+            usleep(random_int(150000, 350000));
+            return response()->json(['ok' => true, 'message' => $neutralMsg]);
         }
 
-        $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $otp = $this->generateMixedOtp(8);
         \Illuminate\Support\Facades\Cache::put('hvm_pw_otp_' . sha1($email), [
             'hash'    => Hash::make($otp),
             'team_id' => $team->team_id,
             'tries'   => 0,
         ], now()->addMinutes(10));
 
-        $subject = 'Kode OTP Reset Password — HVM Internal';
-        $html = '<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:14px;">'
-            . '<h2 style="margin:0 0 8px;font-size:18px;color:#0f172a;">Reset Password Akun</h2>'
-            . '<p style="font-size:13px;color:#475569;line-height:1.6;">Halo <strong>' . e($team->name) . '</strong>,<br>Gunakan kode OTP berikut untuk mengatur ulang password akun internal Anda (berlaku 10 menit):</p>'
-            . '<div style="margin:18px 0;padding:14px;text-align:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;font-size:28px;font-weight:700;letter-spacing:8px;color:#0f172a;">' . $otp . '</div>'
-            . '<p style="font-size:11px;color:#94a3b8;">Abaikan email ini jika Anda tidak merasa meminta reset password.</p></div>';
+        $subject = 'Kode Verifikasi Reset Password — HVM Internal';
+        $html = view('emails.hvm_brand', [
+            'emailTitle'    => $subject,
+            'heading'       => 'Ganti Password Akun',
+            'bodyHtml'      => 'Halo <strong>' . e($team->name) . '</strong>, gunakan kode verifikasi berikut untuk mengatur ulang password akun Anda. Kode kombinasi huruf, angka &amp; simbol ini berlaku selama <strong>10 menit</strong>.',
+            'highlightCode' => $otp,
+            'ctaText'       => 'Kembali ke Halaman Login',
+            'ctaUrl'        => route('login'),
+        ])->render();
 
         try {
             $cfg = $mailer->getConfig();
@@ -253,23 +301,27 @@ class AuthController extends Controller
                 $m->from($fromAddr, $fromName)->to($email)->subject($subject);
             });
         } catch (\Throwable $e) {
-            return response()->json(['ok' => false, 'message' => 'Gagal mengirim OTP: ' . $e->getMessage()], 500);
+            return response()->json(['ok' => false, 'message' => 'Gagal mengirim kode ke email. Coba beberapa saat lagi.'], 500);
         }
 
-        return response()->json(['ok' => true, 'message' => 'Kode OTP 6 digit telah dikirim ke ' . $email . ' (berlaku 10 menit).']);
+        return response()->json(['ok' => true, 'message' => $neutralMsg]);
     }
 
     public function resetWithOtp(Request $request): \Illuminate\Http\JsonResponse
     {
-        $email = strtolower(trim((string) $request->input('email', '')));
-        $otp   = trim((string) $request->input('otp', ''));
-        $pass  = (string) $request->input('password', '');
-
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || !preg_match('/^\d{6}$/', $otp)) {
-            return response()->json(['ok' => false, 'message' => 'Email atau format kode OTP (6 digit) tidak valid.'], 422);
+        if (trim((string) $request->input('website_url', '')) !== '') {
+            return response()->json(['ok' => false, 'message' => 'Permintaan ditolak.'], 422);
         }
-        if (strlen($pass) < 6) {
-            return response()->json(['ok' => false, 'message' => 'Password baru minimal 6 karakter.'], 422);
+
+        $email = strtolower(trim(str_replace("\0", '', (string) $request->input('email', ''))));
+        $otp   = trim(str_replace("\0", '', (string) $request->input('otp', '')));
+        $pass  = str_replace("\0", '', (string) $request->input('password', ''));
+
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($otp) < 6 || strlen($otp) > 16) {
+            return response()->json(['ok' => false, 'message' => 'Email atau kode verifikasi tidak valid.'], 422);
+        }
+        if (strlen($pass) < 8 || !preg_match('/[A-Za-z]/', $pass) || !preg_match('/\d/', $pass) || !preg_match('/[^A-Za-z0-9]/', $pass)) {
+            return response()->json(['ok' => false, 'message' => 'Password baru minimal 8 karakter dan wajib kombinasi huruf, angka, serta simbol.'], 422);
         }
 
         $cacheKey = 'hvm_pw_otp_' . sha1($email);

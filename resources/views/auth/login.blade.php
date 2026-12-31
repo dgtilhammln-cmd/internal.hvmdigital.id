@@ -409,6 +409,7 @@
 
         <form method="POST" action="{{ route('login.post') }}">
             @csrf
+            <input type="text" name="website_url" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;">
             <div class="pill-field">
                 <i class="fa-solid fa-envelope pill-ico"></i>
                 <input type="text" name="username" class="pill-input" value="{{ old('username') }}"

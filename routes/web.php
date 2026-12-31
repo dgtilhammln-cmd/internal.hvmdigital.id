@@ -21,13 +21,13 @@ use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:15,1')->name('login.post');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.post');
 Route::get('/login/2fa', [AuthController::class, 'show2fa'])->name('login.2fa');
-Route::post('/login/2fa', [AuthController::class, 'verify2fa'])->middleware('throttle:10,1')->name('login.2fa.verify');
+Route::post('/login/2fa', [AuthController::class, 'verify2fa'])->middleware('throttle:8,1')->name('login.2fa.verify');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.forgot');
-Route::post('/forgot-password/send-otp', [AuthController::class, 'sendForgotOtp'])->middleware('throttle:6,5')->name('password.forgot.send');
-Route::post('/forgot-password/reset', [AuthController::class, 'resetWithOtp'])->middleware('throttle:10,5')->name('password.forgot.reset');
+Route::post('/forgot-password/send-otp', [AuthController::class, 'sendForgotOtp'])->middleware('throttle:4,5')->name('password.forgot.send');
+Route::post('/forgot-password/reset', [AuthController::class, 'resetWithOtp'])->middleware('throttle:8,5')->name('password.forgot.reset');
 Route::get('/p/done/{orderId}', [PublicPaymentController::class, 'finishRedirect'])->name('payment.finish');
 
 Route::get('/.well-known/oauth-authorization-server', [McpOAuthController::class, 'authorizationServerMetadata']);
