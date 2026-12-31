@@ -457,8 +457,8 @@ class SocialMetricsScraperService
         try {
             $resp = Http::timeout(10)
                 ->withHeaders([
-                    'User-Agent'      => self::BROWSER_UA,
-                    'Accept-Language' => 'en-US,en;q=0.9',
+                    'User-Agent'      => 'curl/8.0',
+                    'Accept-Language' => 'id-ID,id;q=0.9,en-US;q=0.8',
                     'Accept'          => 'text/html,application/xhtml+xml',
                 ])
                 ->get($url);
@@ -466,7 +466,7 @@ class SocialMetricsScraperService
             if ($resp->successful()) {
                 $body = $resp->body();
                 $views = preg_match('/"(?:video_view_count|play_count)":(\d+)/', $body, $m) ? (int) $m[1] : null;
-                $likes = preg_match('/"reaction_count":\{"count":(\d+)\}/', $body, $m) ? (int) $m[1]
+                $likes = preg_match('/"(?:reaction_count|unified_reactors)":\{"count":(\d+)\}/', $body, $m) ? (int) $m[1]
                     : (preg_match('/"likers":\{"count":(\d+)\}/', $body, $m) ? (int) $m[1] : null);
                 $comments = preg_match('/"(?:total_comment_count|comment_count)":(\d+)/', $body, $m) ? (int) $m[1]
                     : (preg_match('/"comment_rendering_instance":\{"comments":\{"total_count":(\d+)/', $body, $m) ? (int) $m[1] : null);
@@ -480,13 +480,13 @@ class SocialMetricsScraperService
                         'ok'           => true,
                         'platform'     => 'Facebook',
                         'source'       => 'facebook_public',
-                        'views'        => $views,
-                        'likes'        => $likes,
-                        'comments'     => $comments,
-                        'shares'       => $shares,
+                        'views'        => $views ?? 0,
+                        'likes'        => $likes ?? 0,
+                        'comments'     => $comments ?? 0,
+                        'shares'       => $shares ?? 0,
                         'thumbnail'    => $thumb,
                         'resolved_url' => $unfurl['resolved_url'],
-                        'message'      => 'Metrik Facebook berhasil diambil dari halaman publik.',
+                        'message'      => 'Metrik publik Facebook berhasil diambil (Likes/Comments/Shares).' . ($metaNote !== '' ? ' Catatan Views: ' . $metaNote : ''),
                     ];
                 }
             }
@@ -511,16 +511,20 @@ class SocialMetricsScraperService
         $pageSlug = '';
         $pageTitle = '';
         $caption = '';
+        $urlCaptionSlug = '';
         $thumb = '';
         $isVideo = false;
 
-        $extractFromUrl = static function (string $u) use (&$ids, &$pfbids, &$pageId, &$pageSlug, &$isVideo): void {
+        $extractFromUrl = static function (string $u) use (&$ids, &$pfbids, &$pageId, &$pageSlug, &$urlCaptionSlug, &$isVideo): void {
             if ($u === '') return;
             if (preg_match_all('/(?:story_fbid|fbid|v)=(\d{6,})/i', $u, $mm)) {
                 foreach ($mm[1] as $d) $ids[$d] = $d;
             }
             if (preg_match('/[?&]v=\d{6,}/i', $u) || preg_match('~/(?:share/r|reel|reels|videos|watch)(?:/|\?|$)~i', $u)) {
                 $isVideo = true;
+            }
+            if ($urlCaptionSlug === '' && preg_match('~/(?:posts|videos|photos)/([a-z0-9-]{8,})/\d{6,}~i', $u, $ucm)) {
+                $urlCaptionSlug = $ucm[1];
             }
             if (preg_match_all('~/(reel|reels|videos|posts|photos)/(?:[^/?#]+/)?(\d{6,})~i', $u, $pm)) {
                 foreach ($pm[2] as $idx => $d) {
@@ -661,10 +665,12 @@ class SocialMetricsScraperService
             }
         }
 
-        $normCap = strtolower((string) preg_replace('/[^a-z0-9]+/i', '', $caption));
-        if (strlen($normCap) > 48) {
-            $normCap = substr($normCap, 0, 48);
+        $rawCapSource = $caption !== '' ? preg_replace('/(?:\.{2,}|…)\s*$/u', '', trim($caption)) : $urlCaptionSlug;
+        $normCap = strtolower((string) preg_replace('/[^a-z0-9]+/i', '', (string) $rawCapSource));
+        if (strlen($normCap) > 96) {
+            $normCap = substr($normCap, 0, 96);
         }
+        $imgAssetId = ($thumb !== '' && preg_match('/\/(\d{6,}_\d{6,})_\d+_[a-z]\./i', $thumb, $iam)) ? $iam[1] : '';
 
         return [
             'raw_url'         => $rawUrl,
@@ -675,6 +681,7 @@ class SocialMetricsScraperService
             'page_slug'       => $pageSlug,
             'page_title'      => $pageTitle,
             'caption_snippet' => $normCap,
+            'img_asset_id'    => $imgAssetId,
             'thumbnail'       => $thumb,
             'is_video'        => $isVideo,
         ];
@@ -689,6 +696,7 @@ class SocialMetricsScraperService
             $urlSlug = strtolower((string) ($unfurl['page_slug'] ?? ''));
             $normTitle = strtolower((string) preg_replace('/[^a-z0-9]+/i', '', (string) ($unfurl['page_title'] ?? '')));
             $capSnippet = (string) ($unfurl['caption_snippet'] ?? '');
+            $imgAssetId = (string) ($unfurl['img_asset_id'] ?? '');
 
             $accResp = Http::timeout(8)->get('https://graph.facebook.com/v22.0/me/accounts', [
                 'fields'       => 'id,name,username,access_token',
@@ -735,22 +743,16 @@ class SocialMetricsScraperService
             $videoFields = 'id,permalink_url,description,picture';
             $postFields  = 'id,permalink_url,message,full_picture,shares,attachments{target{id},media_type}';
 
-            $matchesVideo = static function (array $v) use ($candidateIds, $capSnippet): bool {
+            $matchesVideoById = static function (array $v) use ($candidateIds): bool {
                 $vid = (string) ($v['id'] ?? '');
                 $perm = (string) ($v['permalink_url'] ?? '');
                 foreach ($candidateIds as $cid) {
-                    if ($vid === $cid || str_contains($perm, $cid)) return true;
-                }
-                if (empty($candidateIds) && strlen($capSnippet) >= 15) {
-                    $vCap = substr(strtolower((string) preg_replace('/[^a-z0-9]+/i', '', (string) ($v['description'] ?? ''))), 0, 48);
-                    if ($vCap !== '' && ($vCap === $capSnippet || str_starts_with($vCap, substr($capSnippet, 0, 28)))) {
-                        return true;
-                    }
+                    if ($cid !== '' && ($vid === $cid || str_contains($perm, $cid))) return true;
                 }
                 return false;
             };
 
-            $matchesPost = static function (array $p, string $extraTargetId = '') use ($candidateIds, $pfbids, $capSnippet, $unfurl): bool {
+            $matchesPostById = static function (array $p, string $extraTargetId = '') use ($candidateIds, $pfbids, $unfurl): bool {
                 $pid = (string) ($p['id'] ?? '');
                 $perm = (string) ($p['permalink_url'] ?? '');
                 $checkIds = $candidateIds;
@@ -772,39 +774,58 @@ class SocialMetricsScraperService
                 if ($resU !== '' && $perm !== '' && rtrim($perm, '/') === $resU) {
                     return true;
                 }
-                if (empty($candidateIds) && strlen($capSnippet) >= 15) {
-                    $pCap = substr(strtolower((string) preg_replace('/[^a-z0-9]+/i', '', (string) ($p['message'] ?? ''))), 0, 48);
-                    if ($pCap !== '' && ($pCap === $capSnippet || str_starts_with($pCap, substr($capSnippet, 0, 28)))) {
-                        return true;
+                return false;
+            };
+
+            // Pass 2 fallback scorer: matches caption/description or CDN image asset ID when FB /share/r/ gave story_fbid instead of reel video_id
+            $scoreFallbackMatch = static function (string $rawText, string $picUrl) use ($capSnippet, $imgAssetId): int {
+                $score = 0;
+                if ($imgAssetId !== '' && $picUrl !== '' && str_contains($picUrl, $imgAssetId)) {
+                    $score += 1000;
+                }
+                if (strlen($capSnippet) >= 6 && $rawText !== '') {
+                    $itemCap = substr(strtolower((string) preg_replace('/[^a-z0-9]+/i', '', $rawText)), 0, 96);
+                    if ($itemCap !== '') {
+                        $minLen = min(strlen($capSnippet), strlen($itemCap));
+                        $common = 0;
+                        for ($i = 0; $i < $minLen; $i++) {
+                            if ($capSnippet[$i] !== $itemCap[$i]) break;
+                            $common++;
+                        }
+                        if ($common >= 22 || ($minLen >= 6 && $common === $minLen)) {
+                            $score += 100 + $common;
+                        }
                     }
                 }
-                return false;
+                return $score;
             };
 
             $apiErrors = [];
             $checkedNames = [];
+            $edgeCounts = [];
 
             $scanSinglePage = function (array $page) use (
-                $token, $candidateIds, $videoFields, $postFields, $matchesVideo, $matchesPost, $unfurl, &$apiErrors, &$checkedNames
+                $token, $candidateIds, $videoFields, $postFields, $matchesVideoById, $matchesPostById, $scoreFallbackMatch, $unfurl, &$apiErrors, &$checkedNames, &$edgeCounts
             ): ?array {
                 $pageId = (string) ($page['id'] ?? '');
                 $pageTok = (string) ($page['access_token'] ?? $token);
                 if ($pageId === '') return null;
-                $checkedNames[] = (string) ($page['name'] ?? $pageId);
+                $pUname = (string) ($page['username'] ?? '');
+                $checkedNames[] = (string) ($page['name'] ?? $pageId) . ($pUname !== '' ? " (@{$pUname})" : '');
 
                 $responses = Http::pool(function (\Illuminate\Http\Client\Pool $pool) use ($pageId, $pageTok, $candidateIds, $videoFields, $postFields) {
                     $reqs = [
-                        'reels'     => $pool->as('reels')->timeout(7)->get("https://graph.facebook.com/v22.0/{$pageId}/video_reels", [
-                            'fields' => $videoFields, 'limit' => 50, 'access_token' => $pageTok,
+                        'reels'     => $pool->as('reels')->timeout(8)->get("https://graph.facebook.com/v22.0/{$pageId}/video_reels", [
+                            'fields' => $videoFields, 'limit' => 100, 'access_token' => $pageTok,
                         ]),
-                        'videos'    => $pool->as('videos')->timeout(7)->get("https://graph.facebook.com/v22.0/{$pageId}/videos", [
-                            'fields' => $videoFields, 'limit' => 50, 'access_token' => $pageTok,
+                        'videos'    => $pool->as('videos')->timeout(8)->get("https://graph.facebook.com/v22.0/{$pageId}/videos", [
+                            'fields' => $videoFields, 'limit' => 100, 'access_token' => $pageTok,
                         ]),
-                        'pub_posts' => $pool->as('pub_posts')->timeout(7)->get("https://graph.facebook.com/v22.0/{$pageId}/published_posts", [
-                            'fields' => $postFields, 'limit' => 60, 'access_token' => $pageTok,
+                        'pub_posts' => $pool->as('pub_posts')->timeout(8)->get("https://graph.facebook.com/v22.0/{$pageId}/published_posts", [
+                            'fields' => $postFields, 'limit' => 100, 'access_token' => $pageTok,
                         ]),
-                        'posts'     => $pool->as('posts')->timeout(7)->get("https://graph.facebook.com/v22.0/{$pageId}/posts", [
-                            'fields' => $postFields, 'limit' => 60, 'access_token' => $pageTok,
+                        'posts'     => $pool->as('posts')->timeout(8)->get("https://graph.facebook.com/v22.0/{$pageId}/posts", [
+                            'fields' => $postFields, 'limit' => 100, 'access_token' => $pageTok,
                         ]),
                     ];
                     foreach ($candidateIds as $cid) {
@@ -843,16 +864,18 @@ class SocialMetricsScraperService
                     }
                 }
 
+                $allVideos = [];
                 foreach (['reels', 'videos'] as $vEdge) {
                     $vResp = $responses[$vEdge] ?? null;
                     if ($vResp instanceof \Illuminate\Http\Client\Response) {
                         if ($vResp->successful() && is_array($vResp->json('data'))) {
-                            if ($foundVideo === null) {
-                                foreach ($vResp->json('data') as $v) {
-                                    if (is_array($v) && $matchesVideo($v)) {
-                                        $foundVideo = $v;
-                                        break;
-                                    }
+                            $vList = $vResp->json('data');
+                            $edgeCounts[$vEdge] = ($edgeCounts[$vEdge] ?? 0) + count($vList);
+                            foreach ($vList as $v) {
+                                if (!is_array($v)) continue;
+                                $allVideos[] = $v;
+                                if ($foundVideo === null && $matchesVideoById($v)) {
+                                    $foundVideo = $v;
                                 }
                             }
                         } elseif ($vResp->status() >= 400 && count($apiErrors) < 3) {
@@ -864,17 +887,31 @@ class SocialMetricsScraperService
                     }
                 }
 
+                // Pass 2 on videos/reels: match by caption/description or image asset ID (crucial when /share/r/ only exposed story_fbid)
+                if ($foundVideo === null && !empty($allVideos)) {
+                    $bestVScore = 0;
+                    foreach ($allVideos as $v) {
+                        $sc = $scoreFallbackMatch((string) ($v['description'] ?? ''), (string) ($v['picture'] ?? ''));
+                        if ($sc > $bestVScore) {
+                            $bestVScore = $sc;
+                            $foundVideo = $v;
+                        }
+                    }
+                }
+
                 $vidIdForPost = (string) ($foundVideo['id'] ?? '');
+                $allPosts = [];
                 foreach (['pub_posts', 'posts'] as $pEdge) {
                     $pResp = $responses[$pEdge] ?? null;
                     if ($pResp instanceof \Illuminate\Http\Client\Response) {
                         if ($pResp->successful() && is_array($pResp->json('data'))) {
-                            if ($foundPost === null) {
-                                foreach ($pResp->json('data') as $p) {
-                                    if (is_array($p) && $matchesPost($p, $vidIdForPost)) {
-                                        $foundPost = $p;
-                                        break;
-                                    }
+                            $pList = $pResp->json('data');
+                            $edgeCounts[$pEdge] = ($edgeCounts[$pEdge] ?? 0) + count($pList);
+                            foreach ($pList as $p) {
+                                if (!is_array($p)) continue;
+                                $allPosts[] = $p;
+                                if ($foundPost === null && $matchesPostById($p, $vidIdForPost)) {
+                                    $foundPost = $p;
                                 }
                             }
                         } elseif ($pResp->status() >= 400 && count($apiErrors) < 3) {
@@ -882,6 +919,18 @@ class SocialMetricsScraperService
                             if ($errMsg !== '' && !str_contains($errMsg, 'Unsupported get request')) {
                                 $apiErrors[] = "{$pEdge}: {$errMsg}";
                             }
+                        }
+                    }
+                }
+
+                // Pass 2 on posts: match by caption/message or image asset ID
+                if ($foundPost === null && !empty($allPosts)) {
+                    $bestPScore = 0;
+                    foreach ($allPosts as $p) {
+                        $sc = $scoreFallbackMatch((string) ($p['message'] ?? ''), (string) ($p['full_picture'] ?? ''));
+                        if ($sc > $bestPScore) {
+                            $bestPScore = $sc;
+                            $foundPost = $p;
                         }
                     }
                 }
@@ -967,9 +1016,10 @@ class SocialMetricsScraperService
 
             $resInfo = $unfurl['resolved_url'] !== '' ? $unfurl['resolved_url'] : 'unresolved';
             $idInfo = !empty($candidateIds) ? implode(',', $candidateIds) : (!empty($pfbids) ? implode(',', $pfbids) : 'none');
+            $cntInfo = !empty($edgeCounts) ? ' | items=' . json_encode($edgeCounts) : '';
             $errInfo = !empty($apiErrors) ? ' | err=' . implode('; ', array_unique($apiErrors)) : '';
             $pageInfo = !empty($checkedNames) ? implode(', ', array_slice($checkedNames, 0, 4)) : count($pages) . ' page';
-            $diag = "Meta Graph API: postingan tidak ditemukan (resolved={$resInfo}; ids={$idInfo}; slug={$urlSlug}; page={$pageInfo}{$errInfo})";
+            $diag = "Meta Graph API: postingan tidak ditemukan (resolved={$resInfo}; ids={$idInfo}; slug={$urlSlug}; page={$pageInfo}{$cntInfo}{$errInfo})";
         } catch (\Throwable $e) {
             $diag = 'FB Graph exception: ' . $e->getMessage();
             return null;
