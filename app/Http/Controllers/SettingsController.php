@@ -27,7 +27,7 @@ class SettingsController extends Controller
             return redirect()->route('cloud.index');
         }
 
-        $activeTab = in_array($request->query('tab'), ['ai', 'payment', 'smtp', 'mcp', 'internal', 'security'], true) ? $request->query('tab') : 'ai';
+        $activeTab = in_array($request->query('tab'), ['ai', 'meta', 'payment', 'smtp', 'mcp', 'internal', 'security'], true) ? $request->query('tab') : 'ai';
 
         $mcpCreds = app(McpToolExecutor::class)->ensureCredentials();
         $aiSettings = DB::table('ai_settings')->pluck('setting_value', 'setting_key')->toArray();
@@ -102,15 +102,8 @@ class SettingsController extends Controller
             'ai_base_url'    => (string) $request->input('ai_base_url', ''),
             'stt_provider'   => (string) $request->input('stt_provider', 'groq'),
             'stt_api_key'    => (string) $request->input('stt_api_key', ''),
-            'serper_api_key'       => (string) $request->input('serper_api_key', ''),
-            'youtube_api_key'      => (string) $request->input('youtube_api_key', ''),
-            'meta_access_token'         => (string) $request->input('meta_access_token', ''),
-            'instagram_session_id'      => (string) $request->input('instagram_session_id', ''),
-            'wa_phone_number_id'        => (string) $request->input('wa_phone_number_id', ''),
-            'wa_access_token'           => (string) $request->input('wa_access_token', ''),
-            'wa_reminder_template'      => trim((string) $request->input('wa_reminder_template', '')) ?: 'invoice_reminder_hvm',
-            'wa_auto_reminder_enabled'  => $request->input('wa_auto_reminder_enabled') === '1' ? '1' : '0',
-            'ai_name'                   => (string) $request->input('ai_name', 'Asisten HVM'),
+            'serper_api_key' => (string) $request->input('serper_api_key', ''),
+            'ai_name'        => (string) $request->input('ai_name', 'Asisten HVM'),
             'ai_persona'     => (string) $request->input('ai_persona', ''),
         ];
 
@@ -127,6 +120,22 @@ class SettingsController extends Controller
 
         $this->upsertAiSettings($fields);
         return redirect()->route('settings.index', ['tab' => 'ai'])->with('popup', 'Pengaturan AI & SERP disimpan!');
+    }
+
+    public function saveMeta(Request $request): RedirectResponse
+    {
+        $fields = [
+            'youtube_api_key'          => (string) $request->input('youtube_api_key', ''),
+            'meta_access_token'        => (string) $request->input('meta_access_token', ''),
+            'instagram_session_id'     => (string) $request->input('instagram_session_id', ''),
+            'wa_phone_number_id'       => (string) $request->input('wa_phone_number_id', ''),
+            'wa_access_token'          => (string) $request->input('wa_access_token', ''),
+            'wa_reminder_template'     => trim((string) $request->input('wa_reminder_template', '')) ?: 'invoice_reminder_hvm',
+            'wa_auto_reminder_enabled' => $request->input('wa_auto_reminder_enabled') === '1' ? '1' : '0',
+        ];
+
+        $this->upsertAiSettings($fields);
+        return redirect()->route('settings.index', ['tab' => 'meta'])->with('popup', 'Pengaturan Meta & Sosmed disimpan!');
     }
 
     public function savePayment(Request $request): RedirectResponse

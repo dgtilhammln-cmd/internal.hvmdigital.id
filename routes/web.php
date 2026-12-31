@@ -208,6 +208,7 @@ Route::post('/invoice/{id}/send-wa-reminder', [InvoiceController::class, 'sendWa
     Route::middleware(['page.access:settings'])->group(function () {
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
         Route::post('/settings/ai', [SettingsController::class, 'saveAi'])->name('settings.ai.save');
+        Route::post('/settings/meta', [SettingsController::class, 'saveMeta'])->name('settings.meta.save');
         Route::post('/settings/payment', [SettingsController::class, 'savePayment'])->name('settings.payment.save');
         Route::post('/settings/smtp', [SettingsController::class, 'saveSmtp'])->name('settings.smtp.save');
         Route::post('/settings/mcp', [SettingsController::class, 'saveMcp'])->name('settings.mcp.save');

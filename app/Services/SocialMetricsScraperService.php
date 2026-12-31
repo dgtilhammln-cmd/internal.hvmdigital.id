@@ -497,7 +497,7 @@ class SocialMetricsScraperService
                 $postToken = $m[1];
             }
             $urlPageId = preg_match('/[?&]id=(\d+)/i', $url, $pm) ? $pm[1] : '';
-            $urlSlug = preg_match('#facebook\.com/([^/?#]+)#i', $url, $sm) ? strtolower($sm[1]) : '';
+            $urlSlug = preg_match('~facebook\.com/([^/?#]+)~i', $url, $sm) ? strtolower($sm[1]) : '';
 
             $accResp = Http::timeout(8)->get('https://graph.facebook.com/v22.0/me/accounts', [
                 'fields'       => 'id,name,username,access_token',

@@ -108,6 +108,7 @@ input[type="file"].f-inp { padding: 8px 10px; font-size: 0.76rem; }
 @php
     $formIdMap = [
         'ai'       => 'formAiSettings',
+        'meta'     => 'formMetaSettings',
         'payment'  => 'formPaymentSettings',
         'smtp'     => 'formSmtpSettings',
         'mcp'      => 'formMcpSettings',
@@ -121,7 +122,7 @@ input[type="file"].f-inp { padding: 8px 10px; font-size: 0.76rem; }
     <div class="stg-top">
         <div>
             <h1>Settings</h1>
-            <p>Kelola integrasi AI, Payment Link, SMTP, Voice MCP, profil internal, dan keamanan akun.</p>
+            <p>Kelola integrasi AI, Meta &amp; Sosmed, Payment Link, SMTP, Voice MCP, profil internal, dan keamanan akun.</p>
         </div>
         <button type="submit" form="{{ $activeFormId }}" class="btn-prim">
             <i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan
@@ -138,6 +139,9 @@ input[type="file"].f-inp { padding: 8px 10px; font-size: 0.76rem; }
     <nav class="stg-tabs" aria-label="Settings Tabs">
         <a href="{{ route('settings.index', ['tab' => 'ai']) }}" class="stg-tab {{ $activeTab === 'ai' ? 'active' : '' }}">
             <i class="fa-solid fa-wand-magic-sparkles"></i> AI &amp; SERP
+        </a>
+        <a href="{{ route('settings.index', ['tab' => 'meta']) }}" class="stg-tab {{ $activeTab === 'meta' ? 'active' : '' }}">
+            <i class="fa-solid fa-share-nodes"></i> Meta &amp; Sosmed
         </a>
         <a href="{{ route('settings.index', ['tab' => 'payment']) }}" class="stg-tab {{ $activeTab === 'payment' ? 'active' : '' }}">
             <i class="fa-solid fa-credit-card"></i> Payment Link
@@ -223,25 +227,60 @@ input[type="file"].f-inp { padding: 8px 10px; font-size: 0.76rem; }
                         <button type="button" onclick="toggleSecretField('serperApiKeyInput', this)" aria-label="Show/Hide Key" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;padding:4px;"><i class="fa-regular fa-eye"></i></button>
                     </div>
                 </div>
+            </div>
+
+            <div class="stg-sec">
+                <h2 class="stg-sec-title">Identitas Asisten</h2>
+                <p class="stg-sec-sub">Nama, ikon, dan fokus persona asisten AI.</p>
                 <div class="stg-row">
-                    <div><div class="stg-row-lbl">YouTube Data API v3 Key</div><div class="stg-row-hint">Opsional — auto-fetch Views, Likes &amp; Comments Shorts/Video</div></div>
-                    <div style="position:relative;">
-                        <input type="password" name="youtube_api_key" id="youtubeApiKeyInput" class="f-inp" style="padding-right:42px;" value="{{ $aiSettings['youtube_api_key'] ?? '' }}" placeholder="AIza... (kosongkan untuk fallback publik gratis)">
-                        <button type="button" onclick="toggleSecretField('youtubeApiKeyInput', this)" aria-label="Show/Hide Key" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;padding:4px;"><i class="fa-regular fa-eye"></i></button>
+                    <div><div class="stg-row-lbl">Nama &amp; Icon AI</div></div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                        <input type="text" name="ai_name" class="f-inp" value="{{ $aiSettings['ai_name'] ?? 'Asisten HVM' }}">
+                        <input type="file" name="ai_icon" class="f-inp" accept="image/*">
                     </div>
                 </div>
                 <div class="stg-row">
-                    <div><div class="stg-row-lbl">Meta Graph API Access Token</div><div class="stg-row-hint">Resmi (Gratis) — auto-fetch Views, Reach, Likes, Comments, Shares &amp; Saves IG Reels/Feed</div></div>
+                    <div><div class="stg-row-lbl">Fokus / Persona</div></div>
+                    <div><textarea name="ai_persona" class="f-inp" rows="2" placeholder="Fokus ekstrak data bisnis, karakter PIC, &amp; peluang closing">{{ $aiSettings['ai_persona'] ?? '' }}</textarea></div>
+                </div>
+            </div>
+
+            <div id="aiTestResult" style="display:none;margin-top:14px;padding:10px 14px;border-radius:12px;font-size:0.78rem;font-weight:700;"></div>
+            <div class="s-actions-row">
+                <button type="submit" class="btn-prim"><i class="fa-solid fa-floppy-disk"></i> Simpan AI &amp; SERP</button>
+                <button type="button" id="btnTestAi" onclick="testAiConnection()" class="btn-sec"><i class="fa-solid fa-plug-circle-check"></i> Test Koneksi AI</button>
+            </div>
+        </form>
+    </div>
+
+    {{-- TAB 2: META & SOSMED --}}
+    @elseif($activeTab === 'meta')
+    <div class="s-card">
+        <form id="formMetaSettings" method="POST" action="{{ route('settings.meta.save') }}">
+            @csrf
+            <div class="stg-sec">
+                <h2 class="stg-sec-title">Meta Graph API &amp; Sosmed Tracking</h2>
+                <p class="stg-sec-sub">Integrasi resmi untuk tarik otomatis Views, Reach, Likes, Comments, Shares &amp; Saves dari Instagram, Facebook, dan YouTube.</p>
+
+                <div class="stg-row">
+                    <div><div class="stg-row-lbl">Meta Graph API Access Token</div><div class="stg-row-hint">Resmi (Gratis) — auto-fetch metrik Instagram &amp; Facebook Page</div></div>
                     <div style="position:relative;">
                         <input type="password" name="meta_access_token" id="metaAccessTokenInput" class="f-inp" style="padding-right:42px;" value="{{ $aiSettings['meta_access_token'] ?? '' }}" placeholder="EAA... (System User / Graph API Token dari Meta for Developers)">
                         <button type="button" onclick="toggleSecretField('metaAccessTokenInput', this)" aria-label="Show/Hide Key" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;padding:4px;"><i class="fa-regular fa-eye"></i></button>
                     </div>
                 </div>
                 <div class="stg-row">
-                    <div><div class="stg-row-lbl">Instagram Session Cookie</div><div class="stg-row-hint">Opsional — cookie <code>sessionid</code> untuk auto-fetch IG Reels/Post</div></div>
+                    <div><div class="stg-row-lbl">Instagram Session Cookie</div><div class="stg-row-hint">Opsional — cookie <code>sessionid</code> fallback untuk auto-fetch IG Reels/Post</div></div>
                     <div style="position:relative;">
                         <input type="password" name="instagram_session_id" id="igSessionIdInput" class="f-inp" style="padding-right:42px;" value="{{ $aiSettings['instagram_session_id'] ?? '' }}" placeholder="Opsional: cookie sessionid IG">
                         <button type="button" onclick="toggleSecretField('igSessionIdInput', this)" aria-label="Show/Hide Key" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;padding:4px;"><i class="fa-regular fa-eye"></i></button>
+                    </div>
+                </div>
+                <div class="stg-row">
+                    <div><div class="stg-row-lbl">YouTube Data API v3 Key</div><div class="stg-row-hint">Opsional — auto-fetch Views, Likes &amp; Comments Shorts/Video</div></div>
+                    <div style="position:relative;">
+                        <input type="password" name="youtube_api_key" id="youtubeApiKeyInput" class="f-inp" style="padding-right:42px;" value="{{ $aiSettings['youtube_api_key'] ?? '' }}" placeholder="AIza... (kosongkan untuk fallback publik gratis)">
+                        <button type="button" onclick="toggleSecretField('youtubeApiKeyInput', this)" aria-label="Show/Hide Key" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;padding:4px;"><i class="fa-regular fa-eye"></i></button>
                     </div>
                 </div>
             </div>
@@ -272,31 +311,13 @@ input[type="file"].f-inp { padding: 8px 10px; font-size: 0.76rem; }
                 </div>
             </div>
 
-            <div class="stg-sec">
-                <h2 class="stg-sec-title">Identitas Asisten</h2>
-                <p class="stg-sec-sub">Nama, ikon, dan fokus persona asisten AI.</p>
-                <div class="stg-row">
-                    <div><div class="stg-row-lbl">Nama &amp; Icon AI</div></div>
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-                        <input type="text" name="ai_name" class="f-inp" value="{{ $aiSettings['ai_name'] ?? 'Asisten HVM' }}">
-                        <input type="file" name="ai_icon" class="f-inp" accept="image/*">
-                    </div>
-                </div>
-                <div class="stg-row">
-                    <div><div class="stg-row-lbl">Fokus / Persona</div></div>
-                    <div><textarea name="ai_persona" class="f-inp" rows="2" placeholder="Fokus ekstrak data bisnis, karakter PIC, &amp; peluang closing">{{ $aiSettings['ai_persona'] ?? '' }}</textarea></div>
-                </div>
-            </div>
-
-            <div id="aiTestResult" style="display:none;margin-top:14px;padding:10px 14px;border-radius:12px;font-size:0.78rem;font-weight:700;"></div>
             <div class="s-actions-row">
-                <button type="submit" class="btn-prim"><i class="fa-solid fa-floppy-disk"></i> Simpan AI &amp; SERP</button>
-                <button type="button" id="btnTestAi" onclick="testAiConnection()" class="btn-sec"><i class="fa-solid fa-plug-circle-check"></i> Test Koneksi AI</button>
+                <button type="submit" class="btn-prim"><i class="fa-solid fa-floppy-disk"></i> Simpan Meta &amp; Sosmed</button>
             </div>
         </form>
     </div>
 
-    {{-- TAB 2: PAYMENT LINK --}}
+    {{-- TAB 3: PAYMENT LINK --}}
     @elseif($activeTab === 'payment')
     <div class="s-card">
         <form id="formPaymentSettings" method="POST" action="{{ route('settings.payment.save') }}">
