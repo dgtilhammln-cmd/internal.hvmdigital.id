@@ -1126,12 +1126,15 @@
         }
 
         .hw-shortcuts {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            display: flex;
+            flex-wrap: nowrap;
             gap: 10px;
+            width: 100%;
         }
 
         .hw-tile {
+            flex: 1 1 0;
+            min-width: 0;
             background: var(--pill-bg);
             border: 1px solid var(--card-border);
             border-radius: 18px;

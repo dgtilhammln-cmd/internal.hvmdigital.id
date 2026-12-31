@@ -22,6 +22,9 @@ class TeamController extends Controller
         $search  = trim((string) $request->query('q', ''));
 
         $q = Team::query();
+        if (!$isSuper) {
+            $q->where('team_id', '!=', '0001');
+        }
         if ($search !== '') {
             $q->where(function ($sub) use ($search) {
                 $sub->where('name', 'like', "%$search%")
@@ -42,8 +45,11 @@ class TeamController extends Controller
 
     public function detail(Request $request, string $teamId): View
     {
-        $team = Team::where('team_id', $teamId)->firstOrFail();
         $isSuper = $request->session()->get('role') === 'super_admin';
+        if (!$isSuper && $teamId === '0001') {
+            abort(404);
+        }
+        $team = Team::where('team_id', $teamId)->firstOrFail();
         $sessTeamId = trim((string) ($request->session()->get('team_id') ?? ''));
         $isOwnSuperProfile = $isSuper && ($sessTeamId === $team->team_id);
 

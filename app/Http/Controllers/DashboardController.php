@@ -127,15 +127,31 @@ class DashboardController extends Controller
         $upcomingMeetings = collect();
         $calendarEvents   = [];
 
-        $applyEventScope = function ($query) use ($hiddenCompanies, $ownProspectsOnly, $userName) {
+        $applyEventScope = function ($query) use ($isSuper, $allowedCompanies, $hiddenCompanies, $userName) {
+            if ($isSuper) {
+                return $query;
+            }
             if (!empty($hiddenCompanies)) {
                 $query->where(function ($q) use ($hiddenCompanies) {
                     $q->whereNull('target_name')->orWhereNotIn('target_name', $hiddenCompanies);
                 });
             }
-            if ($ownProspectsOnly && $userName !== '') {
-                $query->where('teams_involved', 'like', '%' . $userName . '%');
-            }
+            // Fail-closed whitelist for non-super_admin: ONLY meetings involving this user OR matching an explicitly allowed client
+            $query->where(function ($q) use ($allowedCompanies, $userName) {
+                $hasCondition = false;
+                if ($userName !== '') {
+                    $q->whereRaw("FIND_IN_SET(?, REPLACE(COALESCE(teams_involved, ''), ', ', ',')) > 0", [$userName]);
+                    $hasCondition = true;
+                }
+                if (is_array($allowedCompanies) && !empty($allowedCompanies)) {
+                    $method = $hasCondition ? 'orWhereIn' : 'whereIn';
+                    $q->$method('target_name', $allowedCompanies);
+                    $hasCondition = true;
+                }
+                if (!$hasCondition) {
+                    $q->whereRaw('1 = 0');
+                }
+            });
             return $query;
         };
 
@@ -172,12 +188,13 @@ class DashboardController extends Controller
 
         $clientsList   = $clientScope(Client::orderBy('company_name'))->get(['client_id', 'company_name']);
         $prospectsList = Schema::hasTable('prospects')
-            ? (Team::isOwnProspectsOnly($request)
-                ? Prospect::where('pic_team', (string) $request->session()->get('admin', ''))->orderBy('company_name')->get(['id', 'company_name'])
+            ? (!$isSuper
+                ? Prospect::where('pic_team', $userName)->orderBy('company_name')->get(['id', 'company_name'])
                 : Prospect::orderBy('company_name')->get(['id', 'company_name']))
             : collect();
         $teamsList     = Schema::hasTable('teams')
-            ? Team::orderBy('name')->get(['team_id', 'name', 'position', 'role', 'photo', 'id_card', 'whatsapp', 'email'])
+            ? Team::when(!$isSuper, fn ($q) => $q->where('team_id', '!=', '0001'))
+                ->orderBy('name')->get(['team_id', 'name', 'position', 'role', 'photo', 'id_card', 'whatsapp', 'email'])
             : collect();
 
         $meetingTarget  = 12;
@@ -263,17 +280,31 @@ class DashboardController extends Controller
             ->whereYear('event_date', $y)
             ->whereMonth('event_date', $m);
 
-        $hiddenCompanies = Team::hiddenClientCompaniesForSession($request);
-        if (!empty($hiddenCompanies)) {
-            $q->where(function ($sub) use ($hiddenCompanies) {
-                $sub->whereNull('target_name')->orWhereNotIn('target_name', $hiddenCompanies);
-            });
-        }
-        if (Team::isOwnProspectsOnly($request)) {
-            $actor = (string) $request->session()->get('admin', '');
-            if ($actor !== '') {
-                $q->where('teams_involved', 'like', '%' . $actor . '%');
+        $isSuperEv = $request->session()->get('role') === 'super_admin';
+        if (!$isSuperEv) {
+            $hiddenCompanies = Team::hiddenClientCompaniesForSession($request);
+            $allowedCompanies = Team::allowedClientCompaniesForSession($request);
+            $actor = trim((string) $request->session()->get('admin', ''));
+            if (!empty($hiddenCompanies)) {
+                $q->where(function ($sub) use ($hiddenCompanies) {
+                    $sub->whereNull('target_name')->orWhereNotIn('target_name', $hiddenCompanies);
+                });
             }
+            $q->where(function ($sub) use ($allowedCompanies, $actor) {
+                $hasCond = false;
+                if ($actor !== '') {
+                    $sub->whereRaw("FIND_IN_SET(?, REPLACE(COALESCE(teams_involved, ''), ', ', ',')) > 0", [$actor]);
+                    $hasCond = true;
+                }
+                if (is_array($allowedCompanies) && !empty($allowedCompanies)) {
+                    $method = $hasCond ? 'orWhereIn' : 'whereIn';
+                    $sub->$method('target_name', $allowedCompanies);
+                    $hasCond = true;
+                }
+                if (!$hasCond) {
+                    $sub->whereRaw('1 = 0');
+                }
+            });
         }
 
         if (!$isGallery) {
