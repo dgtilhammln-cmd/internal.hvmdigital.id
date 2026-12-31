@@ -154,6 +154,8 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
         Route::post('/prospects', [ProspectController::class, 'store'])->name('prospects.store');
         Route::put('/prospects/{id}', [ProspectController::class, 'update'])->whereNumber('id')->name('prospects.update');
         Route::post('/prospects/{id}/sync', [ProspectController::class, 'syncToClient'])->whereNumber('id')->name('prospects.sync');
+        Route::post('/prospects/{id}/issue-brief', [ProspectController::class, 'issueBriefWeb'])->whereNumber('id')->name('prospects.issue_brief');
+        Route::post('/prospects/{id}/request-invoice', [ProspectController::class, 'requestInvoice'])->whereNumber('id')->name('prospects.request_invoice');
         Route::post('/prospects/{id}/meetings', [ProspectController::class, 'storeMeeting'])->whereNumber('id')->name('prospects.meetings.store');
         Route::delete('/prospects/{id}/meetings/{eventId}', [ProspectController::class, 'destroyMeeting'])->whereNumber(['id', 'eventId'])->name('prospects.meetings.destroy');
         Route::delete('/prospects/{id}', [ProspectController::class, 'destroy'])->whereNumber('id')->name('prospects.destroy');
@@ -240,6 +242,7 @@ Route::post('/invoice/{id}/send-wa-reminder', [InvoiceController::class, 'sendWa
         Route::get('/invoice/{id}/pdf', [InvoiceController::class, 'pdf'])->name('invoice.pdf');
         Route::post('/invoice/bank', [InvoiceController::class, 'storeBank'])->name('invoice.bank.store');
         Route::delete('/invoice/bank/{id}', [InvoiceController::class, 'destroyBank'])->name('invoice.bank.destroy');
+        Route::post('/invoice/requests/{id}/done', [InvoiceController::class, 'markRequestDone'])->whereNumber('id')->middleware('super_admin')->name('invoice.requests.done');
     });
 
     // Settings

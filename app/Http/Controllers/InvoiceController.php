@@ -105,11 +105,28 @@ class InvoiceController extends Controller
 
         $nextNo = $this->generateNextNo(date('Y-m-d'));
 
+        $invoiceRequests = collect();
+        if ($request->session()->get('role') === 'super_admin' && \Illuminate\Support\Facades\Schema::hasTable('invoice_requests')) {
+            $invoiceRequests = \Illuminate\Support\Facades\DB::table('invoice_requests')
+                ->where('status', 'pending')
+                ->orderByDesc('id')
+                ->get();
+        }
+
         return view('invoice.index', compact(
             'invoices', 'banks', 'clients', 'clientLogos', 'prospects', 'search', 'status',
             'month', 'year', 'availableYears',
-            'totalInvoices', 'unpaidTotal', 'paidTotal', 'dpCount', 'nextNo'
+            'totalInvoices', 'unpaidTotal', 'paidTotal', 'dpCount', 'nextNo', 'invoiceRequests'
         ));
+    }
+
+    public function markRequestDone(Request $request, int $id): \Illuminate\Http\RedirectResponse
+    {
+        if ($request->session()->get('role') !== 'super_admin') abort(403);
+        if (\Illuminate\Support\Facades\Schema::hasTable('invoice_requests')) {
+            \Illuminate\Support\Facades\DB::table('invoice_requests')->where('id', $id)->update(['status' => 'done', 'updated_at' => now()]);
+        }
+        return back()->with('popup', 'Request invoice ditandai selesai.');
     }
 
     public function create(Request $request): View

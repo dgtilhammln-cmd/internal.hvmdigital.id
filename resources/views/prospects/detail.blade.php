@@ -89,11 +89,105 @@
     <div class="toast-msg" id="pdToast"><i class="fa-solid fa-circle-check" style="color:#b8f83b"></i> {{ session('popup') }}</div>
 @endif
 
-<div class="pd-crumb">
-    <a href="{{ route('prospects.index') }}"><i class="fa-solid fa-arrow-left"></i> Prospects</a>
-    <span>/</span>
-    <span>#{{ $prospect->id }} &bull; {{ $prospect->company_name }}</span>
+<div class="pd-crumb" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+    <div style="display:flex;align-items:center;gap:8px;">
+        <a href="{{ route('prospects.index') }}"><i class="fa-solid fa-arrow-left"></i> Prospects</a>
+        <span>/</span>
+        <span>#{{ $prospect->id }} &bull; {{ $prospect->company_name }}</span>
+    </div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;">
+        <button type="button" onclick="issueProspectBrief({{ $prospect->id }})" id="btnIssueBrief" class="pd-btn" style="padding:7px 13px;font-size:0.72rem;border-radius:999px;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:6px;"><i class="fa-solid fa-file-lines" style="color:var(--lime-solid);"></i> Terbitkan Brief Web</button>
+        <button type="button" onclick="document.getElementById('reqInvModal').style.display='flex'" class="pd-btn" style="padding:7px 13px;font-size:0.72rem;border-radius:999px;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:6px;"><i class="fa-solid fa-file-invoice-dollar" style="color:var(--lime-solid);"></i> Request Invoice</button>
+    </div>
 </div>
+
+<!-- MODAL REQUEST INVOICE -->
+<div id="reqInvModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.65);align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this)this.style.display='none'">
+    <div style="width:100%;max-width:440px;background:var(--card-bg);border:1px solid var(--card-border);border-radius:20px;padding:20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <h3 style="font-size:0.95rem;font-weight:600;color:var(--text);margin:0;">Request Invoice — {{ $prospect->company_name }}</h3>
+            <button type="button" onclick="document.getElementById('reqInvModal').style.display='none'" style="background:none;border:none;color:var(--text-muted);font-size:1.3rem;cursor:pointer;">&times;</button>
+        </div>
+        <div style="display:grid;gap:10px;">
+            <div>
+                <label class="pd-kv-lbl">Nama Layanan</label>
+                <select id="riService" class="pd-inp">
+                    @foreach(['Web Development', 'Apps Development', 'SEO', 'Social Media', 'Ads / Performance', 'Design & Branding', 'Maintenance', 'Other'] as $sv)
+                        <option value="{{ $sv }}">{{ $sv }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div>
+                    <label class="pd-kv-lbl">Tipe Pembayaran</label>
+                    <select id="riType" class="pd-inp">
+                        <option value="DP">DP</option>
+                        <option value="Full Payment">Full Payment</option>
+                        <option value="Pelunasan">Pelunasan</option>
+                        <option value="Termin">Termin</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="pd-kv-lbl">Jatuh Tempo</label>
+                    <input type="date" id="riDue" class="pd-inp">
+                </div>
+            </div>
+            <div>
+                <label class="pd-kv-lbl">Nominal (Rp)</label>
+                <input type="text" id="riAmount" class="pd-inp" placeholder="Contoh: 5.000.000" oninput="this.value=this.value.replace(/[^0-9]/g,'')?Number(this.value.replace(/[^0-9]/g,'')).toLocaleString('id-ID'):''">
+            </div>
+            <div>
+                <label class="pd-kv-lbl">Catatan Tambahan</label>
+                <textarea id="riNotes" class="pd-inp" rows="2" placeholder="Rincian singkat untuk tim keuangan..."></textarea>
+            </div>
+            <button type="button" id="riSubmitBtn" onclick="submitReqInvoice({{ $prospect->id }})" style="margin-top:4px;padding:11px;border:none;border-radius:999px;background:var(--lime-solid);color:var(--lime-ink);font-size:0.8rem;font-weight:600;cursor:pointer;font-family:inherit;">Kirim Request Invoice</button>
+        </div>
+    </div>
+</div>
+<script>
+async function issueProspectBrief(id) {
+    const btn = document.getElementById('btnIssueBrief');
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    btn.disabled = true; btn.innerHTML = 'Membuat link...';
+    try {
+        const r = await fetch('/dashboard/prospects/' + id + '/issue-brief', { method:'POST', headers:{'Accept':'application/json','X-CSRF-TOKEN':csrf} });
+        const js = await r.json();
+        if (!r.ok || !js.ok) { alert(js.message || 'Gagal menerbitkan brief.'); return; }
+        try { await navigator.clipboard.writeText(js.brief_url); } catch (_) {}
+        prompt('Link Brief Website berhasil dibuat & disalin! Kirim ke prospek:', js.brief_url);
+    } catch (_) {
+        alert('Gagal menghubungi server.');
+    } finally {
+        btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-file-lines" style="color:var(--lime-solid);"></i> Terbitkan Brief Web';
+    }
+}
+async function submitReqInvoice(id) {
+    const btn = document.getElementById('riSubmitBtn');
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const payload = {
+        service_name: document.getElementById('riService').value,
+        payment_type: document.getElementById('riType').value,
+        due_date: document.getElementById('riDue').value,
+        amount: document.getElementById('riAmount').value,
+        notes: document.getElementById('riNotes').value,
+    };
+    btn.disabled = true; btn.textContent = 'Mengirim...';
+    try {
+        const r = await fetch('/dashboard/prospects/' + id + '/request-invoice', {
+            method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':csrf},
+            body: JSON.stringify(payload)
+        });
+        const js = await r.json();
+        if (!r.ok || !js.ok) { alert(js.message || 'Gagal mengirim request.'); return; }
+        alert(js.message);
+        document.getElementById('reqInvModal').style.display = 'none';
+    } catch (_) {
+        alert('Gagal menghubungi server.');
+    } finally {
+        btn.disabled = false; btn.textContent = 'Kirim Request Invoice';
+    }
+}
+</script>
 
 <form id="pdPageWrap" method="POST" action="{{ route('prospects.update', $prospect->id) }}">
 @csrf

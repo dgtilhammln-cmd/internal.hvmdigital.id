@@ -598,6 +598,37 @@
 @endpush
 
 @section('content')
+@if(session('role') === 'super_admin' && isset($invoiceRequests) && $invoiceRequests->count() > 0)
+    <div style="background:var(--card-bg);border:1px solid rgba(184,248,59,.35);border-radius:16px;padding:14px 16px;margin-bottom:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+            <div style="font-size:0.86rem;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px;">
+                <i class="fa-solid fa-bell" style="color:var(--lime-solid);"></i> Request Invoice Masuk ({{ $invoiceRequests->count() }})
+            </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+            @foreach($invoiceRequests as $rq)
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--pill-bg);border:1px solid var(--card-border);">
+                    <div style="min-width:0;">
+                        <div style="font-size:0.82rem;font-weight:600;color:var(--text);">{{ $rq->client_name }} &bull; {{ $rq->service_name }} ({{ $rq->payment_type }})</div>
+                        <div style="font-size:0.72rem;color:var(--text-muted);">
+                            <strong style="color:var(--lime-solid);">Rp {{ number_format((float)$rq->amount, 0, ',', '.') }}</strong>
+                            @if($rq->due_date) &bull; Jatuh Tempo: {{ $rq->due_date }} @endif
+                            &bull; Oleh: {{ $rq->requested_by ?: '-' }}
+                            @if($rq->notes) &bull; {{ $rq->notes }} @endif
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <a href="{{ route('invoice.create') }}" style="padding:6px 12px;border-radius:999px;background:var(--lime-solid);color:var(--lime-ink);font-size:0.72rem;font-weight:600;text-decoration:none;">Buat Invoice</a>
+                        <form method="POST" action="{{ route('invoice.requests.done', $rq->id) }}" style="margin:0;">
+                            @csrf
+                            <button type="submit" style="padding:6px 12px;border-radius:999px;border:1px solid var(--card-border);background:var(--card-bg);color:var(--text-muted);font-size:0.72rem;font-weight:600;cursor:pointer;">Selesai</button>
+                        </form>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+@endif
     <div class="mod-head">
         <div>
             <h1>Invoice Generator</h1>

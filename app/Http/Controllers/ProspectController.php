@@ -88,6 +88,158 @@ class ProspectController extends Controller
         return $data;
     }
 
+    public static function ensureInvoiceRequestsTable(): void
+    {
+        if (!Schema::hasTable('invoice_requests')) {
+            Schema::create('invoice_requests', function (\Illuminate\Database\Schema\Blueprint $t) {
+                $t->id();
+                $t->unsignedBigInteger('prospect_id')->nullable()->index();
+                $t->string('client_name', 180);
+                $t->string('service_name', 100);
+                $t->string('payment_type', 40)->default('DP');
+                $t->decimal('amount', 15, 2)->default(0);
+                $t->date('due_date')->nullable();
+                $t->text('notes')->nullable();
+                $t->string('requested_by', 100)->nullable();
+                $t->string('status', 24)->default('pending')->index();
+                $t->timestamps();
+            });
+        }
+    }
+
+    public function issueBriefWeb(Request $request, int $id): \Illuminate\Http\JsonResponse
+    {
+        $prospect = Prospect::findOrFail($id);
+        if (!$this->canAccessProspect($request, $prospect)) {
+            return response()->json(['ok' => false, 'message' => 'Tidak memiliki akses ke prospek ini.'], 403);
+        }
+
+        Team::ensureVisibilityScopeColumn();
+        $isSuper = $request->session()->get('role') === 'super_admin';
+        $client = Client::where('company_name', $prospect->company_name)->first();
+        $serviceId = null;
+
+        if (!$client) {
+            $maxId = Client::selectRaw('MAX(CAST(client_id AS UNSIGNED)) AS m')->value('m');
+            $newId = str_pad(((int) $maxId) + 1, 4, '0', STR_PAD_LEFT);
+            $serviceId = 'svc_' . bin2hex(random_bytes(6));
+            $services = [[
+                'id'     => $serviceId,
+                'type'   => 'Web Development',
+                'name'   => 'Web Development',
+                'status' => 'Active',
+                'value'  => 0,
+            ]];
+            $client = Client::create([
+                'client_id'        => $newId,
+                'company_name'     => $prospect->company_name,
+                'pic_name'         => $prospect->pic,
+                'pic_position'     => $prospect->jabatan,
+                'pic_team'         => $prospect->pic_team ?: (string) $request->session()->get('admin', ''),
+                'whatsapp'         => $prospect->wa,
+                'address'          => $prospect->alamat,
+                'link_website'     => $prospect->domain,
+                'service_type'     => 'Web Development',
+                'services_data'    => json_encode($services, JSON_UNESCAPED_UNICODE),
+                'status'           => 'Active',
+                'visibility_scope' => $isSuper ? 'core' : 'shared',
+            ]);
+            $prospect->is_synced = true;
+            $prospect->save();
+        } else {
+            $services = json_decode((string) ($client->services_data ?? '[]'), true) ?: [];
+            foreach ($services as $idx => $sv) {
+                if (str_contains(strtolower((string) ($sv['type'] ?? $sv['name'] ?? '')), 'web')) {
+                    $serviceId = (string) ($sv['id'] ?? ('svc_' . $idx));
+                    break;
+                }
+            }
+            if (!$serviceId) {
+                $serviceId = 'svc_' . bin2hex(random_bytes(6));
+                $services[] = ['id' => $serviceId, 'type' => 'Web Development', 'name' => 'Web Development', 'status' => 'Active', 'value' => 0];
+                $client->services_data = json_encode($services, JSON_UNESCAPED_UNICODE);
+                $client->save();
+            }
+        }
+
+        // Ensure public_report_links token
+        $linkRow = Schema::hasTable('public_report_links')
+            ? DB::table('public_report_links')->where('client_id', $client->client_id)->where('service_id', $serviceId)->first()
+            : null;
+        if (!$linkRow && Schema::hasTable('public_report_links')) {
+            $token = bin2hex(random_bytes(8));
+            DB::table('public_report_links')->insert([
+                'client_id'  => $client->client_id,
+                'service_id' => $serviceId,
+                'token'      => $token,
+                'is_active'  => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        } else {
+            $token = (string) ($linkRow->token ?? '');
+            if ($linkRow && empty($linkRow->is_active)) {
+                DB::table('public_report_links')->where('id', $linkRow->id)->update(['is_active' => 1, 'updated_at' => now()]);
+            }
+        }
+
+        $companySlug = \Illuminate\Support\Str::slug((string) $client->company_name, '') ?: 'client';
+        $briefUrl = 'https://report.hvmdigital.id/' . $companySlug . '/web-dev/brief' . $token;
+
+        return response()->json([
+            'ok'        => true,
+            'brief_url' => $briefUrl,
+            'message'   => 'Link Brief Website berhasil diterbitkan!',
+        ]);
+    }
+
+    public function requestInvoice(Request $request, int $id): \Illuminate\Http\JsonResponse
+    {
+        self::ensureInvoiceRequestsTable();
+        $prospect = Prospect::findOrFail($id);
+        if (!$this->canAccessProspect($request, $prospect)) {
+            return response()->json(['ok' => false, 'message' => 'Tidak memiliki akses ke prospek ini.'], 403);
+        }
+
+        $service = trim(strip_tags((string) $request->input('service_name', 'Web Development')));
+        $ptype   = trim(strip_tags((string) $request->input('payment_type', 'DP')));
+        $amount  = (float) preg_replace('/[^0-9.]/', '', str_replace('.', '', (string) $request->input('amount', '0')));
+        $due     = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->input('due_date', '')) ? (string) $request->input('due_date') : null;
+        $notes   = mb_substr(trim(strip_tags((string) $request->input('notes', ''))), 0, 1000);
+        $actor   = trim((string) ($request->session()->get('admin') ?? 'Tim'));
+
+        if ($amount <= 0) {
+            return response()->json(['ok' => false, 'message' => 'Nominal harus lebih dari 0.'], 422);
+        }
+
+        DB::table('invoice_requests')->insert([
+            'prospect_id'  => $prospect->id,
+            'client_name'  => $prospect->company_name,
+            'service_name' => $service,
+            'payment_type' => $ptype,
+            'amount'       => $amount,
+            'due_date'     => $due,
+            'notes'        => $notes,
+            'requested_by' => $actor,
+            'status'       => 'pending',
+            'created_at'   => now(),
+            'updated_at'   => now(),
+        ]);
+
+        \App\Services\SuperAdminNotifier::notify(
+            $actor,
+            'Request Invoice',
+            'Mengajukan Invoice',
+            $prospect->company_name . ' • ' . $service . ' • Rp ' . number_format($amount, 0, ',', '.'),
+            (string) $prospect->id
+        );
+
+        return response()->json([
+            'ok'      => true,
+            'message' => 'Request invoice berhasil dikirim ke tim keuangan untuk direview & diterbitkan.',
+        ]);
+    }
+
     public function refreshSocialMetrics(Request $request, int $id): \Illuminate\Http\JsonResponse
     {
         self::ensureSocialColumns();
