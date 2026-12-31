@@ -3109,14 +3109,28 @@
                                                                                                                                                 </div>
 
                                                                                                                                                 <div class="chk-grid">
-                                                                                                                                                    ${(m.tasks || []).map((t, ti) => `
-                                                                                                                                                        <div class="chk-item">
-                                                                                                                                                            <label>
-                                                                                                                                                                <input type="checkbox" ${t.done ? 'checked' : ''} onchange="tpData.months[${tpMonthIdx}].tasks[${ti}].done=this.checked;calcLiveProgress();">
-                                                                                                                                                                <span>${esc(t.label || '')}</span>
-                                                                                                                                                            </label>
+                                                                                                                                                    ${(() => {
+                                                                                                                                                        if (!Array.isArray(m.tasks)) m.tasks = [];
+                                                                                                                                                        const extraSeoTasks = [
+                                                                                                                                                            'Optimasi Konten & Heading (H1–H3)',
+                                                                                                                                                            'Optimasi Gambar & Alt Text',
+                                                                                                                                                            'Cek Indexing & Sitemap GSC',
+                                                                                                                                                            'Monitoring Kompetitor & Tren',
+                                                                                                                                                            'Audit Mobile-Friendly & Core Web Vitals',
+                                                                                                                                                        ];
+                                                                                                                                                        for (const et of extraSeoTasks) {
+                                                                                                                                                            if (m.tasks.length >= 10) break;
+                                                                                                                                                            if (!m.tasks.some(x => (x.label || '').toLowerCase() === et.toLowerCase())) {
+                                                                                                                                                                m.tasks.push({ label: et, done: false });
+                                                                                                                                                            }
+                                                                                                                                                        }
+                                                                                                                                                        return m.tasks.map((t, ti) => `
+                                                                                                                                                        <div class="chk-item" style="display:flex;align-items:center;gap:8px;">
+                                                                                                                                                            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="tpData.months[${tpMonthIdx}].tasks[${ti}].done=this.checked;calcLiveProgress();" style="flex-shrink:0;cursor:pointer;">
+                                                                                                                                                            <input type="text" value="${esc(t.label || '')}" oninput="tpData.months[${tpMonthIdx}].tasks[${ti}].label=this.value;" placeholder="Nama checklist..." style="flex:1;min-width:0;background:transparent;border:none;color:inherit;font-size:inherit;font-weight:500;font-family:inherit;outline:none;padding:2px 0;">
                                                                                                                                                         </div>
-                                                                                                                                                    `).join('')}
+                                                                                                                                                    `).join('');
+                                                                                                                                                    })()}
                                                                                                                                                 </div>
 
                                                                                                                                                 <div class="tp-sec-head" style="margin-top:8px;">

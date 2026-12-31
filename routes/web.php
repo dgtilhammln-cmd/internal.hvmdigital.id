@@ -178,9 +178,9 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
         Route::get('/payment', [PaymentController::class, 'index'])->name('payment.index');
         Route::get('/payment/income/detail', [PaymentController::class, 'showIncome'])->name('payment.income.show');
         Route::get('/payment/expense/{id}', [PaymentController::class, 'showExpense'])->whereNumber('id')->name('payment.expense.show');
-        Route::get('/payment/export', [PaymentController::class, 'export'])->name('payment.export');
     });
     Route::middleware(['super_admin'])->group(function () {
+        Route::get('/payment/export', [PaymentController::class, 'export'])->name('payment.export');
         Route::get('/payment/create', [PaymentController::class, 'create'])->name('payment.create');
         Route::post('/payment/income/toggle-wa', [PaymentController::class, 'toggleWaConfirm'])->name('payment.income.toggle_wa');
         Route::post('/payment/income', [PaymentController::class, 'storeIncome'])->name('payment.income.store');

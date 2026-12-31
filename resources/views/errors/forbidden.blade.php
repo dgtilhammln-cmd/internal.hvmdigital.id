@@ -24,7 +24,7 @@
 <div class="forbidden-box">
     <div class="forbidden-icon"><i class="fa-solid fa-shield-halved"></i></div>
     <div class="forbidden-text">AKSES DIBATASI</div>
-    <div class="forbidden-sub">Halaman ini hanya dapat diakses oleh Super Admin.</div>
+    <div class="forbidden-sub">Anda tidak memiliki izin untuk membuka halaman ini.</div>
     <a href="{{ route('payment.index') }}" class="btn-neon">
         <i class="fa-solid fa-arrow-left"></i> Kembali
     </a>

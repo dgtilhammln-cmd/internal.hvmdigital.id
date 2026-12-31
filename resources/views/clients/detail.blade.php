@@ -744,8 +744,7 @@
 
         <div class="cd-edit-banner">
             <span><i class="fa-solid fa-pen-to-square" style="color:var(--lime-solid);"></i> Mode Edit Langsung Aktif
-                &mdash; ubah field di tab <strong>Profile, PIC &amp; Analisa</strong>, <strong>Vault</strong>, atau
-                <strong>Resources</strong> lalu klik <strong>Simpan</strong>.</span>
+                &mdash; ubah field di tab <strong>Profile, PIC &amp; Analisa</strong> lalu klik <strong>Simpan</strong>.</span>
         </div>
 
         <div class="cd-tabs" id="cdTabsBar">
@@ -753,10 +752,6 @@
                     class="fa-solid fa-layer-group"></i> Services &amp; Tracker ({{ count($services_data) }})</button>
             <button type="button" class="cd-tab" onclick="switchCdTab('info', this)"><i class="fa-solid fa-building"></i>
                 Profile, PIC &amp; Analisa</button>
-            <button type="button" class="cd-tab" onclick="switchCdTab('vault', this)"><i
-                    class="fa-solid fa-shield-halved"></i> Vault</button>
-            <button type="button" class="cd-tab" onclick="switchCdTab('resources', this)"><i class="fa-solid fa-link"></i>
-                Resources</button>
             <button type="button" class="cd-tab" onclick="switchCdTab('legal', this)"><i
                     class="fa-solid fa-file-contract"></i> Dokumen ({{ count($legal_docs) }})</button>
             <button type="button" class="cd-tab" onclick="switchCdTab('meetings', this)"><i
@@ -1159,144 +1154,7 @@
             </div>
         </div>
 
-        <!-- TAB: VAULT -->
-        <div id="cd_vault" class="cd-pane">
-            <div class="cd-card">
-                <div class="cd-kv-grid cols-4">
-                    <div class="cd-kv" onclick="copyKvVal(this)">
-                        <div class="cd-kv-head">
-                            <div class="cd-kv-lbl"><svg class="cd-kv-ico" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" stroke-width="2">
-                                    <circle cx="12" cy="12" r="10" />
-                                    <line x1="2" x2="22" y1="12" y2="12" />
-                                    <path
-                                        d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-                                </svg> Domain Registrar</div><i class="fa-regular fa-copy cd-kv-copy cd-view-only"></i>
-                        </div>
-                        <div class="cd-kv-val cd-view-only">{{ $credentials_data['domain_registrar'] ?? '-' }}</div><input
-                            class="cd-inp cd-edit-only" name="vault_domain"
-                            value="{{ $credentials_data['domain_registrar'] ?? '' }}">
-                    </div>
-                    <div class="cd-kv" onclick="copyKvVal(this)">
-                        <div class="cd-kv-head">
-                            <div class="cd-kv-lbl"><svg class="cd-kv-ico" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" stroke-width="2">
-                                    <rect width="18" height="18" x="3" y="4" rx="2" />
-                                    <line x1="3" x2="21" y1="10" y2="10" />
-                                </svg> Domain Expiry</div><i class="fa-regular fa-copy cd-kv-copy cd-view-only"></i>
-                        </div>
-                        <div class="cd-kv-val cd-view-only">{{ $credentials_data['domain_expiry'] ?? '-' }}</div><input
-                            class="cd-inp cd-edit-only" name="vault_expiry"
-                            value="{{ $credentials_data['domain_expiry'] ?? '' }}">
-                    </div>
-                    <div class="cd-kv" onclick="copyKvVal(this)">
-                        <div class="cd-kv-head">
-                            <div class="cd-kv-lbl"><svg class="cd-kv-ico" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" stroke-width="2">
-                                    <rect width="20" height="8" x="2" y="2" rx="2" />
-                                    <rect width="20" height="8" x="2" y="14" rx="2" />
-                                </svg> Server IP</div><i class="fa-regular fa-copy cd-kv-copy cd-view-only"></i>
-                        </div>
-                        <div class="cd-kv-val cd-view-only">{{ $credentials_data['server_ip'] ?? '-' }}</div><input
-                            class="cd-inp cd-edit-only" name="vault_server"
-                            value="{{ $credentials_data['server_ip'] ?? '' }}">
-                    </div>
-                    <div class="cd-kv" onclick="copyKvVal(this)">
-                        <div class="cd-kv-head">
-                            <div class="cd-kv-lbl"><svg class="cd-kv-ico" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" stroke-width="2">
-                                    <rect width="18" height="11" x="3" y="11" rx="2" />
-                                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                                </svg> cPanel Login</div><i class="fa-regular fa-copy cd-kv-copy cd-view-only"></i>
-                        </div>
-                        <div class="cd-kv-val cd-view-only">{{ $credentials_data['cpanel_login'] ?? '-' }}</div><input
-                            class="cd-inp cd-edit-only" name="vault_cpanel"
-                            value="{{ $credentials_data['cpanel_login'] ?? '' }}">
-                    </div>
-                    <div class="cd-kv" onclick="copyKvVal(this)">
-                        <div class="cd-kv-head">
-                            <div class="cd-kv-lbl"><svg class="cd-kv-ico" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" stroke-width="2">
-                                    <path
-                                        d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4" />
-                                </svg> WP-Admin Login</div><i class="fa-regular fa-copy cd-kv-copy cd-view-only"></i>
-                        </div>
-                        <div class="cd-kv-val cd-view-only">{{ $credentials_data['wp_login'] ?? '-' }}</div><input
-                            class="cd-inp cd-edit-only" name="vault_wp" value="{{ $credentials_data['wp_login'] ?? '' }}">
-                    </div>
-                    <div class="cd-kv" onclick="copyKvVal(this)">
-                        <div class="cd-kv-head">
-                            <div class="cd-kv-lbl"><svg class="cd-kv-ico" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" stroke-width="2">
-                                    <rect width="20" height="20" x="2" y="2" rx="5" />
-                                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                                </svg> Instagram</div><i class="fa-regular fa-copy cd-kv-copy cd-view-only"></i>
-                        </div>
-                        <div class="cd-kv-val cd-view-only">{{ $data->cred_instagram ?: '-' }}</div><input
-                            class="cd-inp cd-edit-only" name="cred_instagram" value="{{ $data->cred_instagram }}">
-                    </div>
-                    <div class="cd-kv" onclick="copyKvVal(this)">
-                        <div class="cd-kv-head">
-                            <div class="cd-kv-lbl"><svg class="cd-kv-ico" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" stroke-width="2">
-                                    <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" />
-                                </svg> TikTok</div><i class="fa-regular fa-copy cd-kv-copy cd-view-only"></i>
-                        </div>
-                        <div class="cd-kv-val cd-view-only">{{ $data->cred_tiktok ?: '-' }}</div><input
-                            class="cd-inp cd-edit-only" name="cred_tiktok" value="{{ $data->cred_tiktok }}">
-                    </div>
-                    <div class="cd-kv" onclick="copyKvVal(this)">
-                        <div class="cd-kv-head">
-                            <div class="cd-kv-lbl"><svg class="cd-kv-ico" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" stroke-width="2">
-                                    <path
-                                        d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z" />
-                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" />
-                                </svg> YouTube</div><i class="fa-regular fa-copy cd-kv-copy cd-view-only"></i>
-                        </div>
-                        <div class="cd-kv-val cd-view-only">{{ $data->cred_youtube ?: '-' }}</div><input
-                            class="cd-inp cd-edit-only" name="cred_youtube" value="{{ $data->cred_youtube }}">
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- TAB: RESOURCES -->
-        <div id="cd_resources" class="cd-pane">
-            <div class="cd-card">
-                <div class="cd-kv-grid cols-4">
-                    @foreach([
-                            ['label' => 'Website', 'name' => 'link_website', 'url' => $data->link_website, 'svg' => '<circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>'],
-                            ['label' => 'Content Planner', 'name' => 'link_planner', 'url' => $data->link_planner, 'svg' => '<rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>'],
-                            ['label' => 'Desain / Figma', 'name' => 'link_design', 'url' => $data->link_design, 'svg' => '<path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>'],
-                            ['label' => 'Social Media', 'name' => 'link_social', 'url' => $data->link_social, 'svg' => '<path d="M18 8a3 3 0 1 0-2.83-4H15a3 3 0 0 0 .17 1L8.91 8.7a3 3 0 0 0-5.82 1.3 3 3 0 0 0 5.82 1.3l6.26 3.7A3 3 0 1 0 18 14a3 3 0 0 0-2.12.88l-6.1-3.6a3 3 0 0 0 0-2.56l6.1-3.6A3 3 0 0 0 18 8z"/>'],
-                            ['label' => 'Google Drive', 'name' => 'link_drive', 'url' => $data->link_drive, 'svg' => '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>'],
-                            ['label' => 'Artikel / Blog', 'name' => 'link_artikel', 'url' => $data->link_artikel, 'svg' => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/>'],
-                            ['label' => 'Thumbnail', 'name' => 'link_thumbnail', 'url' => $data->link_thumbnail, 'svg' => '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>'],
-                            ['label' => 'Link Lainnya', 'name' => 'link_other', 'url' => $data->link_other, 'svg' => '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'],
-                        ] as $resItem)
-                        <div class="cd-kv">
-                            <div class="cd-kv-head">
-                                <div class="cd-kv-lbl"><svg class="cd-kv-ico" viewBox="0 0 24 24" fill="none"
-                                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                        stroke-linejoin="round">{!! $resItem['svg'] !!}</svg> {{ $resItem['label'] }}</div>
-                            </div>
-                            <div class="cd-kv-val cd-view-only">
-                                @if(!empty($resItem['url']))
-                                    <a href="{{ $resItem['url'] }}" target="_blank" class="cd-kv-link"
-                                        title="{{ $resItem['url'] }}">{{ $resItem['url'] }}</a>
-                                @else
-                                    <span style="color:var(--text-muted);">-</span>
-                                @endif
-                            </div>
-                            <input class="cd-inp cd-edit-only" name="{{ $resItem['name'] }}" value="{{ $resItem['url'] }}"
-                                placeholder="https://...">
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-        </div>
-
+        <!-- Vault & Resources dipindahkan ke masing-masing Service Tracker -->
         <!-- TAB: DOKUMEN -->
         <div id="cd_legal" class="cd-pane">
             <div class="cd-card">
@@ -1696,7 +1554,7 @@ function setInlineEdit(on) {
     wrap.classList.toggle('is-editing', !!on);
     if (on) {
         const activePane = document.querySelector('.cd-pane.active');
-        if (activePane && !['cd_services', 'cd_info', 'cd_vault', 'cd_resources'].includes(activePane.id)) {
+        if (activePane && !['cd_services', 'cd_info'].includes(activePane.id)) {
             const svcBtn = document.querySelectorAll('.cd-tab')[0];
             switchCdTab('services', svcBtn);
         }

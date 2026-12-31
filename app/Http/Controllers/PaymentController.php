@@ -152,7 +152,9 @@ class PaymentController extends Controller
             ->toArray();
 
         // Audit Trail
-        $auditRows = FinanceAuditLog::orderByDesc('created_at')->limit(20)->get();
+        $auditRows = $request->session()->get('role') === 'super_admin'
+            ? FinanceAuditLog::orderByDesc('created_at')->limit(20)->get()
+            : collect();
 
         // Main Table Query
         if ($view === 'income') {

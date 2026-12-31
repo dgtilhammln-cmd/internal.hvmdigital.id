@@ -307,7 +307,7 @@ html[data-theme="light"] .pay-amt.out { color:#dc2626; }
                         ->values()
                         ->all()
                     : [];
-                $financePicText = !empty($financePics) ? implode(', ', $financePics) : 'Super Admin';
+                $financePicText = !empty($financePics) ? implode(', ', $financePics) : 'tim keuangan';
             @endphp
             <button type="button" disabled title="Input pemasukan & pengeluaran hanya dikelola oleh {{ $financePicText }}" style="padding:8px 13px; border-radius:12px; font-size:0.74rem; white-space:nowrap; flex-shrink:0; height:36px; display:inline-flex; align-items:center; gap:5px; background:rgba(148,163,184,0.18); color:var(--text-muted); border:1px solid var(--card-border); cursor:not-allowed; opacity:0.75; font-weight:600; font-family:inherit;">
                 <i class="fas fa-lock"></i> Input
@@ -336,12 +336,20 @@ html[data-theme="light"] .pay-amt.out { color:#dc2626; }
         <button type="button" class="btn-icon-outline" onclick="openModal('payFilterModal')" style="height:36px; padding:0 11px; border-radius:11px; font-size:0.73rem; white-space:nowrap; flex-shrink:0; {{ ($filterPtype !== '' || $filterCat !== '' || $filterMin !== '' || $filterMax !== '') ? 'border-color:var(--lime-solid);color:var(--neon-main);' : '' }}">
             <i class="fas fa-sliders-h"></i> Filter
         </button>
-        <button type="button" class="btn-icon-outline" onclick="openModal('downloadModal')" style="height:36px; padding:0 11px; border-radius:11px; font-size:0.73rem; white-space:nowrap; flex-shrink:0;">
-            <i class="fas fa-file-export"></i> Export
-        </button>
-        <button type="button" class="btn-icon-outline" onclick="openModal('auditModal')" title="Audit Trail" style="height:36px; width:36px; padding:0; justify-content:center; border-radius:11px; font-size:0.76rem; flex-shrink:0;">
-            <i class="fas fa-history"></i>
-        </button>
+        @if(session('role') === 'super_admin')
+            <button type="button" class="btn-icon-outline" onclick="openModal('downloadModal')" style="height:36px; padding:0 11px; border-radius:11px; font-size:0.73rem; white-space:nowrap; flex-shrink:0;">
+                <i class="fas fa-file-export"></i> Export
+            </button>
+        @else
+            <button type="button" disabled title="Export laporan pembayaran dinonaktifkan untuk akun ini" style="height:36px; padding:0 11px; border-radius:11px; font-size:0.73rem; white-space:nowrap; flex-shrink:0; display:inline-flex; align-items:center; gap:5px; background:rgba(148,163,184,0.16); color:var(--text-muted); border:1px solid var(--card-border); cursor:not-allowed; opacity:0.65; font-family:inherit; font-weight:600;">
+                <i class="fas fa-file-export"></i> Export
+            </button>
+        @endif
+        @if(session('role') === 'super_admin')
+            <button type="button" class="btn-icon-outline" onclick="openModal('auditModal')" title="Audit Trail" style="height:36px; width:36px; padding:0; justify-content:center; border-radius:11px; font-size:0.76rem; flex-shrink:0;">
+                <i class="fas fa-history"></i>
+            </button>
+        @endif
     </form>
 </div>
 
@@ -766,6 +774,7 @@ html[data-theme="light"] .pay-amt.out { color:#dc2626; }
     </div>
 </div>
 
+@if(session('role') === 'super_admin')
 <!-- MODAL: AUDIT -->
 <div class="modal-overlay" id="auditModal">
     <div class="modal-content" style="max-width:640px;">
@@ -795,6 +804,7 @@ html[data-theme="light"] .pay-amt.out { color:#dc2626; }
         @endif
     </div>
 </div>
+@endif
 
 <div id="popup" class="popup"><i class="fas fa-check-circle"></i><span id="popupMsg"></span></div>
 @endsection

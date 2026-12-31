@@ -61,7 +61,7 @@ class AuthController extends Controller
             if (($team->status ?? 'active') === 'inactive') {
                 return back()
                     ->withInput(['username' => $input])
-                    ->with('login_error', 'Akun Anda sedang dinonaktifkan. Hubungi Super Admin.');
+                    ->with('login_error', 'Akun Anda sedang tidak aktif. Silakan hubungi tim pengelola.');
             }
 
             if ($team->password && Hash::check($pass, $team->password)) {
