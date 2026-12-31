@@ -14,6 +14,9 @@ class Prospect extends Model
         'company_name', 'pic', 'jabatan', 'pic_team', 'is_private', 'visible_to_teams',
         'wa', 'alamat', 'domain', 'link_deck', 'catatan', 'tier', 'status',
         'is_synced', 'deal_status', 'visibility_scope',
+        'source_method', 'social_platform', 'social_username',
+        'social_post_url', 'social_snippet', 'social_stage',
+        'next_followup_date', 'social_screenshot',
     ];
 
     protected $casts = [

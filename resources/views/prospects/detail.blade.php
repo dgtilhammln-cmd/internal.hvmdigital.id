@@ -164,6 +164,37 @@
 
 <!-- TAB: PROFILE & PROSPEK -->
 <div id="pd_info" class="pd-pane active">
+    @if(($prospect->source_method ?? 'non_sosmed') === 'sosmed')
+        <div class="pd-card" style="margin-bottom:14px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span style="padding:4px 11px;border-radius:999px;font-size:0.7rem;font-weight:600;background:rgba(184,248,59,.18);color:var(--text);border:1px solid rgba(184,248,59,.35);">{{ ucfirst($prospect->social_platform ?: 'Sosmed') }}</span>
+                    @if(!empty($prospect->social_stage))
+                        <span style="padding:4px 11px;border-radius:999px;font-size:0.7rem;font-weight:500;background:var(--pill-bg);color:var(--text-muted);border:1px solid var(--card-border);">{{ $prospect->social_stage }}</span>
+                    @endif
+                    @if(!empty($prospect->social_username))
+                        <span style="font-size:0.78rem;font-weight:600;color:var(--text);">{{ $prospect->social_username }}</span>
+                    @endif
+                </div>
+                @if(!empty($prospect->social_post_url))
+                    <a href="{{ $prospect->social_post_url }}" target="_blank" rel="noopener" style="padding:6px 13px;border-radius:999px;background:var(--lime-solid);color:var(--lime-ink);font-size:0.72rem;font-weight:600;text-decoration:none;">Buka Postingan ↗</a>
+                @endif
+            </div>
+            @if(!empty($prospect->next_followup_date))
+                <div style="font-size:0.74rem;color:var(--text-muted);margin-bottom:8px;"><i class="fa-regular fa-calendar"></i> Jadwal Follow-up Berikutnya: <strong style="color:var(--text);">{{ $prospect->next_followup_date }}</strong></div>
+            @endif
+            @if(!empty($prospect->social_snippet))
+                <div style="font-size:0.8rem;line-height:1.6;color:var(--text);background:var(--pill-bg);border:1px solid var(--card-border);border-radius:12px;padding:11px 13px;white-space:pre-line;">{{ $prospect->social_snippet }}</div>
+            @endif
+            @if(!empty($prospect->social_screenshot))
+                <div style="margin-top:10px;">
+                    <a href="{{ $prospect->social_screenshot }}" target="_blank" rel="noopener">
+                        <img src="{{ $prospect->social_screenshot }}" alt="Screenshot Postingan" style="max-width:320px;width:100%;border-radius:12px;border:1px solid var(--card-border);display:block;">
+                    </a>
+                </div>
+            @endif
+        </div>
+    @endif
     <div class="pd-card">
         <div class="pd-kv-grid">
             <div class="pd-kv" onclick="copyPdKv(this)">

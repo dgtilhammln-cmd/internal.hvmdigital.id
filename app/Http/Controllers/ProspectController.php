@@ -13,8 +13,158 @@ use Illuminate\View\View;
 
 class ProspectController extends Controller
 {
+    public static function ensureSocialColumns(): void
+    {
+        if (!Schema::hasTable('prospects')) return;
+        $add = [
+            'source_method'      => fn ($t) => $t->string('source_method', 20)->default('non_sosmed')->index(),
+            'social_platform'    => fn ($t) => $t->string('social_platform', 30)->nullable()->index(),
+            'social_username'    => fn ($t) => $t->string('social_username', 120)->nullable(),
+            'social_post_url'    => fn ($t) => $t->text('social_post_url')->nullable(),
+            'social_snippet'     => fn ($t) => $t->text('social_snippet')->nullable(),
+            'social_stage'       => fn ($t) => $t->string('social_stage', 40)->nullable(),
+            'next_followup_date' => fn ($t) => $t->date('next_followup_date')->nullable(),
+            'social_screenshot'  => fn ($t) => $t->string('social_screenshot', 255)->nullable(),
+        ];
+        foreach ($add as $col => $def) {
+            if (!Schema::hasColumn('prospects', $col)) {
+                Schema::table('prospects', function (\Illuminate\Database\Schema\Blueprint $t) use ($def) {
+                    $def($t);
+                });
+            }
+        }
+    }
+
+    private function socialPayloadFromRequest(Request $request): array
+    {
+        $method = $request->input('source_method') === 'sosmed' ? 'sosmed' : 'non_sosmed';
+        $allowedPlats = ['threads', 'facebook', 'instagram', 'tiktok', 'linkedin', 'x'];
+        $plat = strtolower(trim((string) $request->input('social_platform', '')));
+        if (!in_array($plat, $allowedPlats, true)) $plat = null;
+        $allowedStages = ['Ditemukan', 'Sudah Komen', 'Lanjut DM / WA'];
+        $stage = trim((string) $request->input('social_stage', ''));
+        if (!in_array($stage, $allowedStages, true)) $stage = $method === 'sosmed' ? 'Ditemukan' : null;
+        $postUrl = trim(strip_tags((string) $request->input('social_post_url', '')));
+        if ($postUrl !== '' && !preg_match('/^https?:\/\//i', $postUrl)) $postUrl = '';
+        $followDate = trim((string) $request->input('next_followup_date', ''));
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $followDate)) $followDate = null;
+
+        $data = [
+            'source_method'      => $method,
+            'social_platform'    => $method === 'sosmed' ? $plat : null,
+            'social_username'    => $method === 'sosmed' ? mb_substr(trim(strip_tags((string) $request->input('social_username', ''))), 0, 120) : null,
+            'social_post_url'    => $method === 'sosmed' ? $postUrl : null,
+            'social_snippet'     => $method === 'sosmed' ? mb_substr(trim(strip_tags((string) $request->input('social_snippet', ''))), 0, 1500) : null,
+            'social_stage'       => $method === 'sosmed' ? $stage : null,
+            'next_followup_date' => $followDate,
+        ];
+
+        $file = $request->file('social_screenshot');
+        if ($file && $file->isValid()) {
+            $ext = strtolower((string) $file->getClientOriginalExtension());
+            if (in_array($ext, ['png', 'jpg', 'jpeg', 'webp'], true) && (int) $file->getSize() <= 5 * 1024 * 1024) {
+                $dir = public_path('uploads/prospects');
+                if (!is_dir($dir)) @mkdir($dir, 0755, true);
+                $fname = 'ss_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+                $file->move($dir, $fname);
+                $data['social_screenshot'] = '/uploads/prospects/' . $fname;
+            }
+        }
+        return $data;
+    }
+
+    public function fetchSocialPost(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $url = trim((string) $request->input('url', ''));
+        if ($url === '' || !preg_match('/^https?:\/\//i', $url) || !filter_var($url, FILTER_VALIDATE_URL)) {
+            return response()->json(['ok' => false, 'message' => 'Masukkan URL postingan yang valid (https://...).'], 422);
+        }
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        $hostClean = preg_replace('/^(www\.|m\.|web\.|mobile\.)/', '', $host) ?? $host;
+
+        $platformMap = [
+            'threads.net'   => 'threads',
+            'threads.com'   => 'threads',
+            'facebook.com'  => 'facebook',
+            'fb.com'        => 'facebook',
+            'instagram.com' => 'instagram',
+            'tiktok.com'    => 'tiktok',
+            'x.com'         => 'x',
+            'twitter.com'   => 'x',
+            'linkedin.com'  => 'linkedin',
+        ];
+        $platform = $platformMap[$hostClean] ?? null;
+        if (!$platform) {
+            return response()->json(['ok' => false, 'message' => 'Domain harus dari Threads, Facebook, Instagram, TikTok, X, atau LinkedIn.'], 422);
+        }
+
+        // Parse username directly from URL path
+        $path = (string) parse_url($url, PHP_URL_PATH);
+        $username = '';
+        if (preg_match('/\/@([A-Za-z0-9._-]+)/', $path, $m)) {
+            $username = '@' . $m[1];
+        } elseif ($platform === 'x' && preg_match('/^\/([A-Za-z0-9_]+)\/status\//', $path, $m)) {
+            $username = '@' . $m[1];
+        } elseif ($platform === 'facebook' && preg_match('/^\/([A-Za-z0-9.]+)\/(?:posts|videos|photos)\//', $path, $m)) {
+            if (!in_array(strtolower($m[1]), ['share', 'permalink.php', 'watch', 'reel', 'groups'], true)) {
+                $username = $m[1];
+            }
+        } elseif ($platform === 'linkedin' && preg_match('/\/in\/([A-Za-z0-9._-]+)/', $path, $m)) {
+            $username = $m[1];
+        }
+
+        $title = '';
+        $snippet = '';
+        $note = 'Data berhasil ditarik otomatis.';
+        try {
+            $resp = \Illuminate\Support\Facades\Http::timeout(8)
+                ->withHeaders([
+                    'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36',
+                    'Accept-Language' => 'id-ID,id;q=0.9,en;q=0.8',
+                ])
+                ->get($url);
+            if ($resp->successful()) {
+                $html = (string) $resp->body();
+                if (preg_match('/<meta[^>]+property=["\']og:title["\'][^>]+content=["\']([^"\']+)["\']/i', $html, $tm)) {
+                    $title = html_entity_decode($tm[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                } elseif (preg_match('/<title[^>]*>([^<]+)<\/title>/i', $html, $tm)) {
+                    $title = html_entity_decode($tm[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                }
+                if (preg_match('/<meta[^>]+property=["\']og:description["\'][^>]+content=["\']([^"\']+)["\']/i', $html, $dm)) {
+                    $snippet = html_entity_decode($dm[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                } elseif (preg_match('/<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']+)["\']/i', $html, $dm)) {
+                    $snippet = html_entity_decode($dm[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                }
+                if ($username === '' && preg_match('/@([A-Za-z0-9._-]{2,40})/', $title, $um)) {
+                    $username = '@' . $um[1];
+                }
+            }
+        } catch (\Throwable) {
+            // Graceful fallback
+        }
+
+        $companyName = trim(preg_replace('/\s*\(@[^)]+\).*$|\s+on\s+(Threads|Instagram|Facebook|TikTok|X|LinkedIn).*$|\s*\|\s*(Threads|Instagram|Facebook|TikTok|X|LinkedIn).*$/i', '', $title) ?? '');
+        if ($companyName === '' && $username !== '') {
+            $companyName = ltrim($username, '@');
+        }
+        if ($snippet === '' && $title === '') {
+            $note = 'Platform membatasi pengambilan teks otomatis. Platform & username sudah terisi dari URL — silakan tempel isi postingan secara singkat.';
+        }
+
+        return response()->json([
+            'ok'           => true,
+            'platform'     => $platform,
+            'username'     => $username,
+            'company_name' => mb_substr($companyName, 0, 120),
+            'snippet'      => mb_substr(trim($snippet), 0, 1200),
+            'message'      => $note,
+        ]);
+    }
+
     public function index(Request $request): View
     {
+        self::ensureSocialColumns();
+        $methodFilter = trim((string) $request->query('method', ''));
         $search     = trim((string) $request->query('q', ''));
         $status     = trim((string) $request->query('status', ''));
         $tier       = trim((string) $request->query('tier', ''));
@@ -55,6 +205,9 @@ class ProspectController extends Controller
         if ($status !== '')     $q->where('status', $status);
         if ($tier !== '')       $q->where('tier', $tier);
         if ($teamFilter !== '') $q->where('pic_team', $teamFilter);
+        if (in_array($methodFilter, ['sosmed', 'non_sosmed'], true)) {
+            $q->where('source_method', $methodFilter);
+        }
 
         $prospects = $q->orderByDesc('updated_at')->get();
 
@@ -80,7 +233,7 @@ class ProspectController extends Controller
             : collect();
 
         return view('prospects.index', compact(
-            'prospects', 'search', 'status', 'tier', 'teamFilter',
+            'prospects', 'search', 'status', 'tier', 'teamFilter', 'methodFilter',
             'totalProspects', 'negotiating', 'deals', 'synced',
             'teams', 'teamPhotos', 'isSuper', 'restrictedTeams'
         ));
@@ -130,8 +283,9 @@ class ProspectController extends Controller
             ? array_values(array_unique(array_filter(array_map('strval', (array) $request->input('visible_to_teams', [])))))
             : [];
 
+        self::ensureSocialColumns();
         Team::ensureVisibilityScopeColumn();
-        Prospect::create([
+        Prospect::create(array_merge([
             'company_name'     => trim((string) $request->input('company_name')),
             'pic'              => trim((string) $request->input('pic', '')),
             'jabatan'          => trim((string) $request->input('jabatan', '')),
@@ -147,7 +301,7 @@ class ProspectController extends Controller
             'tier'         => $request->input('tier', 'UMKM'),
             'status'       => $request->input('status', 'Prospecting'),
             'deal_status'  => $request->input('deal_status') ?: null,
-        ]);
+        ], $this->socialPayloadFromRequest($request)));
 
         try {
             \Illuminate\Support\Facades\DB::table('notifications')->insert([
@@ -168,7 +322,8 @@ class ProspectController extends Controller
         if (!$this->canAccessProspect($request, $prospect)) {
             abort(403, 'Anda tidak memiliki akses ke prospek ini.');
         }
-        $updData = [
+        self::ensureSocialColumns();
+        $updData = array_merge([
             'company_name' => trim((string) $request->input('company_name')),
             'pic'          => trim((string) $request->input('pic', '')),
             'jabatan'      => trim((string) $request->input('jabatan', '')),
@@ -181,7 +336,7 @@ class ProspectController extends Controller
             'tier'         => $request->input('tier', 'UMKM'),
             'status'       => $request->input('status', 'Prospecting'),
             'deal_status'  => $request->input('deal_status') ?: null,
-        ];
+        ], $this->socialPayloadFromRequest($request));
         if ($request->session()->get('role') === 'super_admin' && $request->boolean('visible_teams_submitted')) {
             $grantIds = array_values(array_unique(array_filter(array_map('strval', (array) $request->input('visible_to_teams', [])))));
             $updData['visible_to_teams'] = $grantIds;

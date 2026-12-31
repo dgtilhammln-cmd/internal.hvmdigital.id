@@ -137,11 +137,17 @@ html[data-theme="light"] .team-dd-opt.active { background:#ecfccb; color:#365314
     <div class="kpi-box"><div class="kpi-ico"><i class="fa-solid fa-rotate"></i></div><div><div class="kpi-val">{{ $synced }}</div><div class="kpi-lbl">Synced</div></div></div>
 </div>
 
-<div class="lead-toolbar">
+<div class="lead-toolbar" style="flex-wrap:wrap;gap:8px;">
+    <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+        <a href="{{ route('prospects.index', ['q' => $search, 'status' => $status, 'tier' => $tier, 'team' => $teamFilter]) }}" class="team-dd-btn {{ ($methodFilter ?? '') === '' ? 'active' : '' }}" style="text-decoration:none;padding:7px 13px;font-size:0.74rem;">Semua</a>
+        <a href="{{ route('prospects.index', ['q' => $search, 'status' => $status, 'tier' => $tier, 'team' => $teamFilter, 'method' => 'sosmed']) }}" class="team-dd-btn {{ ($methodFilter ?? '') === 'sosmed' ? 'active' : '' }}" style="text-decoration:none;padding:7px 13px;font-size:0.74rem;"><i class="fa-solid fa-hashtag" style="font-size:0.68rem;"></i> Sosmed</a>
+        <a href="{{ route('prospects.index', ['q' => $search, 'status' => $status, 'tier' => $tier, 'team' => $teamFilter, 'method' => 'non_sosmed']) }}" class="team-dd-btn {{ ($methodFilter ?? '') === 'non_sosmed' ? 'active' : '' }}" style="text-decoration:none;padding:7px 13px;font-size:0.74rem;"><i class="fa-solid fa-building" style="font-size:0.68rem;"></i> Non-Sosmed</a>
+    </div>
     <form method="GET" action="{{ route('prospects.index') }}" class="lead-search">
         <input type="hidden" name="status" value="{{ $status }}">
         <input type="hidden" name="tier" value="{{ $tier }}">
         <input type="hidden" name="team" value="{{ $teamFilter }}">
+        <input type="hidden" name="method" value="{{ $methodFilter ?? '' }}">
         <i class="fa-solid fa-magnifying-glass"></i>
         <input type="text" name="q" placeholder="Cari perusahaan, PIC, domain..." value="{{ $search }}">
     </form>
@@ -228,6 +234,17 @@ html[data-theme="light"] .team-dd-opt.active { background:#ecfccb; color:#365314
                 <div class="lead-body">
                     <div style="min-width:0;">
                         <div class="lead-title">{{ $p->company_name }}</div>
+                    @if(($p->source_method ?? 'non_sosmed') === 'sosmed')
+                        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:4px;">
+                            <span style="padding:2px 8px;border-radius:999px;font-size:0.62rem;font-weight:600;background:rgba(184,248,59,.18);color:var(--text);border:1px solid rgba(184,248,59,.35);">{{ ucfirst($p->social_platform ?: 'Sosmed') }}</span>
+                            @if(!empty($p->social_stage))
+                                <span style="padding:2px 8px;border-radius:999px;font-size:0.62rem;font-weight:500;background:var(--pill-bg);color:var(--text-muted);border:1px solid var(--card-border);">{{ $p->social_stage }}</span>
+                            @endif
+                            @if(!empty($p->social_post_url))
+                                <a href="{{ $p->social_post_url }}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:0.64rem;font-weight:600;color:var(--lime-solid);text-decoration:none;">Post ↗</a>
+                            @endif
+                        </div>
+                    @endif
                         <div class="lead-sub">{{ $p->pic ?: 'Tanpa PIC' }}{{ $p->jabatan ? ' (' . $p->jabatan . ')' : '' }}</div>
                     </div>
 
@@ -273,11 +290,51 @@ html[data-theme="light"] .team-dd-opt.active { background:#ecfccb; color:#365314
             <h3 id="pmTitle">Tambah Prospek</h3>
             <button type="button" onclick="document.getElementById('prospectModal').classList.remove('active')" style="background:none;border:none;font-size:1.4rem;color:var(--text-muted);cursor:pointer;">&times;</button>
         </div>
-        <form method="POST" id="prospectForm" action="{{ route('prospects.store') }}">
+        <form method="POST" id="prospectForm" action="{{ route('prospects.store') }}" enctype="multipart/form-data">
             @csrf
             <input type="hidden" name="_method" id="pmMethod" value="POST">
+            <input type="hidden" name="source_method" id="pm_source_method" value="non_sosmed">
+            <div style="display:flex;gap:6px;margin-bottom:14px;background:var(--pill-bg);padding:4px;border-radius:999px;border:1px solid var(--card-border);">
+                <button type="button" id="pmBtnNonSosmed" onclick="setProspectSource('non_sosmed')" style="flex:1;padding:7px 12px;border-radius:999px;border:none;background:var(--lime-solid);color:var(--lime-ink);font-size:0.75rem;font-weight:600;cursor:pointer;font-family:inherit;"><i class="fa-solid fa-building"></i> Non-Sosmed</button>
+                <button type="button" id="pmBtnSosmed" onclick="setProspectSource('sosmed')" style="flex:1;padding:7px 12px;border-radius:999px;border:none;background:transparent;color:var(--text-muted);font-size:0.75rem;font-weight:600;cursor:pointer;font-family:inherit;"><i class="fa-solid fa-hashtag"></i> Sosmed (Threads / FB / dll)</button>
+            </div>
+            <div id="pmSosmedBox" style="display:none;margin-bottom:14px;padding:12px;border-radius:14px;border:1px solid var(--card-border);background:var(--pill-bg);">
+                <div class="f-grid">
+                    <div class="f-grp full">
+                        <label>Link Postingan Sumber (Auto-Tarik Data)</label>
+                        <div style="display:flex;gap:6px;">
+                            <input type="url" name="social_post_url" id="pm_social_url" class="f-inp" placeholder="https://www.threads.net/@user/post/...">
+                            <button type="button" id="pmFetchBtn" onclick="fetchSocialProspect()" style="padding:0 13px;border-radius:10px;border:none;background:var(--lime-solid);color:var(--lime-ink);font-size:0.72rem;font-weight:600;cursor:pointer;white-space:nowrap;font-family:inherit;">Tarik Data</button>
+                        </div>
+                        <div id="pmFetchMsg" style="font-size:0.68rem;color:var(--text-muted);margin-top:4px;"></div>
+                    </div>
+                    <div class="f-grp">
+                        <label>Platform</label>
+                        <select name="social_platform" id="pm_social_platform" class="f-inp">
+                            <option value="threads">Threads</option>
+                            <option value="facebook">Facebook</option>
+                            <option value="instagram">Instagram</option>
+                            <option value="tiktok">TikTok</option>
+                            <option value="linkedin">LinkedIn</option>
+                            <option value="x">X / Twitter</option>
+                        </select>
+                    </div>
+                    <div class="f-grp">
+                        <label>Tahap Sosmed</label>
+                        <select name="social_stage" id="pm_social_stage" class="f-inp">
+                            <option value="Ditemukan">Ditemukan</option>
+                            <option value="Sudah Komen">Sudah Komen</option>
+                            <option value="Lanjut DM / WA">Lanjut DM / WA</option>
+                        </select>
+                    </div>
+                    <div class="f-grp"><label>Username Akun</label><input type="text" name="social_username" id="pm_social_username" class="f-inp" placeholder="@username"></div>
+                    <div class="f-grp"><label>Follow-up Berikutnya</label><input type="date" name="next_followup_date" id="pm_followup_date" class="f-inp"></div>
+                    <div class="f-grp full"><label>Cuplikan Isi Postingan / Kebutuhan</label><textarea name="social_snippet" id="pm_social_snippet" class="f-inp" rows="2" placeholder="Otomatis terisi saat klik Tarik Data atau tempel manual..."></textarea></div>
+                    <div class="f-grp full"><label>Screenshot Postingan (Opsional)</label><input type="file" name="social_screenshot" class="f-inp" accept="image/png,image/jpeg,image/webp"></div>
+                </div>
+            </div>
             <div class="f-grid">
-                <div class="f-grp full"><label>Nama Perusahaan *</label><input type="text" name="company_name" id="pm_company" class="f-inp" required></div>
+                <div class="f-grp full"><label>Nama Perusahaan / Akun *</label><input type="text" name="company_name" id="pm_company" class="f-inp" required></div>
                 <div class="f-grp"><label>PIC</label><input type="text" name="pic" id="pm_pic" class="f-inp"></div>
                 <div class="f-grp"><label>Jabatan</label><input type="text" name="jabatan" id="pm_jabatan" class="f-inp"></div>
                 <div class="f-grp"><label>WhatsApp</label><input type="text" name="wa" id="pm_wa" class="f-inp"></div>
@@ -317,17 +374,69 @@ html[data-theme="light"] .team-dd-opt.active { background:#ecfccb; color:#365314
 
 @push('scripts')
 <script>
+function setProspectSource(mode) {
+    document.getElementById('pm_source_method').value = mode;
+    const isSos = mode === 'sosmed';
+    document.getElementById('pmSosmedBox').style.display = isSos ? 'block' : 'none';
+    const bNon = document.getElementById('pmBtnNonSosmed');
+    const bSos = document.getElementById('pmBtnSosmed');
+    bNon.style.background = isSos ? 'transparent' : 'var(--lime-solid)';
+    bNon.style.color = isSos ? 'var(--text-muted)' : 'var(--lime-ink)';
+    bSos.style.background = isSos ? 'var(--lime-solid)' : 'transparent';
+    bSos.style.color = isSos ? 'var(--lime-ink)' : 'var(--text-muted)';
+}
+async function fetchSocialProspect() {
+    const url = (document.getElementById('pm_social_url').value || '').trim();
+    const msg = document.getElementById('pmFetchMsg');
+    const btn = document.getElementById('pmFetchBtn');
+    if (!url) { msg.textContent = 'Tempel URL postingan dulu.'; return; }
+    btn.disabled = true; btn.textContent = 'Menarik...'; msg.textContent = '';
+    try {
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.content || document.querySelector('input[name="_token"]')?.value || '';
+        const r = await fetch('{{ route('prospects.fetch_social') }}', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':csrf},
+            body: JSON.stringify({ url })
+        });
+        const js = await r.json();
+        if (!r.ok || !js.ok) { msg.textContent = js.message || 'Gagal menarik data.'; return; }
+        if (js.platform) document.getElementById('pm_social_platform').value = js.platform;
+        if (js.username) {
+            document.getElementById('pm_social_username').value = js.username;
+            if (!document.getElementById('pm_pic').value) document.getElementById('pm_pic').value = js.username;
+        }
+        if (js.company_name && !document.getElementById('pm_company').value) {
+            document.getElementById('pm_company').value = js.company_name;
+        }
+        if (js.snippet) document.getElementById('pm_social_snippet').value = js.snippet;
+        msg.textContent = js.message || 'Berhasil ditarik!';
+    } catch (_) {
+        msg.textContent = 'Gagal menghubungi server.';
+    } finally {
+        btn.disabled = false; btn.textContent = 'Tarik Data';
+    }
+}
 function openProspectModal(){
     document.getElementById('pmTitle').textContent = 'Tambah Prospek Baru';
     document.getElementById('prospectForm').action = "{{ route('prospects.store') }}";
     document.getElementById('pmMethod').value = 'POST';
     document.getElementById('prospectForm').reset();
+    document.getElementById('pmFetchMsg').textContent = '';
+    setProspectSource('non_sosmed');
     document.getElementById('prospectModal').classList.add('active');
 }
 function editProspect(p){
     document.getElementById('pmTitle').textContent = 'Edit: ' + p.company_name;
     document.getElementById('prospectForm').action = '/dashboard/prospects/' + p.id;
     document.getElementById('pmMethod').value = 'PUT';
+    setProspectSource(p.source_method === 'sosmed' ? 'sosmed' : 'non_sosmed');
+    document.getElementById('pm_social_url').value = p.social_post_url || '';
+    document.getElementById('pm_social_platform').value = p.social_platform || 'threads';
+    document.getElementById('pm_social_stage').value = p.social_stage || 'Ditemukan';
+    document.getElementById('pm_social_username').value = p.social_username || '';
+    document.getElementById('pm_followup_date').value = p.next_followup_date || '';
+    document.getElementById('pm_social_snippet').value = p.social_snippet || '';
+    document.getElementById('pmFetchMsg').textContent = '';
     document.getElementById('pm_company').value = p.company_name || '';
     document.getElementById('pm_pic').value = p.pic || '';
     document.getElementById('pm_jabatan').value = p.jabatan || '';
