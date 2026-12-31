@@ -292,10 +292,34 @@ html[data-theme="light"] .pay-amt.out { color:#dc2626; }
             <button class="tab-btn {{ $view === 'income' ? 'active' : '' }}" onclick="window.location='{{ route('payment.index', ['view' => 'income', 'start' => $dateStart, 'end' => $dateEnd]) }}'" style="margin:0; flex:1; justify-content:center; border-radius:9px; padding:7px 10px; font-size:0.74rem; white-space:nowrap;"><i class="fas fa-arrow-up"></i> Income</button>
             <button class="tab-btn expense {{ $view === 'expense' ? 'active' : '' }}" onclick="window.location='{{ route('payment.index', ['view' => 'expense', 'start' => $dateStart, 'end' => $dateEnd]) }}'" style="margin:0; flex:1; justify-content:center; border-radius:9px; padding:7px 10px; font-size:0.74rem; white-space:nowrap;"><i class="fas fa-arrow-down"></i> Expense</button>
         </div>
-        <a href="{{ route('payment.create', ['type' => $view]) }}" class="btn-grad" style="padding:8px 13px; border-radius:12px; font-size:0.74rem; white-space:nowrap; flex-shrink:0; height:36px; display:inline-flex; align-items:center; gap:5px; text-decoration:none;">
-            <i class="fas fa-plus"></i> Input
-        </a>
+        @if(session('role') === 'super_admin')
+            <a href="{{ route('payment.create', ['type' => $view]) }}" class="btn-grad" style="padding:8px 13px; border-radius:12px; font-size:0.74rem; white-space:nowrap; flex-shrink:0; height:36px; display:inline-flex; align-items:center; gap:5px; text-decoration:none;">
+                <i class="fas fa-plus"></i> Input
+            </a>
+        @else
+            @php
+                $financePics = \Illuminate\Support\Facades\Schema::hasTable('teams')
+                    ? \App\Models\Team::where('role', 'super_admin')
+                        ->where('team_id', '!=', '0001')
+                        ->orderBy('name')
+                        ->pluck('name')
+                        ->filter()
+                        ->values()
+                        ->all()
+                    : [];
+                $financePicText = !empty($financePics) ? implode(', ', $financePics) : 'Super Admin';
+            @endphp
+            <button type="button" disabled title="Input pemasukan & pengeluaran hanya dikelola oleh {{ $financePicText }}" style="padding:8px 13px; border-radius:12px; font-size:0.74rem; white-space:nowrap; flex-shrink:0; height:36px; display:inline-flex; align-items:center; gap:5px; background:rgba(148,163,184,0.18); color:var(--text-muted); border:1px solid var(--card-border); cursor:not-allowed; opacity:0.75; font-weight:600; font-family:inherit;">
+                <i class="fas fa-lock"></i> Input
+            </button>
+        @endif
     </div>
+    @if(session('role') !== 'super_admin')
+        <div style="font-size:0.72rem; color:var(--text-muted); display:flex; align-items:center; gap:6px; padding:7px 11px; border-radius:10px; background:var(--pill-bg); border:1px solid var(--card-border);">
+            <i class="fas fa-circle-info" style="opacity:.8;"></i>
+            <span>Pencatatan pemasukan &amp; pengeluaran hanya dapat diinput oleh <strong style="color:var(--text);">{{ $financePicText }}</strong>.</span>
+        </div>
+    @endif
 
     <form method="GET" action="{{ route('payment.index') }}" style="display:flex; gap:6px; align-items:center; width:100%;">
         <input type="hidden" name="view" value="{{ $view }}">
