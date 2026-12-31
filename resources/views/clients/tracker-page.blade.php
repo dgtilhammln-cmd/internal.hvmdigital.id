@@ -2163,6 +2163,12 @@
             syncAdsLegacyTotals();
             renderWorkspace();
         }
+        function fmtRpNum(n) {
+            return Math.round(Number(n || 0)).toLocaleString('id-ID');
+        }
+        function parseRpNum(v) {
+            return Number(String(v ?? '').replace(/[^\d]/g, '') || 0);
+        }
         function resolveAdsEmbedUrl(rawUrl) {
             const u = String(rawUrl || '').trim();
             if (!u) return '';
@@ -2182,7 +2188,7 @@
                 const stM = fbUrl.match(/story\.php\?[^#]*story_fbid=([^&]+)&[^#]*id=([^&]+)/i);
                 if (stM) fbUrl = `https://www.facebook.com/permalink.php?story_fbid=${stM[1]}&id=${stM[2]}`;
                 const isVid = /(\/reel\/|\/reels\/|\/videos\/|\/watch)/i.test(fbUrl);
-                return `https://www.facebook.com/plugins/${isVid ? 'video.php' : 'post.php'}?href=${encodeURIComponent(fbUrl)}&show_text=false&width=280`;
+                return `https://www.facebook.com/plugins/${isVid ? 'video.php' : 'post.php'}?href=${encodeURIComponent(fbUrl)}&show_text=false&width=320`;
             }
             return '';
         }
@@ -2193,7 +2199,7 @@
             const url = String(c.url || '').trim();
             if (!url) { showTpToast('Isi link konten terlebih dahulu.', true); return; }
             const orig = btn ? btn.innerHTML : '';
-            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>'; }
+            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menarik...'; }
             try {
                 const res = await fetch({!! json_encode(route('clients.tracker.fetch_social_metrics', [$client->client_id, $serviceId], false)) !!}, {
                     method: 'POST',
@@ -2205,15 +2211,25 @@
                 if (json.thumbnail) c.thumbnail = json.thumbnail;
                 if (!res.ok || !json.ok) {
                     renderWorkspace();
-                    showTpToast(json.message || 'Auto-fetch tidak tersedia untuk link ini — silakan isi metrik manual.', true);
+                    showTpToast(json.message || 'Auto-fetch belum tersedia untuk link ini — silakan isi manual.', true);
                     return;
                 }
-                if (json.views !== null && json.views !== undefined && Number(json.views) > 0) {
-                    c.impressions = Number(c.impressions || 0) || Number(json.views);
-                    if (!Number(c.clicks || 0)) c.clicks = Number(json.likes || 0) + Number(json.comments || 0) + Number(json.shares || 0);
+                const orgViews = Number(json.views || 0);
+                const orgReach = Number(json.reach || 0);
+                const orgLikes = Number(json.likes || 0);
+                const orgComments = Number(json.comments || 0);
+                const orgShares = Number(json.shares || 0);
+                const orgSaves = Number(json.saves || 0);
+                c.organic = { views: orgViews, reach: orgReach, likes: orgLikes, comments: orgComments, shares: orgShares, saves: orgSaves };
+                const orgEng = orgLikes + orgComments + orgShares + orgSaves;
+                if (!Number(c.impressions || 0) && (orgReach > 0 || orgViews > 0)) {
+                    c.impressions = orgReach > 0 ? orgReach : orgViews;
+                }
+                if (!Number(c.clicks || 0) && orgEng > 0) {
+                    c.clicks = orgEng;
                 }
                 renderWorkspace();
-                showTpToast('Metrik konten berhasil ditarik! Klik Simpan Progress untuk menyimpan.');
+                showTpToast(`Metrik berhasil ditarik (${orgViews > 0 ? orgViews.toLocaleString('id-ID') + ' views, ' : ''}${orgLikes} likes, ${orgComments} komentar).`);
             } catch (e) {
                 showTpToast('Gagal terhubung ke server.', true);
             } finally {
@@ -2223,7 +2239,7 @@
         function addAdsCreative() {
             const bucket = ensureAdsByPlatform();
             if (!Array.isArray(bucket.creatives)) bucket.creatives = [];
-            bucket.creatives.push({ title: '', platform: activeAdsTab, url: '', resolved_url: '', thumbnail: '', spend: 0, impressions: 0, clicks: 0, leads: 0 });
+            bucket.creatives.push({ title: '', platform: activeAdsTab, url: '', resolved_url: '', thumbnail: '', spend: 0, impressions: 0, clicks: 0, leads: 0, organic: null });
             if (!tpData.ads_platforms.includes(activeAdsTab)) tpData.ads_platforms.push(activeAdsTab);
             renderWorkspace();
         }
@@ -2266,13 +2282,15 @@
             const crs = bucket.creatives;
 
             const sSpend = Number(s.spend || 0), sImpr = Number(s.impressions || 0), sClicks = Number(s.clicks || 0), sLeads = Number(s.leads || 0);
-            const sCtr = (s.ctr !== '' && s.ctr !== null && s.ctr !== undefined) ? Number(s.ctr) : (sImpr > 0 ? Number(((sClicks / sImpr) * 100).toFixed(2)) : 0);
-            const sCpc = (s.avg_cpc !== '' && s.avg_cpc !== null && s.avg_cpc !== undefined) ? Number(s.avg_cpc) : (sClicks > 0 ? Math.round(sSpend / sClicks) : 0);
+            const sCtr = sImpr > 0 ? ((sClicks / sImpr) * 100).toFixed(2) : (s.ctr || '0');
+            const sCpc = sClicks > 0 ? Math.round(sSpend / sClicks) : Number(s.avg_cpc || 0);
             const sCpl = sLeads > 0 ? Math.round(sSpend / sLeads) : 0;
 
             const dvMob = Number(dv.mobile || 0), dvDsk = Number(dv.desktop || 0);
-            const dvTot = Math.max(1, dvMob + dvDsk);
-            const pMob = Math.round((dvMob / dvTot) * 100), pDsk = Math.max(0, 100 - pMob);
+            const dvSum = dvMob + dvDsk;
+            const dvTot = Math.max(1, dvSum);
+            const pMob = dvSum > 0 ? Math.round((dvMob / dvTot) * 100) : 0;
+            const pDsk = dvSum > 0 ? Math.max(0, 100 - pMob) : 0;
 
             const platTabs = ADS_PLATFORM_DEFS.map(p => {
                 const isCur = p.key === activeAdsTab;
@@ -2286,38 +2304,48 @@
                 const cSp = Number(c.spend || 0), cIm = Number(c.impressions || 0), cCl = Number(c.clicks || 0), cLd = Number(c.leads || 0);
                 const cCtr = cIm > 0 ? ((cCl / cIm) * 100).toFixed(2) : '0';
                 const cCpl = cLd > 0 ? Math.round(cSp / cLd) : 0;
+                const org = c.organic && typeof c.organic === 'object' ? c.organic : null;
+                const orgStrip = org ? `
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;padding:6px 10px;border-radius:9px;background:rgba(184,248,59,0.10);border:1px solid rgba(184,248,59,0.28);font-size:0.68rem;color:var(--text);">
+                        <span><i class="fa-solid fa-eye" style="opacity:.65;margin-right:3px;"></i><strong>${Number(org.views||0).toLocaleString('id-ID')}</strong> views</span>
+                        ${Number(org.reach||0) > 0 ? `<span><strong>${Number(org.reach).toLocaleString('id-ID')}</strong> reach</span>` : ''}
+                        <span><i class="fa-solid fa-heart" style="color:#f43f5e;margin-right:3px;"></i><strong>${Number(org.likes||0).toLocaleString('id-ID')}</strong></span>
+                        <span><i class="fa-solid fa-comment" style="opacity:.65;margin-right:3px;"></i><strong>${Number(org.comments||0).toLocaleString('id-ID')}</strong></span>
+                        <span><i class="fa-solid fa-share" style="opacity:.65;margin-right:3px;"></i><strong>${Number(org.shares||0).toLocaleString('id-ID')}</strong></span>
+                        <span><i class="fa-solid fa-bookmark" style="opacity:.65;margin-right:3px;"></i><strong>${Number(org.saves||0).toLocaleString('id-ID')}</strong></span>
+                    </div>` : '';
                 const mediaHtml = emb
-                    ? `<iframe src="${esc(emb)}" style="width:100%;height:100%;border:0;background:#0f172a;" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>`
+                    ? `<iframe src="${esc(emb)}" scrolling="no" style="width:100%;height:100%;border:0;background:#0f172a;overflow:hidden;" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>`
                     : (c.thumbnail
                         ? `<img src="${esc(c.thumbnail)}" alt="Preview" style="width:100%;height:100%;object-fit:cover;">`
-                        : `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text-muted);padding:10px;text-align:center;">${curDef.svg}<span style="font-size:0.62rem;">Preview Link</span></div>`);
+                        : `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text-muted);padding:12px;text-align:center;">${curDef.svg}<span style="font-size:0.64rem;">Tempel link konten</span></div>`);
                 return `
-                    <div class="chk-item ads-cr-card" style="padding:12px;gap:14px;align-items:stretch;">
-                        <div class="ads-cr-media" style="width:132px;min-width:132px;aspect-ratio:4/5;border-radius:12px;overflow:hidden;border:1px solid var(--card-border);background:#0f172a;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                    <div class="chk-item ads-cr-card" style="padding:14px;gap:16px;align-items:stretch;">
+                        <div class="ads-cr-media" style="width:196px;min-width:196px;aspect-ratio:4/5;border-radius:12px;overflow:hidden;border:1px solid var(--card-border);background:#0f172a;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
                             ${mediaHtml}
                         </div>
-                        <div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
+                        <div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
                             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                                <span class="tp-badge" style="display:inline-flex;align-items:center;gap:5px;">${curDef.svg}${curDef.label}</span>
-                                <input type="text" class="f-inp" style="flex:1;min-width:160px;font-size:0.76rem;font-weight:700;" value="${esc(c.title || '')}" placeholder="Nama kampanye / judul materi iklan" oninput="tpData.ads_by_platform['${activeAdsTab}'].creatives[${ci}].title=this.value">
-                                <button type="button" class="tp-btn" style="padding:5px 10px;font-size:0.7rem;" onclick="fetchAdsCreativeMetrics(${ci}, this)" title="Tarik metrik & thumbnail otomatis (opsional)"><i class="fa-solid fa-wand-magic-sparkles"></i> Tarik Metrik</button>
-                                <button type="button" class="tp-btn danger" style="padding:5px 9px;" onclick="tpData.ads_by_platform['${activeAdsTab}'].creatives.splice(${ci},1);renderWorkspace()">&times;</button>
+                                <input type="text" class="f-inp" style="flex:1;min-width:180px;font-size:0.8rem;font-weight:700;" value="${esc(c.title || '')}" placeholder="Judul / nama kampanye iklan (contoh: Promo Akhir Tahun)" oninput="tpData.ads_by_platform['${activeAdsTab}'].creatives[${ci}].title=this.value">
+                                <button type="button" class="tp-btn" style="padding:6px 11px;font-size:0.72rem;gap:5px;" onclick="fetchAdsCreativeMetrics(${ci}, this)" title="Tarik views, likes, komentar, share, save & thumbnail"><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--lime-solid);"></i> Tarik Metrik</button>
+                                <button type="button" class="tp-btn danger" style="padding:6px 9px;" onclick="tpData.ads_by_platform['${activeAdsTab}'].creatives.splice(${ci},1);renderWorkspace()" title="Hapus">&times;</button>
                             </div>
-                            <input type="url" class="f-inp" style="font-size:0.73rem;" value="${esc(c.url || '')}" placeholder="Tempel link konten ${curDef.label} (IG Reel/Post, TikTok, FB, YouTube, atau Produk)..." onchange="tpData.ads_by_platform['${activeAdsTab}'].creatives[${ci}].url=this.value;tpData.ads_by_platform['${activeAdsTab}'].creatives[${ci}].resolved_url='';renderWorkspace()">
+                            <input type="url" class="f-inp" style="font-size:0.74rem;" value="${esc(c.url || '')}" placeholder="Tempel link IG Reel/Post, TikTok, FB, YouTube, atau Produk Marketplace..." onchange="tpData.ads_by_platform['${activeAdsTab}'].creatives[${ci}].url=this.value;tpData.ads_by_platform['${activeAdsTab}'].creatives[${ci}].resolved_url='';renderWorkspace()">
+                            ${orgStrip}
                             <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;" class="ads-cr-metrics">
-                                <div><label class="f-lbl" style="font-size:0.65rem;">Spend (Rp)</label><input type="number" min="0" class="f-inp" style="font-size:0.74rem;" value="${cSp}" oninput="tpData.ads_by_platform['${activeAdsTab}'].creatives[${ci}].spend=Number(this.value||0)"></div>
-                                <div><label class="f-lbl" style="font-size:0.65rem;">Impressions</label><input type="number" min="0" class="f-inp" style="font-size:0.74rem;" value="${cIm}" oninput="tpData.ads_by_platform['${activeAdsTab}'].creatives[${ci}].impressions=Number(this.value||0)"></div>
-                                <div><label class="f-lbl" style="font-size:0.65rem;">Clicks / Views</label><input type="number" min="0" class="f-inp" style="font-size:0.74rem;" value="${cCl}" oninput="tpData.ads_by_platform['${activeAdsTab}'].creatives[${ci}].clicks=Number(this.value||0)"></div>
-                                <div><label class="f-lbl" style="font-size:0.65rem;">Leads / Order</label><input type="number" min="0" class="f-inp" style="font-size:0.74rem;color:#4ade80;font-weight:800;" value="${cLd}" oninput="tpData.ads_by_platform['${activeAdsTab}'].creatives[${ci}].leads=Number(this.value||0)"></div>
+                                <div><label class="f-lbl" style="font-size:0.65rem;">Spend (Rp)</label><input type="text" inputmode="numeric" class="f-inp" style="font-size:0.76rem;font-weight:700;" value="${fmtRpNum(cSp)}" oninput="tpData.ads_by_platform['${activeAdsTab}'].creatives[${ci}].spend=parseRpNum(this.value)" onblur="this.value=fmtRpNum(tpData.ads_by_platform['${activeAdsTab}'].creatives[${ci}].spend)"></div>
+                                <div><label class="f-lbl" style="font-size:0.65rem;">Impressions</label><input type="number" min="0" class="f-inp" style="font-size:0.76rem;" value="${cIm}" oninput="tpData.ads_by_platform['${activeAdsTab}'].creatives[${ci}].impressions=Number(this.value||0)"></div>
+                                <div><label class="f-lbl" style="font-size:0.65rem;">Clicks / Views</label><input type="number" min="0" class="f-inp" style="font-size:0.76rem;" value="${cCl}" oninput="tpData.ads_by_platform['${activeAdsTab}'].creatives[${ci}].clicks=Number(this.value||0)"></div>
+                                <div><label class="f-lbl" style="font-size:0.65rem;">Leads / Order</label><input type="number" min="0" class="f-inp" style="font-size:0.76rem;color:#16a34a;font-weight:800;" value="${cLd}" oninput="tpData.ads_by_platform['${activeAdsTab}'].creatives[${ci}].leads=Number(this.value||0)"></div>
                             </div>
-                            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:0.68rem;color:var(--text-muted);">
-                                <span>CTR <strong style="color:var(--text);">${cCtr}%</strong>${cCpl > 0 ? ` · CPL <strong style="color:var(--lime-solid);">Rp ${cCpl.toLocaleString('id-ID')}</strong>` : ''}</span>
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:0.7rem;color:var(--text-muted);">
+                                <span>CTR <strong>${cCtr}%</strong>${cCpl > 0 ? ` &bull; CPL <strong style="color:#16a34a;">Rp ${fmtRpNum(cCpl)}</strong>` : ''}</span>
                                 ${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener" style="color:var(--text-muted);text-decoration:none;font-weight:700;">Buka Link ↗</a>` : ''}
                             </div>
                         </div>
                     </div>
                 `;
-            }).join('') : `<div style="text-align:center;padding:22px;color:var(--text-muted);font-size:0.76rem;">Belum ada konten/materi <strong>${curDef.label}</strong>. Klik <strong>+ Tambah Konten Iklan</strong> untuk menempel link &amp; performa iklannya.</div>`;
+            }).join('') : `<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:0.78rem;">Belum ada konten iklan <strong>${curDef.label}</strong>. Klik <strong>+ Tambah Konten Iklan</strong> untuk menempel link &amp; tarik metriknya.</div>`;
 
             const qLow = (adsSearchQ || '').toLowerCase().trim();
             const filteredIdx = kws.map((k, ki) => ({ k, ki })).filter(({ k }) => !qLow || String(k.keyword || '').toLowerCase().includes(qLow));
@@ -2331,7 +2359,7 @@
                         <td><input type="text" class="m-num-inp" style="width:64px;" value="${esc(k.ctr ?? '')}" placeholder="%" oninput="tpData.ads_by_platform['${activeAdsTab}'].keywords[${ki}].ctr=this.value"></td>
                         <td><input type="number" min="0" class="m-num-inp" style="width:86px;" value="${Number(k.avg_cpc || 0)}" oninput="tpData.ads_by_platform['${activeAdsTab}'].keywords[${ki}].avg_cpc=Number(this.value||0)"></td>
                         <td><input type="number" min="0" class="m-num-inp" style="width:96px;" value="${Number(k.spend || 0)}" oninput="tpData.ads_by_platform['${activeAdsTab}'].keywords[${ki}].spend=Number(this.value||0)"></td>
-                        <td><input type="number" min="0" class="m-num-inp" style="width:68px;color:#4ade80;font-weight:800;" value="${Number(k.leads || 0)}" oninput="tpData.ads_by_platform['${activeAdsTab}'].keywords[${ki}].leads=Number(this.value||0)"></td>
+                        <td><input type="number" min="0" class="m-num-inp" style="width:68px;color:#16a34a;font-weight:800;" value="${Number(k.leads || 0)}" oninput="tpData.ads_by_platform['${activeAdsTab}'].keywords[${ki}].leads=Number(this.value||0)"></td>
                         <td><button type="button" class="tp-btn danger" style="padding:5px 8px;" onclick="tpData.ads_by_platform['${activeAdsTab}'].keywords.splice(${ki},1);renderWorkspace()">&times;</button></td>
                     </tr>
                 `).join('') : '<tr><td colspan="9" style="text-align:center;padding:22px;color:var(--text-muted);">Belum ada keyword Google Ads. Klik "+ Tambah Keyword".</td></tr>';
@@ -2358,71 +2386,57 @@
                     <style>
                         .ads-mob-list{display:none;}
                         .ads-desk-tbl table th{font-size:0.68rem!important;font-weight:700!important;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted)!important;padding:8px 8px!important;}
+                        .ads-auto-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;background:var(--pill-bg);border:1px solid var(--card-border);font-size:0.69rem;font-weight:700;color:var(--text);}
                         @media (max-width:768px){
                             .ads-desk-tbl{display:none!important;}
                             .ads-mob-list{display:flex;flex-direction:column;gap:8px;}
                             .ads-cr-card{flex-direction:column!important;}
-                            .ads-cr-media{width:100%!important;min-width:0!important;max-height:280px;aspect-ratio:16/10!important;}
+                            .ads-cr-media{width:100%!important;min-width:0!important;max-height:320px;aspect-ratio:4/5!important;}
                             .ads-cr-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
                         }
                     </style>
                     <div class="tp-canvas" style="margin-bottom:14px;">
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--divider);margin-bottom:14px;">
-                            <div>
-                                <div style="font-size:0.78rem;font-weight:800;color:var(--text);">Pilih Tab Platform Iklan</div>
-                                <div style="font-size:0.68rem;color:var(--text-muted);">Titik hijau menandakan tab tersebut tampil di Report Publik klien</div>
-                            </div>
                             <div style="display:flex;gap:6px;flex-wrap:wrap;">${platTabs}</div>
-                        </div>
-
-                        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-                            <div style="display:inline-flex;align-items:center;gap:8px;font-size:0.9rem;font-weight:800;color:var(--text);">
-                                ${curDef.svg}<span>${curDef.label}</span>
-                            </div>
-                            <button type="button" class="tp-btn ${isShownInReport ? 'prim' : ''}" onclick="toggleAdsPlatform('${activeAdsTab}')" style="padding:6px 12px;font-size:0.72rem;gap:6px;">
+                            <button type="button" class="tp-btn ${isShownInReport ? 'prim' : ''}" onclick="toggleAdsPlatform('${activeAdsTab}')" style="padding:6px 12px;font-size:0.72rem;gap:6px;white-space:nowrap;">
                                 <i class="fa-solid ${isShownInReport ? 'fa-eye' : 'fa-eye-slash'}"></i>
-                                <span>${isShownInReport ? 'Tampil di Report Klien' : 'Aktifkan di Report Klien'}</span>
+                                <span>${isShownInReport ? 'Tampil di Report' : 'Tampilkan di Report'}</span>
                             </button>
                         </div>
 
-                        <div class="seo-kpi-strip sc-kpi-6" style="margin-bottom:14px;">
-                            <div class="seo-kpi-box"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Total Spend</span></div><div class="seo-kpi-val" style="font-size:0.95rem;">Rp ${sSpend.toLocaleString('id-ID')}</div></div>
-                            <div class="seo-kpi-box"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Impressions</span></div><div class="seo-kpi-val">${sImpr.toLocaleString('id-ID')}</div></div>
-                            <div class="seo-kpi-box"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Clicks</span></div><div class="seo-kpi-val">${sClicks.toLocaleString('id-ID')}</div></div>
-                            <div class="seo-kpi-box"><div class="seo-kpi-top"><span class="seo-kpi-lbl">CTR</span></div><div class="seo-kpi-val">${sCtr}%</div></div>
-                            <div class="seo-kpi-box"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Avg. CPC</span></div><div class="seo-kpi-val" style="font-size:0.95rem;">Rp ${sCpc.toLocaleString('id-ID')}</div></div>
-                            <div class="seo-kpi-box is-lime"><div class="seo-kpi-top"><span class="seo-kpi-lbl">Leads / Order${sCpl > 0 ? ' · CPL Rp ' + sCpl.toLocaleString('id-ID') : ''}</span></div><div class="seo-kpi-val">${sLeads.toLocaleString('id-ID')}</div></div>
-                        </div>
-
-                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;align-items:stretch;">
-                            <div class="chk-item" style="flex-direction:column;align-items:stretch;justify-content:space-between;gap:10px;padding:12px 14px;height:100%;">
-                                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                                    <span style="font-size:0.78rem;font-weight:700;color:var(--text);">Metrik ${curDef.label}</span>
-                                    <button type="button" class="tp-btn" style="padding:4px 9px;font-size:0.68rem;" onclick="autoSumAdsFromKeywords()"><i class="fa-solid fa-calculator" style="color:var(--lime-solid);"></i> Auto-Hitung Total</button>
+                        <div style="display:grid;grid-template-columns:minmax(0,1.45fr) minmax(240px,0.85fr);gap:14px;align-items:stretch;">
+                            <div class="chk-item" style="flex-direction:column;align-items:stretch;justify-content:space-between;gap:12px;padding:14px 16px;height:100%;">
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                                    <span style="font-size:0.82rem;font-weight:800;color:var(--text);">Ringkasan Performa ${curDef.label}</span>
+                                    <button type="button" class="tp-btn" style="padding:4px 10px;font-size:0.69rem;gap:5px;" onclick="autoSumAdsFromKeywords()"><i class="fa-solid fa-calculator" style="color:var(--lime-solid);"></i> Hitung dari Konten</button>
                                 </div>
-                                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
-                                    <div><label class="f-lbl">Spend (Rp)</label><input type="number" min="0" class="f-inp" value="${sSpend}" oninput="tpData.ads_by_platform['${activeAdsTab}'].summary.spend=Number(this.value||0);syncAdsLegacyTotals();"></div>
+                                <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;" class="ads-cr-metrics">
+                                    <div><label class="f-lbl">Spend (Rp)</label><input type="text" inputmode="numeric" class="f-inp" style="font-weight:700;" value="${fmtRpNum(sSpend)}" oninput="tpData.ads_by_platform['${activeAdsTab}'].summary.spend=parseRpNum(this.value);syncAdsLegacyTotals();" onblur="this.value=fmtRpNum(tpData.ads_by_platform['${activeAdsTab}'].summary.spend)"></div>
                                     <div><label class="f-lbl">Impressions</label><input type="number" min="0" class="f-inp" value="${sImpr}" oninput="tpData.ads_by_platform['${activeAdsTab}'].summary.impressions=Number(this.value||0);syncAdsLegacyTotals();"></div>
                                     <div><label class="f-lbl">Clicks</label><input type="number" min="0" class="f-inp" value="${sClicks}" oninput="tpData.ads_by_platform['${activeAdsTab}'].summary.clicks=Number(this.value||0);syncAdsLegacyTotals();"></div>
-                                    <div><label class="f-lbl">CTR (%)</label><input type="text" class="f-inp" value="${esc(s.ctr ?? '')}" placeholder="Auto" oninput="tpData.ads_by_platform['${activeAdsTab}'].summary.ctr=this.value;syncAdsLegacyTotals();"></div>
-                                    <div><label class="f-lbl">Avg. CPC</label><input type="text" class="f-inp" value="${esc(s.avg_cpc ?? '')}" placeholder="Auto" oninput="tpData.ads_by_platform['${activeAdsTab}'].summary.avg_cpc=this.value;syncAdsLegacyTotals();"></div>
-                                    <div><label class="f-lbl">Leads / Order</label><input type="number" min="0" class="f-inp" value="${sLeads}" oninput="tpData.ads_by_platform['${activeAdsTab}'].summary.leads=Number(this.value||0);syncAdsLegacyTotals();"></div>
+                                    <div><label class="f-lbl">Leads / Order</label><input type="number" min="0" class="f-inp" style="color:#16a34a;font-weight:800;" value="${sLeads}" oninput="tpData.ads_by_platform['${activeAdsTab}'].summary.leads=Number(this.value||0);syncAdsLegacyTotals();"></div>
+                                </div>
+                                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                    <span class="ads-auto-chip">CTR <strong style="color:var(--text);">${sCtr}%</strong></span>
+                                    <span class="ads-auto-chip">CPC <strong>Rp ${fmtRpNum(sCpc)}</strong></span>
+                                    <span class="ads-auto-chip" style="border-color:rgba(22,163,74,0.35);">CPL <strong style="color:#16a34a;">${sCpl > 0 ? 'Rp ' + fmtRpNum(sCpl) : '-'}</strong></span>
+                                    <span style="font-size:0.65rem;color:var(--text-muted);margin-left:auto;">CTR, CPC &amp; CPL otomatis</span>
                                 </div>
                             </div>
 
-                            <div class="chk-item" style="flex-direction:column;align-items:stretch;justify-content:space-between;gap:10px;padding:12px 14px;height:100%;">
+                            <div class="chk-item" style="flex-direction:column;align-items:stretch;justify-content:space-between;gap:10px;padding:14px 16px;height:100%;">
                                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                                    <span style="font-size:0.78rem;font-weight:700;color:var(--text);">Distribusi Perangkat (%)</span>
-                                    <span style="font-size:0.68rem;color:var(--text-muted);">${dvMob + dvDsk > 0 ? `${pMob}% Mobile · ${pDsk}% Desktop` : 'Belum diisi'}</span>
+                                    <span style="font-size:0.82rem;font-weight:800;color:var(--text);">Perangkat (%)</span>
+                                    <span style="font-size:0.68rem;font-weight:700;color:${dvSum === 100 || dvSum === 0 ? 'var(--text-muted)' : '#f59e0b'};">${dvSum > 0 ? `${pMob}% · ${pDsk}%` : 'Belum diisi'}</span>
                                 </div>
                                 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
                                     <div><label class="f-lbl">Mobile (%)</label><input type="number" min="0" max="100" step="0.1" class="f-inp" value="${dvMob}" oninput="tpData.ads_by_platform['${activeAdsTab}'].devices.mobile=Number(this.value||0)"></div>
                                     <div><label class="f-lbl">Desktop (%)</label><input type="number" min="0" max="100" step="0.1" class="f-inp" value="${dvDsk}" oninput="tpData.ads_by_platform['${activeAdsTab}'].devices.desktop=Number(this.value||0)"></div>
                                 </div>
                                 <div>
-                                    <div style="height:8px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;display:flex;">
-                                        <div style="width:${dvMob + dvDsk > 0 ? pMob : 0}%;background:var(--lime-solid);"></div>
-                                        <div style="width:${dvMob + dvDsk > 0 ? pDsk : 0}%;background:#38bdf8;"></div>
+                                    <div style="height:8px;border-radius:999px;background:rgba(148,163,184,0.2);overflow:hidden;display:flex;">
+                                        <div style="width:${pMob}%;background:var(--lime-solid);"></div>
+                                        <div style="width:${pDsk}%;background:#38bdf8;"></div>
                                     </div>
                                     <div style="display:flex;justify-content:space-between;font-size:0.66rem;color:var(--text-muted);margin-top:6px;">
                                         <span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--lime-solid);margin-right:4px;"></span>Mobile</span>
@@ -2436,7 +2450,7 @@
                     ${!isSearchTab ? `
                     <div class="tp-canvas">
                         <div class="tp-sec-head" style="flex-wrap:wrap;gap:8px;">
-                            <div class="tp-sec-title"><span>Konten &amp; Materi ${curDef.label}</span><span class="tp-badge">${crs.length} Konten</span></div>
+                            <div class="tp-sec-title"><span>Konten &amp; Materi Iklan</span><span class="tp-badge">${crs.length} Konten</span></div>
                             <button type="button" class="tp-btn prim" onclick="addAdsCreative()"><i class="fa-solid fa-plus"></i> Tambah Konten Iklan</button>
                         </div>
                         <div style="display:flex;flex-direction:column;gap:10px;">${creativeCards}</div>
