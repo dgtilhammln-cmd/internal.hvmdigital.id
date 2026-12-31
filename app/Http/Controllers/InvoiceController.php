@@ -22,6 +22,8 @@ class InvoiceController extends Controller
     {
         $search = trim((string) $request->query('q', ''));
         $status = trim((string) $request->query('status', ''));
+        $month  = trim((string) $request->query('month', ''));
+        $year   = trim((string) $request->query('year', ''));
 
         $allowedIds = Team::allowedClientIdsForSession($request);
         $allowedCompanies = Team::allowedClientCompaniesForSession($request);
@@ -55,6 +57,12 @@ class InvoiceController extends Controller
         if ($status !== '') {
             $q->where('status', $status);
         }
+        if ($month !== '' && ctype_digit($month) && (int) $month >= 1 && (int) $month <= 12) {
+            $q->whereMonth('inv_date', (int) $month);
+        }
+        if ($year !== '' && ctype_digit($year)) {
+            $q->whereYear('inv_date', (int) $year);
+        }
 
         $invoices = $q->orderByDesc('inv_date')->orderByDesc('created_at')->get();
         $banks    = BankAccount::orderBy('id')->get();
@@ -80,10 +88,25 @@ class InvoiceController extends Controller
         $paidTotal     = (int) (clone $baseStats)->where('status', 'Lunas')->sum('total');
         $dpCount       = (clone $baseStats)->whereIn('status', ['DP', 'Pelunasan'])->count();
 
+        $availableYears = Invoice::selectRaw('YEAR(inv_date) as yr')
+            ->whereNotNull('inv_date')
+            ->distinct()
+            ->orderByDesc('yr')
+            ->pluck('yr')
+            ->filter()
+            ->map(fn($y) => (int) $y)
+            ->values()
+            ->all();
+        foreach ([(int) date('Y') + 1, (int) date('Y'), (int) date('Y') - 1] as $dy) {
+            if (!in_array($dy, $availableYears, true)) $availableYears[] = $dy;
+        }
+        rsort($availableYears);
+
         $nextNo = $this->generateNextNo(date('Y-m-d'));
 
         return view('invoice.index', compact(
             'invoices', 'banks', 'clients', 'clientLogos', 'prospects', 'search', 'status',
+            'month', 'year', 'availableYears',
             'totalInvoices', 'unpaidTotal', 'paidTotal', 'dpCount', 'nextNo'
         ));
     }

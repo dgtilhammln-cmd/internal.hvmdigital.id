@@ -613,12 +613,13 @@ function renderItemsEditor() {
     box.innerHTML = ieItems.map((it, idx) => {
         const q = Number(it.qty || 1);
         const p = Number(it.price || 0);
+        const pDisp = p > 0 ? Math.round(p).toLocaleString('id-ID') : '';
         return `
             <div class="ie-item-box">
                 <div class="ie-item-top">
                     <input type="text" class="ie-inp" placeholder="Nama Layanan / Item" value="${escIe(it.desc || it.name || '')}" oninput="updateItem(${idx}, 'desc', this.value)">
                     <input type="number" class="ie-inp" min="1" value="${q}" oninput="updateItem(${idx}, 'qty', this.value)" title="Qty">
-                    <input type="number" class="ie-inp" min="0" placeholder="Harga" value="${p}" oninput="updateItem(${idx}, 'price', this.value)" title="Harga Satuan">
+                    <input type="text" inputmode="numeric" class="ie-inp" placeholder="5.000.000" value="${pDisp}" oninput="const d=this.value.replace(/\D+/g,'');this.value=d?Number(d).toLocaleString('id-ID'):'';updateItem(${idx}, 'price', d||0)" title="Harga Satuan">
                     <div class="ie-item-amt">${fmtRp(q * p)}</div>
                     <button type="button" class="ie-del-btn" onclick="removeItemRow(${idx})" title="Hapus"><i class="fa-solid fa-trash-can" style="font-size:0.7rem;"></i></button>
                 </div>
@@ -638,7 +639,14 @@ function renderItemsEditor() {
 
 function updateItem(idx, key, val) {
     if (!ieItems[idx]) return;
-    ieItems[idx][key] = (key === 'qty' || key === 'price') ? Number(val || 0) : val;
+    if (key === 'price') {
+        const digits = String(val ?? '').replace(/\D+/g, '');
+        ieItems[idx][key] = digits ? Number(digits) : 0;
+    } else if (key === 'qty') {
+        ieItems[idx][key] = Math.max(1, Number(val || 1));
+    } else {
+        ieItems[idx][key] = val;
+    }
     const boxes = document.querySelectorAll('.ie-item-amt');
     if (boxes[idx]) {
         boxes[idx].textContent = fmtRp((ieItems[idx].qty || 1) * (ieItems[idx].price || 0));

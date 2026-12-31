@@ -651,17 +651,29 @@
     </div>
 
     <form method="GET" action="{{ route('invoice.index') }}" class="filter-bar">
-        <div class="filter-search-row">
-            <input type="text" name="q" class="f-inp" style="flex:1;min-width:0;"
+        <div class="filter-search-row" style="flex-wrap:wrap;gap:8px;">
+            <input type="text" name="q" class="f-inp" style="flex:1;min-width:180px;"
                 placeholder="Cari invoice, client, layanan..." value="{{ $search }}">
+            <select name="month" class="f-inp" style="width:auto;min-width:130px;" onchange="this.form.submit()">
+                <option value="">Semua Bulan</option>
+                @foreach([1=>'Januari',2=>'Februari',3=>'Maret',4=>'April',5=>'Mei',6=>'Juni',7=>'Juli',8=>'Agustus',9=>'September',10=>'Oktober',11=>'November',12=>'Desember'] as $mNum => $mName)
+                    <option value="{{ $mNum }}" @selected((string)($month ?? '') === (string)$mNum)>{{ $mName }}</option>
+                @endforeach
+            </select>
+            <select name="year" class="f-inp" style="width:auto;min-width:105px;" onchange="this.form.submit()">
+                <option value="">Semua Tahun</option>
+                @foreach(($availableYears ?? [2027, 2026, 2025]) as $yr)
+                    <option value="{{ $yr }}" @selected((string)($year ?? '') === (string)$yr)>{{ $yr }}</option>
+                @endforeach
+            </select>
             <button type="submit" class="btn-prim" style="padding:9px 15px;flex-shrink:0;">Cari</button>
         </div>
         <input type="hidden" name="status" value="{{ $status }}">
         <div class="filter-chips-row">
-            <a href="{{ route('invoice.index', ['q' => $search]) }}"
+            <a href="{{ route('invoice.index', array_filter(['q' => $search, 'month' => $month ?? '', 'year' => $year ?? ''])) }}"
                 class="st-chip {{ $status === '' ? 'active' : '' }}">Semua</a>
             @foreach(['Pending', 'DP', 'Pelunasan', 'Lunas', 'Overdue'] as $st)
-                <a href="{{ route('invoice.index', ['q' => $search, 'status' => $st]) }}"
+                <a href="{{ route('invoice.index', array_filter(['q' => $search, 'status' => $st, 'month' => $month ?? '', 'year' => $year ?? ''])) }}"
                     class="st-chip {{ $status === $st ? 'active' : '' }}">{{ $st }}</a>
             @endforeach
         </div>
