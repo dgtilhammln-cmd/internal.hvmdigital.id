@@ -241,9 +241,19 @@ class AuthController extends Controller
             . '<div style="margin:18px 0;padding:14px;text-align:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;font-size:28px;font-weight:700;letter-spacing:8px;color:#0f172a;">' . $otp . '</div>'
             . '<p style="font-size:11px;color:#94a3b8;">Abaikan email ini jika Anda tidak merasa meminta reset password.</p></div>';
 
-        $sent = $mailer->sendRawHtml($email, $subject, $html);
-        if (!$sent) {
-            return response()->json(['ok' => false, 'message' => 'Gagal mengirim OTP ke email. Pastikan SMTP sudah dikonfigurasi di Settings.'], 500);
+        try {
+            $cfg = $mailer->getConfig();
+            if (empty($cfg['host']) || empty($cfg['username'])) {
+                return response()->json(['ok' => false, 'message' => 'SMTP belum dikonfigurasi di Settings.'], 500);
+            }
+            $mailer->applyConfig($cfg);
+            \Illuminate\Support\Facades\Mail::html($html, function ($m) use ($email, $subject, $cfg) {
+                $fromAddr = $cfg['from_address'] ?: $cfg['username'];
+                $fromName = $cfg['from_name'] ?: 'HVM Digital';
+                $m->from($fromAddr, $fromName)->to($email)->subject($subject);
+            });
+        } catch (\Throwable $e) {
+            return response()->json(['ok' => false, 'message' => 'Gagal mengirim OTP: ' . $e->getMessage()], 500);
         }
 
         return response()->json(['ok' => true, 'message' => 'Kode OTP 6 digit telah dikirim ke ' . $email . ' (berlaku 10 menit).']);
