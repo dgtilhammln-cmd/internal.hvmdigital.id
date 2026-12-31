@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\CloudController;
+use App\Http\Controllers\PersonalFinanceController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\McpOAuthController;
@@ -151,12 +152,23 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
     Route::middleware(['page.access:teams'])->group(function () {
         Route::get('/teams', [TeamController::class, 'index'])->name('teams.index');
         Route::get('/teams/meetings', [TeamController::class, 'meetings'])->name('teams.meetings');
+        Route::get('/teams/{teamId}/detail', [TeamController::class, 'detail'])->name('teams.detail');
     });
     Route::middleware(['super_admin'])->group(function () {
         Route::post('/teams', [TeamController::class, 'store'])->name('teams.store');
         Route::post('/teams/broadcast', [TeamController::class, 'broadcast'])->name('teams.broadcast');
         Route::put('/teams/{id}', [TeamController::class, 'update'])->name('teams.update');
         Route::delete('/teams/{id}', [TeamController::class, 'destroy'])->name('teams.destroy');
+
+        // Private Personal Finance Tracker (100% Super Admin + owner_key isolated, encrypted notes, optional PIN)
+        Route::get('/my-finance', [PersonalFinanceController::class, 'index'])->name('personal_finance.index');
+        Route::post('/my-finance/pin/unlock', [PersonalFinanceController::class, 'unlockPin'])->middleware('throttle:15,1')->name('personal_finance.pin.unlock');
+        Route::post('/my-finance/pin/save', [PersonalFinanceController::class, 'savePin'])->name('personal_finance.pin.save');
+        Route::post('/my-finance/pin/lock', [PersonalFinanceController::class, 'lockNow'])->name('personal_finance.pin.lock');
+        Route::post('/my-finance/wallets', [PersonalFinanceController::class, 'storeWallet'])->name('personal_finance.wallets.store');
+        Route::delete('/my-finance/wallets/{id}', [PersonalFinanceController::class, 'deleteWallet'])->whereNumber('id')->name('personal_finance.wallets.destroy');
+        Route::post('/my-finance/entries', [PersonalFinanceController::class, 'storeEntry'])->name('personal_finance.entries.store');
+        Route::delete('/my-finance/entries/{id}', [PersonalFinanceController::class, 'deleteEntry'])->whereNumber('id')->name('personal_finance.entries.destroy');
     });
 
     // Payment & Expense

@@ -40,6 +40,36 @@ class TeamController extends Controller
         return view('teams.index', compact('teams', 'isSuper', 'nextId', 'search', 'pageOptions', 'defaultStaffPages', 'allClients'));
     }
 
+    public function detail(Request $request, string $teamId): View
+    {
+        $team = Team::where('team_id', $teamId)->firstOrFail();
+        $isSuper = $request->session()->get('role') === 'super_admin';
+        $sessTeamId = trim((string) ($request->session()->get('team_id') ?? ''));
+        $isOwnSuperProfile = $isSuper && ($sessTeamId === $team->team_id);
+
+        $handledClients = Client::where('pic_team', $team->name)
+            ->orderByDesc('client_id')
+            ->get(['client_id', 'company_name', 'status', 'sector', 'services_data']);
+
+        $meetings = [];
+        if (Schema::hasTable('events')) {
+            $cols = Schema::getColumnListing('events');
+            if (in_array('teams_involved', $cols, true)) {
+                $sel = array_values(array_intersect([
+                    'id', 'title', 'event_date', 'time_start', 'meeting_type',
+                    'meeting_mode', 'location', 'target_name', 'log_hasil',
+                ], $cols));
+                $meetings = DB::table('events')
+                    ->whereRaw('FIND_IN_SET(?, teams_involved) > 0', [$team->name])
+                    ->orderByDesc('event_date')
+                    ->limit(30)
+                    ->get($sel);
+            }
+        }
+
+        return view('teams.detail', compact('team', 'isSuper', 'isOwnSuperProfile', 'handledClients', 'meetings'));
+    }
+
     public function meetings(Request $request): JsonResponse
     {
         $name = trim((string) $request->query('name', ''));

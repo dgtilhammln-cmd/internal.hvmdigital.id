@@ -54,6 +54,7 @@
     </div>
     @if($isSuper)
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="{{ route('personal_finance.index') }}" class="btn-sec" style="text-decoration:none;"><i class="fa-solid fa-lock"></i> Keuangan Pribadi</a>
             <button type="button" class="btn-sec" onclick="openBroadcast()"><i class="fa-solid fa-bullhorn"></i> Broadcast</button>
             <button type="button" class="btn-prim" onclick="openTeamModal()"><i class="fa-solid fa-plus"></i> New Team</button>
         </div>
@@ -94,7 +95,7 @@
                 @if($t->education)<div><i class="fa-solid fa-graduation-cap"></i> {{ $t->education }}</div>@endif
             </div>
             <div class="t-actions">
-                <button type="button" class="t-btn" onclick='viewDetail(@json($t))'><i class="fa-solid fa-id-badge"></i> Detail</button>
+                <a href="{{ route('teams.detail', $t->team_id) }}" class="t-btn" style="text-decoration:none;"><i class="fa-solid fa-id-badge"></i> Detail</a>
                 @if(!empty($t->id_card))
                     <button type="button" class="t-btn ico" onclick="viewIdCard('{{ asset('uploads/teams/' . $t->id_card) }}')" title="Lihat ID Card"><i class="fa-solid fa-address-card"></i></button>
                 @endif
