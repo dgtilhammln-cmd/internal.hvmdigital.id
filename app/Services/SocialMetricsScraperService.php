@@ -330,16 +330,22 @@ class SocialMetricsScraperService
                 'access_token' => $token,
             ]);
 
-            if (!$accResp->successful()) {
-                $err = (string) ($accResp->json('error.message') ?? ('HTTP ' . $accResp->status()));
-                $diag = 'Meta Graph API error: ' . $err;
-                return null;
-            }
-
-            $pages = $accResp->json('data');
+            $pages = $accResp->successful() ? $accResp->json('data') : null;
             if (!is_array($pages) || empty($pages)) {
-                $diag = 'Meta Graph API: token tidak memiliki akses ke Halaman Facebook manapun';
-                return null;
+                $meResp = Http::timeout(8)->get('https://graph.facebook.com/v22.0/me', [
+                    'fields'       => 'id,name,instagram_business_account{id,username}',
+                    'access_token' => $token,
+                ]);
+                if ($meResp->successful() && !empty($meResp->json('instagram_business_account.id'))) {
+                    $pages = [$meResp->json()];
+                } elseif (!$accResp->successful()) {
+                    $err = (string) ($accResp->json('error.message') ?? ('HTTP ' . $accResp->status()));
+                    $diag = 'Meta Graph API error: ' . $err;
+                    return null;
+                } else {
+                    $diag = 'Meta Graph API: token tidak memiliki akses ke Halaman Facebook manapun';
+                    return null;
+                }
             }
 
             $igCount = 0;
@@ -548,13 +554,14 @@ class SocialMetricsScraperService
         };
 
         $cleanFbUrl = static function (string $u): string {
-            if ($u === '' || preg_match('~/(?:login|login\.php|checkpoint|unsupportedbrowser|share/)(?:[/?#]|$)~i', $u)) {
+            if ($u === '' || preg_match('~/(?:login(?:\.php)?|checkpoint|unsupportedbrowser|recover|share)(?:[/?#]|$)~i', $u)) {
                 return '';
             }
             if (preg_match('/story\.php\?[^#]*story_fbid=([^&]+)&[^#]*id=([^&]+)/i', $u, $fm)) {
                 return 'https://www.facebook.com/permalink.php?story_fbid=' . $fm[1] . '&id=' . $fm[2];
             }
-            $clean = preg_replace('/([?&])(?:mibextid|rdid|share_url|__cft__\[0\]|__tn__)=[^&#]*/i', '$1', $u) ?? $u;
+            $clean = preg_replace('~/(posts|videos|photos)/[^/?#]+/(\d{6,})(/?)~i', '/$1/$2$3', $u) ?? $u;
+            $clean = preg_replace('/([?&])(?:mibextid|rdid|share_url|__cft__\[0\]|__tn__)=[^&#]*/i', '$1', $clean) ?? $clean;
             $clean = preg_replace('/\?&+/', '?', $clean) ?? $clean;
             $clean = preg_replace('/&{2,}/', '&', $clean) ?? $clean;
             return rtrim($clean, '?&');
@@ -570,8 +577,9 @@ class SocialMetricsScraperService
 
         if ($needsUnfurl && function_exists('curl_init')) {
             $uas = [
-                'curl/8.0',
                 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+                'WhatsApp/2.23.20.0',
+                'curl/8.0',
             ];
             foreach ($uas as $ua) {
                 $ch = curl_init($rawUrl);
@@ -610,9 +618,11 @@ class SocialMetricsScraperService
 
                 if ($finalUrl !== '') {
                     $extractFromUrl($finalUrl);
-                    $cFinal = $cleanFbUrl($finalUrl);
-                    if ($cFinal !== '') {
-                        $bestResolved = $cFinal;
+                    if ($bestResolved === '') {
+                        $cFinal = $cleanFbUrl($finalUrl);
+                        if ($cFinal !== '') {
+                            $bestResolved = $cFinal;
+                        }
                     }
                 }
 
@@ -625,7 +635,7 @@ class SocialMetricsScraperService
                             $candU = html_entity_decode(trim($cm[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
                             $extractFromUrl($candU);
                             $cClean = $cleanFbUrl($candU);
-                            if ($cClean !== '') {
+                            if ($cClean !== '' && ($bestResolved === '' || str_contains($bestResolved, 'permalink.php') || str_contains($bestResolved, 'pfbid'))) {
                                 $bestResolved = $cClean;
                             }
                         }
@@ -645,7 +655,7 @@ class SocialMetricsScraperService
                     }
                 }
 
-                if (!empty($ids) && $bestResolved !== '') {
+                if (!empty($ids) && $bestResolved !== '' && $pageSlug !== '') {
                     break;
                 }
             }
@@ -685,14 +695,24 @@ class SocialMetricsScraperService
                 'limit'        => 100,
                 'access_token' => $token,
             ]);
-            if (!$accResp->successful()) {
-                $diag = 'Meta Graph API FB error: ' . (string) ($accResp->json('error.message') ?? ('HTTP ' . $accResp->status()));
-                return null;
-            }
-            $pages = $accResp->json('data');
+            $pages = $accResp->successful() ? $accResp->json('data') : null;
             if (!is_array($pages) || empty($pages)) {
-                $diag = 'Meta Graph API: tidak ada Halaman FB pada token ini';
-                return null;
+                // Fallback if user pasted a Page Access Token directly instead of a User Access Token
+                $meResp = Http::timeout(8)->get('https://graph.facebook.com/v22.0/me', [
+                    'fields'       => 'id,name,username',
+                    'access_token' => $token,
+                ]);
+                if ($meResp->successful() && !empty($meResp->json('id'))) {
+                    $meData = $meResp->json();
+                    $meData['access_token'] = $token;
+                    $pages = [$meData];
+                } elseif (!$accResp->successful()) {
+                    $diag = 'Meta Graph API FB error: ' . (string) ($accResp->json('error.message') ?? ('HTTP ' . $accResp->status()));
+                    return null;
+                } else {
+                    $diag = 'Meta Graph API: tidak ada Halaman FB pada token ini';
+                    return null;
+                }
             }
 
             $scorePage = static function (array $p) use ($urlPageId, $urlSlug, $normTitle): int {
@@ -711,8 +731,9 @@ class SocialMetricsScraperService
 
             usort($pages, static fn ($a, $b) => $scorePage($a) <=> $scorePage($b));
 
-            $videoFields = 'id,permalink_url,description,picture,reactions.summary(true),comments.summary(true)';
-            $postFields  = 'id,permalink_url,message,full_picture,shares,reactions.summary(true),comments.summary(true),attachments{target{id},media_type}';
+            // Discovery uses pure metadata fields only (no reactions/comments/views) so #100 and #10 never block post/reel discovery
+            $videoFields = 'id,permalink_url,description,picture';
+            $postFields  = 'id,permalink_url,message,full_picture,shares,attachments{target{id},media_type}';
 
             $matchesVideo = static function (array $v) use ($candidateIds, $capSnippet): bool {
                 $vid = (string) ($v['id'] ?? '');
@@ -791,6 +812,9 @@ class SocialMetricsScraperService
                         $reqs["dp_{$cid}"] = $pool->as("dp_{$cid}")->timeout(6)->get("https://graph.facebook.com/v22.0/{$pageId}_{$cid}", [
                             'fields' => $postFields, 'access_token' => $pageTok,
                         ]);
+                        $reqs["di_{$cid}"] = $pool->as("di_{$cid}")->timeout(6)->get("https://graph.facebook.com/v22.0/{$pageId}_{$cid}/insights", [
+                            'metric' => 'post_media_view,post_reactions_by_type_total', 'access_token' => $pageTok,
+                        ]);
                         $reqs["dv_{$cid}"] = $pool->as("dv_{$cid}")->timeout(6)->get("https://graph.facebook.com/v22.0/{$cid}", [
                             'fields' => $videoFields, 'access_token' => $pageTok,
                         ]);
@@ -806,10 +830,14 @@ class SocialMetricsScraperService
                     if ($foundPost === null && $dp instanceof \Illuminate\Http\Client\Response && $dp->successful() && !empty($dp->json('id'))) {
                         $foundPost = $dp->json();
                     }
+                    $di = $responses["di_{$cid}"] ?? null;
+                    if ($foundPost === null && $di instanceof \Illuminate\Http\Client\Response && $di->successful() && !empty($di->json('data'))) {
+                        $foundPost = ['id' => "{$pageId}_{$cid}"];
+                    }
                     $dv = $responses["dv_{$cid}"] ?? null;
                     if ($foundVideo === null && $dv instanceof \Illuminate\Http\Client\Response && $dv->successful() && !empty($dv->json('id'))) {
                         $vData = $dv->json();
-                        if (isset($vData['permalink_url']) || isset($vData['reactions']) || isset($vData['comments'])) {
+                        if (isset($vData['permalink_url']) || isset($vData['picture']) || isset($vData['description'])) {
                             $foundVideo = $vData;
                         }
                     }
@@ -891,6 +919,9 @@ class SocialMetricsScraperService
                             $reqs["p_{$idx}_{$cid}"] = $pool->as("p_{$idx}_{$cid}")->timeout(6)->get("https://graph.facebook.com/v22.0/{$pid}_{$cid}", [
                                 'fields' => $postFields, 'access_token' => $ptok,
                             ]);
+                            $reqs["pi_{$idx}_{$cid}"] = $pool->as("pi_{$idx}_{$cid}")->timeout(6)->get("https://graph.facebook.com/v22.0/{$pid}_{$cid}/insights", [
+                                'metric' => 'post_media_view,post_reactions_by_type_total', 'access_token' => $ptok,
+                            ]);
                             $reqs["v_{$idx}_{$cid}"] = $pool->as("v_{$idx}_{$cid}")->timeout(6)->get("https://graph.facebook.com/v22.0/{$cid}", [
                                 'fields' => $videoFields, 'access_token' => $ptok,
                             ]);
@@ -900,6 +931,7 @@ class SocialMetricsScraperService
                 });
 
                 foreach ($secondaryPages as $idx => $sp) {
+                    $spId = (string) ($sp['id'] ?? '');
                     $ptok = (string) ($sp['access_token'] ?? $token);
                     $fp = null;
                     $fv = null;
@@ -908,10 +940,14 @@ class SocialMetricsScraperService
                         if ($fp === null && $rp instanceof \Illuminate\Http\Client\Response && $rp->successful() && !empty($rp->json('id'))) {
                             $fp = $rp->json();
                         }
+                        $rpi = $sweep["pi_{$idx}_{$cid}"] ?? null;
+                        if ($fp === null && $spId !== '' && $rpi instanceof \Illuminate\Http\Client\Response && $rpi->successful() && !empty($rpi->json('data'))) {
+                            $fp = ['id' => "{$spId}_{$cid}"];
+                        }
                         $rv = $sweep["v_{$idx}_{$cid}"] ?? null;
                         if ($fv === null && $rv instanceof \Illuminate\Http\Client\Response && $rv->successful() && !empty($rv->json('id'))) {
                             $vd = $rv->json();
-                            if (isset($vd['permalink_url']) || isset($vd['reactions']) || isset($vd['comments'])) {
+                            if (isset($vd['permalink_url']) || isset($vd['picture']) || isset($vd['description'])) {
                                 $fv = $vd;
                             }
                         }
@@ -923,7 +959,7 @@ class SocialMetricsScraperService
             }
 
             if (empty($primaryPages)) {
-                foreach (array_slice($secondaryPages, 0, 8) as $sp) {
+                foreach (array_slice($secondaryPages, 0, 15) as $sp) {
                     $res = $scanSinglePage($sp);
                     if ($res !== null) return $res;
                 }
@@ -932,8 +968,8 @@ class SocialMetricsScraperService
             $resInfo = $unfurl['resolved_url'] !== '' ? $unfurl['resolved_url'] : 'unresolved';
             $idInfo = !empty($candidateIds) ? implode(',', $candidateIds) : (!empty($pfbids) ? implode(',', $pfbids) : 'none');
             $errInfo = !empty($apiErrors) ? ' | err=' . implode('; ', array_unique($apiErrors)) : '';
-            $pageInfo = !empty($checkedNames) ? implode(', ', array_slice($checkedNames, 0, 3)) : count($pages) . ' page';
-            $diag = "Meta Graph API: postingan tidak ditemukan (resolved={$resInfo}; ids={$idInfo}; page={$pageInfo}{$errInfo})";
+            $pageInfo = !empty($checkedNames) ? implode(', ', array_slice($checkedNames, 0, 4)) : count($pages) . ' page';
+            $diag = "Meta Graph API: postingan tidak ditemukan (resolved={$resInfo}; ids={$idInfo}; slug={$urlSlug}; page={$pageInfo}{$errInfo})";
         } catch (\Throwable $e) {
             $diag = 'FB Graph exception: ' . $e->getMessage();
             return null;
@@ -946,27 +982,9 @@ class SocialMetricsScraperService
         $postId = (string) ($postNode['id'] ?? '');
         $videoId = (string) ($videoNode['id'] ?? '');
 
-        $extractReactions = static function (?array $node): ?int {
-            if ($node === null) return null;
-            if (isset($node['reactions']['summary']['total_count'])) return (int) $node['reactions']['summary']['total_count'];
-            if (isset($node['likes']['summary']['total_count'])) return (int) $node['likes']['summary']['total_count'];
-            return null;
-        };
-        $extractComments = static function (?array $node): ?int {
-            if ($node === null) return null;
-            if (isset($node['comments']['summary']['total_count'])) return (int) $node['comments']['summary']['total_count'];
-            return null;
-        };
-
-        $pLikes = $extractReactions($postNode);
-        $vLikes = $extractReactions($videoNode);
-        $likes = ($pLikes !== null || $vLikes !== null) ? max((int) $pLikes, (int) $vLikes) : null;
-
-        $pComms = $extractComments($postNode);
-        $vComms = $extractComments($videoNode);
-        $comments = ($pComms !== null || $vComms !== null) ? max((int) $pComms, (int) $vComms) : null;
-
-        $shares = $postNode !== null ? (int) ($postNode['shares']['count'] ?? 0) : null;
+        $likesCandidates = [];
+        $commentsCandidates = [];
+        $shares = $postNode !== null && isset($postNode['shares']['count']) ? (int) $postNode['shares']['count'] : null;
 
         $thumb = (string) ($postNode['full_picture'] ?? $videoNode['picture'] ?? ($unfurl['thumbnail'] ?? ''));
         $resolvedUrl = (string) (($unfurl['resolved_url'] ?? '') ?: ($videoNode['permalink_url'] ?? $postNode['permalink_url'] ?? ''));
@@ -978,9 +996,19 @@ class SocialMetricsScraperService
         $reach = null;
 
         if ($videoId !== '' || $postId !== '') {
+            // Every metric/edge is isolated in its own sub-request so a #10 or #100 on one field never blocks the others
             $insPool = Http::pool(function (\Illuminate\Http\Client\Pool $pool) use ($videoId, $postId, $pageTok) {
                 $reqs = [];
                 if ($videoId !== '') {
+                    $reqs['v_likes'] = $pool->as('v_likes')->timeout(6)->get("https://graph.facebook.com/v22.0/{$videoId}", [
+                        'fields' => 'likes.limit(0).summary(true)', 'access_token' => $pageTok,
+                    ]);
+                    $reqs['v_comments'] = $pool->as('v_comments')->timeout(6)->get("https://graph.facebook.com/v22.0/{$videoId}", [
+                        'fields' => 'comments.limit(0).summary(true)', 'access_token' => $pageTok,
+                    ]);
+                    $reqs['v_ins_all'] = $pool->as('v_ins_all')->timeout(6)->get("https://graph.facebook.com/v22.0/{$videoId}/video_insights", [
+                        'access_token' => $pageTok,
+                    ]);
                     $reqs['v_reels'] = $pool->as('v_reels')->timeout(6)->get("https://graph.facebook.com/v22.0/{$videoId}/video_insights", [
                         'metric' => 'fb_reels_total_plays,blue_reels_play_count', 'access_token' => $pageTok,
                     ]);
@@ -989,8 +1017,20 @@ class SocialMetricsScraperService
                     ]);
                 }
                 if ($postId !== '') {
+                    $reqs['p_likes'] = $pool->as('p_likes')->timeout(6)->get("https://graph.facebook.com/v22.0/{$postId}", [
+                        'fields' => 'likes.limit(0).summary(true),shares', 'access_token' => $pageTok,
+                    ]);
+                    $reqs['p_react'] = $pool->as('p_react')->timeout(6)->get("https://graph.facebook.com/v22.0/{$postId}", [
+                        'fields' => 'reactions.limit(0).summary(true)', 'access_token' => $pageTok,
+                    ]);
+                    $reqs['p_comments'] = $pool->as('p_comments')->timeout(6)->get("https://graph.facebook.com/v22.0/{$postId}", [
+                        'fields' => 'comments.limit(0).summary(true)', 'access_token' => $pageTok,
+                    ]);
                     $reqs['p_media'] = $pool->as('p_media')->timeout(6)->get("https://graph.facebook.com/v22.0/{$postId}/insights", [
                         'metric' => 'post_media_view', 'access_token' => $pageTok,
+                    ]);
+                    $reqs['p_react_ins'] = $pool->as('p_react_ins')->timeout(6)->get("https://graph.facebook.com/v22.0/{$postId}/insights", [
+                        'metric' => 'post_reactions_by_type_total', 'access_token' => $pageTok,
                     ]);
                     $reqs['p_vid'] = $pool->as('p_vid')->timeout(6)->get("https://graph.facebook.com/v22.0/{$postId}/insights", [
                         'metric' => 'post_video_views', 'access_token' => $pageTok,
@@ -1002,16 +1042,54 @@ class SocialMetricsScraperService
                 return $reqs;
             });
 
+            foreach (['v_likes', 'p_likes', 'p_react'] as $lkKey) {
+                $r = $insPool[$lkKey] ?? null;
+                if ($r instanceof \Illuminate\Http\Client\Response && $r->successful()) {
+                    $j = $r->json();
+                    if (isset($j['likes']['summary']['total_count'])) {
+                        $likesCandidates[] = (int) $j['likes']['summary']['total_count'];
+                    }
+                    if (isset($j['reactions']['summary']['total_count'])) {
+                        $likesCandidates[] = (int) $j['reactions']['summary']['total_count'];
+                    }
+                    if ($shares === null && isset($j['shares']['count'])) {
+                        $shares = (int) $j['shares']['count'];
+                    }
+                }
+            }
+
+            foreach (['v_comments', 'p_comments'] as $cmKey) {
+                $r = $insPool[$cmKey] ?? null;
+                if ($r instanceof \Illuminate\Http\Client\Response && $r->successful()) {
+                    $j = $r->json();
+                    if (isset($j['comments']['summary']['total_count'])) {
+                        $commentsCandidates[] = (int) $j['comments']['summary']['total_count'];
+                    }
+                }
+            }
+
             $metricVals = [];
-            foreach ($insPool as $resp) {
+            foreach (['v_ins_all', 'v_reels', 'v_std', 'p_media', 'p_react_ins', 'p_vid', 'p_imp'] as $insKey) {
+                $resp = $insPool[$insKey] ?? null;
                 if (!$resp instanceof \Illuminate\Http\Client\Response || !$resp->successful() || !is_array($resp->json('data'))) {
                     continue;
                 }
                 foreach ($resp->json('data') as $ins) {
                     $nm = (string) ($ins['name'] ?? '');
                     $val = $ins['values'][0]['value'] ?? ($ins['total_value']['value'] ?? null);
-                    if ($nm !== '' && is_numeric($val)) {
+                    if ($nm === '') continue;
+                    if (is_numeric($val)) {
                         $metricVals[$nm] = max((int) ($metricVals[$nm] ?? 0), (int) $val);
+                    } elseif (is_array($val) && in_array($nm, ['post_reactions_by_type_total', 'total_video_reactions_by_type_total', 'post_video_likes_by_reaction_type'], true)) {
+                        $sum = 0;
+                        foreach ($val as $rv) {
+                            if (is_numeric($rv)) $sum += (int) $rv;
+                        }
+                        $likesCandidates[] = $sum;
+                    } elseif (is_array($val) && $nm === 'fb_reels_total_plays') {
+                        foreach ($val as $rv) {
+                            if (is_numeric($rv)) $metricVals[$nm] = max((int) ($metricVals[$nm] ?? 0), (int) $rv);
+                        }
                     }
                 }
             }
@@ -1028,14 +1106,17 @@ class SocialMetricsScraperService
             }
         }
 
+        $likes = !empty($likesCandidates) ? max($likesCandidates) : 0;
+        $comments = !empty($commentsCandidates) ? max($commentsCandidates) : 0;
+
         return [
             'ok'           => true,
             'platform'     => 'Facebook',
             'source'       => 'meta_graph_api',
             'views'        => $views ?? 0,
             'reach'        => $reach,
-            'likes'        => $likes ?? 0,
-            'comments'     => $comments ?? 0,
+            'likes'        => $likes,
+            'comments'     => $comments,
             'shares'       => $shares ?? 0,
             'thumbnail'    => $thumb,
             'resolved_url' => $resolvedUrl,
