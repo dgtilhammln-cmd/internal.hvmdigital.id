@@ -30,6 +30,10 @@ self.addEventListener('push', (event) => {
       body: payload.body,
       icon: '/uploads/icon.png',
       badge: '/uploads/icon.png',
+      tag: payload.tag || undefined,
+      renotify: !!payload.renotify,
+      requireInteraction: !!payload.requireInteraction,
+      vibrate: payload.vibrate || undefined,
       data: { url: payload.url || '/dashboard' },
     })
   );

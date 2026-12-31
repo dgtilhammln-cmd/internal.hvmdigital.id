@@ -1391,6 +1391,209 @@
             margin-bottom: 0;
             scroll-snap-align: start;
             box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 9px;
+        }
+
+        .pw-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: var(--pill-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 7px 10px;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .pw-foot-left {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            min-width: 0;
+            font-weight: 700;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .pw-foot-left i {
+            color: var(--lime-solid);
+            font-size: 0.8rem;
+            flex-shrink: 0;
+        }
+
+        .pw-foot-cd {
+            font-variant-numeric: tabular-nums;
+            font-weight: 800;
+            color: var(--lime-solid);
+        }
+
+        .pw-foot-acts {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+
+        .pw-adzan-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 8px;
+            border-radius: 999px;
+            border: 1px solid var(--card-border);
+            background: var(--card-bg);
+            color: var(--text-muted);
+            font-size: 0.65rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            transition: 0.15s;
+        }
+
+        .pw-adzan-btn.on {
+            border-color: var(--lime-solid);
+            background: rgba(184, 248, 59, 0.14);
+            color: var(--text);
+        }
+
+        /* Fullscreen Adzan Overlay — Minimalist Montserrat */
+        .adzan-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 99999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 28px;
+            background: radial-gradient(circle at 50% 34%, rgba(184, 248, 59, 0.14), rgba(10, 14, 18, 0.97) 58%);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            color: #f8fafc;
+            text-align: center;
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        .adzan-overlay * {
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        .adzan-overlay.show {
+            display: flex;
+            animation: adzanFadeIn 0.35s ease;
+        }
+
+        @keyframes adzanFadeIn {
+            from { opacity: 0; transform: scale(1.015); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes adzanPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(184, 248, 59, 0.32), 0 0 0 18px rgba(184, 248, 59, 0.05); }
+            50% { transform: scale(1.04); box-shadow: 0 0 0 14px rgba(184, 248, 59, 0.08), 0 0 0 32px rgba(184, 248, 59, 0); }
+        }
+
+        .adzan-box {
+            max-width: 340px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .adzan-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.04);
+            color: rgba(248, 250, 252, 0.78);
+            font-size: 0.62rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .adzan-pill-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #b8f83b;
+            box-shadow: 0 0 8px rgba(184, 248, 59, 0.85);
+        }
+
+        .adzan-ico {
+            width: 76px;
+            height: 76px;
+            border-radius: 50%;
+            background: rgba(184, 248, 59, 0.1);
+            border: 1.5px solid rgba(184, 248, 59, 0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.85rem;
+            color: #b8f83b;
+            animation: adzanPulse 2.4s ease-in-out infinite;
+            margin-bottom: 12px;
+        }
+
+        .adzan-title {
+            font-size: 1.35rem;
+            font-weight: 600;
+            letter-spacing: -0.015em;
+            line-height: 1.25;
+            color: #ffffff;
+        }
+
+        .adzan-time {
+            font-size: 3.1rem;
+            font-weight: 700;
+            color: #b8f83b;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.02em;
+            line-height: 1.05;
+        }
+
+        .adzan-sub {
+            font-size: 0.78rem;
+            font-weight: 400;
+            color: rgba(248, 250, 252, 0.62);
+            line-height: 1.6;
+            max-width: 280px;
+            margin-top: 2px;
+        }
+
+        .adzan-stop-btn {
+            margin-top: 24px;
+            padding: 9px 22px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(255, 255, 255, 0.06);
+            color: #f8fafc;
+            font-size: 0.74rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: background 0.2s, border-color 0.2s, color 0.2s;
+        }
+
+        .adzan-stop-btn:hover {
+            background: #b8f83b;
+            border-color: #b8f83b;
+            color: #0a0e12;
         }
 
         .pw-dots {
@@ -1992,6 +2195,21 @@
             </div>
         @endif
 
+        <!-- FULLSCREEN ADZAN OVERLAY -->
+        <div class="adzan-overlay" id="adzanOverlay" role="dialog" aria-modal="true" aria-labelledby="adzanTitle">
+            <div class="adzan-box">
+                <div class="adzan-pill"><span class="adzan-pill-dot"></span><span id="adzanCityPill">JADWAL SHOLAT</span></div>
+                <div class="adzan-ico"><i class="fa-solid fa-mosque"></i></div>
+                <div class="adzan-title" id="adzanTitle">Waktunya Maghrib</div>
+                <div class="adzan-time" id="adzanTime">17:48</div>
+                <div class="adzan-sub" id="adzanSub">Telah masuk waktu sholat untuk wilayah Anda.<br>Mari sejenak beristirahat dan menunaikan ibadah.</div>
+                <button type="button" class="adzan-stop-btn" onclick="stopAdzanAlert()">
+                    <i class="fa-solid fa-xmark"></i> Tutup
+                </button>
+            </div>
+        </div>
+        <audio id="adzanAudio" preload="none"></audio>
+
         <!-- SWIPEABLE COMPACT WIDGET DECK: PRAYER + MEETING TERDEKAT -->
         <div class="pw-deck">
             <div class="pw-track" id="pwTrack" onscroll="onPwTrackScroll()">
@@ -2015,6 +2233,22 @@
                                 <div class="pw-p-time">--:--</div>
                             </div>
                         @endforeach
+                    </div>
+                    <div class="pw-foot">
+                        <div class="pw-foot-left">
+                            <i class="fa-regular fa-clock"></i>
+                            <span id="pwFootLabel">Menuju jadwal...</span>
+                            <span class="pw-foot-cd" id="pwFootCd">--:--:--</span>
+                        </div>
+                        <div class="pw-foot-acts">
+                            <button type="button" class="pw-adzan-btn" id="pwAdzanBtn" onclick="toggleAdzanAlarm()" title="Aktifkan/Matikan Alarm & Suara Adzan">
+                                <i class="fa-solid fa-bell-slash" id="pwAdzanIco"></i>
+                                <span id="pwAdzanLbl">Adzan Off</span>
+                            </button>
+                            <button type="button" class="pw-adzan-btn" onclick="triggerAdzanAlert('Maghrib', (pwTimings && pwTimings.Maghrib ? String(pwTimings.Maghrib).substring(0,5) : '17:48'), true)" title="Tes Fullscreen & Suara Adzan">
+                                <i class="fa-solid fa-play"></i>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -3606,9 +3840,117 @@
             if (el) el.textContent = 'Semangat ' + w + ',';
         })();
 
-        // GPS Location, Weather & Prayer Schedule (Auto-reappear on prayer time or refresh)
+        // GPS Location, Weather, Prayer Schedule & Adzan Alarm (Fullscreen + Audio + Notification)
         let pwTimings = null;
         let pwDismissedPrayer = null;
+        const ADZAN_URL_REG = 'https://raw.githubusercontent.com/AalianKhan/adhans/master/adhan.mp3';
+        const ADZAN_URL_FAJR = 'https://raw.githubusercontent.com/AalianKhan/adhans/master/adhan_fajr.mp3';
+
+        function isAdzanEnabled() {
+            try { return localStorage.getItem('hvm_adzan_enabled') === '1'; } catch (e) { return false; }
+        }
+
+        function syncAdzanBtn() {
+            const on = isAdzanEnabled();
+            const btn = document.getElementById('pwAdzanBtn');
+            const ico = document.getElementById('pwAdzanIco');
+            const lbl = document.getElementById('pwAdzanLbl');
+            if (btn) btn.classList.toggle('on', on);
+            if (ico) ico.className = on ? 'fa-solid fa-bell' : 'fa-solid fa-bell-slash';
+            if (lbl) lbl.textContent = on ? 'Adzan On' : 'Adzan Off';
+        }
+
+        async function toggleAdzanAlarm() {
+            const nextState = !isAdzanEnabled();
+            try { localStorage.setItem('hvm_adzan_enabled', nextState ? '1' : '0'); } catch (e) {}
+            syncAdzanBtn();
+
+            if (nextState) {
+                if ('Notification' in window && Notification.permission === 'default') {
+                    try { await Notification.requestPermission(); } catch (e) {}
+                }
+                // Unlock audio element on user gesture so autoplay works at prayer time
+                const aud = document.getElementById('adzanAudio');
+                if (aud) {
+                    try {
+                        aud.src = ADZAN_URL_REG;
+                        aud.volume = 0.01;
+                        const p = aud.play();
+                        if (p && typeof p.then === 'function') {
+                            p.then(() => { aud.pause(); aud.currentTime = 0; aud.volume = 1; }).catch(() => { aud.volume = 1; });
+                        }
+                    } catch (e) { aud.volume = 1; }
+                }
+            }
+        }
+
+        function showAdzanNotification(prayerName, timeStr) {
+            if (!('Notification' in window) || Notification.permission !== 'granted') return;
+            const title = `Waktunya ${prayerName} (${timeStr})`;
+            const body = `Telah masuk waktu sholat ${prayerName}` + (document.getElementById('pwCity')?.textContent ? ` untuk wilayah ${document.getElementById('pwCity').textContent}.` : '.');
+            const opts = {
+                body,
+                icon: '/uploads/icon.png',
+                badge: '/uploads/icon.png',
+                tag: 'hvm-adzan-' + prayerName,
+                renotify: true,
+                requireInteraction: true,
+                vibrate: [300, 150, 300, 150, 300],
+                data: { url: '/dashboard?adzan=' + encodeURIComponent(prayerName) },
+            };
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.ready.then(reg => reg.showNotification(title, opts)).catch(() => {
+                    try { new Notification(title, opts); } catch (e) {}
+                });
+            } else {
+                try { new Notification(title, opts); } catch (e) {}
+            }
+        }
+
+        function triggerAdzanAlert(prayerName, timeStr, isManualTest = false) {
+            const ov = document.getElementById('adzanOverlay');
+            const tEl = document.getElementById('adzanTitle');
+            const tmEl = document.getElementById('adzanTime');
+            const subEl = document.getElementById('adzanSub');
+            const city = (document.getElementById('pwCity')?.textContent || '').trim();
+            const cityPill = document.getElementById('adzanCityPill');
+            if (cityPill) {
+                cityPill.textContent = (city && city !== 'Mendeteksi lokasi...' ? city.toUpperCase() + ' • ' : '') + 'JADWAL SHOLAT';
+            }
+            if (tEl) tEl.textContent = 'Waktunya ' + prayerName;
+            if (tmEl) tmEl.textContent = timeStr || '--:--';
+            if (subEl) {
+                subEl.innerHTML = (isManualTest ? 'Mode tes alarm adzan aktif. ' : '')
+                    + `Telah masuk waktu sholat ${prayerName}`
+                    + (city && city !== 'Mendeteksi lokasi...' ? ` untuk wilayah <strong>${city}</strong>.` : '.')
+                    + '<br>Mari sejenak beristirahat dan menunaikan ibadah.';
+            }
+            if (ov) ov.classList.add('show');
+
+            const aud = document.getElementById('adzanAudio');
+            if (aud) {
+                try {
+                    aud.src = (prayerName === 'Subuh') ? ADZAN_URL_FAJR : ADZAN_URL_REG;
+                    aud.volume = 1;
+                    aud.currentTime = 0;
+                    aud.play().catch(() => {});
+                } catch (e) {}
+            }
+            if (!isManualTest) {
+                showAdzanNotification(prayerName, timeStr);
+            } else if ('Notification' in window && Notification.permission === 'granted') {
+                showAdzanNotification(prayerName, timeStr);
+            }
+        }
+
+        function stopAdzanAlert() {
+            const ov = document.getElementById('adzanOverlay');
+            if (ov) ov.classList.remove('show');
+            const aud = document.getElementById('adzanAudio');
+            if (aud) {
+                try { aud.pause(); aud.currentTime = 0; } catch (e) {}
+            }
+        }
 
         function dismissPrayerCard() {
             const card = document.getElementById('prayerWeatherCard');
@@ -3666,9 +4008,24 @@
                 }
 
                 const nb = document.getElementById('pwNextBadge');
-                if (nb && slot.next) {
+                const fLbl = document.getElementById('pwFootLabel');
+                const fCd = document.getElementById('pwFootCd');
+                if (slot.next) {
                     if (hitNow) {
-                        nb.textContent = '• Masuk ' + hitNow;
+                        if (nb) nb.textContent = '• Masuk ' + hitNow;
+                        if (fLbl) fLbl.textContent = 'Waktunya ' + hitNow;
+                        if (fCd) fCd.textContent = hhmm;
+
+                        if (isAdzanEnabled()) {
+                            const todayKey = now.toISOString().slice(0, 10);
+                            const fireKey = todayKey + ':' + hitNow;
+                            let lastFired = '';
+                            try { lastFired = localStorage.getItem('hvm_adzan_last') || ''; } catch (e) {}
+                            if (lastFired !== fireKey) {
+                                try { localStorage.setItem('hvm_adzan_last', fireKey); } catch (e) {}
+                                triggerAdzanAlert(hitNow, hhmm, false);
+                            }
+                        }
                     } else {
                         const [nh, nm] = String(slot.next.t || '00:00').substring(0, 5).split(':').map(Number);
                         const target = new Date(now);
@@ -3678,8 +4035,13 @@
                         const hh = String(Math.floor(diffSec / 3600)).padStart(2, '0');
                         const mm = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
                         const ss = String(diffSec % 60).padStart(2, '0');
-                        nb.style.fontVariantNumeric = 'tabular-nums';
-                        nb.textContent = '•' + slot.next.key + ' ' + hh + ':' + mm + ':' + ss;
+                        const cdTxt = hh + ':' + mm + ':' + ss;
+                        if (nb) {
+                            nb.style.fontVariantNumeric = 'tabular-nums';
+                            nb.textContent = '• ' + slot.next.key;
+                        }
+                        if (fLbl) fLbl.textContent = 'Menuju ' + slot.next.key;
+                        if (fCd) fCd.textContent = cdTxt;
                     }
                 }
             }
@@ -3758,6 +4120,15 @@
             })();
 
             (function initGpsCard() {
+                syncAdzanBtn();
+                try {
+                    const adzParam = new URLSearchParams(window.location.search).get('adzan');
+                    if (adzParam) {
+                        const now = new Date();
+                        const hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+                        triggerAdzanAlert(adzParam, hm, false);
+                    }
+                } catch (e) {}
                 if (navigator.geolocation) {
                     navigator.geolocation.getCurrentPosition(
                         pos => loadLocationWeatherPrayer(pos.coords.latitude, pos.coords.longitude),

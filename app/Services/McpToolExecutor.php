@@ -489,12 +489,13 @@ class McpToolExecutor
             ],
             [
                 'name'        => 'trigger_pdf_report',
-                'description' => 'Ambil/siapkan link laporan PDF bulanan client berdasarkan Service Tracker aktif.',
+                'description' => 'Ambil/siapkan link laporan PUBLIK (report.hvmdigital.id/nama-perusahaan/slug/token) yang bisa langsung dibuka klien berdasarkan Service Tracker aktif.',
                 'inputSchema' => [
                     'type'       => 'object',
                     'required'   => ['company_name_or_id'],
                     'properties' => [
-                        'company_name_or_id' => ['type' => 'string'],
+                        'company_name_or_id'   => ['type' => 'string'],
+                        'service_name_or_type' => ['type' => 'string', 'description' => 'Opsional: filter nama/tipe layanan (misal: ads, seo, social, web) bila klien punya lebih dari 1 layanan'],
                     ],
                 ],
             ],
@@ -1100,21 +1101,24 @@ class McpToolExecutor
         $trackers = [];
         foreach ($clients as $cl) {
             $svcs = json_decode((string) ($cl->services_data ?? '[]'), true) ?: [];
-            foreach ($svcs as $s) {
+            foreach ($svcs as $idx => $s) {
+                $svcId = (string) ($s['id'] ?? ('svc_' . $idx));
                 $kws = $s['keywords'] ?? ($s['seo_keywords'] ?? []);
+                $pubUrl = $this->findExistingPublicReportUrl($cl, $s, $svcId);
                 $trackers[] = [
                     'client_id'      => $cl->client_id,
                     'company_name'   => $cl->company_name,
-                    'service_id'     => $s['id'] ?? '',
+                    'service_id'     => $svcId,
                     'service_name'   => $s['name'] ?? ($s['type'] ?? 'Layanan'),
                     'status'         => $s['status'] ?? 'Active',
                     'keywords_count' => is_array($kws) ? count($kws) : 0,
                     'progress'       => $s['progress'] ?? null,
+                    'report_url'     => $pubUrl,
                 ];
             }
         }
 
-        $lines = array_map(fn($t) => "- #{$t['client_id']} {$t['company_name']} | {$t['service_name']} ({$t['status']}) | KW: {$t['keywords_count']}", $trackers);
+        $lines = array_map(fn($t) => "- #{$t['client_id']} {$t['company_name']} | {$t['service_name']} ({$t['status']}) | KW: {$t['keywords_count']}" . ($t['report_url'] !== '' ? " | Report: {$t['report_url']}" : ''), $trackers);
         $receipt = "Ditemukan " . count($trackers) . " service tracker:\n" . implode("\n", array_slice($lines, 0, 25));
 
         return ['ok' => true, 'trackers' => $trackers, 'receipt' => $receipt];
@@ -2344,9 +2348,65 @@ class McpToolExecutor
         return ['ok' => true, 'status' => 'updated', 'invoice_id' => $inv->id, 'inv_no' => $inv->inv_no, 'receipt' => $receipt, 'data' => $inv->fresh()->toArray()];
     }
 
+    private function buildPublicReportUrl(Client $cl, array $service, string $token): string
+    {
+        $baseUrl = rtrim((string) env('REPORT_BASE_URL', 'https://report.hvmdigital.id'), '/');
+        $companySlug = \Illuminate\Support\Str::slug((string) ($cl->company_name ?: 'client'), '') ?: 'client';
+        $serviceSlug = \Illuminate\Support\Str::slug((string) ($service['type'] ?? $service['name'] ?? 'service')) ?: 'service';
+        return $baseUrl . '/' . $companySlug . '/' . $serviceSlug . '/' . $token;
+    }
+
+    private function findExistingPublicReportUrl(Client $cl, array $service, string $svcId): string
+    {
+        if ($svcId === '' || !\Illuminate\Support\Facades\Schema::hasTable('public_report_links')) {
+            return '';
+        }
+        $row = DB::table('public_report_links')
+            ->where('client_id', $cl->client_id)
+            ->where('service_id', $svcId)
+            ->where('is_active', true)
+            ->orderByDesc('id')
+            ->first();
+        return $row ? $this->buildPublicReportUrl($cl, $service, (string) $row->token) : '';
+    }
+
+    private function ensurePublicReportUrl(Client $cl, array $service, string $svcId): string
+    {
+        if ($svcId === '' || !\Illuminate\Support\Facades\Schema::hasTable('public_report_links')) {
+            return '';
+        }
+        $existing = DB::table('public_report_links')
+            ->where('client_id', $cl->client_id)
+            ->where('service_id', $svcId)
+            ->orderByDesc('id')
+            ->first();
+        if ($existing) {
+            if (empty($existing->is_active)) {
+                DB::table('public_report_links')->where('id', $existing->id)->update([
+                    'is_active'  => true,
+                    'updated_at' => now(),
+                ]);
+            }
+            return $this->buildPublicReportUrl($cl, $service, (string) $existing->token);
+        }
+        $token = bin2hex(random_bytes(8));
+        DB::table('public_report_links')->insert([
+            'token'      => $token,
+            'client_id'  => $cl->client_id,
+            'service_id' => $svcId,
+            'is_active'  => true,
+            'created_by' => 'MCP',
+            'view_count' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        return $this->buildPublicReportUrl($cl, $service, $token);
+    }
+
     private function triggerPdfReport(array $args, string $ip): array
     {
         $query = trim((string) ($args['company_name_or_id'] ?? ''));
+        $svcFilter = mb_strtolower(trim((string) ($args['service_name_or_type'] ?? '')));
         $match = $this->fuzzyFindClient($query);
         if ($match['status'] !== 'matched') {
             $receipt = $match['status'] === 'ambiguous'
@@ -2357,15 +2417,44 @@ class McpToolExecutor
 
         $cl = $match['client'];
         $services = json_decode((string) ($cl->services_data ?? '[]'), true) ?: [];
-        $svc = $services[0] ?? null;
-        $svcId = $svc['id'] ?? '';
-        $url = $svcId !== ''
-            ? url("/dashboard/clients/{$cl->client_id}/tracker/{$svcId}/report")
-            : url("/dashboard/clients/{$cl->client_id}/detail");
+        if (empty($services)) {
+            return ['ok' => false, 'status' => 'no_service', 'receipt' => "Client #{$cl->client_id} {$cl->company_name} belum memiliki layanan aktif."];
+        }
 
-        $receipt = "Laporan siap diakses: #{$cl->client_id} | {$cl->company_name} | Link: {$url}";
-        $this->audit('trigger_pdf_report', 'report', 'clients', (string) $cl->client_id, 'success', null, ['url' => $url], $receipt, $ip);
-        return ['ok' => true, 'status' => 'ready', 'url' => $url, 'receipt' => $receipt];
+        $reports = [];
+        $matchedSvc = null;
+        $matchedIdx = 0;
+        foreach ($services as $idx => $s) {
+            $svcId = (string) ($s['id'] ?? ('svc_' . $idx));
+            $label = strtolower(trim((string) (($s['type'] ?? '') . ' ' . ($s['name'] ?? ''))));
+            if ($svcFilter !== '' && str_contains($label, $svcFilter)) {
+                $matchedSvc = $s;
+                $matchedIdx = $idx;
+            }
+            $reports[] = [
+                'service_id'   => $svcId,
+                'service_name' => (string) ($s['name'] ?? ($s['type'] ?? 'Layanan')),
+                'service_type' => (string) ($s['type'] ?? 'Service'),
+                'public_url'   => $this->ensurePublicReportUrl($cl, $s, $svcId),
+            ];
+        }
+
+        if ($matchedSvc === null) {
+            $matchedSvc = $services[0];
+            $matchedIdx = 0;
+        }
+        $primaryUrl = $reports[$matchedIdx]['public_url'] ?? '';
+        $receiptLines = array_map(fn($r) => "- {$r['service_name']}: {$r['public_url']}", $reports);
+        $receipt = "Link Report Publik siap diakses: #{$cl->client_id} | {$cl->company_name}\n" . implode("\n", $receiptLines);
+        $this->audit('trigger_pdf_report', 'report', 'clients', (string) $cl->client_id, 'success', null, ['url' => $primaryUrl], $receipt, $ip);
+        return [
+            'ok'         => true,
+            'status'     => 'ready',
+            'url'        => $primaryUrl,
+            'public_url' => $primaryUrl,
+            'reports'    => $reports,
+            'receipt'    => $receipt,
+        ];
     }
 
     private function fuzzyFindClient(string $query): array
