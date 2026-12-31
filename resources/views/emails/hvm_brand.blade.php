@@ -35,9 +35,18 @@
                         </div>
 
                         @if(!empty($highlightCode))
-                            <div style="margin:0 0 24px;padding:14px 18px;text-align:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;font-size:22px;font-weight:700;letter-spacing:5px;font-family:monospace;color:#111827;">
-                                {{ $highlightCode }}
-                            </div>
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;">
+                                <tr>
+                                    <td align="right" style="padding:7px 12px 0;font-size:10px;color:#94a3b8;font-weight:500;">
+                                        Salin kode
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td align="center" style="padding:4px 16px 15px;font-size:22px;font-weight:700;letter-spacing:4px;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;color:#111827;-webkit-user-select:all;-moz-user-select:all;user-select:all;">
+                                        {{ $highlightCode }}
+                                    </td>
+                                </tr>
+                            </table>
                         @endif
 
                         @if(!empty($ctaUrl) && !empty($ctaText))

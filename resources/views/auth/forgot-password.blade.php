@@ -27,22 +27,22 @@
 <body>
 <div class="box">
     <h1>Ganti Password</h1>
-    <p>Masukkan email terdaftar Anda untuk menerima kode verifikasi 8 karakter (huruf, angka &amp; simbol).</p>
+    <p>Masukkan email terdaftar Anda untuk menerima kode verifikasi.</p>
 
     <input type="text" id="fpHp" name="website_url" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
 
     <div id="step1">
         <label>Email Terdaftar</label>
-        <input type="email" id="fpEmail" placeholder="nama@hvmdigital.id" autocomplete="email" maxlength="160">
+        <input type="email" id="fpEmail" placeholder="Masukkan email Anda" autocomplete="email" maxlength="160">
         <button type="button" id="btnSendOtp" onclick="sendOtp()">Kirim Kode Verifikasi</button>
     </div>
 
     <div id="step2" style="display:none;">
-        <label>Kode Verifikasi (Huruf, Angka &amp; Simbol)</label>
-        <input type="text" id="fpOtp" maxlength="16" placeholder="A7#kP2!m" autocomplete="off" style="letter-spacing:3px;text-align:center;font-weight:600;font-family:monospace;">
+        <label>Kode Verifikasi</label>
+        <input type="text" id="fpOtp" maxlength="16" placeholder="Masukkan kode verifikasi" autocomplete="off" style="letter-spacing:2px;text-align:center;font-weight:600;font-family:monospace;">
         <label>Password Baru</label>
-        <input type="password" id="fpNewPass" placeholder="Min. 8 karakter" autocomplete="new-password">
-        <div class="hint">Wajib kombinasi huruf, angka, dan simbol (contoh: !@#$%&amp;*).</div>
+        <input type="password" id="fpNewPass" placeholder="Password baru" autocomplete="new-password">
+        <div class="hint">Gunakan kombinasi yang kuat (min. 8 karakter).</div>
         <button type="button" id="btnReset" onclick="resetPass()">Simpan Password Baru</button>
     </div>
 
