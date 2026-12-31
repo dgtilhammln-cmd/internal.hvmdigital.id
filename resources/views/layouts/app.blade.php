@@ -406,5 +406,14 @@
     </script>
     @endif
     @stack('scripts')
+@if(session()->has('impersonator'))
+    <div style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:99999;background:#0f172a;color:#f8fafc;border:1px solid rgba(184,248,59,.45);border-radius:999px;padding:7px 10px 7px 14px;display:inline-flex;align-items:center;gap:10px;font-size:0.74rem;font-weight:500;box-shadow:0 10px 28px rgba(0,0,0,.35);white-space:nowrap;">
+        <span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:7px;height:7px;border-radius:50%;background:#b8f83b;"></span>Melihat sebagai <strong>{{ session('admin') }}</strong></span>
+        <form method="POST" action="{{ route('teams.impersonate.leave') }}" style="margin:0;">
+            @csrf
+            <button type="submit" style="background:#b8f83b;color:#0f172a;border:none;border-radius:999px;padding:5px 12px;font-size:0.7rem;font-weight:600;cursor:pointer;font-family:inherit;">Kembali</button>
+        </form>
+    </div>
+@endif
 </body>
 </html>

@@ -76,6 +76,51 @@ class TeamController extends Controller
         return view('teams.detail', compact('team', 'isSuper', 'isOwnSuperProfile', 'handledClients', 'meetings'));
     }
 
+    public function impersonate(Request $request, string $teamId): RedirectResponse
+    {
+        if ($request->session()->get('role') !== 'super_admin') {
+            abort(403);
+        }
+        $target = Team::where('team_id', $teamId)->firstOrFail();
+        if (($target->role ?? '') === 'super_admin') {
+            return back()->with('popup', 'Tidak perlu impersonate akun Super Admin lain.');
+        }
+
+        if (!$request->session()->has('impersonator')) {
+            $request->session()->put('impersonator', [
+                'admin'   => $request->session()->get('admin'),
+                'role'    => $request->session()->get('role'),
+                'team_id' => $request->session()->get('team_id'),
+            ]);
+        }
+
+        $request->session()->put([
+            'admin'      => $target->name,
+            'role'       => $target->role ?: 'staff',
+            'team_id'    => $target->team_id,
+            'hvm_locked' => false,
+        ]);
+
+        return redirect()->route('dashboard')->with('popup', 'Sekarang melihat sebagai ' . $target->name);
+    }
+
+    public function leaveImpersonate(Request $request): RedirectResponse
+    {
+        $orig = $request->session()->pull('impersonator');
+        if (!is_array($orig) || ($orig['role'] ?? '') !== 'super_admin') {
+            return redirect()->route('dashboard');
+        }
+
+        $request->session()->put([
+            'admin'      => $orig['admin'],
+            'role'       => $orig['role'],
+            'team_id'    => $orig['team_id'] ?? null,
+            'hvm_locked' => false,
+        ]);
+
+        return redirect()->route('teams.index')->with('popup', 'Kembali ke akun Super Admin.');
+    }
+
     public function meetings(Request $request): JsonResponse
     {
         $name = trim((string) $request->query('name', ''));

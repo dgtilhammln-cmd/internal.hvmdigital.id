@@ -100,6 +100,12 @@
                     <button type="button" class="t-btn ico" onclick="viewIdCard('{{ asset('uploads/teams/' . $t->id_card) }}')" title="Lihat ID Card"><i class="fa-solid fa-address-card"></i></button>
                 @endif
                 @if($isSuper)
+                    @if($t->role !== 'super_admin')
+                        <form method="POST" action="{{ route('teams.impersonate', $t->team_id) }}" style="display:contents;">
+                            @csrf
+                            <button type="submit" class="t-btn ico" title="Login sebagai {{ $t->name }} (Impersonate)"><i class="fa-solid fa-right-to-bracket"></i></button>
+                        </form>
+                    @endif
                     <button type="button" class="t-btn ico" onclick='editTeam(@json($t))' title="Edit"><i class="fa-solid fa-pen"></i></button>
                     <form method="POST" action="{{ route('teams.destroy', $t->team_id) }}" onsubmit="return confirm('Hapus {{ addslashes((string)$t->name) }}?')" style="display:contents;">
                         @csrf @method('DELETE')

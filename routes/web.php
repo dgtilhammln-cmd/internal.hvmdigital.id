@@ -25,6 +25,9 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:15
 Route::get('/login/2fa', [AuthController::class, 'show2fa'])->name('login.2fa');
 Route::post('/login/2fa', [AuthController::class, 'verify2fa'])->middleware('throttle:10,1')->name('login.2fa.verify');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.forgot');
+Route::post('/forgot-password/send-otp', [AuthController::class, 'sendForgotOtp'])->middleware('throttle:6,5')->name('password.forgot.send');
+Route::post('/forgot-password/reset', [AuthController::class, 'resetWithOtp'])->middleware('throttle:10,5')->name('password.forgot.reset');
 Route::get('/p/done/{orderId}', [PublicPaymentController::class, 'finishRedirect'])->name('payment.finish');
 
 Route::get('/.well-known/oauth-authorization-server', [McpOAuthController::class, 'authorizationServerMetadata']);
@@ -150,7 +153,9 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
         Route::delete('/prospects/{id}', [ProspectController::class, 'destroy'])->whereNumber('id')->name('prospects.destroy');
     });
 
-    // Teams (viewable by allowed accounts; edit/delete/broadcast strictly super_admin)
+    Route::post('/impersonate/leave', [TeamController::class, 'leaveImpersonate'])->name('teams.impersonate.leave');
+
+    // Teams (viewable by allowed accounts; edit/delete/broadcast/impersonate strictly super_admin)
     Route::middleware(['page.access:teams'])->group(function () {
         Route::get('/teams', [TeamController::class, 'index'])->name('teams.index');
         Route::get('/teams/meetings', [TeamController::class, 'meetings'])->name('teams.meetings');
@@ -159,6 +164,7 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
     Route::middleware(['super_admin'])->group(function () {
         Route::post('/teams', [TeamController::class, 'store'])->name('teams.store');
         Route::post('/teams/broadcast', [TeamController::class, 'broadcast'])->name('teams.broadcast');
+        Route::post('/teams/{teamId}/impersonate', [TeamController::class, 'impersonate'])->name('teams.impersonate');
         Route::put('/teams/{id}', [TeamController::class, 'update'])->name('teams.update');
         Route::delete('/teams/{id}', [TeamController::class, 'destroy'])->name('teams.destroy');
 

@@ -209,4 +209,88 @@ class AuthController extends Controller
 
         return redirect()->route('login');
     }
+
+    public function showForgotPassword(): View
+    {
+        return view('auth.forgot-password');
+    }
+
+    public function sendForgotOtp(Request $request, \App\Services\InvoiceMailService $mailer): \Illuminate\Http\JsonResponse
+    {
+        $email = strtolower(trim((string) $request->input('email', '')));
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return response()->json(['ok' => false, 'message' => 'Masukkan alamat email yang valid.'], 422);
+        }
+
+        $team = Team::whereRaw('LOWER(email) = ?', [$email])->first();
+        if (!$team || ($team->status ?? 'active') !== 'active') {
+            return response()->json(['ok' => false, 'message' => 'Email tidak terdaftar atau akun tidak aktif.'], 404);
+        }
+
+        $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        \Illuminate\Support\Facades\Cache::put('hvm_pw_otp_' . sha1($email), [
+            'hash'    => Hash::make($otp),
+            'team_id' => $team->team_id,
+            'tries'   => 0,
+        ], now()->addMinutes(10));
+
+        $subject = 'Kode OTP Reset Password — HVM Internal';
+        $html = '<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:14px;">'
+            . '<h2 style="margin:0 0 8px;font-size:18px;color:#0f172a;">Reset Password Akun</h2>'
+            . '<p style="font-size:13px;color:#475569;line-height:1.6;">Halo <strong>' . e($team->name) . '</strong>,<br>Gunakan kode OTP berikut untuk mengatur ulang password akun internal Anda (berlaku 10 menit):</p>'
+            . '<div style="margin:18px 0;padding:14px;text-align:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;font-size:28px;font-weight:700;letter-spacing:8px;color:#0f172a;">' . $otp . '</div>'
+            . '<p style="font-size:11px;color:#94a3b8;">Abaikan email ini jika Anda tidak merasa meminta reset password.</p></div>';
+
+        $sent = $mailer->sendRawHtml($email, $subject, $html);
+        if (!$sent) {
+            return response()->json(['ok' => false, 'message' => 'Gagal mengirim OTP ke email. Pastikan SMTP sudah dikonfigurasi di Settings.'], 500);
+        }
+
+        return response()->json(['ok' => true, 'message' => 'Kode OTP 6 digit telah dikirim ke ' . $email . ' (berlaku 10 menit).']);
+    }
+
+    public function resetWithOtp(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $email = strtolower(trim((string) $request->input('email', '')));
+        $otp   = trim((string) $request->input('otp', ''));
+        $pass  = (string) $request->input('password', '');
+
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || !preg_match('/^\d{6}$/', $otp)) {
+            return response()->json(['ok' => false, 'message' => 'Email atau format kode OTP (6 digit) tidak valid.'], 422);
+        }
+        if (strlen($pass) < 6) {
+            return response()->json(['ok' => false, 'message' => 'Password baru minimal 6 karakter.'], 422);
+        }
+
+        $cacheKey = 'hvm_pw_otp_' . sha1($email);
+        $entry = \Illuminate\Support\Facades\Cache::get($cacheKey);
+        if (!is_array($entry) || empty($entry['hash']) || empty($entry['team_id'])) {
+            return response()->json(['ok' => false, 'message' => 'Kode OTP sudah kedaluwarsa atau belum diminta.'], 422);
+        }
+        if (($entry['tries'] ?? 0) >= 5) {
+            \Illuminate\Support\Facades\Cache::forget($cacheKey);
+            return response()->json(['ok' => false, 'message' => 'Terlalu banyak percobaan OTP. Minta kode baru.'], 429);
+        }
+        if (!Hash::check($otp, (string) $entry['hash'])) {
+            $entry['tries'] = ($entry['tries'] ?? 0) + 1;
+            \Illuminate\Support\Facades\Cache::put($cacheKey, $entry, now()->addMinutes(10));
+            return response()->json(['ok' => false, 'message' => 'Kode OTP salah.'], 422);
+        }
+
+        $team = Team::where('team_id', (string) $entry['team_id'])->first();
+        if (!$team) {
+            return response()->json(['ok' => false, 'message' => 'Akun tidak ditemukan.'], 404);
+        }
+
+        $team->password = Hash::make($pass);
+        if (\Illuminate\Support\Facades\Schema::hasColumn('teams', 'token_version')) {
+            $team->token_version = ((int) ($team->token_version ?? 0)) + 1;
+        }
+        $team->save();
+        \Illuminate\Support\Facades\Cache::forget($cacheKey);
+
+        \App\Services\SuperAdminNotifier::notify($team->name, 'Keamanan Akun', 'Reset Password via OTP', $team->name, (string) $team->team_id);
+
+        return response()->json(['ok' => true, 'message' => 'Password berhasil diperbarui! Silakan login dengan password baru Anda.']);
+    }
 }
