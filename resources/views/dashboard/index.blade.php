@@ -2040,10 +2040,12 @@
                     title="Filter Periode &amp; Sensor">
                     <i class="fa-solid fa-sliders"></i>
                 </button>
+                @if($isSuper)
                 <button type="button" class="hw-ico-btn"
                     onclick="document.getElementById('notifModal').classList.add('active')" title="Notifikasi">
                     <i class="fa-solid fa-bell"></i>
                 </button>
+                @endif
             </div>
         </div>
 
@@ -2156,6 +2158,7 @@
         </div>
     </div>
 
+    @if($isSuper)
     <!-- MODAL NOTIFIKASI (iOS INTERACTIVE SHEET) -->
     <div class="modal-overlay" id="notifModal" onclick="if(event.target===this) this.classList.remove('active')">
         <div class="modal-box" style="max-width:480px;padding:18px;">
@@ -2233,6 +2236,7 @@
             </div>
         </div>
     </div>
+    @endif
     <script>
         function filterNotifSheet(cat, btn) {
             document.querySelectorAll('#notifFilterPills button').forEach(b => {

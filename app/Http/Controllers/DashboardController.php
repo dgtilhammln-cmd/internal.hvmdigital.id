@@ -69,10 +69,8 @@ class DashboardController extends Controller
                 ? Team::where('team_id', $teamId)->value('photo')
                 : Team::where('name', $userName)->value('photo');
         }
-        $notifications = Schema::hasTable('notifications')
-            ? DB::table('notifications')
-                ->when(!$isSuper, fn ($q) => $q->where('type', '!=', 'super_admin_audit'))
-                ->orderByDesc('notif_id')->limit(8)->get()
+        $notifications = ($isSuper && Schema::hasTable('notifications'))
+            ? DB::table('notifications')->orderByDesc('notif_id')->limit(8)->get()
             : collect();
 
         $expenseMonth = $allowedClientIds !== null

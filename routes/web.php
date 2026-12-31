@@ -56,7 +56,9 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
     Route::get('/lock/status', [SettingsController::class, 'lockStatus'])->name('lock.status');
     Route::post('/lock/verify', [SettingsController::class, 'verifyLock'])->middleware('throttle:20,1')->name('lock.verify');
     Route::post('/lock/engage', [SettingsController::class, 'engageLock'])->name('lock.engage');
-    Route::get('/notifications/latest', [SettingsController::class, 'latestNotifications'])->name('notifications.latest');
+    Route::get('/notifications/latest', [SettingsController::class, 'latestNotifications'])
+        ->middleware('super_admin')
+        ->name('notifications.latest');
 
     // AI Meeting Intelligence
     Route::middleware(['page.access:ai_meeting'])->group(function () {

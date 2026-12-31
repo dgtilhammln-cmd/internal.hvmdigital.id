@@ -259,6 +259,10 @@ class ClientController extends Controller
 
         $payload = $this->buildClientPayload($request);
         $payload['client_id'] = $newId;
+        $isSuperCreator = $request->session()->get('role') === 'super_admin';
+        if (!$isSuperCreator && empty($payload['pic_team'])) {
+            $payload['pic_team'] = trim((string) $request->session()->get('admin', '')) ?: null;
+        }
 
         $logoPath = $this->handleLogoUpload($request, $newId);
         if ($logoPath !== null) {
@@ -266,6 +270,24 @@ class ClientController extends Controller
         }
 
         Client::create($payload);
+
+        // If a non-super_admin with restricted client scope creates a client, auto-grant them access to it
+        if (!$isSuperCreator) {
+            $creatorTeamId = trim((string) ($request->session()->get('team_id') ?? ''));
+            if ($creatorTeamId !== '') {
+                $creatorTeam = Team::where('team_id', $creatorTeamId)->first();
+                if ($creatorTeam && $creatorTeam->client_access_scope === 'selected') {
+                    $curAllowed = is_array($creatorTeam->allowed_clients)
+                        ? $creatorTeam->allowed_clients
+                        : (json_decode((string) ($creatorTeam->allowed_clients ?? '[]'), true) ?: []);
+                    if (!in_array($newId, $curAllowed, true)) {
+                        $curAllowed[] = $newId;
+                        $creatorTeam->allowed_clients = array_values(array_unique(array_map('strval', $curAllowed)));
+                        $creatorTeam->save();
+                    }
+                }
+            }
+        }
 
         try {
             \Illuminate\Support\Facades\DB::table('notifications')->insert([
