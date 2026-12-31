@@ -2273,6 +2273,9 @@
                 <div class="adzan-title" id="adzanTitle">Waktunya Maghrib</div>
                 <div class="adzan-time" id="adzanTime">17:48</div>
                 <div class="adzan-sub" id="adzanSub">Telah masuk waktu sholat untuk wilayah Anda.<br>Mari sejenak beristirahat dan menunaikan ibadah.</div>
+                <button type="button" id="adzanPlayRetryBtn" onclick="playAdzanAudioNow(true)" style="display:none;margin:0 auto 18px;padding:9px 18px;border-radius:999px;border:1px solid rgba(184,248,59,.45);background:rgba(184,248,59,.14);color:#d9f99d;font-size:0.75rem;font-weight:600;cursor:pointer;align-items:center;gap:7px;">
+                    <i class="fa-solid fa-volume-high"></i><span>Ketuk untuk Putar Suara Adzan</span>
+                </button>
                 <div class="adzan-slide" id="adzanSlide" aria-label="Geser untuk menutup alarm adzan">
                     <div class="adzan-slide-fill" id="adzanSlideFill"></div>
                     <div class="adzan-slide-thumb" id="adzanSlideThumb" role="button" tabindex="0" aria-label="Geser ke kanan untuk tutup">
@@ -2284,7 +2287,7 @@
                 </div>
             </div>
         </div>
-        <audio id="adzanAudio" preload="none"></audio>
+        <audio id="adzanAudio" preload="auto" playsinline></audio>
 
         <!-- SWIPEABLE COMPACT WIDGET DECK: PRAYER + MEETING TERDEKAT -->
         <div class="pw-deck">
@@ -3937,27 +3940,133 @@
             if (lbl) lbl.textContent = on ? 'Adzan On' : 'Adzan Off';
         }
 
+        let adzanAudioUnlocked = false;
+        let adzanCurrentPrayer = 'Maghrib';
+
+        function unlockAdzanAudioOnce() {
+            if (adzanAudioUnlocked || !isAdzanEnabled()) return;
+            const aud = document.getElementById('adzanAudio');
+            if (!aud) return;
+            try {
+                if (!aud.src) aud.src = ADZAN_URL_REG;
+                aud.volume = 0.001;
+                aud.muted = true;
+                const p = aud.play();
+                if (p && typeof p.then === 'function') {
+                    p.then(() => {
+                        aud.pause();
+                        aud.currentTime = 0;
+                        aud.muted = false;
+                        aud.volume = 1;
+                        adzanAudioUnlocked = true;
+                    }).catch(() => {
+                        aud.muted = false;
+                        aud.volume = 1;
+                    });
+                } else {
+                    aud.muted = false;
+                    aud.volume = 1;
+                    adzanAudioUnlocked = true;
+                }
+            } catch (e) {
+                aud.muted = false;
+                aud.volume = 1;
+            }
+        }
+        ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(evName => {
+            document.addEventListener(evName, unlockAdzanAudioOnce, { passive: true });
+        });
+
+        function playAdzanAudioNow(fromUserClick = false) {
+            const aud = document.getElementById('adzanAudio');
+            const retryBtn = document.getElementById('adzanPlayRetryBtn');
+            if (!aud) return;
+            try {
+                const primarySrc = (adzanCurrentPrayer === 'Subuh') ? ADZAN_URL_FAJR : ADZAN_URL_REG;
+                if (retryBtn) retryBtn.style.display = 'none';
+                aud.muted = false;
+                aud.volume = 1;
+                aud.onerror = () => {
+                    if (aud.src !== ADZAN_URL_FALLBACK) {
+                        aud.onerror = null;
+                        aud.src = ADZAN_URL_FALLBACK;
+                        aud.load();
+                        aud.play().catch(() => {
+                            if (retryBtn) retryBtn.style.display = 'inline-flex';
+                        });
+                    } else if (retryBtn) {
+                        retryBtn.style.display = 'inline-flex';
+                    }
+                };
+                if (fromUserClick || !aud.src || (aud.src !== primarySrc && aud.src !== ADZAN_URL_FALLBACK)) {
+                    aud.src = primarySrc;
+                    aud.load();
+                }
+                aud.currentTime = 0;
+                const p = aud.play();
+                if (p && typeof p.then === 'function') {
+                    p.then(() => {
+                        adzanAudioUnlocked = true;
+                        if (retryBtn) retryBtn.style.display = 'none';
+                    }).catch(() => {
+                        if (retryBtn) retryBtn.style.display = 'inline-flex';
+                    });
+                }
+            } catch (e) {
+                if (retryBtn) retryBtn.style.display = 'inline-flex';
+            }
+        }
+
+        function showAdzanReminderNotification(remMin, prayerName, timeStr) {
+            const title = `Pengingat: ${remMin} menit lagi ${prayerName}`;
+            const body = `Waktu sholat ${prayerName} masuk pukul ${timeStr}. Bersiap-siap menunaikan ibadah.`;
+            if ('Notification' in window && Notification.permission === 'granted') {
+                const opts = {
+                    body,
+                    icon: '/uploads/icon.png',
+                    badge: '/uploads/icon.png',
+                    tag: `hvm-adzan-pre-${prayerName}-${remMin}`,
+                    renotify: true,
+                    vibrate: [180, 90, 180],
+                    data: { url: '/dashboard' },
+                };
+                if ('serviceWorker' in navigator) {
+                    navigator.serviceWorker.ready.then(reg => reg.showNotification(title, opts)).catch(() => {
+                        try { new Notification(title, opts); } catch (e) {}
+                    });
+                } else {
+                    try { new Notification(title, opts); } catch (e) {}
+                }
+            }
+            let toast = document.getElementById('hvmAdzanPreToast');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'hvmAdzanPreToast';
+                toast.style.cssText = 'position:fixed;top:16px;right:16px;z-index:99998;max-width:320px;background:#0f172a;color:#f8fafc;border:1px solid rgba(184,248,59,.45);border-radius:14px;padding:12px 15px;box-shadow:0 12px 32px rgba(0,0,0,.28);font-size:0.78rem;line-height:1.45;cursor:pointer;transition:opacity .25s ease;';
+                toast.onclick = () => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 250); };
+                document.body.appendChild(toast);
+            }
+            toast.innerHTML = `<div style="font-weight:600;color:#b8f83b;margin-bottom:2px;">${title}</div><div style="color:#cbd5e1;font-size:0.72rem;">${body}</div>`;
+            toast.style.opacity = '1';
+            clearTimeout(toast._t);
+            toast._t = setTimeout(() => { if (toast) { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 250); } }, 12000);
+        }
+
         async function toggleAdzanAlarm() {
             const nextState = !isAdzanEnabled();
             try { localStorage.setItem('hvm_adzan_enabled', nextState ? '1' : '0'); } catch (e) {}
             syncAdzanBtn();
 
             if (nextState) {
-                if ('Notification' in window && Notification.permission === 'default') {
-                    try { await Notification.requestPermission(); } catch (e) {}
+                if ('Notification' in window) {
+                    if (Notification.permission === 'default') {
+                        try { await Notification.requestPermission(); } catch (e) {}
+                    } else if (Notification.permission === 'denied') {
+                        alert('Izin notifikasi di browser sedang diblokir. Aktifkan izin notifikasi untuk internal.hvmdigital.id di pengaturan browser/HP agar pengingat 10 & 5 menit tampil.');
+                    }
                 }
-                // Unlock audio element on user gesture so autoplay works at prayer time
-                const aud = document.getElementById('adzanAudio');
-                if (aud) {
-                    try {
-                        aud.src = ADZAN_URL_REG;
-                        aud.volume = 0.01;
-                        const p = aud.play();
-                        if (p && typeof p.then === 'function') {
-                            p.then(() => { aud.pause(); aud.currentTime = 0; aud.volume = 1; }).catch(() => { aud.volume = 1; });
-                        }
-                    } catch (e) { aud.volume = 1; }
-                }
+                adzanAudioUnlocked = false;
+                unlockAdzanAudioOnce();
             }
         }
 
@@ -4001,29 +4110,8 @@
                     + '<br>Mari sejenak beristirahat dan menunaikan ibadah.';
             }
             if (ov) ov.classList.add('show');
-
-            const aud = document.getElementById('adzanAudio');
-            if (aud) {
-                try {
-                    const primarySrc = (prayerName === 'Subuh') ? ADZAN_URL_FAJR : ADZAN_URL_REG;
-                    aud.onerror = () => {
-                        if (aud.src !== ADZAN_URL_FALLBACK) {
-                            aud.onerror = null;
-                            aud.src = ADZAN_URL_FALLBACK;
-                            aud.play().catch(() => {});
-                        }
-                    };
-                    aud.src = primarySrc;
-                    aud.volume = 1;
-                    aud.currentTime = 0;
-                    aud.play().catch(() => {
-                        if (aud.src !== ADZAN_URL_FALLBACK) {
-                            aud.src = ADZAN_URL_FALLBACK;
-                            aud.play().catch(() => {});
-                        }
-                    });
-                } catch (e) {}
-            }
+            adzanCurrentPrayer = prayerName || 'Maghrib';
+            playAdzanAudioNow(isManualTest);
             if (!isManualTest) {
                 showAdzanNotification(prayerName, timeStr);
             } else if ('Notification' in window && Notification.permission === 'granted') {
@@ -4201,16 +4289,18 @@
                         if (fCd) fCd.textContent = cdTxt;
 
                         if (isAdzanEnabled()) {
-                            const remMin = Math.ceil(diffSec / 60);
-                            if ((remMin === 10 || remMin === 5) && (diffSec % 60 === 0 || diffSec % 60 >= 58)) {
+                            let preMin = null;
+                            if (diffSec <= 600 && diffSec > 540) preMin = 10;
+                            else if (diffSec <= 300 && diffSec > 240) preMin = 5;
+                            if (preMin !== null) {
                                 const todayKey = now.toISOString().slice(0, 10);
-                                const preKey = `hvm_adzan_pre_${todayKey}:${slot.next.key}:${remMin}`;
+                                const preKey = `hvm_adzan_pre_${todayKey}:${slot.next.key}:${preMin}`;
                                 let lastPre = '';
                                 try { lastPre = localStorage.getItem(preKey) || ''; } catch (e) {}
                                 if (!lastPre) {
                                     try { localStorage.setItem(preKey, '1'); } catch (e) {}
                                     const pTime = String(slot.next.t || '--:--').substring(0, 5);
-                                    showAdzanNotification(`${remMin} menit lagi ${slot.next.key}`, pTime);
+                                    showAdzanReminderNotification(preMin, slot.next.key, pTime);
                                 }
                             }
                         }
