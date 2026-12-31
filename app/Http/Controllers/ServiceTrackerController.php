@@ -1777,7 +1777,58 @@ class ServiceTrackerController extends Controller
             @mkdir($dir, 0755, true);
         }
 
-        $origName = (string) $file->getClientOriginalName();
+        $origName = basename((string) $file->getClientOriginalName());
+        $origName = trim(preg_replace('/[\x00-\x1F\x7F<>:"\/\\\\|?*]+/', '_', $origName) ?? 'file');
+        // Block double-extension attacks such as shell.php.jpg
+        if (preg_match('/\.(php\d?|phtml|phar|htaccess|js|html?|sh|exe|bat|cmd)\./i', $origName)) {
+            return response()->json(['ok' => false, 'message' => 'Nama file tidak diizinkan karena alasan keamanan.'], 422);
+        }
+
+        // Verify real MIME type & magic bytes
+        $mime = strtolower((string) ($file->getMimeType() ?? ''));
+        $allowedMimes = [
+            'png'  => ['image/png'],
+            'jpg'  => ['image/jpeg', 'image/pjpeg'],
+            'jpeg' => ['image/jpeg', 'image/pjpeg'],
+            'webp' => ['image/webp'],
+            'svg'  => ['image/svg+xml', 'text/xml', 'application/xml', 'text/plain'],
+            'pdf'  => ['application/pdf', 'application/x-pdf'],
+            'doc'  => ['application/msword', 'application/octet-stream'],
+            'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip'],
+            'ppt'  => ['application/vnd.ms-powerpoint', 'application/octet-stream'],
+            'pptx' => ['application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/zip'],
+            'zip'  => ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'],
+        ];
+        if (!isset($allowedMimes[$ext]) || ($mime !== '' && !in_array($mime, $allowedMimes[$ext], true))) {
+            return response()->json(['ok' => false, 'message' => 'Tipe konten file tidak sesuai dengan ekstensinya.'], 422);
+        }
+
+        $realTmp = $file->getRealPath();
+        if ($ext === 'pdf' && $realTmp && is_file($realTmp)) {
+            $head = @file_get_contents($realTmp, false, null, 0, 5);
+            if ($head !== '%PDF-') {
+                return response()->json(['ok' => false, 'message' => 'File bukan dokumen PDF yang valid.'], 422);
+            }
+        }
+        if (in_array($ext, ['png', 'jpg', 'jpeg', 'webp'], true) && $realTmp && is_file($realTmp)) {
+            if (@getimagesize($realTmp) === false) {
+                return response()->json(['ok' => false, 'message' => 'File gambar tidak valid atau rusak.'], 422);
+            }
+        }
+        if ($ext === 'svg' && $realTmp && is_file($realTmp)) {
+            $svgBody = (string) @file_get_contents($realTmp);
+            if (preg_match('/<\s*(script|foreignObject|iframe|object|embed|meta|link)\b|\bon[a-z]+\s*=|javascript\s*:|data\s*:\s*text\/html/i', $svgBody)) {
+                return response()->json(['ok' => false, 'message' => 'File SVG mengandung skrip berbahaya dan ditolak.'], 422);
+            }
+        }
+
+        $rowPre = DB::table('client_service_trackers')->where('client_id', $clientId)->where('service_id', $serviceId)->first();
+        $dataPre = $rowPre && !empty($rowPre->tracker_data) ? (json_decode((string) $rowPre->tracker_data, true) ?: []) : [];
+        $existingFiles = is_array($dataPre['brief']['files'] ?? null) ? $dataPre['brief']['files'] : [];
+        if (count($existingFiles) >= 12) {
+            return response()->json(['ok' => false, 'message' => 'Maksimal 12 file per brief website.'], 422);
+        }
+
         $size = (int) $file->getSize();
         $storedName = 'brief_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
         $file->move($dir, $storedName);
@@ -1891,10 +1942,30 @@ class ServiceTrackerController extends Controller
         }
 
         $wasSubmitted = ($brief['status'] ?? 'draft') === 'submitted';
+        $allowedStyles = ['Minimalis', 'Elegan', 'Modern', 'Korporat', 'Bold', 'Ramah / Hangat'];
         foreach (['brand_name', 'color_primary', 'color_secondary', 'style', 'ref_url_1', 'ref_url_2', 'summary', 'notes', 'whatsapp', 'email', 'address', 'social_url'] as $k) {
-            if ($request->has($k)) {
-                $brief[$k] = trim(mb_substr((string) $request->input($k, ''), 0, $k === 'summary' || $k === 'notes' ? 2000 : 250));
+            if (!$request->has($k)) continue;
+            $rawVal = (string) $request->input($k, '');
+            // Strip HTML/PHP tags and null bytes to block XSS & script payloads
+            $cleanVal = trim(strip_tags(str_replace("\0", '', $rawVal)));
+            $cleanVal = mb_substr($cleanVal, 0, ($k === 'summary' || $k === 'notes') ? 2000 : 250);
+            if ($k === 'color_primary' || $k === 'color_secondary') {
+                $cleanVal = preg_match('/^#[0-9a-fA-F]{6}$/', $cleanVal) ? strtoupper($cleanVal) : ($k === 'color_primary' ? '#0A0E12' : '#B8F83B');
+            } elseif ($k === 'style') {
+                $cleanVal = in_array($cleanVal, $allowedStyles, true) ? $cleanVal : 'Minimalis';
+            } elseif ($k === 'email') {
+                $cleanVal = ($cleanVal !== '' && filter_var($cleanVal, FILTER_VALIDATE_EMAIL)) ? $cleanVal : '';
+            } elseif (in_array($k, ['ref_url_1', 'ref_url_2', 'social_url'], true)) {
+                if ($cleanVal !== '' && !preg_match('/^https?:\/\//i', $cleanVal)) {
+                    $cleanVal = '';
+                }
+                if ($cleanVal !== '' && !filter_var($cleanVal, FILTER_VALIDATE_URL)) {
+                    $cleanVal = '';
+                }
+            } elseif ($k === 'whatsapp') {
+                $cleanVal = preg_replace('/[^0-9+\-\s()]/', '', $cleanVal) ?? '';
             }
+            $brief[$k] = $cleanVal;
         }
         $brief['cloud_folder_id'] = $brief['cloud_folder_id'] ?: $this->ensureClientBriefCloudFolder((string) $client->company_name);
         $nowStr = now()->format('Y-m-d H:i:s');
