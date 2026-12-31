@@ -13,7 +13,7 @@ class Prospect extends Model
     protected $fillable = [
         'company_name', 'pic', 'jabatan', 'pic_team', 'is_private', 'visible_to_teams',
         'wa', 'alamat', 'domain', 'link_deck', 'catatan', 'tier', 'status',
-        'is_synced', 'deal_status',
+        'is_synced', 'deal_status', 'visibility_scope',
     ];
 
     protected $casts = [

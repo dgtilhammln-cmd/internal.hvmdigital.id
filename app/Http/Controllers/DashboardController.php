@@ -189,7 +189,9 @@ class DashboardController extends Controller
         $clientsList   = $clientScope(Client::orderBy('company_name'))->get(['client_id', 'company_name']);
         $prospectsList = Schema::hasTable('prospects')
             ? (!$isSuper
-                ? Prospect::where('pic_team', $userName)->orderBy('company_name')->get(['id', 'company_name'])
+                ? Prospect::where(function ($sub) use ($userName) {
+                    $sub->where('visibility_scope', 'shared')->orWhere('pic_team', $userName);
+                })->orderBy('company_name')->get(['id', 'company_name'])
                 : Prospect::orderBy('company_name')->get(['id', 'company_name']))
             : collect();
         $teamsList     = Schema::hasTable('teams')

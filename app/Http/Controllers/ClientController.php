@@ -90,9 +90,13 @@ class ClientController extends Controller
 
         $prospectOpts = [];
         if (Schema::hasTable('prospects')) {
+            Team::ensureVisibilityScopeColumn();
             $pq = DB::table('prospects')->where('status', 'Deal');
             if (!$isSuper) {
-                $pq->where('pic_team', (string) $request->session()->get('admin', ''));
+                $pq->where(function ($sub) use ($request) {
+                    $sub->where('visibility_scope', 'shared')
+                        ->orWhere('pic_team', (string) $request->session()->get('admin', ''));
+                });
             }
             $prospectOpts = $pq->orderByDesc('id')
                 ->get(['id', 'company_name', 'pic', 'jabatan', 'wa', 'alamat', 'domain'])
@@ -257,9 +261,11 @@ class ClientController extends Controller
         $maxId = Client::selectRaw('MAX(CAST(client_id AS UNSIGNED)) AS m')->value('m');
         $newId = str_pad(((int) $maxId) + 1, 4, '0', STR_PAD_LEFT);
 
+        Team::ensureVisibilityScopeColumn();
         $payload = $this->buildClientPayload($request);
         $payload['client_id'] = $newId;
         $isSuperCreator = $request->session()->get('role') === 'super_admin';
+        $payload['visibility_scope'] = $isSuperCreator ? 'core' : 'shared';
         if (!$isSuperCreator && empty($payload['pic_team'])) {
             $payload['pic_team'] = trim((string) $request->session()->get('admin', '')) ?: null;
         }

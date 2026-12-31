@@ -19,6 +19,7 @@ class Client extends Model
         'service_type', 'link_planner', 'link_design', 'cred_instagram', 'cred_tiktok',
         'cred_youtube', 'logo_path', 'notes', 'client_character', 'teamwork_notes',
         'link_artikel', 'link_thumbnail', 'link_other', 'legal_docs', 'services_data', 'credentials_data',
+        'visibility_scope',
     ];
 
     protected $casts = [

@@ -25,13 +25,14 @@ class ProspectController extends Controller
         $actorTeamId     = (string) $request->session()->get('team_id', '');
         $hiddenCompanies = Team::hiddenClientCompaniesForSession($request);
 
+        Team::ensureVisibilityScopeColumn();
         $applyVis = function ($query) use ($isSuper, $actorName, $actorTeamId, $hiddenCompanies) {
             if ($isSuper) return $query;
             if (!empty($hiddenCompanies)) {
                 $query->whereNotIn('company_name', $hiddenCompanies);
             }
             $query->where(function ($sub) use ($actorName, $actorTeamId) {
-                $sub->where('is_private', false);
+                $sub->where('visibility_scope', 'shared');
                 if ($actorName !== '') {
                     $sub->orWhere('pic_team', $actorName);
                 }
@@ -128,12 +129,14 @@ class ProspectController extends Controller
             ? array_values(array_unique(array_filter(array_map('strval', (array) $request->input('visible_to_teams', [])))))
             : [];
 
+        Team::ensureVisibilityScopeColumn();
         Prospect::create([
             'company_name'     => trim((string) $request->input('company_name')),
             'pic'              => trim((string) $request->input('pic', '')),
             'jabatan'          => trim((string) $request->input('jabatan', '')),
             'pic_team'         => $picTeam,
             'is_private'       => $isSuper ? true : false,
+            'visibility_scope' => $isSuper ? 'core' : 'shared',
             'visible_to_teams' => $visibleTeams,
             'wa'           => trim((string) $request->input('wa', '')),
             'alamat'       => trim((string) $request->input('alamat', '')),

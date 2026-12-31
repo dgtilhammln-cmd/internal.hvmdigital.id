@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class Team extends Model
 {
@@ -42,17 +43,36 @@ class Team extends Model
      * Returns null if user can see ALL clients (super_admin or scope === 'all'),
      * or an array of allowed client_id strings if scope === 'selected'.
      */
+    public static function ensureVisibilityScopeColumn(): void
+    {
+        if (Schema::hasTable('clients') && !Schema::hasColumn('clients', 'visibility_scope')) {
+            Schema::table('clients', function (\Illuminate\Database\Schema\Blueprint $t) {
+                $t->string('visibility_scope', 16)->default('core')->index();
+            });
+        }
+        if (Schema::hasTable('prospects') && !Schema::hasColumn('prospects', 'visibility_scope')) {
+            Schema::table('prospects', function (\Illuminate\Database\Schema\Blueprint $t) {
+                $t->string('visibility_scope', 16)->default('core')->index();
+            });
+        }
+    }
+
     public static function allowedClientIdsForSession(Request $request): ?array
     {
         if ($request->session()->get('role') === 'super_admin') {
             return null;
         }
+        self::ensureVisibilityScopeColumn();
+        $sharedIds = Schema::hasTable('clients')
+            ? Client::where('visibility_scope', 'shared')->pluck('client_id')->map('strval')->all()
+            : [];
         $team = self::currentForSession($request);
-        if (!$team || ($team->client_access_scope ?? 'all') !== 'selected') {
-            return null;
+        $manualIds = [];
+        if ($team && ($team->client_access_scope ?? 'all') === 'selected') {
+            $list = is_array($team->allowed_clients) ? $team->allowed_clients : [];
+            $manualIds = array_map('strval', $list);
         }
-        $list = is_array($team->allowed_clients) ? $team->allowed_clients : [];
-        return array_values(array_unique(array_filter(array_map('strval', $list))));
+        return array_values(array_unique(array_filter(array_merge($sharedIds, $manualIds))));
     }
 
     public static function canAccessClient(Request $request, string $clientId): bool
