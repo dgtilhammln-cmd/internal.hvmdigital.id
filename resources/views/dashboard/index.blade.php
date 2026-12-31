@@ -1573,27 +1573,84 @@
             margin-top: 2px;
         }
 
-        .adzan-stop-btn {
-            margin-top: 24px;
-            padding: 9px 22px;
+        /* Slide-to-Close Pill (iOS-style minimalist) */
+        .adzan-slide {
+            position: relative;
+            margin-top: 26px;
+            width: 226px;
+            height: 46px;
             border-radius: 999px;
-            border: 1px solid rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.16);
             background: rgba(255, 255, 255, 0.06);
-            color: #f8fafc;
-            font-size: 0.74rem;
-            font-weight: 600;
-            letter-spacing: 0.04em;
-            cursor: pointer;
-            display: inline-flex;
+            padding: 4px;
+            display: flex;
             align-items: center;
-            gap: 7px;
-            transition: background 0.2s, border-color 0.2s, color 0.2s;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            box-sizing: border-box;
         }
 
-        .adzan-stop-btn:hover {
+        .adzan-slide-fill {
+            position: absolute;
+            inset: 0 auto 0 0;
+            width: 0;
+            border-radius: 999px;
+            background: linear-gradient(90deg, rgba(184, 248, 59, 0.18), rgba(184, 248, 59, 0.32));
+            pointer-events: none;
+        }
+
+        .adzan-slide-label {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            text-align: center;
+            padding-left: 26px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            color: rgba(248, 250, 252, 0.62);
+            pointer-events: none;
+            transition: opacity 0.15s;
+            background: linear-gradient(90deg, rgba(248,250,252,0.45) 0%, #ffffff 50%, rgba(248,250,252,0.45) 100%);
+            background-size: 200% 100%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: adzanShimmer 2.6s linear infinite;
+        }
+
+        @keyframes adzanShimmer {
+            0% { background-position: 120% 0; }
+            100% { background-position: -120% 0; }
+        }
+
+        .adzan-slide-thumb {
+            position: absolute;
+            left: 4px;
+            top: 4px;
+            z-index: 2;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
             background: #b8f83b;
-            border-color: #b8f83b;
             color: #0a0e12;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            box-shadow: 0 4px 14px rgba(184, 248, 59, 0.38);
+            transform: translateX(0);
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .adzan-slide-thumb:active {
+            cursor: grabbing;
+        }
+
+        .adzan-slide.dragging .adzan-slide-thumb {
+            transition: none;
         }
 
         .pw-dots {
@@ -2216,12 +2273,15 @@
                 <div class="adzan-title" id="adzanTitle">Waktunya Maghrib</div>
                 <div class="adzan-time" id="adzanTime">17:48</div>
                 <div class="adzan-sub" id="adzanSub">Telah masuk waktu sholat untuk wilayah Anda.<br>Mari sejenak beristirahat dan menunaikan ibadah.</div>
-                <button type="button" class="adzan-stop-btn" onclick="stopAdzanAlert()">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
-                        <path d="M18 6 6 18M6 6l12 12"/>
-                    </svg>
-                    Tutup
-                </button>
+                <div class="adzan-slide" id="adzanSlide" aria-label="Geser untuk menutup alarm adzan">
+                    <div class="adzan-slide-fill" id="adzanSlideFill"></div>
+                    <div class="adzan-slide-thumb" id="adzanSlideThumb" role="button" tabindex="0" aria-label="Geser ke kanan untuk tutup">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m9 18 6-6-6-6"/>
+                        </svg>
+                    </div>
+                    <span class="adzan-slide-label" id="adzanSlideLabel">Geser untuk tutup</span>
+                </div>
             </div>
         </div>
         <audio id="adzanAudio" preload="none"></audio>
@@ -3931,9 +3991,7 @@
             const subEl = document.getElementById('adzanSub');
             const city = (document.getElementById('pwCity')?.textContent || '').trim();
             const cityPill = document.getElementById('adzanCityPill');
-            if (cityPill) {
-                cityPill.textContent = (city && city !== 'Mendeteksi lokasi...' ? city.toUpperCase() + ' • ' : '') + 'JADWAL SHOLAT';
-            }
+            if (cityPill) cityPill.textContent = 'JADWAL SHOLAT';
             if (tEl) tEl.textContent = 'Waktunya ' + prayerName;
             if (tmEl) tmEl.textContent = timeStr || '--:--';
             if (subEl) {
@@ -3973,6 +4031,17 @@
             }
         }
 
+        function resetAdzanSlider() {
+            const track = document.getElementById('adzanSlide');
+            const thumb = document.getElementById('adzanSlideThumb');
+            const fill = document.getElementById('adzanSlideFill');
+            const lbl = document.getElementById('adzanSlideLabel');
+            if (track) track.classList.remove('dragging');
+            if (thumb) thumb.style.transform = 'translateX(0px)';
+            if (fill) fill.style.width = '0px';
+            if (lbl) lbl.style.opacity = '1';
+        }
+
         function stopAdzanAlert() {
             const ov = document.getElementById('adzanOverlay');
             if (ov) ov.classList.remove('show');
@@ -3980,7 +4049,65 @@
             if (aud) {
                 try { aud.pause(); aud.currentTime = 0; } catch (e) {}
             }
+            setTimeout(resetAdzanSlider, 220);
         }
+
+        (function initAdzanSlider() {
+            const track = document.getElementById('adzanSlide');
+            const thumb = document.getElementById('adzanSlideThumb');
+            const fill = document.getElementById('adzanSlideFill');
+            const lbl = document.getElementById('adzanSlideLabel');
+            if (!track || !thumb) return;
+
+            let dragging = false;
+            let startX = 0;
+            let maxX = 0;
+            let currentX = 0;
+
+            const calcMax = () => Math.max(1, track.clientWidth - thumb.offsetWidth - 8);
+
+            const onStart = (clientX) => {
+                dragging = true;
+                startX = clientX;
+                currentX = 0;
+                maxX = calcMax();
+                track.classList.add('dragging');
+            };
+
+            const onMove = (clientX) => {
+                if (!dragging) return;
+                currentX = Math.max(0, Math.min(maxX, clientX - startX));
+                thumb.style.transform = `translateX(${currentX}px)`;
+                if (fill) fill.style.width = (currentX + thumb.offsetWidth + 4) + 'px';
+                if (lbl) lbl.style.opacity = String(Math.max(0, 1 - (currentX / (maxX * 0.75))));
+            };
+
+            const onEnd = () => {
+                if (!dragging) return;
+                dragging = false;
+                track.classList.remove('dragging');
+                if (currentX >= maxX * 0.76) {
+                    thumb.style.transform = `translateX(${maxX}px)`;
+                    if (fill) fill.style.width = '100%';
+                    if (navigator.vibrate) { try { navigator.vibrate(30); } catch (e) {} }
+                    setTimeout(stopAdzanAlert, 120);
+                } else {
+                    resetAdzanSlider();
+                }
+            };
+
+            thumb.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                try { thumb.setPointerCapture(e.pointerId); } catch (_) {}
+                onStart(e.clientX);
+            });
+            thumb.addEventListener('pointermove', (e) => onMove(e.clientX));
+            thumb.addEventListener('pointerup', onEnd);
+            thumb.addEventListener('pointercancel', onEnd);
+            thumb.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stopAdzanAlert(); }
+            });
+        })();
 
         function dismissPrayerCard() {
             const card = document.getElementById('prayerWeatherCard');
