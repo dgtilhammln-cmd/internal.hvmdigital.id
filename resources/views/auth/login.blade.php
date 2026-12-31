@@ -434,6 +434,11 @@
             </div>
 
             <button type="submit" class="btn-login-pill">Login</button>
+            <button type="button" id="btnPasskeyLogin" onclick="loginWithPasskey()" style="display:none;width:100%;margin-top:10px;padding:11px;border-radius:999px;border:1px solid var(--pill-border);background:transparent;color:var(--text-main);font-size:0.8rem;font-weight:600;cursor:pointer;align-items:center;justify-content:center;gap:8px;font-family:inherit;">
+                <i class="fa-solid fa-fingerprint" style="color:#b8f83b;"></i>
+                <span>Login dengan Biometrik</span>
+            </button>
+            <div id="passkeyMsg" style="font-size:0.72rem;color:#f87171;text-align:center;margin-top:6px;"></div>
         </form>
 
         <div class="or-divider">HVM Secure Gateway</div>
@@ -445,6 +450,52 @@
 
     <script>
         (function(){ var y = document.getElementById('loginYear'); if (y) y.textContent = new Date().getFullYear(); })();
+        if (window.PublicKeyCredential) {
+            var pkBtn = document.getElementById('btnPasskeyLogin');
+            if (pkBtn) pkBtn.style.display = 'inline-flex';
+        }
+        function b64uToBuf(s) {
+            s = s.replace(/-/g, '+').replace(/_/g, '/');
+            while (s.length % 4) s += '=';
+            var bin = atob(s), arr = new Uint8Array(bin.length);
+            for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+            return arr.buffer;
+        }
+        function bufToB64u(buf) {
+            var bin = '', bytes = new Uint8Array(buf);
+            for (var i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
+            return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+        async function loginWithPasskey() {
+            var msg = document.getElementById('passkeyMsg');
+            var csrf = document.querySelector('input[name="_token"]')?.value || '';
+            msg.textContent = '';
+            try {
+                var r1 = await fetch('{{ route('passkey.login.options') }}', { method: 'POST', headers: {'Accept':'application/json','X-CSRF-TOKEN':csrf} });
+                var j1 = await r1.json();
+                if (!r1.ok || !j1.ok) { msg.textContent = j1.message || 'Gagal memulai biometrik.'; return; }
+                var opts = j1.options;
+                opts.challenge = b64uToBuf(opts.challenge);
+                var cred = await navigator.credentials.get({ publicKey: opts });
+                if (!cred) { msg.textContent = 'Verifikasi dibatalkan.'; return; }
+                var payload = {
+                    credentialId: bufToB64u(cred.rawId),
+                    clientDataJSON: bufToB64u(cred.response.clientDataJSON),
+                    authenticatorData: bufToB64u(cred.response.authenticatorData),
+                    signature: bufToB64u(cred.response.signature),
+                };
+                var r2 = await fetch('{{ route('passkey.login.verify') }}', {
+                    method: 'POST',
+                    headers: {'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':csrf},
+                    body: JSON.stringify(payload)
+                });
+                var j2 = await r2.json();
+                if (!r2.ok || !j2.ok) { msg.textContent = j2.message || 'Verifikasi biometrik gagal.'; return; }
+                window.location.href = j2.redirect || '/dashboard';
+            } catch (e) {
+                msg.textContent = 'Verifikasi biometrik dibatalkan atau belum terdaftar di perangkat ini.';
+            }
+        }
         function togglePass() {
             var inp = document.getElementById('passInput');
             var eye = document.getElementById('passEye');

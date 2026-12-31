@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\CloudController;
+use App\Http\Controllers\PasskeyController;
 use App\Http\Controllers\PersonalFinanceController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvoiceController;
@@ -28,6 +29,9 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.forgot');
 Route::post('/forgot-password/send-otp', [AuthController::class, 'sendForgotOtp'])->middleware('throttle:4,5')->name('password.forgot.send');
 Route::post('/forgot-password/reset', [AuthController::class, 'resetWithOtp'])->middleware('throttle:8,5')->name('password.forgot.reset');
+Route::post('/login/passkey/options', [PasskeyController::class, 'loginOptions'])->middleware('throttle:15,1')->name('passkey.login.options');
+Route::post('/login/passkey/verify', [PasskeyController::class, 'loginVerify'])->middleware('throttle:10,1')->name('passkey.login.verify');
+Route::get('/security/emergency-logout/{token}', [AuthController::class, 'emergencyLogout'])->name('security.emergency_logout');
 Route::get('/p/done/{orderId}', [PublicPaymentController::class, 'finishRedirect'])->name('payment.finish');
 
 Route::get('/.well-known/oauth-authorization-server', [McpOAuthController::class, 'authorizationServerMetadata']);
@@ -154,6 +158,13 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
     });
 
     Route::post('/impersonate/leave', [TeamController::class, 'leaveImpersonate'])->name('teams.impersonate.leave');
+
+    // Passkey / Biometrik & Revoke All Other Sessions (available for logged-in team accounts)
+    Route::get('/security/passkeys', [PasskeyController::class, 'list'])->name('passkey.list');
+    Route::post('/security/passkeys/options', [PasskeyController::class, 'registerOptions'])->name('passkey.register.options');
+    Route::post('/security/passkeys/register', [PasskeyController::class, 'registerVerify'])->name('passkey.register.verify');
+    Route::delete('/security/passkeys/{id}', [PasskeyController::class, 'destroy'])->whereNumber('id')->name('passkey.destroy');
+    Route::post('/security/sessions/revoke-all', [AuthController::class, 'revokeAllOtherSessions'])->name('security.sessions.revoke_all');
 
     // Teams (viewable by allowed accounts; edit/delete/broadcast/impersonate strictly super_admin)
     Route::middleware(['page.access:teams'])->group(function () {

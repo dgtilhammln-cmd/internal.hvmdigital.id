@@ -722,6 +722,101 @@ input[type="file"].f-inp { padding: 8px 10px; font-size: 0.76rem; }
     <div class="s-card" style="margin-top:14px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
             <div>
+                <div style="font-size:0.92rem;font-weight:800;color:var(--text);"><i class="fa-solid fa-fingerprint" style="color:var(--lime-solid);"></i> Passkey / Biometrik (Face ID &amp; Sidik Jari)</div>
+                <div style="font-size:0.72rem;color:var(--text-muted);">Login cepat anti-phishing menggunakan biometrik lokal perangkat Anda (tanpa menyimpan data sidik jari di server).</div>
+            </div>
+            <button type="button" class="btn-sec" onclick="registerNewPasskey()"><i class="fa-solid fa-plus"></i> Daftarkan Perangkat Ini</button>
+        </div>
+        <div id="passkeyListBox" style="display:flex;flex-direction:column;gap:7px;font-size:0.76rem;color:var(--text-muted);">Memuat perangkat terdaftar...</div>
+    </div>
+
+    <div class="s-card" style="margin-top:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <div>
+                <div style="font-size:0.92rem;font-weight:800;color:var(--text);"><i class="fa-solid fa-shield-halved" style="color:var(--lime-solid);"></i> Login Alert &amp; Sesi Aktif</div>
+                <div style="font-size:0.72rem;color:var(--text-muted);">Email peringatan otomatis terkirim saat ada login dari IP/perangkat baru. Klik tombol untuk mengeluarkan seluruh perangkat lain.</div>
+            </div>
+            <button type="button" class="btn-sec" style="border-color:rgba(248,113,113,0.4);color:#f87171;" onclick="revokeOtherSessions()"><i class="fa-solid fa-right-from-bracket"></i> Logout Semua Perangkat Lain</button>
+        </div>
+    </div>
+    <script>
+    (function(){
+        const pkCsrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+        function b64uToBuf(s) {
+            s = s.replace(/-/g, '+').replace(/_/g, '/');
+            while (s.length % 4) s += '=';
+            const bin = atob(s), arr = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+            return arr.buffer;
+        }
+        function bufToB64u(buf) {
+            let bin = '', bytes = new Uint8Array(buf);
+            for (let i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
+            return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+        window.loadPasskeys = async function() {
+            const box = document.getElementById('passkeyListBox');
+            if (!box) return;
+            try {
+                const r = await fetch('{{ route('passkey.list') }}');
+                const js = await r.json();
+                if (!js.ok || !js.passkeys.length) { box.innerHTML = 'Belum ada perangkat biometrik terdaftar.'; return; }
+                box.innerHTML = js.passkeys.map(p => `
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:11px;border:1px solid var(--card-border);background:var(--pill-bg);">
+                        <div><strong style="color:var(--text);">${String(p.device_name||'Perangkat').replace(/</g,'&lt;')}</strong> <span style="opacity:.7;">• Terakhir: ${p.last_used_at || 'belum dipakai'}</span></div>
+                        <button type="button" onclick="delPasskey(${p.id})" style="background:none;border:none;color:#f87171;cursor:pointer;font-size:0.74rem;font-weight:600;">Hapus</button>
+                    </div>`).join('');
+            } catch (_) { box.textContent = 'Gagal memuat perangkat.'; }
+        };
+        window.registerNewPasskey = async function() {
+            if (!window.PublicKeyCredential) return alert('Browser ini belum mendukung Passkey / Biometrik.');
+            try {
+                const r1 = await fetch('{{ route('passkey.register.options') }}', { method:'POST', headers:{'Accept':'application/json','X-CSRF-TOKEN':pkCsrf} });
+                const j1 = await r1.json();
+                if (!r1.ok || !j1.ok) return alert(j1.message || 'Gagal memulai pendaftaran.');
+                const opts = j1.options;
+                opts.challenge = b64uToBuf(opts.challenge);
+                opts.user.id = b64uToBuf(opts.user.id);
+                opts.excludeCredentials = (opts.excludeCredentials || []).map(c => ({ ...c, id: b64uToBuf(c.id) }));
+                const cred = await navigator.credentials.create({ publicKey: opts });
+                if (!cred || !cred.response.getPublicKey) return alert('Perangkat/browser belum mendukung ekspor public key SPKI.');
+                const spki = cred.response.getPublicKey();
+                const device_name = prompt('Beri nama perangkat ini (misal: iPhone Ilham / Laptop Kantor):', '') || '';
+                const r2 = await fetch('{{ route('passkey.register.verify') }}', {
+                    method:'POST',
+                    headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':pkCsrf},
+                    body: JSON.stringify({
+                        credentialId: bufToB64u(cred.rawId),
+                        clientDataJSON: bufToB64u(cred.response.clientDataJSON),
+                        publicKeySpki: bufToB64u(spki),
+                        device_name
+                    })
+                });
+                const j2 = await r2.json();
+                alert(j2.message || (j2.ok ? 'Passkey terdaftar!' : 'Gagal mendaftarkan passkey.'));
+                if (j2.ok) window.loadPasskeys();
+            } catch (e) {
+                alert('Pendaftaran biometrik dibatalkan atau tidak didukung di perangkat ini.');
+            }
+        };
+        window.delPasskey = async function(id) {
+            if (!confirm('Hapus perangkat biometrik ini?')) return;
+            await fetch('/dashboard/security/passkeys/' + id, { method:'DELETE', headers:{'X-CSRF-TOKEN':pkCsrf} });
+            window.loadPasskeys();
+        };
+        window.revokeOtherSessions = async function() {
+            if (!confirm('Keluarkan seluruh sesi aktif di semua perangkat lain sekarang?')) return;
+            const r = await fetch('{{ route('security.sessions.revoke_all') }}', { method:'POST', headers:{'Accept':'application/json','X-CSRF-TOKEN':pkCsrf} });
+            const js = await r.json();
+            alert(js.message || 'Selesai.');
+        };
+        window.loadPasskeys();
+    })();
+    </script>
+
+    <div class="s-card" style="margin-top:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+            <div>
                 <div style="font-size:0.92rem;font-weight:800;color:var(--text);"><i class="fa-solid fa-mobile-screen-button" style="color:var(--lime-solid);"></i> 2FA Authenticator (TOTP)</div>
                 <div style="font-size:0.72rem;color:var(--text-muted);">Lapisan wajib kode 6 digit Google / Microsoft Authenticator saat Super Admin login.</div>
             </div>

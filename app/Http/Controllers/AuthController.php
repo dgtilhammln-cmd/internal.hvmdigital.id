@@ -204,6 +204,8 @@ class AuthController extends Controller
             'tv'   => $tv,
         ])), 43200, '/', null, $request->isSecure(), true, false, 'lax');
 
+        $this->maybeSendLoginAlert($request, $team);
+
         return redirect()->intended(route('dashboard'));
     }
 
@@ -352,5 +354,102 @@ class AuthController extends Controller
         \App\Services\SuperAdminNotifier::notify($team->name, 'Keamanan Akun', 'Reset Password via OTP', $team->name, (string) $team->team_id);
 
         return response()->json(['ok' => true, 'message' => 'Password berhasil diperbarui! Silakan login dengan password baru Anda.']);
+    }
+
+    public function maybeSendLoginAlert(Request $request, Team $team): void
+    {
+        if (($team->role ?? '') !== 'super_admin' || empty($team->email) || !filter_var($team->email, FILTER_VALIDATE_EMAIL)) {
+            return;
+        }
+        $ip = (string) ($request->ip() ?? '0.0.0.0');
+        $ua = (string) ($request->userAgent() ?? 'Browser');
+        $sig = sha1($ip . '|' . substr($ua, 0, 80));
+        $cacheKey = 'hvm_login_sig_' . sha1((string) $team->team_id);
+        $prevSig = (string) \Illuminate\Support\Facades\Cache::get($cacheKey, '');
+        if ($prevSig === $sig) {
+            return; // Same known device & IP
+        }
+        \Illuminate\Support\Facades\Cache::put($cacheKey, $sig, now()->addDays(30));
+
+        // Create 24-hour emergency logout token
+        $emToken = bin2hex(random_bytes(24));
+        \Illuminate\Support\Facades\Cache::put('hvm_em_logout_' . $emToken, (string) $team->team_id, now()->addHours(24));
+        $emUrl = route('security.emergency_logout', ['token' => $emToken]);
+
+        try {
+            $mailer = app(\App\Services\InvoiceMailService::class);
+            $cfg = $mailer->getConfig();
+            if (empty($cfg['host']) || empty($cfg['username'])) {
+                return;
+            }
+            $mailer->applyConfig($cfg);
+            $deviceShort = str_contains($ua, 'iPhone') ? 'iPhone'
+                : (str_contains($ua, 'Android') ? 'Android'
+                : (str_contains($ua, 'Windows') ? 'Windows PC'
+                : (str_contains($ua, 'Mac') ? 'Mac' : 'Perangkat Baru')));
+            $timeStr = now()->format('d M Y, H:i') . ' WIB';
+            $table = '<table style="width:100%;border-collapse:collapse;background:#f8fafc;border:1px solid #e5e7eb;border-radius:10px;text-align:left;font-size:12.5px;margin-top:12px;">'
+                . '<tr><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;color:#64748b;width:36%;">Waktu</td><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;font-weight:600;color:#111827;">' . e($timeStr) . '</td></tr>'
+                . '<tr><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;color:#64748b;">Perangkat</td><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;font-weight:600;color:#111827;">' . e($deviceShort) . '</td></tr>'
+                . '<tr><td style="padding:8px 12px;color:#64748b;">Alamat IP</td><td style="padding:8px 12px;font-weight:600;font-family:monospace;color:#111827;">' . e($ip) . '</td></tr>'
+                . '</table>';
+
+            $html = view('emails.hvm_brand', [
+                'emailTitle' => 'Peringatan Login Baru — HVM Digital',
+                'heading'    => 'Login Baru Terdeteksi',
+                'bodyHtml'   => 'Halo <strong>' . e($team->name) . '</strong>, akun Anda baru saja masuk dari IP/perangkat baru. Jika ini Anda, abaikan email ini. Jika bukan, segera klik tombol di bawah untuk mengakhiri semua sesi aktif.' . $table,
+                'ctaText'    => 'Bukan Saya — Logout Semua Perangkat',
+                'ctaUrl'     => $emUrl,
+            ])->render();
+
+            \Illuminate\Support\Facades\Mail::html($html, function ($m) use ($team, $cfg) {
+                $fromAddr = $cfg['from_address'] ?: $cfg['username'];
+                $fromName = $cfg['from_name'] ?: 'HVM Digital';
+                $m->from($fromAddr, $fromName)->to($team->email, $team->name)->subject('Peringatan Login Baru — HVM Digital');
+            });
+        } catch (\Throwable) {
+            // Non-fatal
+        }
+    }
+
+    public function emergencyLogout(string $token): RedirectResponse
+    {
+        if (!preg_match('/^[a-f0-9]{48}$/', $token)) {
+            return redirect()->route('login')->with('login_error', 'Link keamanan tidak valid.');
+        }
+        $teamId = (string) \Illuminate\Support\Facades\Cache::pull('hvm_em_logout_' . $token, '');
+        if ($teamId === '') {
+            return redirect()->route('login')->with('login_error', 'Link keamanan sudah digunakan atau kedaluwarsa.');
+        }
+        $team = Team::where('team_id', $teamId)->first();
+        if ($team && \Illuminate\Support\Facades\Schema::hasColumn('teams', 'token_version')) {
+            $team->token_version = ((int) ($team->token_version ?? 0)) + 1;
+            $team->save();
+        }
+        return redirect()->route('login')->with('login_error', 'Semua sesi perangkat telah diakhiri demi keamanan. Silakan login ulang.');
+    }
+
+    public function revokeAllOtherSessions(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $teamId = trim((string) ($request->session()->get('team_id') ?? ''));
+        if ($teamId === '') {
+            return response()->json(['ok' => false, 'message' => 'Tidak tersedia untuk akun ini.'], 422);
+        }
+        $team = Team::where('team_id', $teamId)->first();
+        if (!$team) {
+            return response()->json(['ok' => false, 'message' => 'Akun tidak ditemukan.'], 404);
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('teams', 'token_version')) {
+            $newTv = ((int) ($team->token_version ?? 0)) + 1;
+            $team->token_version = $newTv;
+            $team->save();
+            $request->session()->put('token_version', $newTv);
+            Cookie::queue('hvm_stay_token', Crypt::encryptString(json_encode([
+                'type' => 'team',
+                'id'   => $team->team_id,
+                'tv'   => $newTv,
+            ])), 43200, '/', null, $request->isSecure(), true, false, 'lax');
+        }
+        return response()->json(['ok' => true, 'message' => 'Seluruh sesi di perangkat lain berhasil diakhiri.']);
     }
 }
