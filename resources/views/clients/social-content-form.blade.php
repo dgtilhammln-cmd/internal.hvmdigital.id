@@ -75,47 +75,77 @@
     $isPicManual = $savedPic !== '' && !$isPicInTeams;
 
     $resolvedShortUrls = [];
+    $resolvedThumbs = [];
     foreach ($lu as $rk => $ru) {
         $ru = trim((string) $ru);
-        if ($ru === '' || !preg_match('/(vt\.tiktok\.com|vm\.tiktok\.com|instagram\.com\/share\/|facebook\.com\/share\/|fb\.watch|facebook\.com\/.*pfbid)/i', $ru)) {
+        if ($ru === '' || !preg_match('/(vt\.tiktok\.com|vm\.tiktok\.com|instagram\.com\/share\/|facebook\.com\/|fb\.watch)/i', $ru)) {
             continue;
         }
-        $ck = sys_get_temp_dir() . '/hvm_rurl4_' . md5($ru) . '.txt';
-        if (is_file($ck) && (time() - filemtime($ck) < 86400 * 7)) {
-            $cached = trim((string) @file_get_contents($ck));
-            if ($cached !== '') { $resolvedShortUrls[$ru] = $cached; continue; }
+        $isFb = stripos($ru, 'facebook.com/') !== false || stripos($ru, 'fb.watch') !== false;
+        if ($isFb && !preg_match('/(facebook\.com\/share\/|fb\.watch|pfbid|story\.php)/i', $ru) && !empty($thumbsAll[$rk])) {
+            continue;
+        }
+        $ck = sys_get_temp_dir() . '/hvm_rurl5_' . md5($ru) . '.json';
+        if (is_file($ck) && (time() - filemtime($ck) < ($isFb ? 43200 : 86400 * 7))) {
+            $cached = json_decode((string) @file_get_contents($ck), true);
+            if (is_array($cached)) {
+                if (!empty($cached['url'])) $resolvedShortUrls[$ru] = (string) $cached['url'];
+                if (!empty($cached['thumb'])) $resolvedThumbs[$rk] = (string) $cached['thumb'];
+                if (!empty($cached['url']) || !empty($cached['thumb'])) continue;
+            }
         }
         if (function_exists('curl_init')) {
-            $isMeta = stripos($ru, 'instagram.com/share/') !== false || stripos($ru, 'facebook.com/') !== false;
-            $ua = $isMeta
-                ? 'curl/8.0'
-                : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36';
-            $ch = curl_init($ru);
-            curl_setopt_array($ch, [
-                CURLOPT_HTTPGET        => true,
-                CURLOPT_RANGE          => $isMeta ? '0-16384' : '0-1024',
-                CURLOPT_FOLLOWLOCATION => true,
-                CURLOPT_MAXREDIRS      => 6,
-                CURLOPT_TIMEOUT        => 4,
-                CURLOPT_CONNECTTIMEOUT => 2,
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_USERAGENT      => $ua,
-            ]);
-            $body = (string) @curl_exec($ch);
-            $final = (string) curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
-            curl_close($ch);
-            if (stripos($final ?: $ru, 'facebook.com/') !== false && $body !== '') {
-                if (preg_match('/<link[^>]+rel=["\']canonical["\'][^>]+href=["\']([^"\']+)["\']/i', $body, $cm)
-                    || preg_match('/<meta[^>]+property=["\']og:url["\'][^>]+content=["\']([^"\']+)["\']/i', $body, $cm)) {
-                    $canon = html_entity_decode(trim($cm[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-                    if (stripos($canon, 'facebook.com/') !== false && stripos($canon, '/share/') === false && stripos($canon, 'login.php') === false) {
-                        $final = $canon;
+            $uas = $isFb
+                ? ['curl/8.0', 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)']
+                : (stripos($ru, 'instagram.com/share/') !== false
+                    ? ['curl/8.0']
+                    : ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36']);
+            $bestUrl = '';
+            $bestThumb = '';
+            foreach ($uas as $ua) {
+                $ch = curl_init($ru);
+                curl_setopt_array($ch, [
+                    CURLOPT_HTTPGET        => true,
+                    CURLOPT_RANGE          => ($isFb || stripos($ru, 'instagram.com/share/') !== false) ? '0-24576' : '0-1024',
+                    CURLOPT_FOLLOWLOCATION => true,
+                    CURLOPT_MAXREDIRS      => 6,
+                    CURLOPT_TIMEOUT        => 4,
+                    CURLOPT_CONNECTTIMEOUT => 2,
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_USERAGENT      => $ua,
+                ]);
+                $body = (string) @curl_exec($ch);
+                $final = (string) curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
+                curl_close($ch);
+
+                if ($isFb) {
+                    if ($body !== '') {
+                        if (preg_match('/<link[^>]+rel=["\']canonical["\'][^>]+href=["\']([^"\']+)["\']/i', $body, $cm)
+                            || preg_match('/<meta[^>]+property=["\']og:url["\'][^>]+content=["\']([^"\']+)["\']/i', $body, $cm)) {
+                            $canon = html_entity_decode(trim($cm[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                            if (stripos($canon, 'facebook.com/') !== false && !preg_match('~/(?:login|login\.php|checkpoint|unsupportedbrowser|share/)(?:[/?#]|$)~i', $canon)) {
+                                $bestUrl = $canon;
+                            }
+                        }
+                        if ($bestThumb === '' && preg_match('/<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']/i', $body, $im)) {
+                            $bestThumb = html_entity_decode(trim($im[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                        }
+                    }
+                    if ($bestUrl === '' && $final !== '' && !preg_match('~/(?:login|login\.php|checkpoint|unsupportedbrowser|share/)(?:[/?#]|$)~i', $final)) {
+                        $bestUrl = $final;
+                    }
+                    if ($bestUrl !== '') break;
+                } else {
+                    if ($final !== '' && $final !== $ru) {
+                        $bestUrl = $final;
+                        break;
                     }
                 }
             }
-            if ($final !== '' && $final !== $ru) {
-                @file_put_contents($ck, $final);
-                $resolvedShortUrls[$ru] = $final;
+            if ($bestUrl !== '' || $bestThumb !== '') {
+                @file_put_contents($ck, json_encode(['url' => $bestUrl, 'thumb' => $bestThumb]));
+                if ($bestUrl !== '') $resolvedShortUrls[$ru] = $bestUrl;
+                if ($bestThumb !== '') $resolvedThumbs[$rk] = $bestThumb;
             }
         }
     }
@@ -265,6 +295,9 @@
                         $pm = $legacyMet;
                     }
                     $pThumb = (string) ($thumbsAll[$pk] ?? '');
+                    if ($pThumb === '' && !empty($resolvedThumbs[$pk])) {
+                        $pThumb = (string) $resolvedThumbs[$pk];
+                    }
                 @endphp
                 <div class="sc-plat-card" data-plat="{{ $pk }}">
                     <div class="sc-plat-media" id="media_{{ $pk }}">
@@ -274,6 +307,9 @@
                             @else
                                 <i class="{{ $pc['icon'] }}" style="font-size:28px;color:{{ $pc['color'] }};opacity:0.45;"></i>
                             @endif
+                            <a id="openlink_{{ $pk }}" href="{{ $pUrl ?: '#' }}" target="_blank" rel="noopener" style="display:{{ $pUrl ? 'inline-flex' : 'none' }};position:absolute;bottom:8px;right:8px;align-items:center;gap:4px;padding:4px 8px;border-radius:8px;background:rgba(15,23,42,0.78);color:#fff;font-size:0.65rem;font-weight:700;text-decoration:none;backdrop-filter:blur(4px);">
+                                <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:0.6rem;"></i> Buka
+                            </a>
                         </div>
                         <div id="embed_{{ $pk }}" style="display:none;width:100%;height:100%;"></div>
                     </div>
@@ -359,6 +395,13 @@
                 body: JSON.stringify({ url })
             });
             const json = await res.json().catch(() => ({}));
+            if (json.resolved_url) {
+                RESOLVED_SHORT_URLS[url] = json.resolved_url;
+            }
+            if (json.thumbnail) {
+                setThumb(pk, json.thumbnail);
+            }
+            syncEmbed(pk);
             if (!res.ok || !json.ok) {
                 if (stEl) { stEl.style.color = '#f59e0b'; stEl.textContent = json.message || 'Gagal menarik metrik.'; }
                 return false;
@@ -369,11 +412,8 @@
                     if (inp) inp.value = json[mk];
                 }
             });
-            if (json.thumbnail) {
-                setThumb(pk, json.thumbnail);
-            }
             recalcTotals();
-    platKeys.forEach(pk => syncEmbed(pk));
+            platKeys.forEach(k => syncEmbed(k));
             if (stEl) { stEl.style.color = '#4ade80'; stEl.textContent = json.message || 'Metrik berhasil diperbarui.'; }
             return true;
         } catch (e) {
@@ -411,12 +451,17 @@
         const igM = u.match(/instagram\.com\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/);
         if (igM && igM[1]) return `https://www.instagram.com/${igM[0].includes('/p/') ? 'p' : 'reel'}/${igM[1]}/embed/`;
         if (/facebook\.com\//i.test(u)) {
-            let fbUrl = u.replace(/([?&])(mibextid|rdid|share_url)=[^&]*/gi, '$1').replace(/[?&]+$/, '').replace(/\?&/, '?');
+            if (/\/(?:login|login\.php|checkpoint|unsupportedbrowser|share\/)(?:[/?#]|$)/i.test(u)) return '';
+            let fbUrl = u;
+            try {
+                const parsed = new URL(fbUrl);
+                ['mibextid', 'rdid', 'share_url', '__tn__', '__cft__[0]'].forEach(k => parsed.searchParams.delete(k));
+                fbUrl = parsed.toString();
+            } catch (_) {}
             const stM = fbUrl.match(/story\.php\?[^#]*story_fbid=([^&]+)&[^#]*id=([^&]+)/i);
             if (stM) fbUrl = `https://www.facebook.com/permalink.php?story_fbid=${stM[1]}&id=${stM[2]}`;
-            else if (/facebook\.com\/share\//i.test(fbUrl)) return '';
-            const isVid = /(\/reel\/|\/videos\/|\/watch)/i.test(fbUrl);
-            return `https://www.facebook.com/plugins/${isVid ? 'video.php' : 'post.php'}?href=${encodeURIComponent(fbUrl)}&show_text=false&width=300`;
+            const isVid = /(\/reel\/|\/reels\/|\/videos\/|\/watch)/i.test(fbUrl);
+            return `https://www.facebook.com/plugins/${isVid ? 'video.php' : 'post.php'}?href=${encodeURIComponent(fbUrl)}&show_text=false&width=350`;
         }
         return '';
     }
@@ -425,6 +470,11 @@
         const url = (document.getElementById(`url_${pk}`)?.value || '').trim();
         const embBox = document.getElementById(`embed_${pk}`);
         const prevBox = document.getElementById(`preview_${pk}`);
+        const openBtn = document.getElementById(`openlink_${pk}`);
+        if (openBtn) {
+            openBtn.href = url || '#';
+            openBtn.style.display = url ? 'inline-flex' : 'none';
+        }
         if (!embBox || !prevBox) return;
         const embedSrc = resolveEmbedUrl(url);
         if (embedSrc) {

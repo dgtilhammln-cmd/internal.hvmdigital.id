@@ -20,6 +20,12 @@ class SocialMetricsScraperService
             ];
         }
 
+        $rawHost = strtolower((string) parse_url($url, PHP_URL_HOST));
+        if (str_contains($rawHost, 'facebook.com') || str_contains($rawHost, 'fb.watch')) {
+            $metaToken = $metaAccessToken ?? $this->getSetting('meta_access_token');
+            return $this->fetchFacebook($url, $metaToken);
+        }
+
         $url = $this->resolveShortUrl($url);
         $host = strtolower((string) parse_url($url, PHP_URL_HOST));
 
@@ -429,15 +435,14 @@ class SocialMetricsScraperService
         return null;
     }
 
-    private function fetchFacebook(string $url, string $metaToken = ''): array
+    private function fetchFacebook(string $rawUrl, string $metaToken = ''): array
     {
-        if (preg_match('/story\.php\?[^#]*story_fbid=([^&]+)&[^#]*id=([^&]+)/i', $url, $fm)) {
-            $url = 'https://www.facebook.com/permalink.php?story_fbid=' . $fm[1] . '&id=' . $fm[2];
-        }
+        $unfurl = $this->unfurlFacebookUrl($rawUrl);
+        $url = $unfurl['resolved_url'] !== '' ? $unfurl['resolved_url'] : $rawUrl;
 
         $metaNote = '';
         if (trim($metaToken) !== '') {
-            $graphRes = $this->fetchFacebookViaMetaGraph($url, trim($metaToken), $metaNote);
+            $graphRes = $this->fetchFacebookViaMetaGraph($unfurl, trim($metaToken), $metaNote);
             if ($graphRes !== null) {
                 return $graphRes;
             }
@@ -462,19 +467,20 @@ class SocialMetricsScraperService
                 $shares = preg_match('/"share_count":\{"count":(\d+)\}/', $body, $m) ? (int) $m[1] : null;
                 $thumb = preg_match('/<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']/i', $body, $m)
                     ? html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8')
-                    : '';
+                    : $unfurl['thumbnail'];
 
                 if ($views !== null || $likes !== null || $comments !== null || $shares !== null) {
                     return [
-                        'ok'        => true,
-                        'platform'  => 'Facebook',
-                        'source'    => 'facebook_public',
-                        'views'     => $views,
-                        'likes'     => $likes,
-                        'comments'  => $comments,
-                        'shares'    => $shares,
-                        'thumbnail' => $thumb,
-                        'message'   => 'Metrik Facebook berhasil diambil dari halaman publik.',
+                        'ok'           => true,
+                        'platform'     => 'Facebook',
+                        'source'       => 'facebook_public',
+                        'views'        => $views,
+                        'likes'        => $likes,
+                        'comments'     => $comments,
+                        'shares'       => $shares,
+                        'thumbnail'    => $thumb,
+                        'resolved_url' => $unfurl['resolved_url'],
+                        'message'      => 'Metrik Facebook berhasil diambil dari halaman publik.',
                     ];
                 }
             }
@@ -483,27 +489,200 @@ class SocialMetricsScraperService
         }
 
         return [
-            'ok'       => false,
-            'platform' => 'Facebook',
-            'message'  => 'Facebook membatasi scraping publik tanpa login.' . ($metaNote !== '' ? ' (' . $metaNote . ')' : ' Hubungkan Meta Graph API di Settings untuk tarik otomatis, atau input metrik manual.'),
+            'ok'           => false,
+            'platform'     => 'Facebook',
+            'thumbnail'    => $unfurl['thumbnail'],
+            'resolved_url' => $unfurl['resolved_url'],
+            'message'      => 'Facebook membatasi scraping publik tanpa login.' . ($metaNote !== '' ? ' (' . $metaNote . ')' : ' Hubungkan Meta Graph API di Settings untuk tarik otomatis, atau input metrik manual.'),
         ];
     }
 
-    private function fetchFacebookViaMetaGraph(string $url, string $token, string &$diag = ''): ?array
+    private function unfurlFacebookUrl(string $rawUrl): array
+    {
+        $ids = [];
+        $pfbids = [];
+        $pageId = '';
+        $pageSlug = '';
+        $pageTitle = '';
+        $caption = '';
+        $thumb = '';
+        $isVideo = false;
+
+        $extractFromUrl = static function (string $u) use (&$ids, &$pfbids, &$pageId, &$pageSlug, &$isVideo): void {
+            if ($u === '') return;
+            if (preg_match_all('/(?:story_fbid|fbid|v)=(\d{6,})/i', $u, $mm)) {
+                foreach ($mm[1] as $d) $ids[$d] = $d;
+            }
+            if (preg_match('/[?&]v=\d{6,}/i', $u) || preg_match('~/(?:share/r|reel|reels|videos|watch)(?:/|\?|$)~i', $u)) {
+                $isVideo = true;
+            }
+            if (preg_match_all('~/(reel|reels|videos|posts|photos)/(?:[^/?#]+/)?(\d{6,})~i', $u, $pm)) {
+                foreach ($pm[2] as $idx => $d) {
+                    $ids[$d] = $d;
+                    if (in_array(strtolower($pm[1][$idx]), ['reel', 'reels', 'videos'], true)) {
+                        $isVideo = true;
+                    }
+                }
+            }
+            if (preg_match_all('/(pfbid[A-Za-z0-9]{10,})/i', $u, $pfm)) {
+                foreach ($pfm[1] as $pf) $pfbids[$pf] = $pf;
+            }
+            if ($pageId === '' && preg_match('/[?&]id=(\d{6,})/i', $u, $idm)) {
+                $pageId = $idm[1];
+            }
+            if ($pageId === '' && preg_match('~facebook\.com/(\d{8,})/(?:posts|videos|photos|reels)~i', $u, $pidm)) {
+                $pageId = $pidm[1];
+            }
+            if ($pageSlug === '' && preg_match('~facebook\.com/([^/?#]+)~i', $u, $sm)) {
+                $candSlug = strtolower(trim($sm[1]));
+                $reserved = [
+                    'share', 'reel', 'reels', 'watch', 'story.php', 'permalink.php',
+                    'photo.php', 'video.php', 'login', 'login.php', 'checkpoint',
+                    'plugins', 'groups', 'events', 'people', 'profile.php', 'pages',
+                    'unsupportedbrowser', 'recover',
+                ];
+                if ($candSlug !== '' && !ctype_digit($candSlug) && !in_array($candSlug, $reserved, true)) {
+                    $pageSlug = $candSlug;
+                }
+            }
+        };
+
+        $cleanFbUrl = static function (string $u): string {
+            if ($u === '' || preg_match('~/(?:login|login\.php|checkpoint|unsupportedbrowser|share/)(?:[/?#]|$)~i', $u)) {
+                return '';
+            }
+            if (preg_match('/story\.php\?[^#]*story_fbid=([^&]+)&[^#]*id=([^&]+)/i', $u, $fm)) {
+                return 'https://www.facebook.com/permalink.php?story_fbid=' . $fm[1] . '&id=' . $fm[2];
+            }
+            $clean = preg_replace('/([?&])(?:mibextid|rdid|share_url|__cft__\[0\]|__tn__)=[^&#]*/i', '$1', $u) ?? $u;
+            $clean = preg_replace('/\?&+/', '?', $clean) ?? $clean;
+            $clean = preg_replace('/&{2,}/', '&', $clean) ?? $clean;
+            return rtrim($clean, '?&');
+        };
+
+        $extractFromUrl($rawUrl);
+        $bestResolved = $cleanFbUrl($rawUrl);
+
+        $needsUnfurl = empty($ids)
+            || $bestResolved === ''
+            || $pageSlug === ''
+            || preg_match('~(?:facebook\.com/share/|fb\.watch|pfbid)~i', $rawUrl);
+
+        if ($needsUnfurl && function_exists('curl_init')) {
+            $uas = [
+                'curl/8.0',
+                'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+            ];
+            foreach ($uas as $ua) {
+                $ch = curl_init($rawUrl);
+                curl_setopt_array($ch, [
+                    CURLOPT_HTTPGET        => true,
+                    CURLOPT_HEADER         => true,
+                    CURLOPT_RANGE          => '0-24576',
+                    CURLOPT_FOLLOWLOCATION => true,
+                    CURLOPT_MAXREDIRS      => 6,
+                    CURLOPT_TIMEOUT        => 6,
+                    CURLOPT_CONNECTTIMEOUT => 3,
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_USERAGENT      => $ua,
+                ]);
+                $rawResp = (string) @curl_exec($ch);
+                $hdrSize = (int) curl_getinfo($ch, CURLINFO_HEADER_SIZE);
+                $finalUrl = (string) curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
+                curl_close($ch);
+
+                $hdrBlob = $hdrSize > 0 ? substr($rawResp, 0, $hdrSize) : '';
+                $body = $hdrSize > 0 ? substr($rawResp, $hdrSize) : $rawResp;
+
+                if ($hdrBlob !== '' && preg_match_all('/^location:\s*([^\r\n]+)/im', $hdrBlob, $lm)) {
+                    foreach ($lm[1] as $loc) {
+                        $loc = trim($loc);
+                        if (str_starts_with($loc, '/')) {
+                            $loc = 'https://www.facebook.com' . $loc;
+                        }
+                        $extractFromUrl($loc);
+                        if ($bestResolved === '') {
+                            $cLoc = $cleanFbUrl($loc);
+                            if ($cLoc !== '') $bestResolved = $cLoc;
+                        }
+                    }
+                }
+
+                if ($finalUrl !== '') {
+                    $extractFromUrl($finalUrl);
+                    $cFinal = $cleanFbUrl($finalUrl);
+                    if ($cFinal !== '') {
+                        $bestResolved = $cFinal;
+                    }
+                }
+
+                if ($body !== '') {
+                    foreach ([
+                        '/<link[^>]+rel=["\']canonical["\'][^>]+href=["\']([^"\']+)["\']/i',
+                        '/<meta[^>]+property=["\']og:url["\'][^>]+content=["\']([^"\']+)["\']/i',
+                    ] as $urlRx) {
+                        if (preg_match($urlRx, $body, $cm)) {
+                            $candU = html_entity_decode(trim($cm[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                            $extractFromUrl($candU);
+                            $cClean = $cleanFbUrl($candU);
+                            if ($cClean !== '') {
+                                $bestResolved = $cClean;
+                            }
+                        }
+                    }
+                    if ($thumb === '' && preg_match('/<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']/i', $body, $im)) {
+                        $thumb = html_entity_decode(trim($im[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                    }
+                    if ($pageTitle === '' && preg_match('/<meta[^>]+property=["\']og:title["\'][^>]+content=["\']([^"\']+)["\']/i', $body, $tm)) {
+                        $pageTitle = html_entity_decode(trim($tm[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                    }
+                    if ($caption === '' && (preg_match('/<meta[^>]+property=["\']og:description["\'][^>]+content=["\']([^"\']+)["\']/i', $body, $dm)
+                        || preg_match('/<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']+)["\']/i', $body, $dm))) {
+                        $caption = html_entity_decode(trim($dm[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                    }
+                    if (preg_match('/<meta[^>]+property=["\']og:type["\'][^>]+content=["\']([^"\']*video[^"\']*)["\']/i', $body)) {
+                        $isVideo = true;
+                    }
+                }
+
+                if (!empty($ids) && $bestResolved !== '') {
+                    break;
+                }
+            }
+        }
+
+        $normCap = strtolower((string) preg_replace('/[^a-z0-9]+/i', '', $caption));
+        if (strlen($normCap) > 48) {
+            $normCap = substr($normCap, 0, 48);
+        }
+
+        return [
+            'raw_url'         => $rawUrl,
+            'resolved_url'    => $bestResolved,
+            'candidate_ids'   => array_values($ids),
+            'pfbids'          => array_values($pfbids),
+            'page_id'         => $pageId,
+            'page_slug'       => $pageSlug,
+            'page_title'      => $pageTitle,
+            'caption_snippet' => $normCap,
+            'thumbnail'       => $thumb,
+            'is_video'        => $isVideo,
+        ];
+    }
+
+    private function fetchFacebookViaMetaGraph(array $unfurl, string $token, string &$diag = ''): ?array
     {
         try {
-            $postToken = '';
-            if (preg_match('/(?:story_fbid=|\/reel\/|\/videos\/|\/posts\/(?:[^\/?#]+\/)?)(\d{6,})/i', $url, $m)) {
-                $postToken = $m[1];
-            } elseif (preg_match('/(?:story_fbid=|\/posts\/|\/reel\/|\/videos\/)([A-Za-z0-9]+)/i', $url, $m)) {
-                $postToken = $m[1];
-            }
-            $urlPageId = preg_match('/[?&]id=(\d+)/i', $url, $pm) ? $pm[1] : '';
-            $urlSlug = preg_match('~facebook\.com/([^/?#]+)~i', $url, $sm) ? strtolower($sm[1]) : '';
+            $candidateIds = $unfurl['candidate_ids'] ?? [];
+            $pfbids = $unfurl['pfbids'] ?? [];
+            $urlPageId = (string) ($unfurl['page_id'] ?? '');
+            $urlSlug = strtolower((string) ($unfurl['page_slug'] ?? ''));
+            $normTitle = strtolower((string) preg_replace('/[^a-z0-9]+/i', '', (string) ($unfurl['page_title'] ?? '')));
+            $capSnippet = (string) ($unfurl['caption_snippet'] ?? '');
 
             $accResp = Http::timeout(8)->get('https://graph.facebook.com/v22.0/me/accounts', [
                 'fields'       => 'id,name,username,access_token',
-                'limit'        => 50,
+                'limit'        => 100,
                 'access_token' => $token,
             ]);
             if (!$accResp->successful()) {
@@ -516,89 +695,245 @@ class SocialMetricsScraperService
                 return null;
             }
 
-            // Prioritize matching page first so we don't scan 15+ unrelated pages
-            usort($pages, function ($a, $b) use ($urlPageId, $urlSlug) {
-                $score = static function ($p) use ($urlPageId, $urlSlug): int {
-                    $pid = (string) ($p['id'] ?? '');
-                    $uname = strtolower((string) ($p['username'] ?? ''));
-                    if ($urlPageId !== '' && $pid === $urlPageId) return 0;
-                    if ($urlSlug !== '' && ($uname === $urlSlug || $pid === $urlSlug)) return 1;
-                    return 2;
-                };
-                return $score($a) <=> $score($b);
-            });
+            $scorePage = static function (array $p) use ($urlPageId, $urlSlug, $normTitle): int {
+                $pid = (string) ($p['id'] ?? '');
+                $uname = strtolower((string) ($p['username'] ?? ''));
+                $normName = strtolower((string) preg_replace('/[^a-z0-9]+/i', '', (string) ($p['name'] ?? '')));
+                $normUname = strtolower((string) preg_replace('/[^a-z0-9]+/i', '', $uname));
+                $normSlug = strtolower((string) preg_replace('/[^a-z0-9]+/i', '', $urlSlug));
 
-            foreach ($pages as $page) {
+                if ($urlPageId !== '' && $pid === $urlPageId) return 0;
+                if ($urlSlug !== '' && ($uname === $urlSlug || $pid === $urlSlug || ($normSlug !== '' && ($normName === $normSlug || $normUname === $normSlug)))) return 0;
+                if ($normSlug !== '' && strlen($normSlug) >= 4 && (str_contains($normName, $normSlug) || str_contains($normSlug, $normName))) return 1;
+                if ($normTitle !== '' && strlen($normTitle) >= 4 && $normName !== '' && (str_contains($normName, $normTitle) || str_contains($normTitle, $normName))) return 1;
+                return 2;
+            };
+
+            usort($pages, static fn ($a, $b) => $scorePage($a) <=> $scorePage($b));
+
+            $videoFields = 'id,permalink_url,description,picture,reactions.summary(true),comments.summary(true)';
+            $postFields  = 'id,permalink_url,message,full_picture,shares,reactions.summary(true),comments.summary(true),attachments{target{id},media_type}';
+
+            $matchesVideo = static function (array $v) use ($candidateIds, $capSnippet): bool {
+                $vid = (string) ($v['id'] ?? '');
+                $perm = (string) ($v['permalink_url'] ?? '');
+                foreach ($candidateIds as $cid) {
+                    if ($vid === $cid || str_contains($perm, $cid)) return true;
+                }
+                if (empty($candidateIds) && strlen($capSnippet) >= 15) {
+                    $vCap = substr(strtolower((string) preg_replace('/[^a-z0-9]+/i', '', (string) ($v['description'] ?? ''))), 0, 48);
+                    if ($vCap !== '' && ($vCap === $capSnippet || str_starts_with($vCap, substr($capSnippet, 0, 28)))) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+
+            $matchesPost = static function (array $p, string $extraTargetId = '') use ($candidateIds, $pfbids, $capSnippet, $unfurl): bool {
+                $pid = (string) ($p['id'] ?? '');
+                $perm = (string) ($p['permalink_url'] ?? '');
+                $checkIds = $candidateIds;
+                if ($extraTargetId !== '') $checkIds[] = $extraTargetId;
+
+                foreach ($checkIds as $cid) {
+                    if ($cid !== '' && (str_contains($pid, $cid) || str_contains($perm, $cid))) return true;
+                }
+                if (!empty($p['attachments']['data']) && is_array($p['attachments']['data'])) {
+                    foreach ($p['attachments']['data'] as $att) {
+                        $tid = (string) ($att['target']['id'] ?? '');
+                        if ($tid !== '' && in_array($tid, $checkIds, true)) return true;
+                    }
+                }
+                foreach ($pfbids as $pf) {
+                    if (str_contains($perm, $pf)) return true;
+                }
+                $resU = rtrim((string) ($unfurl['resolved_url'] ?? ''), '/');
+                if ($resU !== '' && $perm !== '' && rtrim($perm, '/') === $resU) {
+                    return true;
+                }
+                if (empty($candidateIds) && strlen($capSnippet) >= 15) {
+                    $pCap = substr(strtolower((string) preg_replace('/[^a-z0-9]+/i', '', (string) ($p['message'] ?? ''))), 0, 48);
+                    if ($pCap !== '' && ($pCap === $capSnippet || str_starts_with($pCap, substr($capSnippet, 0, 28)))) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+
+            $apiErrors = [];
+            $checkedNames = [];
+
+            $scanSinglePage = function (array $page) use (
+                $token, $candidateIds, $videoFields, $postFields, $matchesVideo, $matchesPost, $unfurl, &$apiErrors, &$checkedNames
+            ): ?array {
                 $pageId = (string) ($page['id'] ?? '');
                 $pageTok = (string) ($page['access_token'] ?? $token);
-                if ($pageId === '') continue;
-                if ($urlPageId !== '' && $pageId !== $urlPageId) {
-                    // Only check the exact page if story.php?id=... matched one in our list
-                    $hasExact = false;
-                    foreach ($pages as $chk) {
-                        if ((string) ($chk['id'] ?? '') === $urlPageId) { $hasExact = true; break; }
-                    }
-                    if ($hasExact) continue;
-                }
+                if ($pageId === '') return null;
+                $checkedNames[] = (string) ($page['name'] ?? $pageId);
 
-                $responses = Http::pool(function (\Illuminate\Http\Client\Pool $pool) use ($pageId, $pageTok, $postToken) {
+                $responses = Http::pool(function (\Illuminate\Http\Client\Pool $pool) use ($pageId, $pageTok, $candidateIds, $videoFields, $postFields) {
                     $reqs = [
-                        'reels'  => $pool->as('reels')->timeout(6)->get("https://graph.facebook.com/v22.0/{$pageId}/video_reels", [
-                            'fields'       => 'id,permalink_url,views,likes.summary(true),comments.summary(true)',
-                            'limit'        => 50,
-                            'access_token' => $pageTok,
+                        'reels'     => $pool->as('reels')->timeout(7)->get("https://graph.facebook.com/v22.0/{$pageId}/video_reels", [
+                            'fields' => $videoFields, 'limit' => 50, 'access_token' => $pageTok,
                         ]),
-                        'videos' => $pool->as('videos')->timeout(6)->get("https://graph.facebook.com/v22.0/{$pageId}/videos", [
-                            'fields'       => 'id,permalink_url,views,likes.summary(true),comments.summary(true)',
-                            'limit'        => 50,
-                            'access_token' => $pageTok,
+                        'videos'    => $pool->as('videos')->timeout(7)->get("https://graph.facebook.com/v22.0/{$pageId}/videos", [
+                            'fields' => $videoFields, 'limit' => 50, 'access_token' => $pageTok,
                         ]),
-                        'posts'  => $pool->as('posts')->timeout(6)->get("https://graph.facebook.com/v22.0/{$pageId}/posts", [
-                            'fields'       => 'id,permalink_url,shares,likes.summary(true),comments.summary(true)',
-                            'limit'        => 60,
-                            'access_token' => $pageTok,
+                        'pub_posts' => $pool->as('pub_posts')->timeout(7)->get("https://graph.facebook.com/v22.0/{$pageId}/published_posts", [
+                            'fields' => $postFields, 'limit' => 60, 'access_token' => $pageTok,
+                        ]),
+                        'posts'     => $pool->as('posts')->timeout(7)->get("https://graph.facebook.com/v22.0/{$pageId}/posts", [
+                            'fields' => $postFields, 'limit' => 60, 'access_token' => $pageTok,
                         ]),
                     ];
-                    if ($postToken !== '' && ctype_digit($postToken)) {
-                        $reqs['direct'] = $pool->as('direct')->timeout(6)->get("https://graph.facebook.com/v22.0/{$pageId}_{$postToken}", [
-                            'fields'       => 'id,permalink_url,shares,likes.summary(true),comments.summary(true)',
-                            'access_token' => $pageTok,
+                    foreach ($candidateIds as $cid) {
+                        if (!ctype_digit((string) $cid)) continue;
+                        $reqs["dp_{$cid}"] = $pool->as("dp_{$cid}")->timeout(6)->get("https://graph.facebook.com/v22.0/{$pageId}_{$cid}", [
+                            'fields' => $postFields, 'access_token' => $pageTok,
+                        ]);
+                        $reqs["dv_{$cid}"] = $pool->as("dv_{$cid}")->timeout(6)->get("https://graph.facebook.com/v22.0/{$cid}", [
+                            'fields' => $videoFields, 'access_token' => $pageTok,
                         ]);
                     }
                     return $reqs;
                 });
 
-                if (isset($responses['direct']) && $responses['direct'] instanceof \Illuminate\Http\Client\Response && $responses['direct']->successful() && !empty($responses['direct']->json('id'))) {
-                    return $this->buildFbGraphResult($responses['direct']->json(), $pageTok);
+                $foundPost = null;
+                $foundVideo = null;
+
+                foreach ($candidateIds as $cid) {
+                    $dp = $responses["dp_{$cid}"] ?? null;
+                    if ($foundPost === null && $dp instanceof \Illuminate\Http\Client\Response && $dp->successful() && !empty($dp->json('id'))) {
+                        $foundPost = $dp->json();
+                    }
+                    $dv = $responses["dv_{$cid}"] ?? null;
+                    if ($foundVideo === null && $dv instanceof \Illuminate\Http\Client\Response && $dv->successful() && !empty($dv->json('id'))) {
+                        $vData = $dv->json();
+                        if (isset($vData['permalink_url']) || isset($vData['reactions']) || isset($vData['comments'])) {
+                            $foundVideo = $vData;
+                        }
+                    }
                 }
 
-                foreach (['reels', 'videos'] as $edge) {
-                    $vResp = $responses[$edge] ?? null;
-                    if ($vResp instanceof \Illuminate\Http\Client\Response && $vResp->successful() && is_array($vResp->json('data'))) {
-                        foreach ($vResp->json('data') as $v) {
-                            $vid = (string) ($v['id'] ?? '');
-                            $perm = (string) ($v['permalink_url'] ?? '');
-                            if ($postToken !== '' && (str_contains($vid, $postToken) || str_contains($perm, $postToken))) {
-                                return $this->buildFbGraphResult($v, $pageTok, true);
+                foreach (['reels', 'videos'] as $vEdge) {
+                    $vResp = $responses[$vEdge] ?? null;
+                    if ($vResp instanceof \Illuminate\Http\Client\Response) {
+                        if ($vResp->successful() && is_array($vResp->json('data'))) {
+                            if ($foundVideo === null) {
+                                foreach ($vResp->json('data') as $v) {
+                                    if (is_array($v) && $matchesVideo($v)) {
+                                        $foundVideo = $v;
+                                        break;
+                                    }
+                                }
+                            }
+                        } elseif ($vResp->status() >= 400 && count($apiErrors) < 3) {
+                            $errMsg = (string) ($vResp->json('error.message') ?? '');
+                            if ($errMsg !== '' && !str_contains($errMsg, 'Unsupported get request')) {
+                                $apiErrors[] = "{$vEdge}: {$errMsg}";
                             }
                         }
                     }
                 }
 
-                $postsResp = $responses['posts'] ?? null;
-                if ($postsResp instanceof \Illuminate\Http\Client\Response && $postsResp->successful() && is_array($postsResp->json('data'))) {
-                    foreach ($postsResp->json('data') as $p) {
-                        $pid = (string) ($p['id'] ?? '');
-                        $perm = (string) ($p['permalink_url'] ?? '');
-                        $matched = $postToken !== '' && (str_contains($pid, $postToken) || str_contains($perm, $postToken));
-                        if (!$matched && $perm !== '' && rtrim($perm, '/') !== rtrim($url, '/')) {
-                            continue;
+                $vidIdForPost = (string) ($foundVideo['id'] ?? '');
+                foreach (['pub_posts', 'posts'] as $pEdge) {
+                    $pResp = $responses[$pEdge] ?? null;
+                    if ($pResp instanceof \Illuminate\Http\Client\Response) {
+                        if ($pResp->successful() && is_array($pResp->json('data'))) {
+                            if ($foundPost === null) {
+                                foreach ($pResp->json('data') as $p) {
+                                    if (is_array($p) && $matchesPost($p, $vidIdForPost)) {
+                                        $foundPost = $p;
+                                        break;
+                                    }
+                                }
+                            }
+                        } elseif ($pResp->status() >= 400 && count($apiErrors) < 3) {
+                            $errMsg = (string) ($pResp->json('error.message') ?? '');
+                            if ($errMsg !== '' && !str_contains($errMsg, 'Unsupported get request')) {
+                                $apiErrors[] = "{$pEdge}: {$errMsg}";
+                            }
                         }
-                        return $this->buildFbGraphResult($p, $pageTok);
+                    }
+                }
+
+                if ($foundPost !== null || $foundVideo !== null) {
+                    return $this->buildFbGraphResult($foundPost, $foundVideo, $pageTok, $unfurl);
+                }
+                return null;
+            };
+
+            $primaryPages = [];
+            $secondaryPages = [];
+            foreach ($pages as $p) {
+                if ($scorePage($p) <= 1) {
+                    $primaryPages[] = $p;
+                } else {
+                    $secondaryPages[] = $p;
+                }
+            }
+
+            foreach ($primaryPages as $p) {
+                $res = $scanSinglePage($p);
+                if ($res !== null) return $res;
+            }
+
+            if (!empty($secondaryPages) && !empty($candidateIds)) {
+                $sweep = Http::pool(function (\Illuminate\Http\Client\Pool $pool) use ($secondaryPages, $candidateIds, $token, $postFields, $videoFields) {
+                    $reqs = [];
+                    foreach ($secondaryPages as $idx => $sp) {
+                        $pid = (string) ($sp['id'] ?? '');
+                        $ptok = (string) ($sp['access_token'] ?? $token);
+                        if ($pid === '') continue;
+                        foreach ($candidateIds as $cid) {
+                            if (!ctype_digit((string) $cid)) continue;
+                            $reqs["p_{$idx}_{$cid}"] = $pool->as("p_{$idx}_{$cid}")->timeout(6)->get("https://graph.facebook.com/v22.0/{$pid}_{$cid}", [
+                                'fields' => $postFields, 'access_token' => $ptok,
+                            ]);
+                            $reqs["v_{$idx}_{$cid}"] = $pool->as("v_{$idx}_{$cid}")->timeout(6)->get("https://graph.facebook.com/v22.0/{$cid}", [
+                                'fields' => $videoFields, 'access_token' => $ptok,
+                            ]);
+                        }
+                    }
+                    return $reqs;
+                });
+
+                foreach ($secondaryPages as $idx => $sp) {
+                    $ptok = (string) ($sp['access_token'] ?? $token);
+                    $fp = null;
+                    $fv = null;
+                    foreach ($candidateIds as $cid) {
+                        $rp = $sweep["p_{$idx}_{$cid}"] ?? null;
+                        if ($fp === null && $rp instanceof \Illuminate\Http\Client\Response && $rp->successful() && !empty($rp->json('id'))) {
+                            $fp = $rp->json();
+                        }
+                        $rv = $sweep["v_{$idx}_{$cid}"] ?? null;
+                        if ($fv === null && $rv instanceof \Illuminate\Http\Client\Response && $rv->successful() && !empty($rv->json('id'))) {
+                            $vd = $rv->json();
+                            if (isset($vd['permalink_url']) || isset($vd['reactions']) || isset($vd['comments'])) {
+                                $fv = $vd;
+                            }
+                        }
+                    }
+                    if ($fp !== null || $fv !== null) {
+                        return $this->buildFbGraphResult($fp, $fv, $ptok, $unfurl);
                     }
                 }
             }
-            $diag = 'Meta Graph API: postingan FB tidak ditemukan di Page terhubung (link /share/r/ kadang memakai story_fbid berbeda dari ID video/post — coba pakai link langsung facebook.com/reel/... atau /posts/...)';
+
+            if (empty($primaryPages)) {
+                foreach (array_slice($secondaryPages, 0, 8) as $sp) {
+                    $res = $scanSinglePage($sp);
+                    if ($res !== null) return $res;
+                }
+            }
+
+            $resInfo = $unfurl['resolved_url'] !== '' ? $unfurl['resolved_url'] : 'unresolved';
+            $idInfo = !empty($candidateIds) ? implode(',', $candidateIds) : (!empty($pfbids) ? implode(',', $pfbids) : 'none');
+            $errInfo = !empty($apiErrors) ? ' | err=' . implode('; ', array_unique($apiErrors)) : '';
+            $pageInfo = !empty($checkedNames) ? implode(', ', array_slice($checkedNames, 0, 3)) : count($pages) . ' page';
+            $diag = "Meta Graph API: postingan tidak ditemukan (resolved={$resInfo}; ids={$idInfo}; page={$pageInfo}{$errInfo})";
         } catch (\Throwable $e) {
             $diag = 'FB Graph exception: ' . $e->getMessage();
             return null;
@@ -606,43 +941,105 @@ class SocialMetricsScraperService
         return null;
     }
 
-    private function buildFbGraphResult(array $p, string $pageTok, bool $isVideo = false): array
+    private function buildFbGraphResult(?array $postNode, ?array $videoNode, string $pageTok, array $unfurl): array
     {
-        $pid = (string) ($p['id'] ?? '');
-        $likes = isset($p['likes']['summary']['total_count']) ? (int) $p['likes']['summary']['total_count'] : null;
-        $comments = isset($p['comments']['summary']['total_count']) ? (int) $p['comments']['summary']['total_count'] : null;
-        $shares = isset($p['shares']['count']) ? (int) $p['shares']['count'] : null;
-        $views = isset($p['views']) ? (int) $p['views'] : null;
+        $postId = (string) ($postNode['id'] ?? '');
+        $videoId = (string) ($videoNode['id'] ?? '');
+
+        $extractReactions = static function (?array $node): ?int {
+            if ($node === null) return null;
+            if (isset($node['reactions']['summary']['total_count'])) return (int) $node['reactions']['summary']['total_count'];
+            if (isset($node['likes']['summary']['total_count'])) return (int) $node['likes']['summary']['total_count'];
+            return null;
+        };
+        $extractComments = static function (?array $node): ?int {
+            if ($node === null) return null;
+            if (isset($node['comments']['summary']['total_count'])) return (int) $node['comments']['summary']['total_count'];
+            return null;
+        };
+
+        $pLikes = $extractReactions($postNode);
+        $vLikes = $extractReactions($videoNode);
+        $likes = ($pLikes !== null || $vLikes !== null) ? max((int) $pLikes, (int) $vLikes) : null;
+
+        $pComms = $extractComments($postNode);
+        $vComms = $extractComments($videoNode);
+        $comments = ($pComms !== null || $vComms !== null) ? max((int) $pComms, (int) $vComms) : null;
+
+        $shares = $postNode !== null ? (int) ($postNode['shares']['count'] ?? 0) : null;
+
+        $thumb = (string) ($postNode['full_picture'] ?? $videoNode['picture'] ?? ($unfurl['thumbnail'] ?? ''));
+        $resolvedUrl = (string) (($unfurl['resolved_url'] ?? '') ?: ($videoNode['permalink_url'] ?? $postNode['permalink_url'] ?? ''));
+        if ($resolvedUrl !== '' && str_starts_with($resolvedUrl, '/')) {
+            $resolvedUrl = 'https://www.facebook.com' . $resolvedUrl;
+        }
+
+        $views = null;
         $reach = null;
 
-        if ($pid !== '') {
-            $metricsList = $isVideo ? 'post_video_views,post_impressions,post_impressions_unique' : 'post_impressions,post_impressions_unique';
-            $insResp = Http::timeout(10)->get("https://graph.facebook.com/v22.0/{$pid}/insights", [
-                'metric'       => $metricsList,
-                'access_token' => $pageTok,
-            ]);
-            if ($insResp->successful() && is_array($insResp->json('data'))) {
-                foreach ($insResp->json('data') as $ins) {
-                    $val = $ins['values'][0]['value'] ?? null;
-                    if ($val === null) continue;
+        if ($videoId !== '' || $postId !== '') {
+            $insPool = Http::pool(function (\Illuminate\Http\Client\Pool $pool) use ($videoId, $postId, $pageTok) {
+                $reqs = [];
+                if ($videoId !== '') {
+                    $reqs['v_reels'] = $pool->as('v_reels')->timeout(6)->get("https://graph.facebook.com/v22.0/{$videoId}/video_insights", [
+                        'metric' => 'fb_reels_total_plays,blue_reels_play_count', 'access_token' => $pageTok,
+                    ]);
+                    $reqs['v_std'] = $pool->as('v_std')->timeout(6)->get("https://graph.facebook.com/v22.0/{$videoId}/video_insights", [
+                        'metric' => 'total_video_views,total_video_impressions_unique', 'access_token' => $pageTok,
+                    ]);
+                }
+                if ($postId !== '') {
+                    $reqs['p_media'] = $pool->as('p_media')->timeout(6)->get("https://graph.facebook.com/v22.0/{$postId}/insights", [
+                        'metric' => 'post_media_view', 'access_token' => $pageTok,
+                    ]);
+                    $reqs['p_vid'] = $pool->as('p_vid')->timeout(6)->get("https://graph.facebook.com/v22.0/{$postId}/insights", [
+                        'metric' => 'post_video_views', 'access_token' => $pageTok,
+                    ]);
+                    $reqs['p_imp'] = $pool->as('p_imp')->timeout(6)->get("https://graph.facebook.com/v22.0/{$postId}/insights", [
+                        'metric' => 'post_impressions,post_impressions_unique', 'access_token' => $pageTok,
+                    ]);
+                }
+                return $reqs;
+            });
+
+            $metricVals = [];
+            foreach ($insPool as $resp) {
+                if (!$resp instanceof \Illuminate\Http\Client\Response || !$resp->successful() || !is_array($resp->json('data'))) {
+                    continue;
+                }
+                foreach ($resp->json('data') as $ins) {
                     $nm = (string) ($ins['name'] ?? '');
-                    if ($nm === 'post_video_views' && $views === null) $views = (int) $val;
-                    if ($nm === 'post_impressions' && $views === null) $views = (int) $val;
-                    if ($nm === 'post_impressions_unique') $reach = (int) $val;
+                    $val = $ins['values'][0]['value'] ?? ($ins['total_value']['value'] ?? null);
+                    if ($nm !== '' && is_numeric($val)) {
+                        $metricVals[$nm] = max((int) ($metricVals[$nm] ?? 0), (int) $val);
+                    }
+                }
+            }
+
+            foreach (['fb_reels_total_plays', 'blue_reels_play_count', 'total_video_views', 'post_video_views', 'post_media_view', 'post_impressions'] as $vk) {
+                if (isset($metricVals[$vk])) {
+                    $views = $views === null ? $metricVals[$vk] : max($views, $metricVals[$vk]);
+                }
+            }
+            foreach (['post_impressions_unique', 'total_video_impressions_unique'] as $rk) {
+                if (isset($metricVals[$rk])) {
+                    $reach = $reach === null ? $metricVals[$rk] : max($reach, $metricVals[$rk]);
                 }
             }
         }
 
         return [
-            'ok'       => true,
-            'platform' => 'Facebook',
-            'source'   => 'meta_graph_api',
-            'views'    => $views,
-            'reach'    => $reach,
-            'likes'    => $likes,
-            'comments' => $comments,
-            'shares'   => $shares,
-            'message'  => 'Metrik Facebook berhasil diambil resmi via Meta Graph API.',
+            'ok'           => true,
+            'platform'     => 'Facebook',
+            'source'       => 'meta_graph_api',
+            'views'        => $views ?? 0,
+            'reach'        => $reach,
+            'likes'        => $likes ?? 0,
+            'comments'     => $comments ?? 0,
+            'shares'       => $shares ?? 0,
+            'thumbnail'    => $thumb,
+            'resolved_url' => $resolvedUrl,
+            'message'      => 'Metrik Facebook berhasil diambil resmi via Meta Graph API.',
         ];
     }
 
