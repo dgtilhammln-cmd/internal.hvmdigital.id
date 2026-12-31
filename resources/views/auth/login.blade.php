@@ -429,23 +429,21 @@
                     <input type="checkbox" name="remember" checked>
                     <span>Remember Me</span>
                 </label>
-                <span>Internal Portal</span>
+                <a href="{{ route('password.forgot') }}" style="color:inherit;text-decoration:none;font-weight:500;">Ganti Password</a>
             </div>
 
             <button type="submit" class="btn-login-pill">Login</button>
-        <div style="text-align:center;margin-top:14px;">
-            <a href="{{ route('password.forgot') }}" style="font-size:0.75rem;color:var(--text-muted);text-decoration:none;font-weight:500;">Lupa / Ganti Password?</a>
-        </div>
         </form>
 
         <div class="or-divider">HVM Secure Gateway</div>
 
         <div class="bottom-note">
-            Ekosistem Internal &bull; &copy; {{ date('Y') }}
+            Ekosistem Internal &bull; &copy; <span id="loginYear">{{ date('Y') }}</span>
         </div>
     </div>
 
     <script>
+        (function(){ var y = document.getElementById('loginYear'); if (y) y.textContent = new Date().getFullYear(); })();
         function togglePass() {
             var inp = document.getElementById('passInput');
             var eye = document.getElementById('passEye');
