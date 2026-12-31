@@ -102,49 +102,86 @@
 </div>
 
 <!-- MODAL REQUEST INVOICE -->
-<div id="reqInvModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.65);align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this)this.style.display='none'">
-    <div style="width:100%;max-width:440px;background:var(--card-bg);border:1px solid var(--card-border);border-radius:20px;padding:20px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-            <h3 style="font-size:0.95rem;font-weight:600;color:var(--text);margin:0;">Request Invoice — {{ $prospect->company_name }}</h3>
-            <button type="button" onclick="document.getElementById('reqInvModal').style.display='none'" style="background:none;border:none;color:var(--text-muted);font-size:1.3rem;cursor:pointer;">&times;</button>
-        </div>
-        <div style="display:grid;gap:10px;">
-            <div>
-                <label class="pd-kv-lbl">Nama Layanan</label>
-                <select id="riService" class="pd-inp">
-                    @foreach(['Web Development', 'Apps Development', 'SEO', 'Social Media', 'Ads / Performance', 'Design & Branding', 'Maintenance', 'Other'] as $sv)
-                        <option value="{{ $sv }}">{{ $sv }}</option>
-                    @endforeach
-                </select>
+<div id="reqInvModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:18px;" onclick="if(event.target===this)this.style.display='none'">
+    <div style="width:100%;max-width:560px;background:var(--card-bg);border:1px solid var(--card-border);border-radius:24px;padding:24px 26px;box-shadow:0 24px 70px rgba(0,0,0,.55);">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--card-border);">
+            <div style="min-width:0;">
+                <h3 style="font-size:1.05rem;font-weight:700;color:var(--text);margin:0;line-height:1.3;">Request Invoice</h3>
+                <div style="font-size:0.75rem;color:var(--text-muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ $prospect->company_name }}</div>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button type="button" onclick="document.getElementById('reqInvModal').style.display='none'" style="width:32px;height:32px;border-radius:50%;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text-muted);font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">&times;</button>
+        </div>
+        <div style="display:grid;gap:13px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
                 <div>
-                    <label class="pd-kv-lbl">Tipe Pembayaran</label>
-                    <select id="riType" class="pd-inp">
+                    <label class="pd-kv-lbl" style="display:block;margin-bottom:6px;">Nama Layanan</label>
+                    <select id="riService" class="pd-inp" style="display:block;width:100%;padding:10px 12px;border-radius:12px;" onchange="document.getElementById('riCustomWrap').style.display=this.value==='Other'?'block':'none'">
+                        @foreach(['Web Development', 'Apps Development', 'SEO', 'Social Media', 'Ads / Performance', 'Design & Branding', 'Maintenance', 'Other'] as $sv)
+                            <option value="{{ $sv }}">{{ $sv }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="pd-kv-lbl" style="display:block;margin-bottom:6px;">Tipe Pembayaran</label>
+                    <select id="riType" class="pd-inp" style="display:block;width:100%;padding:10px 12px;border-radius:12px;">
                         <option value="DP">DP</option>
                         <option value="Full Payment">Full Payment</option>
                         <option value="Pelunasan">Pelunasan</option>
                         <option value="Termin">Termin</option>
                     </select>
                 </div>
+            </div>
+            <div id="riCustomWrap" style="display:none;">
+                <label class="pd-kv-lbl" style="display:block;margin-bottom:6px;">Detail Layanan Lainnya</label>
+                <input type="text" id="riCustomService" class="pd-inp" style="display:block;width:100%;padding:10px 12px;border-radius:12px;" placeholder="Contoh: Landing Page Event / Konsultasi...">
+            </div>
+            <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:12px;">
                 <div>
-                    <label class="pd-kv-lbl">Jatuh Tempo</label>
-                    <input type="date" id="riDue" class="pd-inp">
+                    <label class="pd-kv-lbl" style="display:block;margin-bottom:6px;">Nominal (Rp)</label>
+                    <input type="text" id="riAmount" class="pd-inp" style="display:block;width:100%;padding:10px 12px;border-radius:12px;font-weight:600;" placeholder="Contoh: 5.000.000" oninput="this.value=this.value.replace(/[^0-9]/g,'')?Number(this.value.replace(/[^0-9]/g,'')).toLocaleString('id-ID'):''">
+                </div>
+                <div>
+                    <label class="pd-kv-lbl" style="display:block;margin-bottom:6px;">Jatuh Tempo</label>
+                    <input type="date" id="riDue" class="pd-inp" style="display:block;width:100%;padding:10px 12px;border-radius:12px;">
                 </div>
             </div>
             <div>
-                <label class="pd-kv-lbl">Nominal (Rp)</label>
-                <input type="text" id="riAmount" class="pd-inp" placeholder="Contoh: 5.000.000" oninput="this.value=this.value.replace(/[^0-9]/g,'')?Number(this.value.replace(/[^0-9]/g,'')).toLocaleString('id-ID'):''">
+                <label class="pd-kv-lbl" style="display:block;margin-bottom:6px;">Catatan Tambahan</label>
+                <textarea id="riNotes" class="pd-inp" rows="3" style="display:block;width:100%;padding:10px 12px;border-radius:12px;resize:vertical;" placeholder="Rincian singkat untuk tim keuangan..."></textarea>
             </div>
+            <button type="button" id="riSubmitBtn" onclick="submitReqInvoice({{ $prospect->id }})" style="margin-top:4px;padding:12px 20px;border:none;border-radius:999px;background:var(--lime-solid);color:var(--lime-ink);font-size:0.84rem;font-weight:700;cursor:pointer;font-family:inherit;width:100%;">Kirim Request Invoice</button>
+        </div>
+    </div>
+</div>
+<!-- MODAL BRIEF WEB LINK -->
+<div id="briefLinkModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:18px;" onclick="if(event.target===this)this.style.display='none'">
+    <div style="width:100%;max-width:520px;background:var(--card-bg);border:1px solid var(--card-border);border-radius:24px;padding:24px 26px;box-shadow:0 24px 70px rgba(0,0,0,.55);">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px;">
             <div>
-                <label class="pd-kv-lbl">Catatan Tambahan</label>
-                <textarea id="riNotes" class="pd-inp" rows="2" placeholder="Rincian singkat untuk tim keuangan..."></textarea>
+                <h3 style="font-size:1.02rem;font-weight:700;color:var(--text);margin:0;">Link Brief Website Siap</h3>
+                <div style="font-size:0.74rem;color:var(--text-muted);margin-top:3px;">Bagikan link berikut ke {{ $prospect->company_name }} untuk mengisi brief &amp; upload aset.</div>
             </div>
-            <button type="button" id="riSubmitBtn" onclick="submitReqInvoice({{ $prospect->id }})" style="margin-top:4px;padding:11px;border:none;border-radius:999px;background:var(--lime-solid);color:var(--lime-ink);font-size:0.8rem;font-weight:600;cursor:pointer;font-family:inherit;">Kirim Request Invoice</button>
+            <button type="button" onclick="document.getElementById('briefLinkModal').style.display='none'" style="width:32px;height:32px;border-radius:50%;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text-muted);font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">&times;</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;padding:8px 8px 8px 13px;border-radius:14px;border:1px solid var(--card-border);background:var(--pill-bg);margin-bottom:16px;">
+            <input type="text" id="blUrlInp" readonly style="flex:1;min-width:0;background:transparent;border:none;color:var(--text);font-size:0.78rem;font-family:monospace;outline:none;">
+            <button type="button" id="blCopyBtn" onclick="copyBlUrl()" style="padding:8px 14px;border-radius:10px;border:none;background:var(--lime-solid);color:var(--lime-ink);font-size:0.74rem;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit;">Salin Link</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a id="blOpenBtn" href="#" target="_blank" rel="noopener" style="flex:1;text-align:center;padding:10px 16px;border-radius:999px;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text);font-size:0.78rem;font-weight:600;text-decoration:none;">Buka Form Brief ↗</a>
+            <button type="button" onclick="document.getElementById('briefLinkModal').style.display='none'" style="padding:10px 18px;border-radius:999px;border:1px solid var(--card-border);background:transparent;color:var(--text-muted);font-size:0.78rem;font-weight:600;cursor:pointer;font-family:inherit;">Tutup</button>
         </div>
     </div>
 </div>
 <script>
+function copyBlUrl() {
+    const inp = document.getElementById('blUrlInp');
+    const btn = document.getElementById('blCopyBtn');
+    inp.select();
+    navigator.clipboard?.writeText(inp.value).catch(() => {});
+    btn.textContent = '✓ Tersalin';
+    setTimeout(() => { btn.textContent = 'Salin Link'; }, 1800);
+}
 async function issueProspectBrief(id) {
     const btn = document.getElementById('btnIssueBrief');
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
@@ -153,8 +190,10 @@ async function issueProspectBrief(id) {
         const r = await fetch('/dashboard/prospects/' + id + '/issue-brief', { method:'POST', headers:{'Accept':'application/json','X-CSRF-TOKEN':csrf} });
         const js = await r.json();
         if (!r.ok || !js.ok) { alert(js.message || 'Gagal menerbitkan brief.'); return; }
-        try { await navigator.clipboard.writeText(js.brief_url); } catch (_) {}
-        prompt('Link Brief Website berhasil dibuat & disalin! Kirim ke prospek:', js.brief_url);
+        document.getElementById('blUrlInp').value = js.brief_url;
+        document.getElementById('blOpenBtn').href = js.brief_url;
+        document.getElementById('briefLinkModal').style.display = 'flex';
+        try { await navigator.clipboard.writeText(js.brief_url); document.getElementById('blCopyBtn').textContent = '✓ Tersalin'; setTimeout(() => { document.getElementById('blCopyBtn').textContent = 'Salin Link'; }, 2000); } catch (_) {}
     } catch (_) {
         alert('Gagal menghubungi server.');
     } finally {
@@ -164,8 +203,10 @@ async function issueProspectBrief(id) {
 async function submitReqInvoice(id) {
     const btn = document.getElementById('riSubmitBtn');
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const svcSel = document.getElementById('riService').value;
+    const svcCustom = (document.getElementById('riCustomService')?.value || '').trim();
     const payload = {
-        service_name: document.getElementById('riService').value,
+        service_name: (svcSel === 'Other' && svcCustom) ? svcCustom : svcSel,
         payment_type: document.getElementById('riType').value,
         due_date: document.getElementById('riDue').value,
         amount: document.getElementById('riAmount').value,

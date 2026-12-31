@@ -417,7 +417,7 @@ class ProspectController extends Controller
             $username = '@' . $um[1];
         }
 
-        $companyName = trim(preg_replace('/\s*\(@[^)]+\).*$|\s+on\s+(Threads|Instagram|Facebook|TikTok|X|LinkedIn).*$|\s*\|\s*(Threads|Instagram|Facebook|TikTok|X|LinkedIn).*$/i', '', $title) ?? '');
+        $companyName = trim(preg_replace('/\s*\(@[^)]+\).*$|\s+(?:on|di)\s+(Threads|Instagram|Facebook|TikTok|X|LinkedIn).*$|\s*\|\s*(Threads|Instagram|Facebook|TikTok|X|LinkedIn).*$/i', '', $title) ?? '');
         if ($companyName === '' || in_array(strtolower($companyName), ['threads', 'instagram', 'facebook', 'tiktok', 'x', 'twitter', 'linkedin'], true)) {
             $companyName = $username !== '' ? ltrim($username, '@') : '';
         }
