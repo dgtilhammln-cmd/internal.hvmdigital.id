@@ -102,7 +102,13 @@
 
 <div class="pd-hero {{ $isDeal ? 'is-deal' : '' }}">
     <div class="pd-hero-left">
-        <div class="pd-ava">{{ $init }}</div>
+        <div class="pd-ava" style="overflow:hidden;">
+            @if(!empty($prospect->social_avatar))
+                <img src="{{ $prospect->social_avatar }}" alt="{{ $prospect->company_name }}" style="width:100%;height:100%;object-fit:cover;display:block;">
+            @else
+                {{ $init }}
+            @endif
+        </div>
         <div style="min-width:0;flex:1;">
             <div class="pd-view-only">
                 <div class="pd-title">{{ $prospect->company_name }}</div>
@@ -176,10 +182,47 @@
                         <span style="font-size:0.78rem;font-weight:600;color:var(--text);">{{ $prospect->social_username }}</span>
                     @endif
                 </div>
-                @if(!empty($prospect->social_post_url))
-                    <a href="{{ $prospect->social_post_url }}" target="_blank" rel="noopener" style="padding:6px 13px;border-radius:999px;background:var(--lime-solid);color:var(--lime-ink);font-size:0.72rem;font-weight:600;text-decoration:none;">Buka Postingan ↗</a>
-                @endif
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    @if(!empty($prospect->social_post_url))
+                        <button type="button" id="pdRefreshSocialBtn" onclick="refreshProspectSocial({{ $prospect->id }})" style="padding:6px 13px;border-radius:999px;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text);font-size:0.72rem;font-weight:600;cursor:pointer;font-family:inherit;">↻ Tarik Data Terbaru</button>
+                        <a href="{{ $prospect->social_post_url }}" target="_blank" rel="noopener" style="padding:6px 13px;border-radius:999px;background:var(--lime-solid);color:var(--lime-ink);font-size:0.72rem;font-weight:600;text-decoration:none;">Buka Postingan ↗</a>
+                    @endif
+                </div>
             </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                <span style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:var(--pill-bg);border:1px solid var(--card-border);font-size:0.72rem;font-weight:600;color:var(--text);"><i class="fa-regular fa-heart" style="color:#f43f5e;"></i> <span id="pdSocLikes">{{ number_format((int) ($prospect->social_likes ?? 0), 0, ',', '.') }}</span> Likes</span>
+                <span style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:var(--pill-bg);border:1px solid var(--card-border);font-size:0.72rem;font-weight:600;color:var(--text);"><i class="fa-regular fa-comment" style="color:#38bdf8;"></i> <span id="pdSocComments">{{ number_format((int) ($prospect->social_comments ?? 0), 0, ',', '.') }}</span> Komentar</span>
+                <span style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:var(--pill-bg);border:1px solid var(--card-border);font-size:0.72rem;font-weight:600;color:var(--text);"><i class="fa-solid fa-retweet" style="color:#a3e635;"></i> <span id="pdSocReposts">{{ number_format((int) ($prospect->social_reposts ?? 0), 0, ',', '.') }}</span> Repost</span>
+                @if((int) ($prospect->social_views ?? 0) > 0)
+                    <span style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:var(--pill-bg);border:1px solid var(--card-border);font-size:0.72rem;font-weight:600;color:var(--text);"><i class="fa-regular fa-eye"></i> <span id="pdSocViews">{{ number_format((int) ($prospect->social_views ?? 0), 0, ',', '.') }}</span> Views</span>
+                @endif
+                <span id="pdSocSynced" style="font-size:0.68rem;color:var(--text-muted);">{{ !empty($prospect->social_metrics_at) ? 'Update: ' . date('d M Y, H:i', strtotime($prospect->social_metrics_at)) : 'Belum pernah ditarik' }}</span>
+            </div>
+            <script>
+            async function refreshProspectSocial(id) {
+                const btn = document.getElementById('pdRefreshSocialBtn');
+                const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+                btn.disabled = true; btn.textContent = 'Menarik...';
+                try {
+                    const r = await fetch('/dashboard/prospects/' + id + '/refresh-social', {
+                        method: 'POST',
+                        headers: {'Accept':'application/json','X-CSRF-TOKEN':csrf}
+                    });
+                    const js = await r.json();
+                    if (!r.ok || !js.ok) { alert(js.message || 'Gagal memperbarui metrik.'); return; }
+                    document.getElementById('pdSocLikes').textContent = Number(js.likes || 0).toLocaleString('id-ID');
+                    document.getElementById('pdSocComments').textContent = Number(js.comments || 0).toLocaleString('id-ID');
+                    document.getElementById('pdSocReposts').textContent = Number(js.reposts || 0).toLocaleString('id-ID');
+                    const vEl = document.getElementById('pdSocViews');
+                    if (vEl) vEl.textContent = Number(js.views || 0).toLocaleString('id-ID');
+                    document.getElementById('pdSocSynced').textContent = 'Update: ' + (js.synced_at || 'Baru saja');
+                } catch (_) {
+                    alert('Koneksi gagal saat menarik data terbaru.');
+                } finally {
+                    btn.disabled = false; btn.textContent = '↻ Tarik Data Terbaru';
+                }
+            }
+            </script>
             @if(!empty($prospect->next_followup_date))
                 <div style="font-size:0.74rem;color:var(--text-muted);margin-bottom:8px;"><i class="fa-regular fa-calendar"></i> Jadwal Follow-up Berikutnya: <strong style="color:var(--text);">{{ $prospect->next_followup_date }}</strong></div>
             @endif

@@ -193,7 +193,6 @@ html[data-theme="light"] .team-dd-opt.active { background:#ecfccb; color:#365314
             <a href="{{ route('prospects.index', ['status' => $stVal, 'q' => $search, 'team' => $teamFilter]) }}" class="stage-pill {{ $status === $stVal ? 'active' : '' }}">{{ $stLbl }}</a>
         @endforeach
     </div>
-    <button type="button" class="btn-prim" onclick="openProspectModal()"><i class="fa-solid fa-plus"></i> Prospek</button>
 </div>
 
 <div class="p-grid">
@@ -219,7 +218,13 @@ html[data-theme="light"] .team-dd-opt.active { background:#ecfccb; color:#365314
             </a>
             <div class="lead-shell" onclick="window.location.href='{{ route('prospects.detail', $p->id) }}'">
                 <div class="lead-tab-head" style="justify-content:space-between;">
-                    <div class="lead-ava">{{ strtoupper(substr((string) ($p->pic ?: $p->company_name), 0, 2)) }}</div>
+                    <div class="lead-ava" style="overflow:hidden;">
+                        @if(!empty($p->social_avatar))
+                            <img src="{{ $p->social_avatar }}" alt="{{ $p->company_name }}" style="width:100%;height:100%;object-fit:cover;display:block;">
+                        @else
+                            {{ strtoupper(substr((string) ($p->pic ?: $p->company_name), 0, 2)) }}
+                        @endif
+                    </div>
                     @if(!empty($p->pic_team))
                         <span class="lead-team-chip" title="PIC Tim: {{ $p->pic_team }}">
                             @if($tmPhoto)
@@ -242,6 +247,9 @@ html[data-theme="light"] .team-dd-opt.active { background:#ecfccb; color:#365314
                             @endif
                             @if(!empty($p->social_post_url))
                                 <a href="{{ $p->social_post_url }}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:0.64rem;font-weight:600;color:var(--lime-solid);text-decoration:none;">Post ↗</a>
+                            @endif
+                            @if((int)($p->social_likes ?? 0) > 0 || (int)($p->social_comments ?? 0) > 0)
+                                <span style="font-size:0.62rem;color:var(--text-muted);font-weight:500;">♥ {{ number_format((int)($p->social_likes ?? 0), 0, ',', '.') }} · 💬 {{ number_format((int)($p->social_comments ?? 0), 0, ',', '.') }}</span>
                             @endif
                         </div>
                     @endif
@@ -294,6 +302,7 @@ html[data-theme="light"] .team-dd-opt.active { background:#ecfccb; color:#365314
             @csrf
             <input type="hidden" name="_method" id="pmMethod" value="POST">
             <input type="hidden" name="source_method" id="pm_source_method" value="non_sosmed">
+            <input type="hidden" name="social_avatar" id="pm_social_avatar" value="">
             <div style="display:flex;gap:6px;margin-bottom:14px;background:var(--pill-bg);padding:4px;border-radius:999px;border:1px solid var(--card-border);">
                 <button type="button" id="pmBtnNonSosmed" onclick="setProspectSource('non_sosmed')" style="flex:1;padding:7px 12px;border-radius:999px;border:none;background:var(--lime-solid);color:var(--lime-ink);font-size:0.75rem;font-weight:600;cursor:pointer;font-family:inherit;"><i class="fa-solid fa-building"></i> Non-Sosmed</button>
                 <button type="button" id="pmBtnSosmed" onclick="setProspectSource('sosmed')" style="flex:1;padding:7px 12px;border-radius:999px;border:none;background:transparent;color:var(--text-muted);font-size:0.75rem;font-weight:600;cursor:pointer;font-family:inherit;"><i class="fa-solid fa-hashtag"></i> Sosmed (Threads / FB / dll)</button>
@@ -409,6 +418,7 @@ async function fetchSocialProspect() {
             document.getElementById('pm_company').value = js.company_name;
         }
         if (js.snippet) document.getElementById('pm_social_snippet').value = js.snippet;
+        if (js.avatar) document.getElementById('pm_social_avatar').value = js.avatar;
         msg.textContent = js.message || 'Berhasil ditarik!';
     } catch (_) {
         msg.textContent = 'Gagal menghubungi server.';
@@ -436,6 +446,7 @@ function editProspect(p){
     document.getElementById('pm_social_username').value = p.social_username || '';
     document.getElementById('pm_followup_date').value = p.next_followup_date || '';
     document.getElementById('pm_social_snippet').value = p.social_snippet || '';
+    document.getElementById('pm_social_avatar').value = p.social_avatar || '';
     document.getElementById('pmFetchMsg').textContent = '';
     document.getElementById('pm_company').value = p.company_name || '';
     document.getElementById('pm_pic').value = p.pic || '';

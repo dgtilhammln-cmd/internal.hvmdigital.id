@@ -16,7 +16,8 @@ class Prospect extends Model
         'is_synced', 'deal_status', 'visibility_scope',
         'source_method', 'social_platform', 'social_username',
         'social_post_url', 'social_snippet', 'social_stage',
-        'next_followup_date', 'social_screenshot',
+        'next_followup_date', 'social_screenshot', 'social_avatar',
+        'social_views', 'social_likes', 'social_comments', 'social_reposts', 'social_metrics_at',
     ];
 
     protected $casts = [

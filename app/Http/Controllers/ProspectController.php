@@ -25,6 +25,17 @@ class ProspectController extends Controller
             'social_stage'       => fn ($t) => $t->string('social_stage', 40)->nullable(),
             'next_followup_date' => fn ($t) => $t->date('next_followup_date')->nullable(),
             'social_screenshot'  => fn ($t) => $t->string('social_screenshot', 255)->nullable(),
+            'social_avatar'      => fn ($t) => $t->string('social_avatar', 255)->nullable(),
+            'social_views'       => fn ($t) => $t->unsignedBigInteger('social_views')->default(0),
+            'social_likes'       => fn ($t) => $t->unsignedBigInteger('social_likes')->default(0),
+            'social_comments'    => fn ($t) => $t->unsignedBigInteger('social_comments')->default(0),
+            'social_reposts'     => fn ($t) => $t->unsignedBigInteger('social_reposts')->default(0),
+            'social_metrics_at'  => fn ($t) => $t->timestamp('social_metrics_at')->nullable(),
+            'social_views'       => fn ($t) => $t->unsignedBigInteger('social_views')->default(0),
+            'social_likes'       => fn ($t) => $t->unsignedBigInteger('social_likes')->default(0),
+            'social_comments'    => fn ($t) => $t->unsignedBigInteger('social_comments')->default(0),
+            'social_reposts'     => fn ($t) => $t->unsignedBigInteger('social_reposts')->default(0),
+            'social_metrics_at'  => fn ($t) => $t->timestamp('social_metrics_at')->nullable(),
         ];
         foreach ($add as $col => $def) {
             if (!Schema::hasColumn('prospects', $col)) {
@@ -58,6 +69,10 @@ class ProspectController extends Controller
             'social_stage'       => $method === 'sosmed' ? $stage : null,
             'next_followup_date' => $followDate,
         ];
+        $avatarIn = trim((string) $request->input('social_avatar', ''));
+        if ($method === 'sosmed' && $avatarIn !== '' && str_starts_with($avatarIn, '/uploads/prospects/')) {
+            $data['social_avatar'] = mb_substr($avatarIn, 0, 255);
+        }
 
         $file = $request->file('social_screenshot');
         if ($file && $file->isValid()) {
@@ -71,6 +86,77 @@ class ProspectController extends Controller
             }
         }
         return $data;
+    }
+
+    public function refreshSocialMetrics(Request $request, int $id): \Illuminate\Http\JsonResponse
+    {
+        self::ensureSocialColumns();
+        $prospect = Prospect::findOrFail($id);
+        if (!$this->canAccessProspect($request, $prospect)) {
+            return response()->json(['ok' => false, 'message' => 'Tidak memiliki akses ke prospek ini.'], 403);
+        }
+        $url = trim((string) ($prospect->social_post_url ?? ''));
+        if ($url === '') {
+            return response()->json(['ok' => false, 'message' => 'Link postingan belum diisi.'], 422);
+        }
+
+        $views = (int) ($prospect->social_views ?? 0);
+        $likes = (int) ($prospect->social_likes ?? 0);
+        $comments = (int) ($prospect->social_comments ?? 0);
+        $reposts = (int) ($prospect->social_reposts ?? 0);
+        $message = 'Interaksi berhasil diperbarui.';
+
+        try {
+            $scraper = app(\App\Services\SocialMetricsScraperService::class);
+            $res = $scraper->fetch($url);
+            if (!empty($res['ok']) && is_array($res['metrics'] ?? null)) {
+                $m = $res['metrics'];
+                $views    = max(0, (int) ($m['views'] ?? $views));
+                $likes    = max(0, (int) ($m['likes'] ?? $likes));
+                $comments = max(0, (int) ($m['comments'] ?? $comments));
+                $reposts  = max(0, (int) ($m['shares'] ?? $reposts));
+                $message  = (string) ($res['message'] ?? $message);
+            } elseif (!empty($res['message'])) {
+                $message = (string) $res['message'];
+            }
+        } catch (\Throwable $e) {
+            $message = 'Gagal menarik metrik otomatis dari platform.';
+        }
+
+        // Fallback regex scan for Threads / public JSON counts if scraper returned 0s
+        if ($likes === 0 && $comments === 0 && (str_contains($url, 'threads.net') || str_contains($url, 'threads.com'))) {
+            try {
+                $resp = \Illuminate\Support\Facades\Http::timeout(8)
+                    ->withHeaders([
+                        'User-Agent'      => 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+                        'Accept-Language' => 'id-ID,id;q=0.9,en;q=0.8',
+                    ])
+                    ->get($url);
+                if ($resp->successful()) {
+                    $body = (string) $resp->body();
+                    if (preg_match('/"like_count"\s*:\s*(\d+)/', $body, $lm)) $likes = (int) $lm[1];
+                    if (preg_match('/"direct_reply_count"\s*:\s*(\d+)/', $body, $cm)) $comments = (int) $cm[1];
+                    if (preg_match('/"repost_count"\s*:\s*(\d+)/', $body, $rm)) $reposts = (int) $rm[1];
+                }
+            } catch (\Throwable) {}
+        }
+
+        $prospect->social_views = $views;
+        $prospect->social_likes = $likes;
+        $prospect->social_comments = $comments;
+        $prospect->social_reposts = $reposts;
+        $prospect->social_metrics_at = now();
+        $prospect->save();
+
+        return response()->json([
+            'ok'        => true,
+            'message'   => $message,
+            'views'     => $views,
+            'likes'     => $likes,
+            'comments'  => $comments,
+            'reposts'   => $reposts,
+            'synced_at' => now()->format('d M Y, H:i'),
+        ]);
     }
 
     public function fetchSocialPost(Request $request): \Illuminate\Http\JsonResponse
@@ -115,6 +201,7 @@ class ProspectController extends Controller
 
         $title = '';
         $snippet = '';
+        $ogImage = '';
         $note = 'Data berhasil ditarik otomatis.';
         $userAgents = [
             'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
@@ -155,11 +242,15 @@ class ProspectController extends Controller
                     $html = (string) $resp->body();
                     $candTitle = $extractMeta($html, 'og:title');
                     $candDesc  = $extractMeta($html, 'og:description') ?: $extractMeta($html, 'description');
+                    $candImg   = $extractMeta($html, 'og:image');
                     if ($candTitle !== '' && !in_array(strtolower($candTitle), ['threads', 'instagram', 'facebook', 'tiktok', 'x', 'twitter', 'linkedin'], true)) {
                         $title = $candTitle;
                     }
                     if ($candDesc !== '') {
                         $snippet = $candDesc;
+                    }
+                    if ($candImg !== '' && $ogImage === '') {
+                        $ogImage = $candImg;
                     }
                     if ($snippet !== '') {
                         break 2;
@@ -182,12 +273,31 @@ class ProspectController extends Controller
             $note = 'Platform membatasi pengambilan teks otomatis. Platform & username sudah terisi dari URL — silakan tempel isi postingan secara singkat.';
         }
 
+        $localAvatar = '';
+        if ($ogImage !== '' && preg_match('/^https?:\/\//i', $ogImage)) {
+            try {
+                $imgResp = \Illuminate\Support\Facades\Http::timeout(8)->withHeaders([
+                    'User-Agent' => 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+                ])->get($ogImage);
+                if ($imgResp->successful() && strlen($imgResp->body()) > 500 && strlen($imgResp->body()) <= 3 * 1024 * 1024) {
+                    $ct = strtolower((string) $imgResp->header('Content-Type'));
+                    $ext = str_contains($ct, 'png') ? 'png' : (str_contains($ct, 'webp') ? 'webp' : 'jpg');
+                    $dir = public_path('uploads/prospects');
+                    if (!is_dir($dir)) @mkdir($dir, 0755, true);
+                    $fname = 'ava_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+                    file_put_contents($dir . '/' . $fname, $imgResp->body());
+                    $localAvatar = '/uploads/prospects/' . $fname;
+                }
+            } catch (\Throwable) {}
+        }
+
         return response()->json([
             'ok'           => true,
             'platform'     => $platform,
             'username'     => $username,
             'company_name' => mb_substr($companyName, 0, 120),
             'snippet'      => mb_substr(trim($snippet), 0, 1200),
+            'avatar'       => $localAvatar,
             'message'      => $note,
         ]);
     }

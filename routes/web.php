@@ -149,6 +149,7 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
     Route::middleware(['page.access:prospects'])->group(function () {
         Route::get('/prospects', [ProspectController::class, 'index'])->name('prospects.index');
         Route::post('/prospects/fetch-social-post', [ProspectController::class, 'fetchSocialPost'])->name('prospects.fetch_social');
+        Route::post('/prospects/{id}/refresh-social', [ProspectController::class, 'refreshSocialMetrics'])->whereNumber('id')->name('prospects.refresh_social');
         Route::get('/prospects/{id}/detail', [ProspectController::class, 'detailPage'])->whereNumber('id')->name('prospects.detail');
         Route::post('/prospects', [ProspectController::class, 'store'])->name('prospects.store');
         Route::put('/prospects/{id}', [ProspectController::class, 'update'])->whereNumber('id')->name('prospects.update');
