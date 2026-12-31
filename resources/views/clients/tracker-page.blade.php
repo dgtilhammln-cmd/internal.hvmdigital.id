@@ -1472,17 +1472,23 @@
                             class="f-inp"
                             placeholder="{{ ($publicLink && !empty($publicLink->access_pin_hash)) ? 'Isi PIN baru jika ganti' : '4-16 karakter (kosong = tanpa PIN)' }}">
                     </div>
+                    @php $agEnabledInit = (($publicLink->agreement_mode ?? 'praktis') !== 'none'); @endphp
                     <div style="grid-column:1/-1;">
-                        <label class="f-lbl">Mode Persetujuan Agreement Klien</label>
-                        <select id="pubLinkAgreementMode" class="f-inp">
-                            <option value="praktis" {{ (($publicLink->agreement_mode ?? 'praktis') === 'praktis') ? 'selected' : '' }}>
-                                Praktis — 1-Klik Setuju &amp; Terikat Pembayaran (Tanpa OTP)
-                            </option>
-                            <option value="manual" {{ (($publicLink->agreement_mode ?? 'praktis') === 'manual') ? 'selected' : '' }}>
-                                Manual — Tanda Tangan Digital + Verifikasi OTP Email
-                            </option>
-                        </select>
-                        <div id="pubLinkAgreementStatus"
+                        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.78rem;font-weight:700;color:var(--text);margin-bottom:8px;">
+                            <input type="checkbox" id="pubLinkAgreementEnabled" {{ $agEnabledInit ? 'checked' : '' }} onchange="togglePubLinkAgreementWrap()" style="width:15px;height:15px;accent-color:#84cc16;">
+                            <span>Tampilkan Persetujuan Layanan (Digital Agreement) di Report</span>
+                        </label>
+                        <div id="pubLinkAgModeWrap" style="display:{{ $agEnabledInit ? 'block' : 'none' }};">
+                            <label class="f-lbl">Mode Persetujuan Agreement Klien</label>
+                            <select id="pubLinkAgreementMode" class="f-inp">
+                                <option value="praktis" {{ (($publicLink->agreement_mode ?? 'praktis') === 'praktis') ? 'selected' : '' }}>
+                                    Praktis — 1-Klik Setuju &amp; Terikat Pembayaran (Tanpa OTP)
+                                </option>
+                                <option value="manual" {{ (($publicLink->agreement_mode ?? 'praktis') === 'manual') ? 'selected' : '' }}>
+                                    Manual — Tanda Tangan Digital + Verifikasi OTP Email
+                                </option>
+                            </select>
+                            <div id="pubLinkAgreementStatus"
                             style="font-size:0.72rem;color:var(--text-muted);margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                             @if(($publicLink->agreement_status ?? 'pending') === 'approved')
                                 <span style="color:#4ade80;font-weight:700;"><i class="fa-solid fa-circle-check"></i> Disetujui
@@ -1494,6 +1500,7 @@
                             @else
                                 <span>Status Agreement: Menunggu persetujuan klien</span>
                             @endif
+                        </div>
                         </div>
                     </div>
                     <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
@@ -2907,8 +2914,13 @@
                 const clearBtn = document.getElementById('pubLinkClearPinBtn');
                 if (pinBadge) pinBadge.textContent = json.has_pin ? '(PIN Aktif)' : '';
                 if (clearBtn) clearBtn.style.display = json.has_pin ? 'inline-flex' : 'none';
+                const agChkEl = document.getElementById('pubLinkAgreementEnabled');
                 const agModeEl = document.getElementById('pubLinkAgreementMode');
-                if (agModeEl && json.agreement_mode) agModeEl.value = json.agreement_mode;
+                if (agChkEl && json.agreement_mode) {
+                    agChkEl.checked = json.agreement_mode !== 'none';
+                    togglePubLinkAgreementWrap();
+                }
+                if (agModeEl && json.agreement_mode && json.agreement_mode !== 'none') agModeEl.value = json.agreement_mode;
                 const agStatEl = document.getElementById('pubLinkAgreementStatus');
                 if (agStatEl && json.agreement_status) {
                     if (json.agreement_status === 'approved') {
@@ -2930,11 +2942,17 @@
                 showTpToast('Gagal terhubung ke server.', true);
             }
         }
+        function togglePubLinkAgreementWrap() {
+            const on = !!document.getElementById('pubLinkAgreementEnabled')?.checked;
+            const wrap = document.getElementById('pubLinkAgModeWrap');
+            if (wrap) wrap.style.display = on ? 'block' : 'none';
+        }
         function savePublicLinkSecurity() {
+            const agOn = !!document.getElementById('pubLinkAgreementEnabled')?.checked;
             managePublicLink('configure', {
                 expires_at: document.getElementById('pubLinkExpires').value,
                 pin: document.getElementById('pubLinkPin').value,
-                agreement_mode: document.getElementById('pubLinkAgreementMode')?.value || 'praktis'
+                agreement_mode: agOn ? (document.getElementById('pubLinkAgreementMode')?.value || 'praktis') : 'none'
             });
         }
         function copyPublicLink() {

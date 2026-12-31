@@ -783,7 +783,7 @@ class ServiceTrackerController extends Controller
 
             if ($request->has('agreement_mode')) {
                 $agMode = (string) $request->input('agreement_mode', 'praktis');
-                if (in_array($agMode, ['praktis', 'manual'], true)) {
+                if (in_array($agMode, ['praktis', 'manual', 'none'], true)) {
                     $upd['agreement_mode'] = $agMode;
                 }
             }

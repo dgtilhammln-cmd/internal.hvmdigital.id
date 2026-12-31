@@ -496,8 +496,11 @@ class SocialMetricsScraperService
             if (preg_match('/(?:story_fbid=|\/posts\/|\/reel\/|\/videos\/)([A-Za-z0-9]+)/i', $url, $m)) {
                 $postToken = $m[1];
             }
-            $accResp = Http::timeout(12)->get('https://graph.facebook.com/v22.0/me/accounts', [
-                'fields'       => 'id,name,access_token',
+            $urlPageId = preg_match('/[?&]id=(\d+)/i', $url, $pm) ? $pm[1] : '';
+            $urlSlug = preg_match('#facebook\.com/([^/?#]+)#i', $url, $sm) ? strtolower($sm[1]) : '';
+
+            $accResp = Http::timeout(8)->get('https://graph.facebook.com/v22.0/me/accounts', [
+                'fields'       => 'id,name,username,access_token',
                 'limit'        => 50,
                 'access_token' => $token,
             ]);
@@ -511,30 +514,62 @@ class SocialMetricsScraperService
                 return null;
             }
 
+            // Prioritize matching page first so we don't scan 15+ unrelated pages
+            usort($pages, function ($a, $b) use ($urlPageId, $urlSlug) {
+                $score = static function ($p) use ($urlPageId, $urlSlug): int {
+                    $pid = (string) ($p['id'] ?? '');
+                    $uname = strtolower((string) ($p['username'] ?? ''));
+                    if ($urlPageId !== '' && $pid === $urlPageId) return 0;
+                    if ($urlSlug !== '' && ($uname === $urlSlug || $pid === $urlSlug)) return 1;
+                    return 2;
+                };
+                return $score($a) <=> $score($b);
+            });
+
             foreach ($pages as $page) {
                 $pageId = (string) ($page['id'] ?? '');
                 $pageTok = (string) ($page['access_token'] ?? $token);
                 if ($pageId === '') continue;
-
-                // 1) Direct lookup by {pageId}_{postToken} if numeric ID is known
-                if ($postToken !== '' && ctype_digit($postToken)) {
-                    $direct = Http::timeout(10)->get("https://graph.facebook.com/v22.0/{$pageId}_{$postToken}", [
-                        'fields'       => 'id,permalink_url,shares,likes.summary(true),comments.summary(true)',
-                        'access_token' => $pageTok,
-                    ]);
-                    if ($direct->successful() && is_array($direct->json()) && !empty($direct->json('id'))) {
-                        return $this->buildFbGraphResult($direct->json(), $pageTok);
+                if ($urlPageId !== '' && $pageId !== $urlPageId) {
+                    // Only check the exact page if story.php?id=... matched one in our list
+                    $hasExact = false;
+                    foreach ($pages as $chk) {
+                        if ((string) ($chk['id'] ?? '') === $urlPageId) { $hasExact = true; break; }
                     }
+                    if ($hasExact) continue;
                 }
 
-                // 2) Check Page Reels & Videos
-                foreach (['video_reels', 'videos'] as $edge) {
-                    $vResp = Http::timeout(10)->get("https://graph.facebook.com/v22.0/{$pageId}/{$edge}", [
+                $responses = Http::pool(fn (\Illuminate\Http\Client\Pool $pool) => [
+                    'direct' => ($postToken !== '' && ctype_digit($postToken))
+                        ? $pool->as('direct')->timeout(6)->get("https://graph.facebook.com/v22.0/{$pageId}_{$postToken}", [
+                            'fields'       => 'id,permalink_url,shares,likes.summary(true),comments.summary(true)',
+                            'access_token' => $pageTok,
+                        ])
+                        : null,
+                    'reels'  => $pool->as('reels')->timeout(6)->get("https://graph.facebook.com/v22.0/{$pageId}/video_reels", [
                         'fields'       => 'id,permalink_url,views,likes.summary(true),comments.summary(true)',
+                        'limit'        => 50,
+                        'access_token' => $pageTok,
+                    ]),
+                    'videos' => $pool->as('videos')->timeout(6)->get("https://graph.facebook.com/v22.0/{$pageId}/videos", [
+                        'fields'       => 'id,permalink_url,views,likes.summary(true),comments.summary(true)',
+                        'limit'        => 50,
+                        'access_token' => $pageTok,
+                    ]),
+                    'posts'  => $pool->as('posts')->timeout(6)->get("https://graph.facebook.com/v22.0/{$pageId}/posts", [
+                        'fields'       => 'id,permalink_url,shares,likes.summary(true),comments.summary(true)',
                         'limit'        => 60,
                         'access_token' => $pageTok,
-                    ]);
-                    if ($vResp->successful() && is_array($vResp->json('data'))) {
+                    ]),
+                ]);
+
+                if (isset($responses['direct']) && $responses['direct'] instanceof \Illuminate\Http\Client\Response && $responses['direct']->successful() && !empty($responses['direct']->json('id'))) {
+                    return $this->buildFbGraphResult($responses['direct']->json(), $pageTok);
+                }
+
+                foreach (['reels', 'videos'] as $edge) {
+                    $vResp = $responses[$edge] ?? null;
+                    if ($vResp instanceof \Illuminate\Http\Client\Response && $vResp->successful() && is_array($vResp->json('data'))) {
                         foreach ($vResp->json('data') as $v) {
                             $vid = (string) ($v['id'] ?? '');
                             $perm = (string) ($v['permalink_url'] ?? '');
@@ -545,22 +580,17 @@ class SocialMetricsScraperService
                     }
                 }
 
-                // 3) Check Page Posts
-                $postsResp = Http::timeout(12)->get("https://graph.facebook.com/v22.0/{$pageId}/posts", [
-                    'fields'       => 'id,permalink_url,shares,likes.summary(true),comments.summary(true)',
-                    'limit'        => 100,
-                    'access_token' => $pageTok,
-                ]);
-                if (!$postsResp->successful() || !is_array($postsResp->json('data'))) continue;
-
-                foreach ($postsResp->json('data') as $p) {
-                    $pid = (string) ($p['id'] ?? '');
-                    $perm = (string) ($p['permalink_url'] ?? '');
-                    $matched = $postToken !== '' && (str_contains($pid, $postToken) || str_contains($perm, $postToken));
-                    if (!$matched && $perm !== '' && rtrim($perm, '/') !== rtrim($url, '/')) {
-                        continue;
+                $postsResp = $responses['posts'] ?? null;
+                if ($postsResp instanceof \Illuminate\Http\Client\Response && $postsResp->successful() && is_array($postsResp->json('data'))) {
+                    foreach ($postsResp->json('data') as $p) {
+                        $pid = (string) ($p['id'] ?? '');
+                        $perm = (string) ($p['permalink_url'] ?? '');
+                        $matched = $postToken !== '' && (str_contains($pid, $postToken) || str_contains($perm, $postToken));
+                        if (!$matched && $perm !== '' && rtrim($perm, '/') !== rtrim($url, '/')) {
+                            continue;
+                        }
+                        return $this->buildFbGraphResult($p, $pageTok);
                     }
-                    return $this->buildFbGraphResult($p, $pageTok);
                 }
             }
             $diag = 'Meta Graph API: postingan FB tidak ditemukan di Page terhubung (cek apakah link /share/ sudah di-resolve ke post/reel ID)';
