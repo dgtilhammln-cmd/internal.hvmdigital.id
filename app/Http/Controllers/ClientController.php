@@ -74,15 +74,18 @@ class ClientController extends Controller
 
         $prospectOpts = [];
         if (Schema::hasTable('prospects')) {
-            $prospectOpts = DB::table('prospects')
-                ->where('status', 'Deal')
-                ->orderByDesc('id')
+            $pq = DB::table('prospects')->where('status', 'Deal');
+            if (!$isSuper) {
+                $pq->where('pic_team', (string) $request->session()->get('admin', ''));
+            }
+            $prospectOpts = $pq->orderByDesc('id')
                 ->get(['id', 'company_name', 'pic', 'jabatan', 'wa', 'alamat', 'domain'])
                 ->toArray();
         }
 
         $teams = Schema::hasTable('teams')
-            ? Team::orderBy('name')->get(['team_id', 'name', 'position'])
+            ? Team::when(!$isSuper, fn ($q) => $q->where('team_id', '!=', '0001'))
+                ->orderBy('name')->get(['team_id', 'name', 'position'])
             : collect();
 
         return view('clients.index', compact(
@@ -99,7 +102,8 @@ class ClientController extends Controller
         }
         $detail = $this->buildClientDetailData($request, $id);
         $detail['isSuper'] = $request->session()->get('role') === 'super_admin';
-        $detail['teams'] = Team::orderBy('name')->pluck('name')->all();
+        $detail['teams'] = Team::when(!$detail['isSuper'], fn ($q) => $q->where('team_id', '!=', '0001'))
+            ->orderBy('name')->pluck('name')->all();
         $picName = trim((string) ($detail['data']->pic_team ?? ''));
         $photo = $picName !== '' ? Team::where('name', $picName)->value('photo') : null;
         $detail['picTeamPhoto'] = $photo ? (str_starts_with($photo, '/') || str_starts_with($photo, 'http') ? $photo : '/uploads/teams/' . ltrim($photo, '/')) : null;

@@ -169,7 +169,7 @@ html[data-theme="light"] .inv-dd, html[data-theme="light"] .cat-dd { background:
             <div class="cd-kv" style="grid-column:1 / -1;">
                 <div class="cd-kv-lbl"><i class="fas fa-layer-group cd-kv-ico"></i>Layanan (bisa pilih lebih dari satu)</div>
                 <div class="svc-checks">
-                    @foreach(['SEO','Branding','Social Media','Web Dev','Content Creator','Google Ads','Meta Ads','Email Marketing'] as $svc)
+                    @foreach(['Web Development', 'Apps Development', 'SEO', 'Social Media', 'Ads / Performance', 'Design & Branding', 'Maintenance', 'Other'] as $svc)
                         <label class="svc-chip-chk"><input type="checkbox" name="service_type[]" value="{{ $svc }}"> {{ $svc }}</label>
                     @endforeach
                 </div>

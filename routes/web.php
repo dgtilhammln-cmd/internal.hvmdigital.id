@@ -171,20 +171,22 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
         Route::delete('/my-finance/entries/{id}', [PersonalFinanceController::class, 'deleteEntry'])->whereNumber('id')->name('personal_finance.entries.destroy');
     });
 
-    // Payment & Expense
+    // Payment & Expense (viewable by allowed accounts; manual create/edit/delete strictly super_admin)
     Route::middleware(['page.access:payment'])->group(function () {
         Route::get('/payment', [PaymentController::class, 'index'])->name('payment.index');
-        Route::get('/payment/create', [PaymentController::class, 'create'])->name('payment.create');
         Route::get('/payment/income/detail', [PaymentController::class, 'showIncome'])->name('payment.income.show');
-        Route::post('/payment/income/toggle-wa', [PaymentController::class, 'toggleWaConfirm'])->name('payment.income.toggle_wa');
         Route::get('/payment/expense/{id}', [PaymentController::class, 'showExpense'])->whereNumber('id')->name('payment.expense.show');
+        Route::get('/payment/export', [PaymentController::class, 'export'])->name('payment.export');
+    });
+    Route::middleware(['super_admin'])->group(function () {
+        Route::get('/payment/create', [PaymentController::class, 'create'])->name('payment.create');
+        Route::post('/payment/income/toggle-wa', [PaymentController::class, 'toggleWaConfirm'])->name('payment.income.toggle_wa');
         Route::post('/payment/income', [PaymentController::class, 'storeIncome'])->name('payment.income.store');
         Route::post('/payment/income/update', [PaymentController::class, 'updateIncome'])->name('payment.income.update');
         Route::get('/payment/income/delete', [PaymentController::class, 'destroyIncome'])->name('payment.income.destroy');
         Route::post('/payment/expense', [PaymentController::class, 'storeExpense'])->name('payment.expense.store');
         Route::post('/payment/expense/update', [PaymentController::class, 'updateExpense'])->name('payment.expense.update');
         Route::get('/payment/expense/delete/{id}', [PaymentController::class, 'destroyExpense'])->name('payment.expense.destroy');
-        Route::get('/payment/export', [PaymentController::class, 'export'])->name('payment.export');
     });
 
     // Performance
