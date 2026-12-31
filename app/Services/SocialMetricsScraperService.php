@@ -493,7 +493,9 @@ class SocialMetricsScraperService
     {
         try {
             $postToken = '';
-            if (preg_match('/(?:story_fbid=|\/posts\/|\/reel\/|\/videos\/)([A-Za-z0-9]+)/i', $url, $m)) {
+            if (preg_match('/(?:story_fbid=|\/reel\/|\/videos\/|\/posts\/(?:[^\/?#]+\/)?)(\d{6,})/i', $url, $m)) {
+                $postToken = $m[1];
+            } elseif (preg_match('/(?:story_fbid=|\/posts\/|\/reel\/|\/videos\/)([A-Za-z0-9]+)/i', $url, $m)) {
                 $postToken = $m[1];
             }
             $urlPageId = preg_match('/[?&]id=(\d+)/i', $url, $pm) ? $pm[1] : '';
@@ -779,27 +781,37 @@ class SocialMetricsScraperService
 
     private function resolveShortUrl(string $url): string
     {
-        if (!preg_match('/(vt\.tiktok\.com|vm\.tiktok\.com|instagram\.com\/share\/|facebook\.com\/share\/|fb\.watch)/i', $url)) {
+        if (!preg_match('/(vt\.tiktok\.com|vm\.tiktok\.com|instagram\.com\/share\/|facebook\.com\/share\/|fb\.watch|facebook\.com\/.*pfbid)/i', $url)) {
             return $url;
         }
         if (function_exists('curl_init')) {
-            $ua = (stripos($url, 'instagram.com/share/') !== false || stripos($url, 'facebook.com/share/') !== false)
-                ? 'curl/8.0'
-                : self::BROWSER_UA;
+            $isMetaShare = stripos($url, 'instagram.com/share/') !== false || stripos($url, 'facebook.com/') !== false;
+            $ua = $isMetaShare ? 'curl/8.0' : self::BROWSER_UA;
             $ch = curl_init($url);
             curl_setopt_array($ch, [
                 CURLOPT_HTTPGET        => true,
-                CURLOPT_RANGE          => '0-1024',
+                CURLOPT_RANGE          => $isMetaShare ? '0-16384' : '0-1024',
                 CURLOPT_FOLLOWLOCATION => true,
                 CURLOPT_MAXREDIRS      => 6,
-                CURLOPT_TIMEOUT        => 4,
+                CURLOPT_TIMEOUT        => 5,
                 CURLOPT_CONNECTTIMEOUT => 2,
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_USERAGENT      => $ua,
             ]);
-            @curl_exec($ch);
+            $body = (string) @curl_exec($ch);
             $final = (string) curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
             curl_close($ch);
+
+            if (stripos($final ?: $url, 'facebook.com/') !== false && $body !== '') {
+                if (preg_match('/<link[^>]+rel=["\']canonical["\'][^>]+href=["\']([^"\']+)["\']/i', $body, $cm)
+                    || preg_match('/<meta[^>]+property=["\']og:url["\'][^>]+content=["\']([^"\']+)["\']/i', $body, $cm)) {
+                    $canon = html_entity_decode(trim($cm[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                    if (stripos($canon, 'facebook.com/') !== false && stripos($canon, '/share/') === false && stripos($canon, 'login.php') === false) {
+                        return $canon;
+                    }
+                }
+            }
+
             if ($final !== '' && $final !== $url) {
                 return $final;
             }

@@ -77,32 +77,42 @@
     $resolvedShortUrls = [];
     foreach ($lu as $rk => $ru) {
         $ru = trim((string) $ru);
-        if ($ru === '' || !preg_match('/(vt\.tiktok\.com|vm\.tiktok\.com|instagram\.com\/share\/|facebook\.com\/share\/|fb\.watch)/i', $ru)) {
+        if ($ru === '' || !preg_match('/(vt\.tiktok\.com|vm\.tiktok\.com|instagram\.com\/share\/|facebook\.com\/share\/|fb\.watch|facebook\.com\/.*pfbid)/i', $ru)) {
             continue;
         }
-        $ck = sys_get_temp_dir() . '/hvm_rurl3_' . md5($ru) . '.txt';
+        $ck = sys_get_temp_dir() . '/hvm_rurl4_' . md5($ru) . '.txt';
         if (is_file($ck) && (time() - filemtime($ck) < 86400 * 7)) {
             $cached = trim((string) @file_get_contents($ck));
             if ($cached !== '') { $resolvedShortUrls[$ru] = $cached; continue; }
         }
         if (function_exists('curl_init')) {
-            $ua = stripos($ru, 'instagram.com/share/') !== false
+            $isMeta = stripos($ru, 'instagram.com/share/') !== false || stripos($ru, 'facebook.com/') !== false;
+            $ua = $isMeta
                 ? 'curl/8.0'
                 : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36';
             $ch = curl_init($ru);
             curl_setopt_array($ch, [
                 CURLOPT_HTTPGET        => true,
-                CURLOPT_RANGE          => '0-1024',
+                CURLOPT_RANGE          => $isMeta ? '0-16384' : '0-1024',
                 CURLOPT_FOLLOWLOCATION => true,
                 CURLOPT_MAXREDIRS      => 6,
-                CURLOPT_TIMEOUT        => 3,
+                CURLOPT_TIMEOUT        => 4,
                 CURLOPT_CONNECTTIMEOUT => 2,
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_USERAGENT      => $ua,
             ]);
-            @curl_exec($ch);
+            $body = (string) @curl_exec($ch);
             $final = (string) curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
             curl_close($ch);
+            if (stripos($final ?: $ru, 'facebook.com/') !== false && $body !== '') {
+                if (preg_match('/<link[^>]+rel=["\']canonical["\'][^>]+href=["\']([^"\']+)["\']/i', $body, $cm)
+                    || preg_match('/<meta[^>]+property=["\']og:url["\'][^>]+content=["\']([^"\']+)["\']/i', $body, $cm)) {
+                    $canon = html_entity_decode(trim($cm[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                    if (stripos($canon, 'facebook.com/') !== false && stripos($canon, '/share/') === false && stripos($canon, 'login.php') === false) {
+                        $final = $canon;
+                    }
+                }
+            }
             if ($final !== '' && $final !== $ru) {
                 @file_put_contents($ck, $final);
                 $resolvedShortUrls[$ru] = $final;
@@ -401,7 +411,7 @@
         const igM = u.match(/instagram\.com\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/);
         if (igM && igM[1]) return `https://www.instagram.com/${igM[0].includes('/p/') ? 'p' : 'reel'}/${igM[1]}/embed/`;
         if (/facebook\.com\//i.test(u)) {
-            let fbUrl = u;
+            let fbUrl = u.replace(/([?&])(mibextid|rdid|share_url)=[^&]*/gi, '$1').replace(/[?&]+$/, '').replace(/\?&/, '?');
             const stM = fbUrl.match(/story\.php\?[^#]*story_fbid=([^&]+)&[^#]*id=([^&]+)/i);
             if (stM) fbUrl = `https://www.facebook.com/permalink.php?story_fbid=${stM[1]}&id=${stM[2]}`;
             else if (/facebook\.com\/share\//i.test(fbUrl)) return '';
