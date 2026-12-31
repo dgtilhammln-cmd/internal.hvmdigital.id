@@ -1480,7 +1480,7 @@
             font-family: 'Montserrat', sans-serif;
         }
 
-        .adzan-overlay * {
+        .adzan-overlay *:not(i) {
             font-family: 'Montserrat', sans-serif;
         }
 
@@ -2199,12 +2199,28 @@
         <div class="adzan-overlay" id="adzanOverlay" role="dialog" aria-modal="true" aria-labelledby="adzanTitle">
             <div class="adzan-box">
                 <div class="adzan-pill"><span class="adzan-pill-dot"></span><span id="adzanCityPill">JADWAL SHOLAT</span></div>
-                <div class="adzan-ico"><i class="fa-solid fa-mosque"></i></div>
+                <div class="adzan-ico">
+                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 2.5c1.8 2 4 3.4 4 6.2V11H8V8.7c0-2.8 2.2-4.2 4-6.2Z"/>
+                        <path d="M4 21v-7a1 1 0 0 1 1-1h2v8"/>
+                        <path d="M17 21v-8h2a1 1 0 0 1 1 1v7"/>
+                        <path d="M7 11h10v10H7z"/>
+                        <path d="M10.5 21v-4a1.5 1.5 0 0 1 3 0v4"/>
+                        <path d="M2.5 21h19"/>
+                        <circle cx="5.5" cy="9" r="0.6" fill="currentColor" stroke="none"/>
+                        <circle cx="18.5" cy="9" r="0.6" fill="currentColor" stroke="none"/>
+                        <path d="M5.5 9.6V13"/>
+                        <path d="M18.5 9.6V13"/>
+                    </svg>
+                </div>
                 <div class="adzan-title" id="adzanTitle">Waktunya Maghrib</div>
                 <div class="adzan-time" id="adzanTime">17:48</div>
                 <div class="adzan-sub" id="adzanSub">Telah masuk waktu sholat untuk wilayah Anda.<br>Mari sejenak beristirahat dan menunaikan ibadah.</div>
                 <button type="button" class="adzan-stop-btn" onclick="stopAdzanAlert()">
-                    <i class="fa-solid fa-xmark"></i> Tutup
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                        <path d="M18 6 6 18M6 6l12 12"/>
+                    </svg>
+                    Tutup
                 </button>
             </div>
         </div>
@@ -3845,6 +3861,7 @@
         let pwDismissedPrayer = null;
         const ADZAN_URL_REG = 'https://raw.githubusercontent.com/AalianKhan/adhans/master/adhan.mp3';
         const ADZAN_URL_FAJR = 'https://raw.githubusercontent.com/AalianKhan/adhans/master/adhan_fajr.mp3';
+        const ADZAN_URL_FALLBACK = 'https://archive.org/download/KoleksiAdzan/Adzan-Masjid-Al-Harom-Makkah.MP3';
 
         function isAdzanEnabled() {
             try { return localStorage.getItem('hvm_adzan_enabled') === '1'; } catch (e) { return false; }
@@ -3930,10 +3947,23 @@
             const aud = document.getElementById('adzanAudio');
             if (aud) {
                 try {
-                    aud.src = (prayerName === 'Subuh') ? ADZAN_URL_FAJR : ADZAN_URL_REG;
+                    const primarySrc = (prayerName === 'Subuh') ? ADZAN_URL_FAJR : ADZAN_URL_REG;
+                    aud.onerror = () => {
+                        if (aud.src !== ADZAN_URL_FALLBACK) {
+                            aud.onerror = null;
+                            aud.src = ADZAN_URL_FALLBACK;
+                            aud.play().catch(() => {});
+                        }
+                    };
+                    aud.src = primarySrc;
                     aud.volume = 1;
                     aud.currentTime = 0;
-                    aud.play().catch(() => {});
+                    aud.play().catch(() => {
+                        if (aud.src !== ADZAN_URL_FALLBACK) {
+                            aud.src = ADZAN_URL_FALLBACK;
+                            aud.play().catch(() => {});
+                        }
+                    });
                 } catch (e) {}
             }
             if (!isManualTest) {
