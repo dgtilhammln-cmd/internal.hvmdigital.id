@@ -93,7 +93,8 @@ class ProspectController extends Controller
             abort(403, 'Anda tidak memiliki akses ke prospek ini.');
         }
         $isSuper = $request->session()->get('role') === 'super_admin';
-        $teams = Team::orderBy('name')->pluck('name')->all();
+        $teams = Team::when(!$isSuper, fn ($q) => $q->where('team_id', '!=', '0001'))
+            ->orderBy('name')->pluck('name')->all();
         $restrictedTeams = $isSuper
             ? Team::where('client_access_scope', 'selected')->where('role', '!=', 'super_admin')->orderBy('name')->get(['team_id', 'name'])
             : collect();
