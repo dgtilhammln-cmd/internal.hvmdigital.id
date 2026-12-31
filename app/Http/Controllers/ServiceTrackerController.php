@@ -902,6 +902,7 @@ class ServiceTrackerController extends Controller
             Mail::html($html, function ($m) use ($email, $companyName) {
                 $m->to($email, $companyName)
                   ->subject('Akses Login Website — ' . $companyName . ' | HVM Digital');
+                InvoiceMailService::applyDefaultBcc($m, $email);
             });
 
             return response()->json([
@@ -995,6 +996,7 @@ class ServiceTrackerController extends Controller
             Mail::html($html, function ($m) use ($email, $companyName) {
                 $m->to($email, $companyName)
                   ->subject('Kode OTP Persetujuan Layanan — ' . $companyName . ' | HVM Digital');
+                InvoiceMailService::applyDefaultBcc($m, $email);
             });
 
             return response()->json([
@@ -1129,8 +1131,8 @@ class ServiceTrackerController extends Controller
 
                     Mail::html($html, function ($m) use ($email, $companyName) {
                         $m->to($email, $companyName)
-                          ->bcc('bisnis.hvmdigital@gmail.com')
                           ->subject('Konfirmasi Persetujuan Layanan — ' . $companyName . ' | HVM Digital');
+                        InvoiceMailService::applyDefaultBcc($m, $email);
                     });
                 }
             } catch (\Throwable) {

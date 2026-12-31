@@ -299,6 +299,7 @@ class AuthController extends Controller
                 $fromAddr = $cfg['from_address'] ?: $cfg['username'];
                 $fromName = $cfg['from_name'] ?: 'HVM Digital';
                 $m->from($fromAddr, $fromName)->to($email)->subject($subject);
+                \App\Services\InvoiceMailService::applyDefaultBcc($m, $email);
             });
         } catch (\Throwable $e) {
             return response()->json(['ok' => false, 'message' => 'Gagal mengirim kode ke email. Coba beberapa saat lagi.'], 500);
@@ -406,6 +407,7 @@ class AuthController extends Controller
                 $fromAddr = $cfg['from_address'] ?: $cfg['username'];
                 $fromName = $cfg['from_name'] ?: 'HVM Digital';
                 $m->from($fromAddr, $fromName)->to($team->email, $team->name)->subject('Peringatan Login Baru — HVM Digital');
+                \App\Services\InvoiceMailService::applyDefaultBcc($m, (string) $team->email);
             });
         } catch (\Throwable) {
             // Non-fatal

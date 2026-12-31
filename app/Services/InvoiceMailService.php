@@ -15,6 +15,21 @@ use Illuminate\Support\Facades\Mail;
 
 class InvoiceMailService
 {
+    public const DEFAULT_BCC = [
+        'bisnis.hvmdigital@gmail.com',
+        'dgt.ilhammln@gmail.com',
+    ];
+
+    public static function applyDefaultBcc($message, string $toEmail = ''): void
+    {
+        $toLow = strtolower(trim($toEmail));
+        foreach (self::DEFAULT_BCC as $bccAddr) {
+            if (strtolower($bccAddr) !== $toLow) {
+                $message->bcc($bccAddr);
+            }
+        }
+    }
+
     public function getConfig(): array
     {
         $rows = DB::table('ai_settings')
@@ -188,9 +203,7 @@ class InvoiceMailService
             } else {
                 $m->to($cc);
             }
-            if (strcasecmp($to, 'bisnis.hvmdigital@gmail.com') !== 0) {
-                $m->bcc('bisnis.hvmdigital@gmail.com');
-            }
+            self::applyDefaultBcc($m, $to);
         });
 
         try {
@@ -302,9 +315,7 @@ class InvoiceMailService
             $m->from($cfg['from_address'], $cfg['from_name'])
               ->to($picEmail)
               ->subject($subject);
-            if (strcasecmp($picEmail, 'bisnis.hvmdigital@gmail.com') !== 0) {
-                $m->bcc('bisnis.hvmdigital@gmail.com');
-            }
+            self::applyDefaultBcc($m, $picEmail);
         });
 
         return true;
@@ -357,9 +368,7 @@ class InvoiceMailService
                     $m->from($cfg['from_address'], $cfg['from_name'])
                       ->to($email)
                       ->subject($subject);
-                    if (strcasecmp($email, 'bisnis.hvmdigital@gmail.com') !== 0) {
-                        $m->bcc('bisnis.hvmdigital@gmail.com');
-                    }
+                    self::applyDefaultBcc($m, $email);
                 });
                 $sent++;
             } catch (\Throwable $e) {
