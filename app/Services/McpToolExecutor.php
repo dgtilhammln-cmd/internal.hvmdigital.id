@@ -8,6 +8,7 @@ use App\Models\McpAuditLog;
 use App\Models\Payment;
 use App\Models\Prospect;
 use App\Models\Spending;
+use App\Services\WhatsAppCloudService;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
@@ -722,6 +723,17 @@ class McpToolExecutor
                 ],
             ],
             [
+                'name'        => 'send_invoice_wa_reminder',
+                'description' => 'Kirim pengingat tagihan invoice langsung ke WhatsApp client melalui Meta WhatsApp Cloud API.',
+                'inputSchema' => [
+                    'type'       => 'object',
+                    'required'   => ['inv_no_or_id'],
+                    'properties' => [
+                        'inv_no_or_id' => ['type' => 'string', 'description' => 'Nomor invoice (HVM/...) atau ID invoice (inv_...)'],
+                    ],
+                ],
+            ],
+            [
                 'name'        => 'get_audit_logs',
                 'description' => 'Lihat riwayat perubahan data internal (siapa mengubah nominal invoice/transaksi/client, nilai lama vs baru, dan waktu).',
                 'inputSchema' => [
@@ -838,6 +850,7 @@ class McpToolExecutor
             'list_content_items'     => $this->getContentCalendar($args),
             'bulk_fetch_metrics'     => $this->bulkFetchMetrics($args, $clientIp),
             'list_overdue_invoices'  => $this->listOverdueInvoices($args),
+            'send_invoice_wa_reminder' => $this->sendInvoiceWaReminder($args, $clientIp),
             'get_audit_logs'         => $this->getAuditLogs($args),
             'manage_recurring_expenses' => $this->manageRecurringExpenses($args, $clientIp),
             'create_content_plan'    => $this->createContentPlan($args, $clientIp),
@@ -2794,6 +2807,18 @@ class McpToolExecutor
         $lines = array_map(fn($r) => "- {$r['inv_no']} | {$r['client_name']} | Rp " . number_format($r['total'], 0, ',', '.') . " | {$r['urgency']}", $rows);
         $receipt = "Tagihan H-{$daysAhead} / Jatuh Tempo / Overdue (" . count($rows) . "):\n" . ($lines ? implode("\n", $lines) : 'Tidak ada tagihan mendesak.');
         return ['ok' => true, 'status' => 'ok', 'receipt' => $receipt, 'data' => ['invoices' => $rows]];
+    }
+
+    private function sendInvoiceWaReminder(array $args, string $ip): array
+    {
+        $q = trim((string) ($args['inv_no_or_id'] ?? ''));
+        $inv = Invoice::where('id', $q)->orWhere('inv_no', $q)->first();
+        if (!$inv) {
+            return ['ok' => false, 'status' => 'not_found', 'receipt' => "Invoice '{$q}' tidak ditemukan."];
+        }
+        $res = app(WhatsAppCloudService::class)->sendInvoiceReminder($inv, 'mcp-' . date('Y-m-d'));
+        $this->audit('send_invoice_wa_reminder', 'send', 'invoices', (string) $inv->id, !empty($res['ok']) ? 'success' : 'failed', null, ['to' => $res['to'] ?? ''], (string) $res['message'], $ip);
+        return ['ok' => !empty($res['ok']), 'status' => !empty($res['ok']) ? 'sent' : 'error', 'receipt' => (string) $res['message']];
     }
 
     private function getAuditLogs(array $args): array

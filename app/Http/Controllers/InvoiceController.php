@@ -10,6 +10,7 @@ use App\Models\Prospect;
 use App\Models\Team;
 use App\Services\InvoiceMailService;
 use App\Services\MidtransPaymentLinkService;
+use App\Services\WhatsAppCloudService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -545,5 +546,12 @@ class InvoiceController extends Controller
         }
 
         return true;
+    }
+
+    public function sendWaReminder(Request $request, string $id, WhatsAppCloudService $wa): RedirectResponse
+    {
+        $inv = Invoice::findOrFail($id);
+        $res = $wa->sendInvoiceReminder($inv, 'manual-' . date('Y-m-d'));
+        return redirect()->route('invoice.index')->with('popup', $res['message']);
     }
 }

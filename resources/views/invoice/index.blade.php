@@ -749,6 +749,12 @@
                             <i class="fa-brands fa-whatsapp"></i>
                         </button>
                         @if($inv->status !== 'Lunas' && ($inv->payment_status ?? 'unpaid') !== 'paid')
+                            <form method="POST" action="{{ route('invoice.send_wa_reminder', $inv->id) }}" style="display:inline;" onsubmit="return confirm('Kirim reminder tagihan WA ke client via Meta WhatsApp API?')">
+                                @csrf
+                                <button type="submit" class="c-btn" style="color:#4ade80;" title="Kirim Reminder WA Otomatis (Meta API)">
+                                    <i class="fa-solid fa-paper-plane"></i>
+                                </button>
+                            </form>
                             <form method="POST" action="{{ route('invoice.regenerate_link', $inv->id) }}" style="display:inline;">
                                 @csrf
                                 <button type="submit" class="c-btn"

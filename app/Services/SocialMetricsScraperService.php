@@ -435,8 +435,9 @@ class SocialMetricsScraperService
             $url = 'https://www.facebook.com/permalink.php?story_fbid=' . $fm[1] . '&id=' . $fm[2];
         }
 
+        $metaNote = '';
         if (trim($metaToken) !== '') {
-            $graphRes = $this->fetchFacebookViaMetaGraph($url, trim($metaToken));
+            $graphRes = $this->fetchFacebookViaMetaGraph($url, trim($metaToken), $metaNote);
             if ($graphRes !== null) {
                 return $graphRes;
             }
@@ -484,11 +485,11 @@ class SocialMetricsScraperService
         return [
             'ok'       => false,
             'platform' => 'Facebook',
-            'message'  => 'Facebook membatasi scraping publik tanpa login. Hubungkan Meta Graph API di Settings untuk tarik otomatis, atau input metrik manual.',
+            'message'  => 'Facebook membatasi scraping publik tanpa login.' . ($metaNote !== '' ? ' (' . $metaNote . ')' : ' Hubungkan Meta Graph API di Settings untuk tarik otomatis, atau input metrik manual.'),
         ];
     }
 
-    private function fetchFacebookViaMetaGraph(string $url, string $token): ?array
+    private function fetchFacebookViaMetaGraph(string $url, string $token, string &$diag = ''): ?array
     {
         try {
             $postToken = '';
@@ -500,17 +501,54 @@ class SocialMetricsScraperService
                 'limit'        => 50,
                 'access_token' => $token,
             ]);
-            if (!$accResp->successful() || !is_array($accResp->json('data'))) {
+            if (!$accResp->successful()) {
+                $diag = 'Meta Graph API FB error: ' . (string) ($accResp->json('error.message') ?? ('HTTP ' . $accResp->status()));
                 return null;
             }
-            foreach ($accResp->json('data') as $page) {
+            $pages = $accResp->json('data');
+            if (!is_array($pages) || empty($pages)) {
+                $diag = 'Meta Graph API: tidak ada Halaman FB pada token ini';
+                return null;
+            }
+
+            foreach ($pages as $page) {
                 $pageId = (string) ($page['id'] ?? '');
                 $pageTok = (string) ($page['access_token'] ?? $token);
                 if ($pageId === '') continue;
 
+                // 1) Direct lookup by {pageId}_{postToken} if numeric ID is known
+                if ($postToken !== '' && ctype_digit($postToken)) {
+                    $direct = Http::timeout(10)->get("https://graph.facebook.com/v22.0/{$pageId}_{$postToken}", [
+                        'fields'       => 'id,permalink_url,shares,likes.summary(true),comments.summary(true)',
+                        'access_token' => $pageTok,
+                    ]);
+                    if ($direct->successful() && is_array($direct->json()) && !empty($direct->json('id'))) {
+                        return $this->buildFbGraphResult($direct->json(), $pageTok);
+                    }
+                }
+
+                // 2) Check Page Reels & Videos
+                foreach (['video_reels', 'videos'] as $edge) {
+                    $vResp = Http::timeout(10)->get("https://graph.facebook.com/v22.0/{$pageId}/{$edge}", [
+                        'fields'       => 'id,permalink_url,views,likes.summary(true),comments.summary(true)',
+                        'limit'        => 60,
+                        'access_token' => $pageTok,
+                    ]);
+                    if ($vResp->successful() && is_array($vResp->json('data'))) {
+                        foreach ($vResp->json('data') as $v) {
+                            $vid = (string) ($v['id'] ?? '');
+                            $perm = (string) ($v['permalink_url'] ?? '');
+                            if ($postToken !== '' && (str_contains($vid, $postToken) || str_contains($perm, $postToken))) {
+                                return $this->buildFbGraphResult($v, $pageTok, true);
+                            }
+                        }
+                    }
+                }
+
+                // 3) Check Page Posts
                 $postsResp = Http::timeout(12)->get("https://graph.facebook.com/v22.0/{$pageId}/posts", [
                     'fields'       => 'id,permalink_url,shares,likes.summary(true),comments.summary(true)',
-                    'limit'        => 40,
+                    'limit'        => 100,
                     'access_token' => $pageTok,
                 ]);
                 if (!$postsResp->successful() || !is_array($postsResp->json('data'))) continue;
@@ -522,42 +560,54 @@ class SocialMetricsScraperService
                     if (!$matched && $perm !== '' && rtrim($perm, '/') !== rtrim($url, '/')) {
                         continue;
                     }
-                    $likes = isset($p['likes']['summary']['total_count']) ? (int) $p['likes']['summary']['total_count'] : null;
-                    $comments = isset($p['comments']['summary']['total_count']) ? (int) $p['comments']['summary']['total_count'] : null;
-                    $shares = isset($p['shares']['count']) ? (int) $p['shares']['count'] : null;
-                    $views = null;
-                    $reach = null;
-
-                    $insResp = Http::timeout(10)->get("https://graph.facebook.com/v22.0/{$pid}/insights", [
-                        'metric'       => 'post_impressions,post_impressions_unique',
-                        'access_token' => $pageTok,
-                    ]);
-                    if ($insResp->successful() && is_array($insResp->json('data'))) {
-                        foreach ($insResp->json('data') as $ins) {
-                            $val = $ins['values'][0]['value'] ?? null;
-                            if ($val === null) continue;
-                            if (($ins['name'] ?? '') === 'post_impressions') $views = (int) $val;
-                            if (($ins['name'] ?? '') === 'post_impressions_unique') $reach = (int) $val;
-                        }
-                    }
-
-                    return [
-                        'ok'       => true,
-                        'platform' => 'Facebook',
-                        'source'   => 'meta_graph_api',
-                        'views'    => $views,
-                        'reach'    => $reach,
-                        'likes'    => $likes,
-                        'comments' => $comments,
-                        'shares'   => $shares,
-                        'message'  => 'Metrik Facebook berhasil diambil resmi via Meta Graph API.',
-                    ];
+                    return $this->buildFbGraphResult($p, $pageTok);
                 }
             }
+            $diag = 'Meta Graph API: postingan FB tidak ditemukan di Page terhubung (cek apakah link /share/ sudah di-resolve ke post/reel ID)';
         } catch (\Throwable) {
             return null;
         }
         return null;
+    }
+
+    private function buildFbGraphResult(array $p, string $pageTok, bool $isVideo = false): array
+    {
+        $pid = (string) ($p['id'] ?? '');
+        $likes = isset($p['likes']['summary']['total_count']) ? (int) $p['likes']['summary']['total_count'] : null;
+        $comments = isset($p['comments']['summary']['total_count']) ? (int) $p['comments']['summary']['total_count'] : null;
+        $shares = isset($p['shares']['count']) ? (int) $p['shares']['count'] : null;
+        $views = isset($p['views']) ? (int) $p['views'] : null;
+        $reach = null;
+
+        if ($pid !== '') {
+            $metricsList = $isVideo ? 'post_video_views,post_impressions,post_impressions_unique' : 'post_impressions,post_impressions_unique';
+            $insResp = Http::timeout(10)->get("https://graph.facebook.com/v22.0/{$pid}/insights", [
+                'metric'       => $metricsList,
+                'access_token' => $pageTok,
+            ]);
+            if ($insResp->successful() && is_array($insResp->json('data'))) {
+                foreach ($insResp->json('data') as $ins) {
+                    $val = $ins['values'][0]['value'] ?? null;
+                    if ($val === null) continue;
+                    $nm = (string) ($ins['name'] ?? '');
+                    if ($nm === 'post_video_views' && $views === null) $views = (int) $val;
+                    if ($nm === 'post_impressions' && $views === null) $views = (int) $val;
+                    if ($nm === 'post_impressions_unique') $reach = (int) $val;
+                }
+            }
+        }
+
+        return [
+            'ok'       => true,
+            'platform' => 'Facebook',
+            'source'   => 'meta_graph_api',
+            'views'    => $views,
+            'reach'    => $reach,
+            'likes'    => $likes,
+            'comments' => $comments,
+            'shares'   => $shares,
+            'message'  => 'Metrik Facebook berhasil diambil resmi via Meta Graph API.',
+        ];
     }
 
     private function fetchThreads(string $url, string $metaToken = ''): array
@@ -699,7 +749,9 @@ class SocialMetricsScraperService
             return $url;
         }
         if (function_exists('curl_init')) {
-            $ua = stripos($url, 'instagram.com/share/') !== false ? 'curl/8.0' : self::BROWSER_UA;
+            $ua = (stripos($url, 'instagram.com/share/') !== false || stripos($url, 'facebook.com/share/') !== false)
+                ? 'curl/8.0'
+                : self::BROWSER_UA;
             $ch = curl_init($url);
             curl_setopt_array($ch, [
                 CURLOPT_HTTPGET        => true,

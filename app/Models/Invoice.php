@@ -21,6 +21,7 @@ class Invoice extends Model
         'sig_role', 'contact', 'email', 'note', 'items_json',
         'midtrans_order_id', 'payment_link_url', 'payment_link_expired_at',
         'payment_status', 'payment_method', 'paid_at',
+        'last_wa_reminder_at', 'last_wa_reminder_stage',
     ];
 
     protected $casts = [
@@ -28,5 +29,6 @@ class Invoice extends Model
         'show_instant_pay'        => 'boolean',
         'payment_link_expired_at' => 'datetime',
         'paid_at'                 => 'datetime',
+        'last_wa_reminder_at'     => 'datetime',
     ];
 }

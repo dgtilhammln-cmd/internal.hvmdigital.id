@@ -104,9 +104,13 @@ class SettingsController extends Controller
             'stt_api_key'    => (string) $request->input('stt_api_key', ''),
             'serper_api_key'       => (string) $request->input('serper_api_key', ''),
             'youtube_api_key'      => (string) $request->input('youtube_api_key', ''),
-            'meta_access_token'    => (string) $request->input('meta_access_token', ''),
-            'instagram_session_id' => (string) $request->input('instagram_session_id', ''),
-            'ai_name'              => (string) $request->input('ai_name', 'Asisten HVM'),
+            'meta_access_token'         => (string) $request->input('meta_access_token', ''),
+            'instagram_session_id'      => (string) $request->input('instagram_session_id', ''),
+            'wa_phone_number_id'        => (string) $request->input('wa_phone_number_id', ''),
+            'wa_access_token'           => (string) $request->input('wa_access_token', ''),
+            'wa_reminder_template'      => trim((string) $request->input('wa_reminder_template', '')) ?: 'invoice_reminder_hvm',
+            'wa_auto_reminder_enabled'  => $request->input('wa_auto_reminder_enabled') === '1' ? '1' : '0',
+            'ai_name'                   => (string) $request->input('ai_name', 'Asisten HVM'),
             'ai_persona'     => (string) $request->input('ai_persona', ''),
         ];
 

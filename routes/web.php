@@ -195,6 +195,7 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
         Route::post('/invoice', [InvoiceController::class, 'store'])->name('invoice.store');
         Route::post('/invoice/{id}/status', [InvoiceController::class, 'updateStatus'])->name('invoice.status');
         Route::post('/invoice/{id}/regenerate-link', [InvoiceController::class, 'regenerateLink'])->name('invoice.regenerate_link');
+Route::post('/invoice/{id}/send-wa-reminder', [InvoiceController::class, 'sendWaReminder'])->name('invoice.send_wa_reminder');
         Route::post('/invoice/{id}/mark-paid', [InvoiceController::class, 'markPaidManual'])->name('invoice.mark_paid');
         Route::post('/invoice/{id}/duplicate', [InvoiceController::class, 'duplicate'])->name('invoice.duplicate');
         Route::delete('/invoice/{id}', [InvoiceController::class, 'destroy'])->name('invoice.destroy');

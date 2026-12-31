@@ -247,6 +247,32 @@ input[type="file"].f-inp { padding: 8px 10px; font-size: 0.76rem; }
             </div>
 
             <div class="stg-sec">
+                <h2 class="stg-sec-title">Meta WhatsApp Cloud API (Auto-Reminder Invoice)</h2>
+                <p class="stg-sec-sub">Kirim pengingat tagihan H-3, Hari-H, dan Overdue otomatis setiap pukul 09:00 WIB ke WhatsApp client.</p>
+                <div class="stg-row">
+                    <div><div class="stg-row-lbl">WA Phone Number ID</div><div class="stg-row-hint">Dari Meta Developer &rarr; WhatsApp &rarr; API Setup</div></div>
+                    <input type="text" name="wa_phone_number_id" class="f-inp" value="{{ $aiSettings['wa_phone_number_id'] ?? '' }}" placeholder="Contoh: 123456789012345">
+                </div>
+                <div class="stg-row">
+                    <div><div class="stg-row-lbl">WA Cloud API Access Token</div><div class="stg-row-hint">Kosongkan jika memakai System User Token yang sama dengan Meta Graph API di atas</div></div>
+                    <div style="position:relative;">
+                        <input type="password" name="wa_access_token" id="waAccessTokenInput" class="f-inp" style="padding-right:42px;" value="{{ $aiSettings['wa_access_token'] ?? '' }}" placeholder="EAA... (System User Token dengan izin whatsapp_business_messaging)">
+                        <button type="button" onclick="toggleSecretField('waAccessTokenInput', this)" aria-label="Show/Hide Key" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;padding:4px;"><i class="fa-regular fa-eye"></i></button>
+                    </div>
+                </div>
+                <div class="stg-row">
+                    <div><div class="stg-row-lbl">Nama Template &amp; Jadwal Harian</div><div class="stg-row-hint">Template Utility harus disetujui di WhatsApp Manager (6 variabel: client, no, layanan, nominal, jatuh tempo, link)</div></div>
+                    <div style="display:grid;grid-template-columns:1fr auto;gap:10px;">
+                        <input type="text" name="wa_reminder_template" class="f-inp" value="{{ $aiSettings['wa_reminder_template'] ?? 'invoice_reminder_hvm' }}" placeholder="invoice_reminder_hvm">
+                        <select name="wa_auto_reminder_enabled" class="f-inp" style="min-width:170px;">
+                            <option value="0" @selected(($aiSettings['wa_auto_reminder_enabled'] ?? '0') !== '1')>Auto-Reminder: Nonaktif</option>
+                            <option value="1" @selected(($aiSettings['wa_auto_reminder_enabled'] ?? '0') === '1')>Auto-Reminder: Aktif (09:00)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stg-sec">
                 <h2 class="stg-sec-title">Identitas Asisten</h2>
                 <p class="stg-sec-sub">Nama, ikon, dan fokus persona asisten AI.</p>
                 <div class="stg-row">
