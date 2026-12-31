@@ -116,38 +116,69 @@ class ProspectController extends Controller
         $title = '';
         $snippet = '';
         $note = 'Data berhasil ditarik otomatis.';
-        try {
-            $resp = \Illuminate\Support\Facades\Http::timeout(8)
-                ->withHeaders([
-                    'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36',
-                    'Accept-Language' => 'id-ID,id;q=0.9,en;q=0.8',
-                ])
-                ->get($url);
-            if ($resp->successful()) {
-                $html = (string) $resp->body();
-                if (preg_match('/<meta[^>]+property=["\']og:title["\'][^>]+content=["\']([^"\']+)["\']/i', $html, $tm)) {
-                    $title = html_entity_decode($tm[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
-                } elseif (preg_match('/<title[^>]*>([^<]+)<\/title>/i', $html, $tm)) {
-                    $title = html_entity_decode($tm[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
-                }
-                if (preg_match('/<meta[^>]+property=["\']og:description["\'][^>]+content=["\']([^"\']+)["\']/i', $html, $dm)) {
-                    $snippet = html_entity_decode($dm[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
-                } elseif (preg_match('/<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']+)["\']/i', $html, $dm)) {
-                    $snippet = html_entity_decode($dm[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
-                }
-                if ($username === '' && preg_match('/@([A-Za-z0-9._-]{2,40})/', $title, $um)) {
-                    $username = '@' . $um[1];
+        $userAgents = [
+            'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+            'WhatsApp/2.23.20.0',
+            'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+        ];
+
+        $extractMeta = static function (string $html, string $key): string {
+            // Order-independent meta tag extraction (handles both property/content and content/property)
+            if (preg_match_all('/<meta\b[^>]*>/i', $html, $tags)) {
+                foreach ($tags[0] as $tag) {
+                    if (preg_match('/(?:property|name)\s*=\s*["\']' . preg_quote($key, '/') . '["\']/i', $tag)
+                        && preg_match('/content\s*=\s*(["\'])(.*?)\1/is', $tag, $cm)) {
+                        return trim(html_entity_decode($cm[2], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                    }
                 }
             }
-        } catch (\Throwable) {
-            // Graceful fallback
+            return '';
+        };
+
+        $urlsToTry = [$url];
+        if ($platform === 'threads' && str_contains($url, 'threads.com')) {
+            $urlsToTry[] = str_replace('threads.com', 'threads.net', $url);
+        }
+
+        foreach ($urlsToTry as $tryUrl) {
+            foreach ($userAgents as $ua) {
+                try {
+                    $resp = \Illuminate\Support\Facades\Http::timeout(8)
+                        ->withOptions(['allow_redirects' => true])
+                        ->withHeaders([
+                            'User-Agent'      => $ua,
+                            'Accept'          => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                            'Accept-Language' => 'id-ID,id;q=0.9,en;q=0.8',
+                        ])
+                        ->get($tryUrl);
+                    if (!$resp->successful()) continue;
+                    $html = (string) $resp->body();
+                    $candTitle = $extractMeta($html, 'og:title');
+                    $candDesc  = $extractMeta($html, 'og:description') ?: $extractMeta($html, 'description');
+                    if ($candTitle !== '' && !in_array(strtolower($candTitle), ['threads', 'instagram', 'facebook', 'tiktok', 'x', 'twitter', 'linkedin'], true)) {
+                        $title = $candTitle;
+                    }
+                    if ($candDesc !== '') {
+                        $snippet = $candDesc;
+                    }
+                    if ($snippet !== '') {
+                        break 2;
+                    }
+                } catch (\Throwable) {
+                    // Try next UA/URL
+                }
+            }
+        }
+
+        if ($username === '' && preg_match('/@([A-Za-z0-9._-]{2,40})/', $title, $um)) {
+            $username = '@' . $um[1];
         }
 
         $companyName = trim(preg_replace('/\s*\(@[^)]+\).*$|\s+on\s+(Threads|Instagram|Facebook|TikTok|X|LinkedIn).*$|\s*\|\s*(Threads|Instagram|Facebook|TikTok|X|LinkedIn).*$/i', '', $title) ?? '');
-        if ($companyName === '' && $username !== '') {
-            $companyName = ltrim($username, '@');
+        if ($companyName === '' || in_array(strtolower($companyName), ['threads', 'instagram', 'facebook', 'tiktok', 'x', 'twitter', 'linkedin'], true)) {
+            $companyName = $username !== '' ? ltrim($username, '@') : '';
         }
-        if ($snippet === '' && $title === '') {
+        if ($snippet === '') {
             $note = 'Platform membatasi pengambilan teks otomatis. Platform & username sudah terisi dari URL — silakan tempel isi postingan secara singkat.';
         }
 
