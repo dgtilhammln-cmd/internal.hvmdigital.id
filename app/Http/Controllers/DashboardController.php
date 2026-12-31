@@ -70,7 +70,9 @@ class DashboardController extends Controller
                 : Team::where('name', $userName)->value('photo');
         }
         $notifications = Schema::hasTable('notifications')
-            ? DB::table('notifications')->orderByDesc('notif_id')->limit(8)->get()
+            ? DB::table('notifications')
+                ->when(!$isSuper, fn ($q) => $q->where('type', '!=', 'super_admin_audit'))
+                ->orderByDesc('notif_id')->limit(8)->get()
             : collect();
 
         $expenseMonth = $allowedClientIds !== null
@@ -240,7 +242,7 @@ class DashboardController extends Controller
 
         $canSeeFinance = PageAccess::canAccess($request, 'payment') || PageAccess::canAccess($request, 'performance');
         if ($canSeeFinance) {
-            $recentPayments = Payment::orderByDesc('payment_date')->limit(5)->get();
+            $recentPayments = $payScope(Payment::query())->orderByDesc('payment_date')->limit(5)->get();
         } else {
             $monthlyTarget = 0;
             $achieved = 0;

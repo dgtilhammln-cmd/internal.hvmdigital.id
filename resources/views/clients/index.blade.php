@@ -955,7 +955,7 @@
                                         <div class="lead-sub">
                                             {{ $c->pic_name ?: 'Tanpa PIC' }}{{ $c->pic_position ? ' (' . $c->pic_position . ')'
                 : '' }}
-                                            &bull; #{{ $c->client_id }}</div>
+                                            &bull; #{{ $c->display_id ?? $c->client_id }}</div>
                                     </div>
 
                                     <div class="lead-bottom" onclick="event.stopPropagation()">

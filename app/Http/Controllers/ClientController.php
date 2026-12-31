@@ -69,8 +69,24 @@ class ClientController extends Controller
             ->count();
         $suspendedClients = (clone $baseStats)->where('status', '!=', 'Active')->count();
 
-        $maxId  = Client::selectRaw('MAX(CAST(client_id AS UNSIGNED)) AS m')->value('m');
-        $autoId = str_pad(((int) $maxId) + 1, 4, '0', STR_PAD_LEFT);
+        if ($isSuper) {
+            foreach ($clients as $c) {
+                $c->display_id = $c->client_id;
+            }
+            $maxId  = Client::selectRaw('MAX(CAST(client_id AS UNSIGNED)) AS m')->value('m');
+            $autoId = str_pad(((int) $maxId) + 1, 4, '0', STR_PAD_LEFT);
+        } else {
+            // Non-super_admin sees local sequential display IDs (0001, 0002, ...) so real total client count never leaks
+            $visAsc = $clients->sortBy('client_id')->values();
+            $displayMap = [];
+            foreach ($visAsc as $idx => $vc) {
+                $displayMap[$vc->client_id] = str_pad($idx + 1, 4, '0', STR_PAD_LEFT);
+            }
+            foreach ($clients as $c) {
+                $c->display_id = $displayMap[$c->client_id] ?? '0001';
+            }
+            $autoId = str_pad($totalClients + 1, 4, '0', STR_PAD_LEFT);
+        }
 
         $prospectOpts = [];
         if (Schema::hasTable('prospects')) {

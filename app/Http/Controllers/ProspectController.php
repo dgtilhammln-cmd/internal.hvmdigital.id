@@ -63,7 +63,8 @@ class ProspectController extends Controller
         $deals          = (clone $baseStats)->where('status', 'Deal')->count();
         $synced         = (clone $baseStats)->where('is_synced', true)->count();
 
-        $teams = Team::orderBy('name')->get(['name', 'photo']);
+        $teams = Team::when(!$isSuper, fn ($q) => $q->where('team_id', '!=', '0001'))
+            ->orderBy('name')->get(['name', 'photo']);
         $teamPhotos = [];
         foreach ($teams as $tm) {
             if (!empty($tm->photo)) {

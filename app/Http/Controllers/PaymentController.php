@@ -188,7 +188,11 @@ class PaymentController extends Controller
         $invoicesData = $lookups['invoicesData'];
         $expenseCategories = self::expenseCategories();
         $clientLogos = [];
-        foreach (Client::get(['client_id', 'company_name', 'logo_path']) as $clLogo) {
+        $logoClientsQ = Client::query();
+        if ($allowedIds !== null) {
+            empty($allowedIds) ? $logoClientsQ->whereRaw('1 = 0') : $logoClientsQ->whereIn('client_id', $allowedIds);
+        }
+        foreach ($logoClientsQ->get(['client_id', 'company_name', 'logo_path']) as $clLogo) {
             if (!empty($clLogo->logo_path)) {
                 $clientLogos['id:' . $clLogo->client_id] = $clLogo->logo_path;
                 $clientLogos['name:' . mb_strtolower(trim((string) $clLogo->company_name))] = $clLogo->logo_path;
