@@ -28,8 +28,8 @@ class AuthController extends Controller
 
     public function login(Request $request): RedirectResponse
     {
-        // Honeypot anti-bot trap
-        if (trim((string) $request->input('website_url', '')) !== '') {
+        // Honeypot anti-bot trap (random non-autofillable field name)
+        if (trim((string) $request->input('hvm_hp_x9', '')) !== '') {
             usleep(random_int(200000, 450000));
             return back()->with('login_error', 'Permintaan login ditolak.');
         }
@@ -247,7 +247,7 @@ class AuthController extends Controller
     public function sendForgotOtp(Request $request, \App\Services\InvoiceMailService $mailer): \Illuminate\Http\JsonResponse
     {
         // Honeypot anti-bot trap
-        if (trim((string) $request->input('website_url', '')) !== '') {
+        if (trim((string) $request->input('hvm_hp_x9', '')) !== '') {
             return response()->json(['ok' => false, 'message' => 'Permintaan ditolak.'], 422);
         }
 
@@ -309,7 +309,7 @@ class AuthController extends Controller
 
     public function resetWithOtp(Request $request): \Illuminate\Http\JsonResponse
     {
-        if (trim((string) $request->input('website_url', '')) !== '') {
+        if (trim((string) $request->input('hvm_hp_x9', '')) !== '') {
             return response()->json(['ok' => false, 'message' => 'Permintaan ditolak.'], 422);
         }
 

@@ -29,7 +29,7 @@
     <h1>Ganti Password</h1>
     <p>Masukkan email terdaftar Anda untuk menerima kode verifikasi.</p>
 
-    <input type="text" id="fpHp" name="website_url" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <input type="text" id="fpHp" name="hvm_hp_x9" class="hp" tabindex="-1" autocomplete="new-password" aria-hidden="true">
 
     <div id="step1">
         <label>Email Terdaftar</label>
@@ -59,13 +59,13 @@ function showMsg(txt, isErr = false) {
 async function sendOtp() {
     const btn = document.getElementById('btnSendOtp');
     const email = document.getElementById('fpEmail').value.trim();
-    const website_url = document.getElementById('fpHp').value;
+    const hvm_hp_x9 = document.getElementById('fpHp').value;
     if (!email) return showMsg('Masukkan email terlebih dahulu.', true);
     btn.disabled = true; btn.textContent = 'Mengirim kode...';
     try {
         const r = await fetch('{{ route('password.forgot.send') }}', {
             method: 'POST', headers: {'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':csrf},
-            body: JSON.stringify({ email, website_url })
+            body: JSON.stringify({ email, hvm_hp_x9 })
         });
         const raw = await r.text();
         let js = {};
@@ -85,12 +85,12 @@ async function resetPass() {
     const email = document.getElementById('fpEmail').value.trim();
     const otp = document.getElementById('fpOtp').value.trim();
     const password = document.getElementById('fpNewPass').value;
-    const website_url = document.getElementById('fpHp').value;
+    const hvm_hp_x9 = document.getElementById('fpHp').value;
     btn.disabled = true; btn.textContent = 'Menyimpan...';
     try {
         const r = await fetch('{{ route('password.forgot.reset') }}', {
             method: 'POST', headers: {'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':csrf},
-            body: JSON.stringify({ email, otp, password, website_url })
+            body: JSON.stringify({ email, otp, password, hvm_hp_x9 })
         });
         const raw = await r.text();
         let js = {};
