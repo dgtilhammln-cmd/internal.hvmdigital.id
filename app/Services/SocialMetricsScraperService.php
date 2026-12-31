@@ -539,29 +539,32 @@ class SocialMetricsScraperService
                     if ($hasExact) continue;
                 }
 
-                $responses = Http::pool(fn (\Illuminate\Http\Client\Pool $pool) => [
-                    'direct' => ($postToken !== '' && ctype_digit($postToken))
-                        ? $pool->as('direct')->timeout(6)->get("https://graph.facebook.com/v22.0/{$pageId}_{$postToken}", [
+                $responses = Http::pool(function (\Illuminate\Http\Client\Pool $pool) use ($pageId, $pageTok, $postToken) {
+                    $reqs = [
+                        'reels'  => $pool->as('reels')->timeout(6)->get("https://graph.facebook.com/v22.0/{$pageId}/video_reels", [
+                            'fields'       => 'id,permalink_url,views,likes.summary(true),comments.summary(true)',
+                            'limit'        => 50,
+                            'access_token' => $pageTok,
+                        ]),
+                        'videos' => $pool->as('videos')->timeout(6)->get("https://graph.facebook.com/v22.0/{$pageId}/videos", [
+                            'fields'       => 'id,permalink_url,views,likes.summary(true),comments.summary(true)',
+                            'limit'        => 50,
+                            'access_token' => $pageTok,
+                        ]),
+                        'posts'  => $pool->as('posts')->timeout(6)->get("https://graph.facebook.com/v22.0/{$pageId}/posts", [
+                            'fields'       => 'id,permalink_url,shares,likes.summary(true),comments.summary(true)',
+                            'limit'        => 60,
+                            'access_token' => $pageTok,
+                        ]),
+                    ];
+                    if ($postToken !== '' && ctype_digit($postToken)) {
+                        $reqs['direct'] = $pool->as('direct')->timeout(6)->get("https://graph.facebook.com/v22.0/{$pageId}_{$postToken}", [
                             'fields'       => 'id,permalink_url,shares,likes.summary(true),comments.summary(true)',
                             'access_token' => $pageTok,
-                        ])
-                        : null,
-                    'reels'  => $pool->as('reels')->timeout(6)->get("https://graph.facebook.com/v22.0/{$pageId}/video_reels", [
-                        'fields'       => 'id,permalink_url,views,likes.summary(true),comments.summary(true)',
-                        'limit'        => 50,
-                        'access_token' => $pageTok,
-                    ]),
-                    'videos' => $pool->as('videos')->timeout(6)->get("https://graph.facebook.com/v22.0/{$pageId}/videos", [
-                        'fields'       => 'id,permalink_url,views,likes.summary(true),comments.summary(true)',
-                        'limit'        => 50,
-                        'access_token' => $pageTok,
-                    ]),
-                    'posts'  => $pool->as('posts')->timeout(6)->get("https://graph.facebook.com/v22.0/{$pageId}/posts", [
-                        'fields'       => 'id,permalink_url,shares,likes.summary(true),comments.summary(true)',
-                        'limit'        => 60,
-                        'access_token' => $pageTok,
-                    ]),
-                ]);
+                        ]);
+                    }
+                    return $reqs;
+                });
 
                 if (isset($responses['direct']) && $responses['direct'] instanceof \Illuminate\Http\Client\Response && $responses['direct']->successful() && !empty($responses['direct']->json('id'))) {
                     return $this->buildFbGraphResult($responses['direct']->json(), $pageTok);
@@ -593,8 +596,9 @@ class SocialMetricsScraperService
                     }
                 }
             }
-            $diag = 'Meta Graph API: postingan FB tidak ditemukan di Page terhubung (cek apakah link /share/ sudah di-resolve ke post/reel ID)';
-        } catch (\Throwable) {
+            $diag = 'Meta Graph API: postingan FB tidak ditemukan di Page terhubung (link /share/r/ kadang memakai story_fbid berbeda dari ID video/post — coba pakai link langsung facebook.com/reel/... atau /posts/...)';
+        } catch (\Throwable $e) {
+            $diag = 'FB Graph exception: ' . $e->getMessage();
             return null;
         }
         return null;
