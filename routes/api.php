@@ -18,3 +18,9 @@ Route::post('/report/agreement/request-otp', [ServiceTrackerController::class, '
     ->middleware('throttle:6,5');
 Route::post('/report/agreement/confirm', [ServiceTrackerController::class, 'confirmAgreement'])
     ->middleware('throttle:10,5');
+Route::post('/report/website-brief/save', [ServiceTrackerController::class, 'saveReportWebsiteBrief'])
+    ->middleware('throttle:20,5');
+Route::post('/report/website-brief/upload', [ServiceTrackerController::class, 'uploadReportWebsiteBriefFile'])
+    ->middleware('throttle:30,5');
+Route::post('/report/website-brief/delete-file', [ServiceTrackerController::class, 'deleteReportWebsiteBriefFile'])
+    ->middleware('throttle:20,5');

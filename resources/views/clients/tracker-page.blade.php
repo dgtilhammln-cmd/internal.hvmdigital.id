@@ -3177,7 +3177,8 @@
                         </div>`
                     : `<div class="tp-canvas"><label class="f-lbl">Catatan / Link Layanan</label><input type="text" class="f-inp" value="${esc(meta.notes || '')}" oninput="tpData.meta.notes=this.value"></div>`;
 
-                root.innerHTML = metaCard + `<div class="web-grid">` + groups.map((g, gi) => {
+                const briefCard = tpMode === 'web' ? renderInternalBriefCard() : '';
+                root.innerHTML = metaCard + briefCard + `<div class="web-grid">` + groups.map((g, gi) => {
                     const doneCnt = (g.items || []).filter(i => i.done).length;
                     const totCnt = (g.items || []).length;
                     return `
@@ -3201,6 +3202,167 @@
                 }).join('') + `</div>`;
             }
             calcLiveProgress();
+        }
+
+        function ensureTpBrief() {
+            if (!tpData.brief || typeof tpData.brief !== 'object') {
+                tpData.brief = {
+                    brand_name: '', color_primary: '#0A0E12', color_secondary: '#B8F83B', style: 'Minimalis',
+                    ref_url_1: '', ref_url_2: '', summary: '', notes: '',
+                    whatsapp: '', email: '', address: '', social_url: '',
+                    files: [], cloud_folder_id: null, status: 'draft', edit_count: 0, is_locked: false,
+                };
+            }
+            if (!Array.isArray(tpData.brief.files)) tpData.brief.files = [];
+            return tpData.brief;
+        }
+
+        function renderInternalBriefCard() {
+            const b = ensureTpBrief();
+            const isLocked = !!b.is_locked || b.status === 'final';
+            const stLabel = isLocked ? 'Final • Terkunci' : (b.status === 'submitted' ? 'Terkirim • Sisa 1× Koreksi' : 'Draft / Belum Diisi');
+            const stBg = isLocked ? 'rgba(34,197,94,.12)' : (b.status === 'submitted' ? 'rgba(245,158,11,.14)' : 'rgba(148,163,184,.16)');
+            const stCol = isLocked ? '#15803d' : (b.status === 'submitted' ? '#b45309' : 'var(--text-muted)');
+            const stylesList = ['Minimalis', 'Elegan', 'Modern', 'Korporat', 'Bold', 'Ramah / Hangat'];
+            const kindLabel = { logo: 'Logo', company_profile: 'Company Profile (PDF)', other: 'Dokumen Lain' };
+            const filesHtml = (b.files || []).length
+                ? b.files.map(f => `
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:10px;background:var(--bg);font-size:.75rem;">
+                        <div style="min-width:0;display:flex;align-items:center;gap:7px;">
+                            <span style="padding:2px 7px;border-radius:999px;background:rgba(15,23,42,.08);font-size:.63rem;font-weight:600;">${esc(kindLabel[f.kind] || 'File')}</span>
+                            <a href="/dashboard/cloud/file/${f.drive_id}" target="_blank" style="color:var(--text);font-weight:500;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(f.name)}</a>
+                            <span style="color:var(--text-muted);font-size:.65rem;">(${Math.max(1, Math.round((f.size || 0) / 1024))} KB)</span>
+                        </div>
+                        <button type="button" onclick="deleteInternalBriefFile(${f.drive_id})" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:.72rem;font-weight:500;">Hapus</button>
+                    </div>`).join('')
+                : `<div style="font-size:.74rem;color:var(--text-muted);">Belum ada file diunggah. Semua file otomatis masuk ke HVM Cloud → <b>Brief Website</b>.</div>`;
+
+            return `<div class="tp-canvas">
+                <div class="tp-sec-head" style="flex-wrap:wrap;gap:8px;">
+                    <div class="tp-sec-title"><i class="fa-solid fa-file-lines" style="color:var(--lime-solid);"></i> Brief Website (Sinkron HVM Cloud &amp; Report)
+                        <span style="margin-left:6px;padding:3px 9px;border-radius:999px;font-size:.66rem;font-weight:600;background:${stBg};color:${stCol};">${stLabel}</span>
+                    </div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <button type="button" class="tp-btn" style="padding:5px 10px;font-size:.7rem;" onclick="copyBriefPublicUrl()"><i class="fa-solid fa-link"></i> Salin Link Brief</button>
+                        <a href="/dashboard/cloud" target="_blank" class="tp-btn" style="padding:5px 10px;font-size:.7rem;text-decoration:none;"><i class="fa-solid fa-cloud"></i> Buka HVM Cloud</a>
+                        <button type="button" class="tp-btn" style="padding:5px 10px;font-size:.7rem;" onclick="toggleInternalBriefLock('${isLocked ? 'unlock' : 'lock'}')">
+                            <i class="fa-solid fa-${isLocked ? 'lock-open' : 'lock'}"></i> ${isLocked ? 'Buka 1× Koreksi Klien' : 'Kunci Brief'}
+                        </button>
+                    </div>
+                </div>
+                <div class="web-grid">
+                    <div><label class="f-lbl">Nama Brand / Usaha</label><input type="text" class="f-inp" value="${esc(b.brand_name || '')}" oninput="ensureTpBrief().brand_name=this.value"></div>
+                    <div>
+                        <label class="f-lbl">Gaya Tampilan</label>
+                        <select class="f-inp" onchange="ensureTpBrief().style=this.value">
+                            ${stylesList.map(s => `<option value="${s}" ${(b.style || 'Minimalis') === s ? 'selected' : ''}>${s}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="f-lbl">Warna Utama</label>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <input type="color" value="${esc(b.color_primary || '#0A0E12')}" style="width:36px;height:36px;border:none;border-radius:50%;padding:0;background:none;cursor:pointer;" oninput="ensureTpBrief().color_primary=this.value;this.nextElementSibling.value=this.value;">
+                            <input type="text" class="f-inp" value="${esc(b.color_primary || '#0A0E12')}" oninput="ensureTpBrief().color_primary=this.value;">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="f-lbl">Warna Pendukung (Opsional)</label>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <input type="color" value="${esc(b.color_secondary || '#B8F83B')}" style="width:36px;height:36px;border:none;border-radius:50%;padding:0;background:none;cursor:pointer;" oninput="ensureTpBrief().color_secondary=this.value;this.nextElementSibling.value=this.value;">
+                            <input type="text" class="f-inp" value="${esc(b.color_secondary || '#B8F83B')}" oninput="ensureTpBrief().color_secondary=this.value;">
+                        </div>
+                    </div>
+                    <div><label class="f-lbl">WhatsApp Utama</label><input type="text" class="f-inp" value="${esc(b.whatsapp || '')}" oninput="ensureTpBrief().whatsapp=this.value"></div>
+                    <div><label class="f-lbl">Email Bisnis</label><input type="text" class="f-inp" value="${esc(b.email || '')}" oninput="ensureTpBrief().email=this.value"></div>
+                    <div><label class="f-lbl">Link Website Referensi 1</label><input type="text" class="f-inp" value="${esc(b.ref_url_1 || '')}" oninput="ensureTpBrief().ref_url_1=this.value"></div>
+                    <div><label class="f-lbl">Link Website Referensi 2</label><input type="text" class="f-inp" value="${esc(b.ref_url_2 || '')}" oninput="ensureTpBrief().ref_url_2=this.value"></div>
+                    <div><label class="f-lbl">Alamat Singkat</label><input type="text" class="f-inp" value="${esc(b.address || '')}" oninput="ensureTpBrief().address=this.value"></div>
+                    <div><label class="f-lbl">Link Sosmed Utama</label><input type="text" class="f-inp" value="${esc(b.social_url || '')}" oninput="ensureTpBrief().social_url=this.value"></div>
+                    <div style="grid-column:1 / -1;"><label class="f-lbl">Ringkasan Singkat Bisnis / Keunggulan</label><textarea class="f-inp" rows="2" oninput="ensureTpBrief().summary=this.value">${esc(b.summary || '')}</textarea></div>
+                    <div style="grid-column:1 / -1;"><label class="f-lbl">Catatan Tambahan</label><textarea class="f-inp" rows="2" oninput="ensureTpBrief().notes=this.value">${esc(b.notes || '')}</textarea></div>
+                </div>
+                <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+                    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+                        <div style="font-size:.78rem;font-weight:600;">Dokumen &amp; Aset Brief (HVM Cloud)</div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <label class="tp-btn" style="padding:5px 10px;font-size:.69rem;cursor:pointer;">+ Logo <input type="file" accept=".png,.jpg,.jpeg,.webp,.svg" style="display:none;" onchange="uploadInternalBriefFile(this,'logo')"></label>
+                            <label class="tp-btn" style="padding:5px 10px;font-size:.69rem;cursor:pointer;">+ Company Profile PDF <input type="file" accept=".pdf" style="display:none;" onchange="uploadInternalBriefFile(this,'company_profile')"></label>
+                            <label class="tp-btn" style="padding:5px 10px;font-size:.69rem;cursor:pointer;">+ Dokumen Lain <input type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp,.zip,.ppt,.pptx" style="display:none;" onchange="uploadInternalBriefFile(this,'other')"></label>
+                        </div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:6px;">${filesHtml}</div>
+                </div>
+            </div>`;
+        }
+
+        async function copyBriefPublicUrl() {
+            let baseUrl = (document.getElementById('pubLinkUrlInput')?.value || '').trim();
+            if (!baseUrl) {
+                await managePublicLink('ensure');
+                baseUrl = (document.getElementById('pubLinkUrlInput')?.value || '').trim();
+            }
+            if (!baseUrl) return;
+            const briefUrl = baseUrl.replace(/\/([a-fA-F0-9]{12,64})\/?$/, '/brief$1');
+            try {
+                await navigator.clipboard.writeText(briefUrl);
+                showTpToast('Link Brief disalin: ' + briefUrl);
+            } catch (_) {
+                prompt('Salin link Brief Website berikut:', briefUrl);
+            }
+        }
+
+        async function uploadInternalBriefFile(input, kind) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const fd = new FormData();
+            fd.append('file', file);
+            fd.append('kind', kind);
+            fd.append('_token', document.querySelector('meta[name="csrf-token"]')?.content || '');
+            try {
+                const res = await fetch(`/dashboard/clients/${encodeURIComponent(tpClientId)}/tracker/${encodeURIComponent(tpServiceId)}/brief/upload`, { method: 'POST', body: fd });
+                const js = await res.json();
+                if (!res.ok || !js.ok) throw new Error(js.message || 'Gagal mengunggah file.');
+                ensureTpBrief().files = js.files || [];
+                ensureTpBrief().cloud_folder_id = js.cloud_folder_id || ensureTpBrief().cloud_folder_id;
+                renderWorkspace();
+            } catch (e) {
+                alert(e.message || 'Gagal upload.');
+            } finally {
+                input.value = '';
+            }
+        }
+
+        async function deleteInternalBriefFile(driveId) {
+            if (!confirm('Hapus file ini dari brief dan HVM Cloud?')) return;
+            try {
+                const res = await fetch(`/dashboard/clients/${encodeURIComponent(tpClientId)}/tracker/${encodeURIComponent(tpServiceId)}/brief/delete-file`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '' },
+                    body: JSON.stringify({ drive_id: driveId })
+                });
+                const js = await res.json();
+                if (!res.ok || !js.ok) throw new Error(js.message || 'Gagal menghapus file.');
+                ensureTpBrief().files = js.files || [];
+                renderWorkspace();
+            } catch (e) {
+                alert(e.message || 'Gagal menghapus file.');
+            }
+        }
+
+        async function toggleInternalBriefLock(action) {
+            try {
+                const res = await fetch(`/dashboard/clients/${encodeURIComponent(tpClientId)}/tracker/${encodeURIComponent(tpServiceId)}/brief/toggle-lock`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '' },
+                    body: JSON.stringify({ action })
+                });
+                const js = await res.json();
+                if (!res.ok || !js.ok) throw new Error(js.message || 'Gagal mengubah status kunci.');
+                tpData.brief = js.brief;
+                renderWorkspace();
+            } catch (e) {
+                alert(e.message || 'Gagal.');
+            }
         }
 
         function setMonthlyCell(ki, mKey, val) {

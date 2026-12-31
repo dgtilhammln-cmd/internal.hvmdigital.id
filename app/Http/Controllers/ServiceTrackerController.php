@@ -7,6 +7,7 @@ use App\Models\Team;
 use App\Services\InvoiceMailService;
 use App\Services\SerpRankingService;
 use App\Services\SocialMetricsScraperService;
+use App\Services\SuperAdminNotifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -1656,5 +1657,365 @@ class ServiceTrackerController extends Controller
 
         if ($total === 0) return 0;
         return (int) min(100, round(($done / $total) * 100));
+    }
+
+    private function defaultWebsiteBrief(): array
+    {
+        return [
+            'brand_name'      => '',
+            'color_primary'   => '#0A0E12',
+            'color_secondary' => '#B8F83B',
+            'style'           => 'Minimalis',
+            'ref_url_1'       => '',
+            'ref_url_2'       => '',
+            'summary'         => '',
+            'notes'           => '',
+            'whatsapp'        => '',
+            'email'           => '',
+            'address'         => '',
+            'social_url'      => '',
+            'files'           => [],
+            'cloud_folder_id' => null,
+            'status'          => 'draft',
+            'edit_count'      => 0,
+            'is_locked'       => false,
+            'submitted_at'    => null,
+            'updated_at'      => null,
+            'updated_by'      => null,
+        ];
+    }
+
+    private function ensureClientBriefCloudFolder(string $companyName): ?int
+    {
+        if (!Schema::hasTable('company_drive_items')) {
+            return null;
+        }
+        $root = DB::table('company_drive_items')
+            ->whereNull('parent_id')
+            ->where('type', 'folder')
+            ->where('name', 'Brief Website')
+            ->first(['id']);
+        if (!$root) {
+            $rootId = (int) DB::table('company_drive_items')->insertGetId([
+                'parent_id'  => null,
+                'type'       => 'folder',
+                'name'       => 'Brief Website',
+                'category'   => 'Client Brief',
+                'created_by' => 'HVM System',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        } else {
+            $rootId = (int) $root->id;
+        }
+
+        $folderName = trim(preg_replace('/\s+/', ' ', mb_substr($companyName, 0, 120))) ?: 'Client';
+        $sub = DB::table('company_drive_items')
+            ->where('parent_id', $rootId)
+            ->where('type', 'folder')
+            ->where('name', $folderName)
+            ->first(['id']);
+        if (!$sub) {
+            return (int) DB::table('company_drive_items')->insertGetId([
+                'parent_id'  => $rootId,
+                'type'       => 'folder',
+                'name'       => $folderName,
+                'category'   => 'Client Brief',
+                'created_by' => 'HVM System',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+        return (int) $sub->id;
+    }
+
+    private function resolveActiveReportLink(string $token): array
+    {
+        if (!preg_match('/^[a-fA-F0-9]{12,64}$/', $token)) {
+            return [null, null, response()->json(['ok' => false, 'message' => 'Token laporan tidak valid.'], 422)];
+        }
+        $link = Schema::hasTable('public_report_links')
+            ? DB::table('public_report_links')->where('token', $token)->first()
+            : null;
+        if (!$link || empty($link->is_active)) {
+            return [null, null, response()->json(['ok' => false, 'message' => 'Link laporan tidak aktif atau tidak ditemukan.'], 404)];
+        }
+        if (!empty($link->expires_at) && strtotime((string) $link->expires_at) < time()) {
+            return [null, null, response()->json(['ok' => false, 'message' => 'Link laporan sudah kedaluwarsa.'], 410)];
+        }
+        $client = Client::where('client_id', (string) $link->client_id)->first();
+        if (!$client) {
+            return [null, null, response()->json(['ok' => false, 'message' => 'Data klien tidak ditemukan.'], 404)];
+        }
+        return [$link, $client, null];
+    }
+
+    private function storeBriefFileToCloud(Request $request, string $clientId, string $serviceId, string $companyName, string $kind, string $uploadedBy): JsonResponse
+    {
+        $file = $request->file('file');
+        if (!$file || !$file->isValid()) {
+            return response()->json(['ok' => false, 'message' => 'Pilih file yang valid untuk diunggah.'], 422);
+        }
+        $kind = in_array($kind, ['logo', 'company_profile', 'other'], true) ? $kind : 'other';
+        $ext = strtolower((string) $file->getClientOriginalExtension());
+        $allowedByKind = [
+            'logo'            => ['png', 'jpg', 'jpeg', 'webp', 'svg'],
+            'company_profile' => ['pdf'],
+            'other'           => ['pdf', 'doc', 'docx', 'png', 'jpg', 'jpeg', 'webp', 'zip', 'ppt', 'pptx'],
+        ];
+        if (!in_array($ext, $allowedByKind[$kind], true)) {
+            return response()->json(['ok' => false, 'message' => 'Format file tidak didukung untuk kategori ini.'], 422);
+        }
+        $maxBytes = $kind === 'logo' ? 5 * 1024 * 1024 : 20 * 1024 * 1024;
+        if ((int) $file->getSize() > $maxBytes) {
+            return response()->json(['ok' => false, 'message' => 'Ukuran file melebihi batas maksimal (' . ($kind === 'logo' ? '5 MB' : '20 MB') . ').'], 422);
+        }
+
+        $folderId = $this->ensureClientBriefCloudFolder($companyName);
+        $dir = storage_path('app/private/cloud_drive');
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+
+        $origName = (string) $file->getClientOriginalName();
+        $size = (int) $file->getSize();
+        $storedName = 'brief_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+        $file->move($dir, $storedName);
+
+        $driveId = (int) DB::table('company_drive_items')->insertGetId([
+            'parent_id'  => $folderId,
+            'type'       => 'file',
+            'name'       => mb_substr($origName, 0, 240),
+            'category'   => 'Client Brief',
+            'file_path'  => 'private:' . $storedName,
+            'file_ext'   => $ext,
+            'file_size'  => $size,
+            'created_by' => $uploadedBy,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $row = DB::table('client_service_trackers')
+            ->where('client_id', $clientId)
+            ->where('service_id', $serviceId)
+            ->first();
+        $data = $row && !empty($row->tracker_data) ? (json_decode((string) $row->tracker_data, true) ?: []) : [];
+        $brief = array_merge($this->defaultWebsiteBrief(), is_array($data['brief'] ?? null) ? $data['brief'] : []);
+        $brief['cloud_folder_id'] = $folderId;
+
+        $entry = [
+            'drive_id'    => $driveId,
+            'kind'        => $kind,
+            'name'        => mb_substr($origName, 0, 240),
+            'ext'         => $ext,
+            'size'        => $size,
+            'uploaded_by' => $uploadedBy === 'Client (Report)' ? 'client' : 'team',
+            'uploaded_at' => now()->format('Y-m-d H:i:s'),
+        ];
+        $files = is_array($brief['files'] ?? null) ? array_values($brief['files']) : [];
+        $files[] = $entry;
+        $brief['files'] = $files;
+        $brief['updated_at'] = now()->format('Y-m-d H:i:s');
+        $brief['updated_by'] = $uploadedBy;
+        $data['brief'] = $brief;
+
+        DB::table('client_service_trackers')->updateOrInsert(
+            ['client_id' => $clientId, 'service_id' => $serviceId],
+            ['tracker_data' => json_encode($data, JSON_UNESCAPED_UNICODE), 'updated_by' => $uploadedBy, 'updated_at' => now()]
+        );
+
+        return response()->json(['ok' => true, 'file' => $entry, 'files' => $files, 'cloud_folder_id' => $folderId]);
+    }
+
+    private function removeBriefFileFromCloud(string $clientId, string $serviceId, int $driveId, string $actor): JsonResponse
+    {
+        $row = DB::table('client_service_trackers')
+            ->where('client_id', $clientId)
+            ->where('service_id', $serviceId)
+            ->first();
+        $data = $row && !empty($row->tracker_data) ? (json_decode((string) $row->tracker_data, true) ?: []) : [];
+        $brief = array_merge($this->defaultWebsiteBrief(), is_array($data['brief'] ?? null) ? $data['brief'] : []);
+        $files = is_array($brief['files'] ?? null) ? array_values($brief['files']) : [];
+
+        $found = false;
+        $remaining = [];
+        foreach ($files as $f) {
+            if ((int) ($f['drive_id'] ?? 0) === $driveId) {
+                $found = true;
+            } else {
+                $remaining[] = $f;
+            }
+        }
+        if (!$found) {
+            return response()->json(['ok' => false, 'message' => 'File brief tidak ditemukan.'], 404);
+        }
+
+        if (Schema::hasTable('company_drive_items')) {
+            $item = DB::table('company_drive_items')->where('id', $driveId)->where('type', 'file')->first();
+            if ($item && !empty($item->file_path) && str_starts_with((string) $item->file_path, 'private:')) {
+                $fp = storage_path('app/private/cloud_drive/' . basename(substr((string) $item->file_path, 8)));
+                if (is_file($fp)) {
+                    @unlink($fp);
+                }
+            }
+            DB::table('company_drive_items')->where('id', $driveId)->delete();
+        }
+
+        $brief['files'] = $remaining;
+        $brief['updated_at'] = now()->format('Y-m-d H:i:s');
+        $brief['updated_by'] = $actor;
+        $data['brief'] = $brief;
+
+        DB::table('client_service_trackers')->updateOrInsert(
+            ['client_id' => $clientId, 'service_id' => $serviceId],
+            ['tracker_data' => json_encode($data, JSON_UNESCAPED_UNICODE), 'updated_by' => $actor, 'updated_at' => now()]
+        );
+
+        return response()->json(['ok' => true, 'files' => $remaining]);
+    }
+
+    public function saveReportWebsiteBrief(Request $request): JsonResponse
+    {
+        [$link, $client, $err] = $this->resolveActiveReportLink(trim((string) $request->input('token', '')));
+        if ($err) return $err;
+
+        $row = DB::table('client_service_trackers')
+            ->where('client_id', (string) $link->client_id)
+            ->where('service_id', (string) $link->service_id)
+            ->first();
+        $data = $row && !empty($row->tracker_data) ? (json_decode((string) $row->tracker_data, true) ?: []) : [];
+        $brief = array_merge($this->defaultWebsiteBrief(), is_array($data['brief'] ?? null) ? $data['brief'] : []);
+
+        if (!empty($brief['is_locked']) || ($brief['status'] ?? '') === 'final') {
+            return response()->json(['ok' => false, 'message' => 'Brief sudah final dan sedang masuk proses pengerjaan. Hubungi tim HVM Digital bila ada kebutuhan perubahan mendesak.'], 403);
+        }
+
+        $wasSubmitted = ($brief['status'] ?? 'draft') === 'submitted';
+        foreach (['brand_name', 'color_primary', 'color_secondary', 'style', 'ref_url_1', 'ref_url_2', 'summary', 'notes', 'whatsapp', 'email', 'address', 'social_url'] as $k) {
+            if ($request->has($k)) {
+                $brief[$k] = trim(mb_substr((string) $request->input($k, ''), 0, $k === 'summary' || $k === 'notes' ? 2000 : 250));
+            }
+        }
+        $brief['cloud_folder_id'] = $brief['cloud_folder_id'] ?: $this->ensureClientBriefCloudFolder((string) $client->company_name);
+        $nowStr = now()->format('Y-m-d H:i:s');
+        $brief['updated_at'] = $nowStr;
+        $brief['updated_by'] = 'Client (Report)';
+
+        if ($wasSubmitted) {
+            $brief['edit_count'] = 1;
+            $brief['status'] = 'final';
+            $brief['is_locked'] = true;
+            $msg = 'Koreksi final brief berhasil disimpan. Tim HVM Digital segera memulai pengerjaan (estimasi 7–14 hari kerja, maks 20 hari kerja).';
+            $notifAction = 'Mengirim Koreksi Final Brief';
+        } else {
+            $brief['status'] = 'submitted';
+            $brief['submitted_at'] = $nowStr;
+            $brief['edit_count'] = 0;
+            $brief['is_locked'] = false;
+            $msg = 'Brief website berhasil dikirim! Anda masih memiliki 1× kesempatan koreksi bila ada typo atau salah unggah dokumen.';
+            $notifAction = 'Mengirim Brief';
+        }
+
+        $data['brief'] = $brief;
+        DB::table('client_service_trackers')->updateOrInsert(
+            ['client_id' => (string) $link->client_id, 'service_id' => (string) $link->service_id],
+            ['tracker_data' => json_encode($data, JSON_UNESCAPED_UNICODE), 'updated_by' => 'Client (Report)', 'updated_at' => now()]
+        );
+
+        SuperAdminNotifier::notify((string) $client->company_name, 'Brief Website', $notifAction, (string) $client->company_name, (string) $client->client_id);
+
+        return response()->json(['ok' => true, 'message' => $msg, 'brief' => $brief]);
+    }
+
+    public function uploadReportWebsiteBriefFile(Request $request): JsonResponse
+    {
+        [$link, $client, $err] = $this->resolveActiveReportLink(trim((string) $request->input('token', '')));
+        if ($err) return $err;
+
+        $row = DB::table('client_service_trackers')
+            ->where('client_id', (string) $link->client_id)
+            ->where('service_id', (string) $link->service_id)
+            ->first();
+        $data = $row && !empty($row->tracker_data) ? (json_decode((string) $row->tracker_data, true) ?: []) : [];
+        $brief = is_array($data['brief'] ?? null) ? $data['brief'] : [];
+        if (!empty($brief['is_locked']) || ($brief['status'] ?? '') === 'final') {
+            return response()->json(['ok' => false, 'message' => 'Brief sudah final dan terkunci.'], 403);
+        }
+
+        return $this->storeBriefFileToCloud(
+            $request,
+            (string) $link->client_id,
+            (string) $link->service_id,
+            (string) $client->company_name,
+            (string) $request->input('kind', 'other'),
+            'Client (Report)'
+        );
+    }
+
+    public function deleteReportWebsiteBriefFile(Request $request): JsonResponse
+    {
+        [$link, $client, $err] = $this->resolveActiveReportLink(trim((string) $request->input('token', '')));
+        if ($err) return $err;
+
+        $row = DB::table('client_service_trackers')
+            ->where('client_id', (string) $link->client_id)
+            ->where('service_id', (string) $link->service_id)
+            ->first();
+        $data = $row && !empty($row->tracker_data) ? (json_decode((string) $row->tracker_data, true) ?: []) : [];
+        $brief = is_array($data['brief'] ?? null) ? $data['brief'] : [];
+        if (!empty($brief['is_locked']) || ($brief['status'] ?? '') === 'final') {
+            return response()->json(['ok' => false, 'message' => 'Brief sudah final dan terkunci.'], 403);
+        }
+
+        return $this->removeBriefFileFromCloud(
+            (string) $link->client_id,
+            (string) $link->service_id,
+            (int) $request->input('drive_id', 0),
+            'Client (Report)'
+        );
+    }
+
+    public function uploadInternalBriefFile(Request $request, string $clientId, string $serviceId): JsonResponse
+    {
+        if (!Team::canAccessClient($request, $clientId)) abort(403);
+        $client = Client::where('client_id', $clientId)->firstOrFail();
+        $actor = (string) ($request->session()->get('admin_name') ?: $request->session()->get('admin') ?: 'HVM Team');
+        return $this->storeBriefFileToCloud($request, $clientId, $serviceId, (string) $client->company_name, (string) $request->input('kind', 'other'), $actor);
+    }
+
+    public function deleteInternalBriefFile(Request $request, string $clientId, string $serviceId): JsonResponse
+    {
+        if (!Team::canAccessClient($request, $clientId)) abort(403);
+        $actor = (string) ($request->session()->get('admin_name') ?: $request->session()->get('admin') ?: 'HVM Team');
+        return $this->removeBriefFileFromCloud($clientId, $serviceId, (int) $request->input('drive_id', 0), $actor);
+    }
+
+    public function toggleInternalBriefLock(Request $request, string $clientId, string $serviceId): JsonResponse
+    {
+        if (!Team::canAccessClient($request, $clientId)) abort(403);
+        $row = DB::table('client_service_trackers')->where('client_id', $clientId)->where('service_id', $serviceId)->first();
+        $data = $row && !empty($row->tracker_data) ? (json_decode((string) $row->tracker_data, true) ?: []) : [];
+        $brief = array_merge($this->defaultWebsiteBrief(), is_array($data['brief'] ?? null) ? $data['brief'] : []);
+
+        $action = (string) $request->input('action', 'unlock');
+        if ($action === 'lock') {
+            $brief['status'] = 'final';
+            $brief['is_locked'] = true;
+            $brief['edit_count'] = 1;
+        } else {
+            $brief['status'] = 'submitted';
+            $brief['is_locked'] = false;
+            $brief['edit_count'] = 0;
+        }
+        $brief['updated_at'] = now()->format('Y-m-d H:i:s');
+        $brief['updated_by'] = (string) ($request->session()->get('admin_name') ?: $request->session()->get('admin') ?: 'HVM Team');
+        $data['brief'] = $brief;
+
+        DB::table('client_service_trackers')->updateOrInsert(
+            ['client_id' => $clientId, 'service_id' => $serviceId],
+            ['tracker_data' => json_encode($data, JSON_UNESCAPED_UNICODE), 'updated_by' => $brief['updated_by'], 'updated_at' => now()]
+        );
+
+        return response()->json(['ok' => true, 'brief' => $brief]);
     }
 }

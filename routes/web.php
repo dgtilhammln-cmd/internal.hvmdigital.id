@@ -121,6 +121,9 @@ Route::middleware(['auth.team'])->prefix('dashboard')->group(function () {
         Route::delete('/clients/{clientId}/tracker/{serviceId}/content/{contentId}', [ServiceTrackerController::class, 'deleteContentItem'])->name('clients.tracker.content.delete');
         Route::post('/clients/{clientId}/tracker/{serviceId}/check-pagespeed', [ServiceTrackerController::class, 'checkPageSpeed'])->name('clients.tracker.pagespeed');
         Route::post('/clients/{clientId}/tracker/{serviceId}/public-link', [ServiceTrackerController::class, 'publicLink'])->name('clients.tracker.public_link');
+        Route::post('/clients/{clientId}/tracker/{serviceId}/brief/upload', [ServiceTrackerController::class, 'uploadInternalBriefFile'])->name('clients.tracker.brief.upload');
+        Route::post('/clients/{clientId}/tracker/{serviceId}/brief/delete-file', [ServiceTrackerController::class, 'deleteInternalBriefFile'])->name('clients.tracker.brief.delete');
+        Route::post('/clients/{clientId}/tracker/{serviceId}/brief/toggle-lock', [ServiceTrackerController::class, 'toggleInternalBriefLock'])->name('clients.tracker.brief.toggle_lock');
         Route::get('/clients/{clientId}/tracker/{serviceId}/report', [ServiceTrackerController::class, 'report'])->name('clients.tracker.report');
         Route::get('/clients/{id}/detail', [ClientController::class, 'detailPage'])->name('clients.detail');
         Route::post('/clients/{id}/send-reminder', [ClientController::class, 'sendReminder'])->name('clients.send_reminder');
