@@ -1245,6 +1245,8 @@ class ServiceTrackerController extends Controller
     {
         $l = strtolower($type);
         if (str_contains($l, 'seo')) return 'seo';
+        if (str_contains($l, 'app') || str_contains($l, 'aplikasi') || str_contains($l, 'mobile')) return 'apps';
+        if (str_contains($l, 'brand') || str_contains($l, 'desain') || str_contains($l, 'design') || str_contains($l, 'logo')) return 'branding';
         if (str_contains($l, 'web')) return 'web';
         if (str_contains($l, 'social') || str_contains($l, 'content') || str_contains($l, 'sosmed')) return 'social';
         if (str_contains($l, 'ads') || str_contains($l, 'perform')) return 'ads';
@@ -1278,6 +1280,57 @@ class ServiceTrackerController extends Controller
 
     private function defaultData(string $mode, array $service): array
     {
+        if ($mode === 'apps') {
+            return [
+                'apps' => [
+                    'app_type'        => 'Web App / SaaS',
+                    'app_type_custom' => '',
+                    'scope'           => 'Internal & Publik',
+                    'status'          => 'Development',
+                    'version'         => 'v1.0.0',
+                    'tech_stack'      => '',
+                    'platforms'       => ['android', 'web'],
+                    'figma_url'       => '',
+                    'staging_url'     => '',
+                    'live_url'        => '',
+                    'playstore_url'   => '',
+                    'appstore_url'    => '',
+                    'repo_url'        => '',
+                    'docs_url'        => '',
+                    'play_status'     => 'Draft',
+                    'apple_status'    => 'Draft',
+                    'demo_url'        => '',
+                    'demo_user'       => '',
+                    'demo_pass'       => '',
+                    'changelog'       => '',
+                    'modules'         => [],
+                ],
+                'history' => [],
+            ];
+        }
+        if ($mode === 'branding') {
+            return [
+                'branding' => [
+                    'status'        => 'Konsep',
+                    'rev_used'      => 0,
+                    'rev_quota'     => 3,
+                    'logo_primary'  => '',
+                    'logo_alt'      => '',
+                    'colors'        => [
+                        ['name' => 'Primary', 'hex' => '#0A0E12'],
+                        ['name' => 'Accent',  'hex' => '#B8F83B'],
+                    ],
+                    'font_heading'  => '',
+                    'font_body'     => '',
+                    'tone'          => '',
+                    'deliverables'  => [],
+                    'master_url'    => '',
+                    'guideline_url' => '',
+                    'template_url'  => '',
+                ],
+                'history' => [],
+            ];
+        }
         if ($mode === 'ads') {
             return [
                 'ads_summary'  => ['spend' => 0, 'impressions' => 0, 'clicks' => 0, 'ctr' => '', 'avg_cpc' => '', 'leads' => 0],
@@ -1519,6 +1572,32 @@ class ServiceTrackerController extends Controller
 
         $total = 0;
         $done = 0;
+
+        if ($mode === 'apps') {
+            $mods = is_array($data['apps']['modules'] ?? null) ? $data['apps']['modules'] : [];
+            if (empty($mods)) {
+                $st = strtolower((string) ($data['apps']['status'] ?? ''));
+                return match (true) {
+                    str_contains($st, 'live')   => 100,
+                    str_contains($st, 'review') => 90,
+                    str_contains($st, 'test')   => 75,
+                    str_contains($st, 'dev')    => 40,
+                    default                     => 15,
+                };
+            }
+            $mDone = count(array_filter($mods, fn ($m) => strtolower((string) ($m['status'] ?? '')) === 'done'));
+            return (int) min(100, round(($mDone / max(1, count($mods))) * 100));
+        }
+
+        if ($mode === 'branding') {
+            $delivs = is_array($data['branding']['deliverables'] ?? null) ? $data['branding']['deliverables'] : [];
+            if (empty($delivs)) {
+                $st = strtolower((string) ($data['branding']['status'] ?? ''));
+                return str_contains($st, 'final') || str_contains($st, 'approved') ? 100 : (str_contains($st, 'revisi') ? 65 : 25);
+            }
+            $dDone = count(array_filter($delivs, fn ($d) => strtolower((string) ($d['status'] ?? '')) === 'approved'));
+            return (int) min(100, round(($dDone / max(1, count($delivs))) * 100));
+        }
 
         if ($mode === 'ads') {
             $hasKeywords = !empty($data['ads_keywords']);

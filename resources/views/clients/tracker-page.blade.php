@@ -2514,8 +2514,312 @@
                 `;
         }
 
+        const APP_TYPES_LIST = [
+            'Mobile App (Android/iOS)',
+            'Web App / SaaS',
+            'Dashboard / ERP Internal',
+            'POS / Kasir',
+            'Booking / Reservasi',
+            'E-Commerce App',
+            'PWA (Progressive Web App)',
+            'Custom'
+        ];
+        const APP_PLATS_DEFS = [
+            { key: 'android', label: 'Android', svg: '<svg width="13" height="13" viewBox="0 0 24 24" fill="#3DDC84"><path d="M17.6 9.48l1.84-3.18a.63.63 0 1 0-1.09-.63l-1.88 3.24a11.46 11.46 0 0 0-8.94 0L5.65 5.67a.63.63 0 1 0-1.09.63L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>' },
+            { key: 'ios',     label: 'iOS',     svg: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.68-.82 1.14-1.97 1.01-3.12-.98.04-2.17.65-2.87 1.47-.63.72-1.18 1.89-1.03 3.01 1.1.08 2.21-.54 2.89-1.36z"/></svg>' },
+            { key: 'web',     label: 'Web App', svg: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>' },
+            { key: 'desktop', label: 'Desktop', svg: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>' }
+        ];
+        let activeAppsTab = 'overview';
+        let activeBrandTab = 'identity';
+
+        function toggleAppPlatform(pk) {
+            tpData.apps = tpData.apps || {};
+            if (!Array.isArray(tpData.apps.platforms)) tpData.apps.platforms = [];
+            const i = tpData.apps.platforms.indexOf(pk);
+            if (i >= 0) {
+                if (tpData.apps.platforms.length > 1) tpData.apps.platforms.splice(i, 1);
+            } else {
+                tpData.apps.platforms.push(pk);
+            }
+            renderWorkspace();
+        }
+
+        function renderAppsWorkspace(root) {
+            tpData.apps = tpData.apps || {};
+            const a = tpData.apps;
+            if (!Array.isArray(a.platforms)) a.platforms = ['android', 'web'];
+            if (!Array.isArray(a.modules)) a.modules = [];
+            const mDone = a.modules.filter(m => String(m.status || '').toLowerCase() === 'done').length;
+            const pctCalc = a.modules.length ? Math.round((mDone / a.modules.length) * 100) : (String(a.status || '').toLowerCase().includes('live') ? 100 : 40);
+            const appTypeLbl = (a.app_type === 'Custom' && a.app_type_custom) ? a.app_type_custom : (a.app_type || 'Web App / SaaS');
+
+            const platPills = APP_PLATS_DEFS.map(p => {
+                const on = a.platforms.includes(p.key);
+                return `<button type="button" class="ads-tab ${on ? 'active' : ''}" onclick="toggleAppPlatform('${p.key}')">${p.svg}<span>${p.label}</span></button>`;
+            }).join('');
+
+            const modRows = a.modules.length ? a.modules.map((m, mi) => `
+                <div class="ads-kw-mob" style="padding:10px 12px;">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <input type="text" class="f-inp ads-inp" style="flex:1;min-width:150px;" value="${esc(m.name || '')}" placeholder="Nama modul / fitur" oninput="tpData.apps.modules[${mi}].name=this.value">
+                        <select class="f-inp ads-inp" style="width:auto;min-width:96px;" onchange="tpData.apps.modules[${mi}].platform=this.value">
+                            ${['All', 'Android', 'iOS', 'Web', 'Admin'].map(pl => `<option value="${pl}" ${(m.platform || 'All') === pl ? 'selected' : ''}>${pl}</option>`).join('')}
+                        </select>
+                        <select class="f-inp ads-inp" style="width:auto;min-width:104px;" onchange="tpData.apps.modules[${mi}].status=this.value;renderWorkspace()">
+                            ${['Todo', 'Progress', 'Testing', 'Done'].map(st => `<option value="${st}" ${(m.status || 'Todo') === st ? 'selected' : ''}>${st}</option>`).join('')}
+                        </select>
+                        <button type="button" class="ads-del-btn" onclick="tpData.apps.modules.splice(${mi},1);renderWorkspace()">&times;</button>
+                    </div>
+                    <input type="text" class="f-inp ads-inp" value="${esc(m.note || '')}" placeholder="Catatan singkat / revisi (opsional)" oninput="tpData.apps.modules[${mi}].note=this.value">
+                </div>
+            `).join('') : '<div style="text-align:center;padding:22px;color:var(--text-muted);font-size:0.75rem;font-weight:400;">Belum ada modul fitur. Klik <strong>+ Tambah Modul</strong>.</div>';
+
+            root.innerHTML = `
+                <style>
+                    .ads-tab-bar{display:flex;gap:6px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;padding-bottom:12px;border-bottom:1px solid var(--divider);margin-bottom:14px;}
+                    .ads-tab-bar::-webkit-scrollbar{display:none;}
+                    .ads-tab{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text-muted);font-family:inherit;font-size:0.73rem;font-weight:500;cursor:pointer;white-space:nowrap;flex-shrink:0;}
+                    .ads-tab.active{background:var(--lime-solid);border-color:var(--lime-solid);color:#0a0e12;font-weight:600;}
+                    .ads-lbl{display:block;font-size:0.64rem;font-weight:500;color:var(--text-muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px;}
+                    .ads-inp{font-size:0.75rem!important;font-weight:500!important;padding:7px 10px!important;border-radius:10px!important;background:var(--card-bg)!important;}
+                    .ads-sub-card{border:1px solid var(--card-border);border-radius:14px;background:var(--pill-bg);padding:14px;display:flex;flex-direction:column;gap:10px;}
+                    .ads-kw-mob{display:flex;flex-direction:column;gap:8px;padding:11px;border:1px solid var(--card-border);border-radius:12px;background:var(--pill-bg);}
+                    .ads-del-btn{width:28px;height:28px;border-radius:999px;border:1px solid rgba(239,68,68,0.22);background:rgba(239,68,68,0.08);color:#ef4444;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:0.95rem;flex-shrink:0;}
+                    .ab-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px;}
+                    .ab-kpi-box{border:1px solid var(--card-border);border-radius:12px;background:var(--pill-bg);padding:10px 12px;}
+                    .ab-kpi-k{font-size:0.63rem;font-weight:500;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;}
+                    .ab-kpi-v{font-size:0.92rem;font-weight:600;color:var(--text);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+                    .ab-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+                    .ab-grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+                    @media (max-width:768px){.ab-kpi{grid-template-columns:repeat(2,minmax(0,1fr))!important;}.ab-grid-2,.ab-grid-3{grid-template-columns:1fr!important;}}
+                </style>
+                <div class="tp-canvas" style="margin-bottom:14px;">
+                    <div class="ab-kpi">
+                        <div class="ab-kpi-box"><div class="ab-kpi-k">Progress</div><div class="ab-kpi-v" style="color:#16a34a;">${pctCalc}%</div></div>
+                        <div class="ab-kpi-box"><div class="ab-kpi-k">Modul Selesai</div><div class="ab-kpi-v">${mDone} / ${a.modules.length}</div></div>
+                        <div class="ab-kpi-box"><div class="ab-kpi-k">Jenis Aplikasi</div><div class="ab-kpi-v">${esc(appTypeLbl)}</div></div>
+                        <div class="ab-kpi-box"><div class="ab-kpi-k">Status &bull; Build</div><div class="ab-kpi-v">${esc(a.status || 'Development')} (${esc(a.version || 'v1.0.0')})</div></div>
+                    </div>
+                    <div class="ads-tab-bar" style="margin-bottom:0;border-bottom:none;padding-bottom:0;">
+                        <button type="button" class="ads-tab ${activeAppsTab === 'overview' ? 'active' : ''}" onclick="activeAppsTab='overview';renderWorkspace()">Info &amp; Build</button>
+                        <button type="button" class="ads-tab ${activeAppsTab === 'modules' ? 'active' : ''}" onclick="activeAppsTab='modules';renderWorkspace()">Modul &amp; Fitur (${a.modules.length})</button>
+                        <button type="button" class="ads-tab ${activeAppsTab === 'access' ? 'active' : ''}" onclick="activeAppsTab='access';renderWorkspace()">Akses &amp; Source Code</button>
+                    </div>
+                </div>
+
+                ${activeAppsTab === 'overview' ? `
+                <div class="tp-canvas">
+                    <div class="ads-sub-card" style="margin-bottom:12px;">
+                        <div class="ab-grid-3">
+                            <div>
+                                <label class="ads-lbl">Jenis Aplikasi</label>
+                                <select class="f-inp ads-inp" onchange="tpData.apps.app_type=this.value;renderWorkspace()">
+                                    ${APP_TYPES_LIST.map(t => `<option value="${t}" ${(a.app_type || 'Web App / SaaS') === t ? 'selected' : ''}>${t}</option>`).join('')}
+                                </select>
+                            </div>
+                            ${(a.app_type === 'Custom') ? `<div><label class="ads-lbl">Jenis Custom (Isi Sendiri)</label><input type="text" class="f-inp ads-inp" value="${esc(a.app_type_custom || '')}" placeholder="Contoh: Fleet Tracking App" oninput="tpData.apps.app_type_custom=this.value"></div>` : `<div><label class="ads-lbl">Tech Stack</label><input type="text" class="f-inp ads-inp" value="${esc(a.tech_stack || '')}" placeholder="Flutter, Laravel, Firebase..." oninput="tpData.apps.tech_stack=this.value"></div>`}
+                            <div>
+                                <label class="ads-lbl">Scope / Penggunaan</label>
+                                <select class="f-inp ads-inp" onchange="tpData.apps.scope=this.value">
+                                    ${['Internal', 'Publik', 'Internal & Publik'].map(sc => `<option value="${sc}" ${(a.scope || 'Internal & Publik') === sc ? 'selected' : ''}>${sc}</option>`).join('')}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="ab-grid-3">
+                            <div>
+                                <label class="ads-lbl">Status Rilis</label>
+                                <select class="f-inp ads-inp" onchange="tpData.apps.status=this.value;renderWorkspace()">
+                                    ${['UI/UX', 'Development', 'Testing / QA', 'Review Store', 'Live'].map(st => `<option value="${st}" ${(a.status || 'Development') === st ? 'selected' : ''}>${st}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div><label class="ads-lbl">Versi Build</label><input type="text" class="f-inp ads-inp" value="${esc(a.version || 'v1.0.0')}" placeholder="v1.0.0" oninput="tpData.apps.version=this.value"></div>
+                            ${(a.app_type === 'Custom') ? `<div><label class="ads-lbl">Tech Stack</label><input type="text" class="f-inp ads-inp" value="${esc(a.tech_stack || '')}" placeholder="Flutter, Laravel..." oninput="tpData.apps.tech_stack=this.value"></div>` : `<div><label class="ads-lbl">Platform Target</label><div style="display:flex;gap:5px;flex-wrap:wrap;">${platPills}</div></div>`}
+                        </div>
+                        ${(a.app_type === 'Custom') ? `<div><label class="ads-lbl">Platform Target</label><div style="display:flex;gap:6px;flex-wrap:wrap;">${platPills}</div></div>` : ''}
+                    </div>
+                    <div class="ads-sub-card">
+                        <div class="ab-grid-3">
+                            <div><label class="ads-lbl">Link Prototype / Figma</label><input type="url" class="f-inp ads-inp" value="${esc(a.figma_url || '')}" placeholder="https://figma.com/..." oninput="tpData.apps.figma_url=this.value"></div>
+                            <div><label class="ads-lbl">Link Test Build / APK / Staging</label><input type="url" class="f-inp ads-inp" value="${esc(a.staging_url || '')}" placeholder="https://..." oninput="tpData.apps.staging_url=this.value"></div>
+                            <div><label class="ads-lbl">Link Live Web App</label><input type="url" class="f-inp ads-inp" value="${esc(a.live_url || '')}" placeholder="https://..." oninput="tpData.apps.live_url=this.value"></div>
+                        </div>
+                        <div><label class="ads-lbl">Changelog / Catatan Update</label><textarea class="f-inp ads-inp" rows="2" placeholder="Ringkasan progres build terbaru untuk klien..." oninput="tpData.apps.changelog=this.value">${esc(a.changelog || '')}</textarea></div>
+                    </div>
+                </div>
+                ` : (activeAppsTab === 'modules' ? `
+                <div class="tp-canvas">
+                    <div class="tp-sec-head" style="flex-wrap:wrap;gap:8px;">
+                        <div class="tp-sec-title" style="font-weight:600;font-size:0.86rem;"><span>Daftar Modul &amp; Fitur</span><span class="tp-badge" style="font-weight:500;">${a.modules.length}</span></div>
+                        <button type="button" class="tp-btn prim" style="font-weight:600;font-size:0.73rem;padding:6px 12px;" onclick="tpData.apps.modules.push({name:'',platform:'All',status:'Todo',note:''});renderWorkspace()"><i class="fa-solid fa-plus"></i> Tambah Modul</button>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:8px;">${modRows}</div>
+                </div>
+                ` : `
+                <div class="tp-canvas">
+                    <div class="ads-sub-card" style="margin-bottom:12px;">
+                        <div class="ab-grid-2">
+                            <div><label class="ads-lbl">Status Google Play Store</label><select class="f-inp ads-inp" onchange="tpData.apps.play_status=this.value">${['Tidak Pakai','Draft','Review','Published'].map(x => `<option value="${x}" ${(a.play_status||'Draft')===x?'selected':''}>${x}</option>`).join('')}</select></div>
+                            <div><label class="ads-lbl">Link Google Play Store</label><input type="url" class="f-inp ads-inp" value="${esc(a.playstore_url || '')}" placeholder="https://play.google.com/store/apps/..." oninput="tpData.apps.playstore_url=this.value"></div>
+                            <div><label class="ads-lbl">Status Apple App Store</label><select class="f-inp ads-inp" onchange="tpData.apps.apple_status=this.value">${['Tidak Pakai','Draft','Review','Published'].map(x => `<option value="${x}" ${(a.apple_status||'Draft')===x?'selected':''}>${x}</option>`).join('')}</select></div>
+                            <div><label class="ads-lbl">Link Apple App Store</label><input type="url" class="f-inp ads-inp" value="${esc(a.appstore_url || '')}" placeholder="https://apps.apple.com/..." oninput="tpData.apps.appstore_url=this.value"></div>
+                        </div>
+                    </div>
+                    <div class="ads-sub-card" style="margin-bottom:12px;">
+                        <div class="ab-grid-3">
+                            <div><label class="ads-lbl">URL Login Demo / Admin</label><input type="url" class="f-inp ads-inp" value="${esc(a.demo_url || '')}" placeholder="https://..." oninput="tpData.apps.demo_url=this.value"></div>
+                            <div><label class="ads-lbl">Email / Username Demo</label><input type="text" class="f-inp ads-inp" value="${esc(a.demo_user || '')}" placeholder="admin@..." oninput="tpData.apps.demo_user=this.value"></div>
+                            <div><label class="ads-lbl">Password Demo</label><input type="text" class="f-inp ads-inp" value="${esc(a.demo_pass || '')}" placeholder="••••••••" oninput="tpData.apps.demo_pass=this.value"></div>
+                        </div>
+                    </div>
+                    <div class="ads-sub-card">
+                        <div class="ab-grid-2">
+                            <div><label class="ads-lbl">Link Repository / Source Code</label><input type="url" class="f-inp ads-inp" value="${esc(a.repo_url || '')}" placeholder="https://github.com/..." oninput="tpData.apps.repo_url=this.value"></div>
+                            <div><label class="ads-lbl">Link Dokumentasi / Panduan</label><input type="url" class="f-inp ads-inp" value="${esc(a.docs_url || '')}" placeholder="https://drive.google.com/..." oninput="tpData.apps.docs_url=this.value"></div>
+                        </div>
+                    </div>
+                </div>
+                `)}
+            `;
+        }
+
+        function renderBrandingWorkspace(root) {
+            tpData.branding = tpData.branding || {};
+            const b = tpData.branding;
+            if (!Array.isArray(b.colors)) b.colors = [{ name: 'Primary', hex: '#0A0E12' }, { name: 'Accent', hex: '#B8F83B' }];
+            if (!Array.isArray(b.deliverables)) b.deliverables = [];
+            const dDone = b.deliverables.filter(d => String(d.status || '').toLowerCase() === 'approved').length;
+            const pctCalc = b.deliverables.length ? Math.round((dDone / b.deliverables.length) * 100) : (String(b.status || '').toLowerCase().includes('final') ? 100 : 25);
+
+            const colorSwatches = b.colors.map((c, ci) => {
+                const hex = /^#[0-9a-fA-F]{6}$/.test(String(c.hex || '')) ? c.hex : '#0A0E12';
+                return `
+                    <div style="display:flex;align-items:center;gap:8px;border:1px solid var(--card-border);border-radius:12px;background:var(--card-bg);padding:8px 10px;">
+                        <input type="color" value="${hex}" oninput="tpData.branding.colors[${ci}].hex=this.value.toUpperCase();this.nextElementSibling.querySelector('.br-hex-inp').value=this.value.toUpperCase();" style="width:34px;height:34px;border:none;border-radius:50%;padding:0;background:none;cursor:pointer;flex-shrink:0;">
+                        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;">
+                            <input type="text" value="${esc(c.name || '')}" placeholder="Nama warna" oninput="tpData.branding.colors[${ci}].name=this.value" style="border:none;background:none;font-size:0.71rem;font-weight:600;color:var(--text);padding:0;outline:none;">
+                            <input type="text" class="br-hex-inp" value="${esc(hex.toUpperCase())}" placeholder="#000000" onchange="tpData.branding.colors[${ci}].hex=this.value.toUpperCase();renderWorkspace()" style="border:none;background:none;font-size:0.68rem;font-family:monospace;color:var(--text-muted);padding:0;outline:none;">
+                        </div>
+                        <button type="button" class="ads-del-btn" style="width:24px;height:24px;font-size:0.8rem;" onclick="tpData.branding.colors.splice(${ci},1);renderWorkspace()">&times;</button>
+                    </div>
+                `;
+            }).join('');
+
+            const delivRows = b.deliverables.length ? b.deliverables.map((d, di) => `
+                <div class="ads-kw-mob" style="padding:10px 12px;">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <input type="text" class="f-inp ads-inp" style="flex:1;min-width:150px;" value="${esc(d.name || '')}" placeholder="Nama item (Logo, Kartu Nama, Guideline...)" oninput="tpData.branding.deliverables[${di}].name=this.value">
+                        <select class="f-inp ads-inp" style="width:auto;min-width:118px;" onchange="tpData.branding.deliverables[${di}].status=this.value;renderWorkspace()">
+                            ${['Draft', 'Review Klien', 'Revisi', 'Approved'].map(st => `<option value="${st}" ${(d.status || 'Draft') === st ? 'selected' : ''}>${st}</option>`).join('')}
+                        </select>
+                        <button type="button" class="ads-del-btn" onclick="tpData.branding.deliverables.splice(${di},1);renderWorkspace()">&times;</button>
+                    </div>
+                    <div class="ab-grid-2">
+                        <input type="url" class="f-inp ads-inp" value="${esc(d.preview_url || '')}" placeholder="Link preview (Figma / Canva / Drive / Gambar)" oninput="tpData.branding.deliverables[${di}].preview_url=this.value">
+                        <input type="text" class="f-inp ads-inp" value="${esc(d.note || '')}" placeholder="Catatan / feedback revisi" oninput="tpData.branding.deliverables[${di}].note=this.value">
+                    </div>
+                </div>
+            `).join('') : '<div style="text-align:center;padding:22px;color:var(--text-muted);font-size:0.75rem;font-weight:400;">Belum ada deliverable. Klik <strong>+ Tambah Item</strong>.</div>';
+
+            root.innerHTML = `
+                <style>
+                    .ads-tab-bar{display:flex;gap:6px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;padding-bottom:12px;border-bottom:1px solid var(--divider);margin-bottom:14px;}
+                    .ads-tab-bar::-webkit-scrollbar{display:none;}
+                    .ads-tab{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text-muted);font-family:inherit;font-size:0.73rem;font-weight:500;cursor:pointer;white-space:nowrap;flex-shrink:0;}
+                    .ads-tab.active{background:var(--lime-solid);border-color:var(--lime-solid);color:#0a0e12;font-weight:600;}
+                    .ads-lbl{display:block;font-size:0.64rem;font-weight:500;color:var(--text-muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px;}
+                    .ads-inp{font-size:0.75rem!important;font-weight:500!important;padding:7px 10px!important;border-radius:10px!important;background:var(--card-bg)!important;}
+                    .ads-sub-card{border:1px solid var(--card-border);border-radius:14px;background:var(--pill-bg);padding:14px;display:flex;flex-direction:column;gap:10px;}
+                    .ads-kw-mob{display:flex;flex-direction:column;gap:8px;padding:11px;border:1px solid var(--card-border);border-radius:12px;background:var(--pill-bg);}
+                    .ads-del-btn{width:28px;height:28px;border-radius:999px;border:1px solid rgba(239,68,68,0.22);background:rgba(239,68,68,0.08);color:#ef4444;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:0.95rem;flex-shrink:0;}
+                    .ab-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px;}
+                    .ab-kpi-box{border:1px solid var(--card-border);border-radius:12px;background:var(--pill-bg);padding:10px 12px;}
+                    .ab-kpi-k{font-size:0.63rem;font-weight:500;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;}
+                    .ab-kpi-v{font-size:0.92rem;font-weight:600;color:var(--text);margin-top:3px;}
+                    .ab-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+                    .ab-grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+                    @media (max-width:768px){.ab-kpi{grid-template-columns:repeat(2,minmax(0,1fr))!important;}.ab-grid-2,.ab-grid-3{grid-template-columns:1fr!important;}}
+                </style>
+                <div class="tp-canvas" style="margin-bottom:14px;">
+                    <div class="ab-kpi">
+                        <div class="ab-kpi-box"><div class="ab-kpi-k">Progress</div><div class="ab-kpi-v" style="color:#16a34a;">${pctCalc}%</div></div>
+                        <div class="ab-kpi-box"><div class="ab-kpi-k">Deliverable</div><div class="ab-kpi-v">${dDone} / ${b.deliverables.length}</div></div>
+                        <div class="ab-kpi-box"><div class="ab-kpi-k">Revisi Terpakai</div><div class="ab-kpi-v">${Number(b.rev_used || 0)} / ${Number(b.rev_quota || 3)}</div></div>
+                        <div class="ab-kpi-box"><div class="ab-kpi-k">Status Brand</div><div class="ab-kpi-v">${esc(b.status || 'Konsep')}</div></div>
+                    </div>
+                    <div class="ads-tab-bar" style="margin-bottom:0;border-bottom:none;padding-bottom:0;">
+                        <button type="button" class="ads-tab ${activeBrandTab === 'identity' ? 'active' : ''}" onclick="activeBrandTab='identity';renderWorkspace()">Brand Identity</button>
+                        <button type="button" class="ads-tab ${activeBrandTab === 'deliverables' ? 'active' : ''}" onclick="activeBrandTab='deliverables';renderWorkspace()">Deliverables &amp; Revisi (${b.deliverables.length})</button>
+                        <button type="button" class="ads-tab ${activeBrandTab === 'master' ? 'active' : ''}" onclick="activeBrandTab='master';renderWorkspace()">File Master &amp; Aset</button>
+                    </div>
+                </div>
+
+                ${activeBrandTab === 'identity' ? `
+                <div class="tp-canvas">
+                    <div class="ads-sub-card" style="margin-bottom:12px;">
+                        <div class="ab-grid-3">
+                            <div><label class="ads-lbl">Status Brand</label><select class="f-inp ads-inp" onchange="tpData.branding.status=this.value;renderWorkspace()">${['Konsep','Revisi','Final Approved'].map(x => `<option value="${x}" ${(b.status||'Konsep')===x?'selected':''}>${x}</option>`).join('')}</select></div>
+                            <div><label class="ads-lbl">Revisi Terpakai</label><input type="number" min="0" class="f-inp ads-inp" value="${Number(b.rev_used || 0)}" oninput="tpData.branding.rev_used=Number(this.value||0)"></div>
+                            <div><label class="ads-lbl">Kuota Revisi</label><input type="number" min="1" class="f-inp ads-inp" value="${Number(b.rev_quota || 3)}" oninput="tpData.branding.rev_quota=Number(this.value||3)"></div>
+                        </div>
+                        <div class="ab-grid-2">
+                            <div>
+                                <label class="ads-lbl">Link Preview Logo Utama</label>
+                                <input type="url" class="f-inp ads-inp" value="${esc(b.logo_primary || '')}" placeholder="https://..." onchange="tpData.branding.logo_primary=this.value;renderWorkspace()">
+                                ${b.logo_primary ? `<div style="margin-top:8px;border:1px solid var(--card-border);border-radius:10px;background:#fff;padding:12px;text-align:center;"><img src="${esc(b.logo_primary)}" style="max-height:72px;max-width:100%;object-fit:contain;" alt="Logo Utama"></div>` : ''}
+                            </div>
+                            <div>
+                                <label class="ads-lbl">Link Preview Logo Alternatif / Monogram</label>
+                                <input type="url" class="f-inp ads-inp" value="${esc(b.logo_alt || '')}" placeholder="https://..." onchange="tpData.branding.logo_alt=this.value;renderWorkspace()">
+                                ${b.logo_alt ? `<div style="margin-top:8px;border:1px solid var(--card-border);border-radius:10px;background:#0a0e12;padding:12px;text-align:center;"><img src="${esc(b.logo_alt)}" style="max-height:72px;max-width:100%;object-fit:contain;" alt="Logo Alternatif"></div>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ads-sub-card" style="margin-bottom:12px;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                            <label class="ads-lbl" style="margin:0;">Color Palette (Klik bundaran untuk pilih warna)</label>
+                            <button type="button" class="tp-btn" style="padding:4px 10px;font-size:0.68rem;" onclick="tpData.branding.colors.push({name:'Warna Baru',hex:'#3B82F6'});renderWorkspace()">+ Tambah Warna</button>
+                        </div>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;">${colorSwatches}</div>
+                    </div>
+                    <div class="ads-sub-card">
+                        <div class="ab-grid-2">
+                            <div><label class="ads-lbl">Font Heading</label><input type="text" class="f-inp ads-inp" value="${esc(b.font_heading || '')}" placeholder="Montserrat / Plus Jakarta Sans" oninput="tpData.branding.font_heading=this.value"></div>
+                            <div><label class="ads-lbl">Font Body</label><input type="text" class="f-inp ads-inp" value="${esc(b.font_body || '')}" placeholder="Inter / DM Sans" oninput="tpData.branding.font_body=this.value"></div>
+                        </div>
+                        <div><label class="ads-lbl">Tone / Karakter Brand</label><textarea class="f-inp ads-inp" rows="2" placeholder="Minimalis, modern, tegas, ramah..." oninput="tpData.branding.tone=this.value">${esc(b.tone || '')}</textarea></div>
+                    </div>
+                </div>
+                ` : (activeBrandTab === 'deliverables' ? `
+                <div class="tp-canvas">
+                    <div class="tp-sec-head" style="flex-wrap:wrap;gap:8px;">
+                        <div class="tp-sec-title" style="font-weight:600;font-size:0.86rem;"><span>Deliverables &amp; Revisi</span><span class="tp-badge" style="font-weight:500;">${b.deliverables.length}</span></div>
+                        <button type="button" class="tp-btn prim" style="font-weight:600;font-size:0.73rem;padding:6px 12px;" onclick="tpData.branding.deliverables.push({name:'',status:'Draft',preview_url:'',note:''});renderWorkspace()"><i class="fa-solid fa-plus"></i> Tambah Item</button>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:8px;">${delivRows}</div>
+                </div>
+                ` : `
+                <div class="tp-canvas">
+                    <div class="ads-sub-card">
+                        <div><label class="ads-lbl">Link Folder Master File (Drive: PNG, SVG, PDF, AI/CDR)</label><input type="url" class="f-inp ads-inp" value="${esc(b.master_url || '')}" placeholder="https://drive.google.com/..." oninput="tpData.branding.master_url=this.value"></div>
+                        <div><label class="ads-lbl">Link Brand Guideline (PDF)</label><input type="url" class="f-inp ads-inp" value="${esc(b.guideline_url || '')}" placeholder="https://..." oninput="tpData.branding.guideline_url=this.value"></div>
+                        <div><label class="ads-lbl">Link Template Editable (Canva / Figma)</label><input type="url" class="f-inp ads-inp" value="${esc(b.template_url || '')}" placeholder="https://canva.com/... atau https://figma.com/..." oninput="tpData.branding.template_url=this.value"></div>
+                    </div>
+                </div>
+                `)}
+            `;
+        }
+
         function renderWorkspace() {
             const root = document.getElementById('tpWorkspace');
+            if (tpMode === 'apps') {
+                renderAppsWorkspace(root);
+                return;
+            }
+            if (tpMode === 'branding') {
+                renderBrandingWorkspace(root);
+                return;
+            }
             if (tpMode === 'social') {
                 renderSocialWorkspace(root);
                 return;
