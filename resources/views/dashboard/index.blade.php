@@ -2109,7 +2109,7 @@
             @if($dashCan('performance'))
                 <a href="{{ route('performance.index') }}" class="hw-tile">
                     <i class="fa-solid fa-chart-pie"></i>
-                    <span>Performa</span>
+                    <span>Growth</span>
                 </a>
             @elseif($dashCan('cloud'))
                 <a href="{{ route('cloud.index') }}" class="hw-tile">
