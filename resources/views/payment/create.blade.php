@@ -94,8 +94,8 @@ html[data-theme="light"] .inv-dd, html[data-theme="light"] .cat-dd { background:
         </div>
     </div>
     <div class="cd-tabs">
-        <button type="button" class="cd-tab {{ $txType === 'income' ? 'active' : '' }}" onclick="switchCreateMode('income', this)"><i class="fas fa-arrow-up"></i> Income</button>
-        <button type="button" class="cd-tab {{ $txType === 'expense' ? 'active' : '' }}" onclick="switchCreateMode('expense', this)"><i class="fas fa-arrow-down"></i> Expense</button>
+        <button type="button" class="cd-tab {{ $txType === 'income' ? 'active' : '' }}" onclick="switchCreateMode('income', this)"><i class="fas fa-arrow-up"></i> Cash In</button>
+        <button type="button" class="cd-tab {{ $txType === 'expense' ? 'active' : '' }}" onclick="switchCreateMode('expense', this)"><i class="fas fa-arrow-down"></i> Cash Out</button>
     </div>
 </div>
 

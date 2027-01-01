@@ -48,10 +48,10 @@
 <div class="analytics-grid">
     <div class="glass-card chart-card">
         <div class="chart-header">
-            <div><div class="chart-title">Cashflow 7 Hari Terakhir</div><div class="chart-sub">Income vs Expense harian</div></div>
+            <div><div class="chart-title">Cashflow 7 Hari Terakhir</div><div class="chart-sub">Cash In vs Cash Out harian</div></div>
             <div class="chart-legend">
-                <span class="leg-dot" style="background:var(--neon-sec)"></span><span>Income</span>&nbsp;
-                <span class="leg-dot" style="background:var(--neon-red)"></span><span>Expense</span>
+                <span class="leg-dot" style="background:var(--neon-sec)"></span><span>Cash In</span>&nbsp;
+                <span class="leg-dot" style="background:var(--neon-red)"></span><span>Cash Out</span>
             </div>
         </div>
         <div class="chart-wrap"><canvas id="cashflowChart"></canvas></div>
@@ -289,8 +289,8 @@ html[data-theme="light"] .pay-amt.out { color:#dc2626; }
 <div class="action-container" style="display:flex; flex-direction:column; gap:10px; background:var(--card-bg); padding:12px 14px; border-radius:18px; border:1px solid var(--card-border); margin-bottom:18px;">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:nowrap; gap:8px; width:100%;">
         <div class="tab-group" style="margin:0; flex:1; min-width:0; display:flex; background:var(--pill-bg); padding:3px; border-radius:12px; border:1px solid var(--card-border);">
-            <button class="tab-btn {{ $view === 'income' ? 'active' : '' }}" onclick="window.location='{{ route('payment.index', ['view' => 'income', 'start' => $dateStart, 'end' => $dateEnd]) }}'" style="margin:0; flex:1; justify-content:center; border-radius:9px; padding:7px 10px; font-size:0.74rem; white-space:nowrap;"><i class="fas fa-arrow-up"></i> Income</button>
-            <button class="tab-btn expense {{ $view === 'expense' ? 'active' : '' }}" onclick="window.location='{{ route('payment.index', ['view' => 'expense', 'start' => $dateStart, 'end' => $dateEnd]) }}'" style="margin:0; flex:1; justify-content:center; border-radius:9px; padding:7px 10px; font-size:0.74rem; white-space:nowrap;"><i class="fas fa-arrow-down"></i> Expense</button>
+            <button class="tab-btn {{ $view === 'income' ? 'active' : '' }}" onclick="window.location='{{ route('payment.index', ['view' => 'income', 'start' => $dateStart, 'end' => $dateEnd]) }}'" style="margin:0; flex:1; justify-content:center; border-radius:9px; padding:7px 10px; font-size:0.74rem; white-space:nowrap;"><i class="fas fa-arrow-up"></i> Cash In</button>
+            <button class="tab-btn expense {{ $view === 'expense' ? 'active' : '' }}" onclick="window.location='{{ route('payment.index', ['view' => 'expense', 'start' => $dateStart, 'end' => $dateEnd]) }}'" style="margin:0; flex:1; justify-content:center; border-radius:9px; padding:7px 10px; font-size:0.74rem; white-space:nowrap;"><i class="fas fa-arrow-down"></i> Cash Out</button>
         </div>
         @if(session('role') === 'super_admin')
             <a href="{{ route('payment.create', ['type' => $view]) }}" class="btn-grad" style="padding:8px 13px; border-radius:12px; font-size:0.74rem; white-space:nowrap; flex-shrink:0; height:36px; display:inline-flex; align-items:center; gap:5px; text-decoration:none;">
@@ -736,7 +736,7 @@ html[data-theme="light"] .pay-amt.out { color:#dc2626; }
     <div class="modal-content" style="max-width:420px;">
         <div class="modal-header"><h2 class="modal-title"><i class="fas fa-file-download" style="color:var(--neon-sec);margin-right:8px"></i>Export Laporan</h2><button class="close-btn" onclick="closeModal('downloadModal')">&times;</button></div>
         <form method="GET" action="{{ route('payment.export') }}">
-            <div class="form-group"><label>Tipe Laporan</label><select name="type" class="form-input"><option value="income">Income (Pemasukan)</option><option value="expense">Expense (Pengeluaran)</option><option value="mutasi">Mutasi (Semua)</option></select></div>
+            <div class="form-group"><label>Tipe Laporan</label><select name="type" class="form-input"><option value="income">Cash In</option><option value="expense">Cash Out</option><option value="mutasi">Mutasi (Semua)</option></select></div>
             <div class="form-group"><label>Tanggal Mulai</label><input type="date" name="d_start" class="form-input" value="{{ $dateStart }}"></div>
             <div class="form-group"><label>Tanggal Akhir</label><input type="date" name="d_end" class="form-input" value="{{ $dateEnd }}"></div>
             <div class="form-group"><label>Format Output</label>

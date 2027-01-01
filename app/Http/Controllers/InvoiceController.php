@@ -158,6 +158,39 @@ class InvoiceController extends Controller
         $nextNo    = $this->generateNextNo(date('Y-m-d'));
         $items     = $invoice ? (json_decode((string) ($invoice->items_json ?? '[]'), true) ?: []) : [];
         $isSuper   = $request->session()->get('role') === 'super_admin';
+
+        // Auto-prefill invoice editor when opening from a Prospect's Invoice Request (?req_id=...)
+        if ($invoice === null && $isSuper && $request->filled('req_id') && \Illuminate\Support\Facades\Schema::hasTable('invoice_requests')) {
+            $rq = \Illuminate\Support\Facades\DB::table('invoice_requests')->where('id', (int) $request->query('req_id'))->first();
+            if ($rq) {
+                $statusMap = ['DP' => 'DP', 'Pelunasan' => 'Pelunasan', 'Full Payment' => 'Pending', 'Termin' => 'Pending'];
+                $invoice = (object) [
+                    'id'              => null,
+                    'inv_no'          => $nextNo,
+                    'inv_date'        => date('Y-m-d'),
+                    'due_date'        => $rq->due_date ?: date('Y-m-d', strtotime('+7 days')),
+                    'client_ref_type' => $rq->prospect_id ? 'prospect' : '',
+                    'client_ref_id'   => $rq->prospect_id ? (string) $rq->prospect_id : '',
+                    'client_name'     => (string) $rq->client_name,
+                    'service_label'   => (string) $rq->service_name,
+                    'status'          => $statusMap[$rq->payment_type] ?? 'Pending',
+                    'notes'           => (string) ($rq->notes ?? ''),
+                    'npwp'            => '',
+                    'hvm_npwp'        => '',
+                    'tax_pct'         => 0,
+                    'pph_pct'         => 0,
+                    'dp_amount'       => 0,
+                    'discount'        => 0,
+                    'items_json'      => null,
+                ];
+                $items = [[
+                    'name'  => (string) $rq->service_name . ($rq->payment_type ? ' (' . $rq->payment_type . ')' : ''),
+                    'desc'  => (string) ($rq->notes ?? ''),
+                    'qty'   => 1,
+                    'price' => (float) $rq->amount,
+                ]];
+            }
+        }
         $restrictedTeams = $isSuper
             ? Team::where('client_access_scope', 'selected')->where('role', '!=', 'super_admin')->orderBy('name')->get(['team_id', 'name', 'allowed_clients'])
             : collect();

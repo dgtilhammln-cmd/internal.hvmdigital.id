@@ -112,6 +112,11 @@
             <button type="button" onclick="document.getElementById('reqInvModal').style.display='none'" style="width:32px;height:32px;border-radius:50%;border:1px solid var(--card-border);background:var(--pill-bg);color:var(--text-muted);font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">&times;</button>
         </div>
         <div style="display:grid;gap:13px;">
+            <div>
+                <label class="pd-kv-lbl" style="display:block;margin-bottom:6px;">Email Klien / Prospek <span style="color:#f87171;">*</span></label>
+                <input type="email" id="riEmail" class="pd-inp" style="display:block;width:100%;padding:10px 12px;border-radius:12px;" placeholder="email@perusahaan.com" required>
+                <div style="font-size:0.68rem;color:var(--text-muted);margin-top:4px;">Wajib diisi untuk kerapian data klien &amp; pengiriman auto-reminder invoice via email.</div>
+            </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
                 <div>
                     <label class="pd-kv-lbl" style="display:block;margin-bottom:6px;">Nama Layanan</label>
@@ -205,7 +210,14 @@ async function submitReqInvoice(id) {
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const svcSel = document.getElementById('riService').value;
     const svcCustom = (document.getElementById('riCustomService')?.value || '').trim();
+    const email = (document.getElementById('riEmail')?.value || '').trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        alert('Lengkapi email klien yang valid terlebih dahulu untuk kerapian data & auto-reminder via email.');
+        document.getElementById('riEmail')?.focus();
+        return;
+    }
     const payload = {
+        client_email: email,
         service_name: (svcSel === 'Other' && svcCustom) ? svcCustom : svcSel,
         payment_type: document.getElementById('riType').value,
         due_date: document.getElementById('riDue').value,
@@ -301,6 +313,7 @@ async function submitReqInvoice(id) {
 <div class="pd-tabs">
     <button type="button" class="pd-tab active" onclick="switchPdTab('info', this)"><i class="fa-solid fa-building"></i> Profile &amp; Prospek</button>
     <button type="button" class="pd-tab" onclick="switchPdTab('meetings', this)"><i class="fa-solid fa-calendar-check"></i> Meetings &amp; Dokumentasi ({{ count($meetings) }})</button>
+    <button type="button" class="pd-tab" onclick="switchPdTab('billing', this)"><i class="fa-solid fa-file-invoice-dollar"></i> Invoice &amp; Pembayaran ({{ ($prospectRequests->count() ?? 0) + ($prospectInvoices->count() ?? 0) }})</button>
 </div>
 
 <!-- TAB: PROFILE & PROSPEK -->
@@ -474,6 +487,66 @@ async function submitReqInvoice(id) {
     </div>
 </div>
 </form>
+
+<!-- TAB: INVOICE & PEMBAYARAN -->
+<div id="pd_billing" class="pd-pane">
+    <div class="pd-card" style="margin-bottom:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <h3 style="font-size:0.9rem;font-weight:700;color:var(--text);margin:0;">Request Invoice ({{ isset($prospectRequests) ? $prospectRequests->count() : 0 }})</h3>
+            <button type="button" onclick="document.getElementById('reqInvModal').style.display='flex'" style="padding:6px 13px;border-radius:999px;border:none;background:var(--lime-solid);color:var(--lime-ink);font-size:0.72rem;font-weight:700;cursor:pointer;font-family:inherit;">+ Request Invoice</button>
+        </div>
+        @forelse(($prospectRequests ?? collect()) as $rq)
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--pill-bg);border:1px solid var(--card-border);margin-bottom:8px;">
+                <div>
+                    <div style="font-size:0.82rem;font-weight:600;color:var(--text);">{{ $rq->service_name }} ({{ $rq->payment_type }})</div>
+                    <div style="font-size:0.72rem;color:var(--text-muted);">
+                        Rp {{ number_format((float)$rq->amount, 0, ',', '.') }}
+                        @if(!empty($rq->client_email)) &bull; {{ $rq->client_email }} @endif
+                        @if(!empty($rq->due_date)) &bull; JT: {{ $rq->due_date }} @endif
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                    <span class="pd-pill {{ $rq->status === 'done' ? 'deal' : '' }}">{{ $rq->status === 'done' ? 'Diproses' : 'Menunggu Finance' }}</span>
+                    @if(!empty($isSuper) && $rq->status === 'pending')
+                        <a href="{{ route('invoice.create', ['req_id' => $rq->id]) }}" style="padding:5px 11px;border-radius:999px;background:var(--lime-solid);color:var(--lime-ink);font-size:0.7rem;font-weight:700;text-decoration:none;">Buat Invoice</a>
+                    @endif
+                </div>
+            </div>
+        @empty
+            <div style="font-size:0.78rem;color:var(--text-muted);">Belum ada request invoice untuk prospek ini.</div>
+        @endforelse
+    </div>
+
+    <div class="pd-card" style="margin-bottom:14px;">
+        <h3 style="font-size:0.9rem;font-weight:700;color:var(--text);margin:0 0 12px;">Invoice Terbit ({{ isset($prospectInvoices) ? $prospectInvoices->count() : 0 }})</h3>
+        @forelse(($prospectInvoices ?? collect()) as $inv)
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--pill-bg);border:1px solid var(--card-border);margin-bottom:8px;">
+                <div>
+                    <div style="font-size:0.82rem;font-weight:600;color:var(--text);">{{ $inv->inv_no }} &bull; {{ $inv->service_label ?: 'Layanan' }}</div>
+                    <div style="font-size:0.72rem;color:var(--text-muted);">Rp {{ number_format((float)$inv->total, 0, ',', '.') }} &bull; {{ $inv->inv_date }} @if($inv->due_date) &bull; JT: {{ $inv->due_date }} @endif</div>
+                </div>
+                <span class="pd-pill {{ $inv->status === 'Lunas' ? 'deal' : '' }}">{{ $inv->status }}</span>
+            </div>
+        @empty
+            <div style="font-size:0.78rem;color:var(--text-muted);">Belum ada invoice resmi untuk prospek ini.</div>
+        @endforelse
+    </div>
+
+    <div class="pd-card">
+        <h3 style="font-size:0.9rem;font-weight:700;color:var(--text);margin:0 0 12px;">Pembayaran Masuk ({{ isset($prospectPayments) ? $prospectPayments->count() : 0 }})</h3>
+        @forelse(($prospectPayments ?? collect()) as $pm)
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--pill-bg);border:1px solid var(--card-border);margin-bottom:8px;">
+                <div>
+                    <div style="font-size:0.82rem;font-weight:600;color:var(--text);">{{ $pm->payment_type ?: 'Pembayaran' }} @if($pm->invoice_no) &bull; {{ $pm->invoice_no }} @endif</div>
+                    <div style="font-size:0.72rem;color:var(--text-muted);">{{ $pm->payment_date }} @if($pm->service_type) &bull; {{ $pm->service_type }} @endif</div>
+                </div>
+                <strong style="font-size:0.82rem;color:#4ade80;">+ Rp {{ number_format((float)$pm->amount, 0, ',', '.') }}</strong>
+            </div>
+        @empty
+            <div style="font-size:0.78rem;color:var(--text-muted);">Belum ada pembayaran tercatat untuk prospek ini.</div>
+        @endforelse
+    </div>
+</div>
 
 <!-- TAB: MEETINGS & DOKUMENTASI (INTEGRATED WITH /dashboard CALENDAR) -->
 <div id="pd_meetings" class="pd-pane">

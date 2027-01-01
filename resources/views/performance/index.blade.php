@@ -219,9 +219,9 @@ tfoot .sum-row td { padding:13px 16px; border-top:1px solid var(--divider); back
             <div>
                 <div class="sec-label"><i class="fa-solid fa-chart-area"></i> GROWTH WAVE</div>
                 <div class="chart-legend">
-                    <span><svg width="8" height="8"><circle cx="4" cy="4" r="4" fill="#4efdc4"/></svg> Income</span>
+                    <span><svg width="8" height="8"><circle cx="4" cy="4" r="4" fill="#4efdc4"/></svg> Cash In</span>
                     <span><svg width="8" height="8"><circle cx="4" cy="4" r="4" fill="#a1ff5a"/></svg> Profit</span>
-                    <span><svg width="8" height="8"><circle cx="4" cy="4" r="4" fill="#ff5a5a"/></svg> Expense</span>
+                    <span><svg width="8" height="8"><circle cx="4" cy="4" r="4" fill="#ff5a5a"/></svg> Cash Out</span>
                 </div>
             </div>
             <div class="chart-toggle-group">
@@ -279,8 +279,8 @@ tfoot .sum-row td { padding:13px 16px; border-top:1px solid var(--divider); back
                 <tr>
                     <th><i class="fa-solid fa-calendar-days"></i> Periode</th>
                     <th><i class="fa-solid fa-receipt"></i> Detail Transaksi</th>
-                    <th class="sortable" onclick="sortTable(2)"><i class="fa-solid fa-arrow-up-right-dots"></i> Income <i class="fa-solid fa-sort sort-ic"></i></th>
-                    <th class="sortable" onclick="sortTable(3)"><i class="fa-solid fa-arrow-down-right-dots"></i> Expense <i class="fa-solid fa-sort sort-ic"></i></th>
+                    <th class="sortable" onclick="sortTable(2)"><i class="fa-solid fa-arrow-up-right-dots"></i> Cash In <i class="fa-solid fa-sort sort-ic"></i></th>
+                    <th class="sortable" onclick="sortTable(3)"><i class="fa-solid fa-arrow-down-right-dots"></i> Cash Out <i class="fa-solid fa-sort sort-ic"></i></th>
                     <th class="sortable" onclick="sortTable(4)"><i class="fa-solid fa-scale-balanced"></i> Profit <i class="fa-solid fa-sort sort-ic"></i></th>
                     <th><i class="fa-solid fa-percent"></i> Margin</th>
                     <th><i class="fa-solid fa-user-plus"></i> New</th>

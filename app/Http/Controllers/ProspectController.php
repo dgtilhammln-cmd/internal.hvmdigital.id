@@ -95,6 +95,7 @@ class ProspectController extends Controller
                 $t->id();
                 $t->unsignedBigInteger('prospect_id')->nullable()->index();
                 $t->string('client_name', 180);
+                $t->string('client_email', 160)->nullable();
                 $t->string('service_name', 100);
                 $t->string('payment_type', 40)->default('DP');
                 $t->decimal('amount', 15, 2)->default(0);
@@ -196,9 +197,19 @@ class ProspectController extends Controller
     public function requestInvoice(Request $request, int $id): \Illuminate\Http\JsonResponse
     {
         self::ensureInvoiceRequestsTable();
+        if (Schema::hasTable('invoice_requests') && !Schema::hasColumn('invoice_requests', 'client_email')) {
+            Schema::table('invoice_requests', function (\Illuminate\Database\Schema\Blueprint $t) {
+                $t->string('client_email', 160)->nullable()->after('client_name');
+            });
+        }
         $prospect = Prospect::findOrFail($id);
         if (!$this->canAccessProspect($request, $prospect)) {
             return response()->json(['ok' => false, 'message' => 'Tidak memiliki akses ke prospek ini.'], 403);
+        }
+
+        $clientEmail = strtolower(trim(strip_tags((string) $request->input('client_email', ''))));
+        if ($clientEmail === '' || !filter_var($clientEmail, FILTER_VALIDATE_EMAIL)) {
+            return response()->json(['ok' => false, 'message' => 'Lengkapi email klien yang valid terlebih dahulu untuk kerapian data & auto-reminder via email.'], 422);
         }
 
         $service = trim(strip_tags((string) $request->input('service_name', 'Web Development')));
@@ -215,6 +226,7 @@ class ProspectController extends Controller
         DB::table('invoice_requests')->insert([
             'prospect_id'  => $prospect->id,
             'client_name'  => $prospect->company_name,
+            'client_email' => $clientEmail,
             'service_name' => $service,
             'payment_type' => $ptype,
             'amount'       => $amount,
@@ -562,7 +574,23 @@ class ProspectController extends Controller
                 ->get();
         }
 
-        return view('prospects.detail', compact('prospect', 'teams', 'picTeamPhoto', 'meetings', 'isSuper', 'restrictedTeams'));
+        self::ensureInvoiceRequestsTable();
+        $prospectRequests = Schema::hasTable('invoice_requests')
+            ? DB::table('invoice_requests')->where('prospect_id', $prospect->id)->orderByDesc('id')->get()
+            : collect();
+        $prospectInvoices = Schema::hasTable('invoices')
+            ? \App\Models\Invoice::where(function ($q) use ($prospect) {
+                $q->where('client_name', $prospect->company_name)
+                  ->orWhere(function ($q2) use ($prospect) {
+                      $q2->where('client_ref_type', 'prospect')->where('client_ref_id', (string) $prospect->id);
+                  });
+            })->orderByDesc('inv_date')->get()
+            : collect();
+        $prospectPayments = Schema::hasTable('payments')
+            ? \App\Models\Payment::where('company_name', $prospect->company_name)->orderByDesc('payment_date')->get()
+            : collect();
+
+        return view('prospects.detail', compact('prospect', 'teams', 'picTeamPhoto', 'meetings', 'isSuper', 'restrictedTeams', 'prospectRequests', 'prospectInvoices', 'prospectPayments'));
     }
 
     public function store(Request $request): RedirectResponse

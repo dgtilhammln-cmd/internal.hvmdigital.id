@@ -612,13 +612,14 @@
                         <div style="font-size:0.82rem;font-weight:600;color:var(--text);">{{ $rq->client_name }} &bull; {{ $rq->service_name }} ({{ $rq->payment_type }})</div>
                         <div style="font-size:0.72rem;color:var(--text-muted);">
                             <strong style="color:var(--lime-solid);">Rp {{ number_format((float)$rq->amount, 0, ',', '.') }}</strong>
+                            @if(!empty($rq->client_email)) &bull; {{ $rq->client_email }} @endif
                             @if($rq->due_date) &bull; Jatuh Tempo: {{ $rq->due_date }} @endif
                             &bull; Oleh: {{ $rq->requested_by ?: '-' }}
                             @if($rq->notes) &bull; {{ $rq->notes }} @endif
                         </div>
                     </div>
                     <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                        <a href="{{ route('invoice.create') }}" style="padding:6px 12px;border-radius:999px;background:var(--lime-solid);color:var(--lime-ink);font-size:0.72rem;font-weight:600;text-decoration:none;">Buat Invoice</a>
+                        <a href="{{ route('invoice.create', ['req_id' => $rq->id]) }}" style="padding:6px 12px;border-radius:999px;background:var(--lime-solid);color:var(--lime-ink);font-size:0.72rem;font-weight:600;text-decoration:none;">Buat Invoice</a>
                         <form method="POST" action="{{ route('invoice.requests.done', $rq->id) }}" style="margin:0;">
                             @csrf
                             <button type="submit" style="padding:6px 12px;border-radius:999px;border:1px solid var(--card-border);background:var(--card-bg);color:var(--text-muted);font-size:0.72rem;font-weight:600;cursor:pointer;">Selesai</button>

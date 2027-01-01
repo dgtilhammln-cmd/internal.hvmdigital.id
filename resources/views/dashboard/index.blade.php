@@ -2080,11 +2080,11 @@
             @if($dashCan('payment'))
                 <a href="{{ route('payment.index', ['view' => 'income']) }}" class="hw-tile">
                     <i class="fa-solid fa-arrow-trend-up"></i>
-                    <span>Income</span>
+                    <span>Cash In</span>
                 </a>
                 <a href="{{ route('payment.index', ['view' => 'expense']) }}" class="hw-tile">
                     <i class="fa-solid fa-arrow-trend-down"></i>
-                    <span>Expense</span>
+                    <span>Cash Out</span>
                 </a>
             @else
                 @if($dashCan('prospects'))
@@ -2531,7 +2531,7 @@
             <!-- 3. Pemasukan Terbaru -->
             <div class="panel-box">
                 <div class="panel-head">
-                    <div class="panel-title"><i class="fa-solid fa-wallet"></i> Pemasukan Terbaru</div>
+                    <div class="panel-title"><i class="fa-solid fa-wallet"></i> Cash In Terbaru</div>
                     @if($dashCan('payment'))
                         <a href="{{ route('payment.index') }}" class="pr-pill" style="text-decoration:none;">Semua</a>
                     @endif
